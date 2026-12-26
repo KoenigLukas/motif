@@ -1,0 +1,13 @@
+# Build context of deploy/audio.Dockerfile is server/. Only the module files,
+# the decoder program, the packages it imports and the snapserver configuration
+# belong in it, and the license texts of a release.
+*
+!go.mod
+!go.sum
+!cmd/motif-decoder/
+!internal/decoder/
+!internal/logging/
+!internal/version/
+!deploy/audio/
+!deploy/speaker-logs/
+!dist/licenses/

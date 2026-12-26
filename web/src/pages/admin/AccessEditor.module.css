@@ -1,0 +1,81 @@
+/*
+ * Access editor (CD4 GE-1 to GE-9): the segments and one kind's tools, table and save bar. Its pane belongs to
+ * the page. Semantic --motif-* tokens only.
+ */
+
+.editor,
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.section[hidden] {
+  display: none;
+}
+
+/* The count of what is allowed; the segment above says the kind already. */
+.sectionTitle {
+  margin: 0;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+/* This kind holds changes that are not saved. */
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 7px;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-accent);
+  vertical-align: 2px;
+  forced-color-adjust: none;
+}
+
+.muted,
+.hint {
+  margin: 0;
+  color: var(--motif-soft);
+}
+
+.hint {
+  font-size: var(--motif-font-size-sm);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--motif-space-1) var(--motif-space-4);
+}
+
+.tools > :first-child {
+  flex: 1 1 12rem;
+}
+
+.status {
+  margin: 0;
+  font-weight: var(--motif-font-weight-medium);
+}
+
+/* The live region stays in the page; while it is empty it takes no room. */
+.status:empty {
+  margin-block-start: calc(-1 * var(--motif-space-3));
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+}
+
+/* The label that wraps a checkbox is its hit area (44 px minimum, NFR-APP-002). */
+.check {
+  min-height: var(--motif-touch-target-min);
+  align-items: center;
+}

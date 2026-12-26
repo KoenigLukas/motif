@@ -1,0 +1,310 @@
+import { translation } from '../../catalogTypes';
+import type { components as en } from '../en/components';
+
+export const components = translation<typeof en>()({
+  'components.leaveGuard.title': 'Ohne Speichern verlassen?',
+  'components.leaveGuard.leave': 'Verlassen',
+  'components.leaveGuard.stay': 'Bleiben',
+
+  'components.rights.administrator': 'Administrator',
+  'components.rights.direct': 'Direkte Freigabe',
+  'components.rights.throughUserGroup': 'Über die Benutzergruppe {name}',
+  'components.rights.throughAUserGroup': 'Über eine Benutzergruppe',
+  'components.rights.throughRoom': 'Über den Raum {name}',
+  'components.rights.throughARoom': 'Über einen Raum',
+  'components.rights.throughSpeakerGroup': 'Über die Lautsprechergruppe {name}',
+  'components.rights.throughASpeakerGroup': 'Über eine Lautsprechergruppe',
+  'components.rights.canPlay': 'Darf abspielen',
+  'components.rights.viaGives':
+    '{given, select, both {(darf abspielen und verwalten)} manage {(darf verwalten)} other {(darf abspielen)}}',
+  'components.rights.canManage': 'Darf verwalten',
+
+  'components.members.addSpeakers': 'Lautsprecher hinzufügen',
+  'components.members.playingReason':
+    'Die Lautsprecher lassen sich nicht ändern, solange in {name} etwas läuft.',
+  'components.members.stopFirst': 'Beende zuerst die Wiedergabe.',
+  'components.members.loading': 'Lautsprecher werden geladen.',
+  'components.members.slow': 'Die Lautsprecher sind noch nicht geladen.',
+  'components.members.emptyRoom': 'In diesem Raum sind noch keine Lautsprecher.',
+  'components.members.emptyGroup': 'In dieser Lautsprechergruppe sind noch keine Lautsprecher.',
+  'components.members.removeAria': '{speaker} aus {item} entfernen',
+  'components.members.movedToast': '{speaker} wurde von {from} nach {item} verschoben.',
+  'components.members.addedToast': '{speaker} wurde zu {item} hinzugefügt.',
+  'components.members.addedManyToast':
+    '{count, plural, one {# Lautsprecher wurde} other {# Lautsprecher wurden}} zu {item} hinzugefügt.',
+  'components.members.removedToast': '{speaker} wurde aus {item} entfernt.',
+  'components.members.removeTitle': '{speaker} aus {item} entfernen?',
+  'components.members.removeDescriptionRoom':
+    '{speaker} bleibt in motif, aber ohne Raum. Wer {speaker} nur über {item} abspielen darf, kann das danach nicht mehr.',
+  'components.members.removeDescriptionGroup':
+    '{speaker} bleibt in motif und verlässt die Lautsprechergruppe {item}. Wer {speaker} nur über {item} abspielen darf, kann das danach nicht mehr.',
+  'components.members.removing': 'Wird entfernt…',
+  'components.members.removeFromRoom': 'Aus Raum entfernen',
+  'components.members.removeFromGroup': 'Aus Gruppe entfernen',
+  'components.members.forbiddenTitle':
+    'Das kannst du nicht ändern. Du brauchst die Berechtigung, den Raum oder die Lautsprechergruppe, jeden beteiligten Lautsprecher und den Raum, aus dem ein Lautsprecher kommt, zu verwalten.',
+  'components.members.unavailable': 'Ein ausgewählter Lautsprecher ist nicht mehr verfügbar. Wähle neu aus.',
+  'components.members.roomPlaying': 'In {room} läuft gerade eine Wiedergabe. Beende sie zuerst.',
+  'components.members.goToRooms': 'Zur Startseite.',
+  'components.members.pickerLabel': 'Lautsprecher, die du verwalten kannst',
+  'components.members.searchLabel': 'Lautsprecher suchen',
+  'components.members.pickerEmpty': 'Keine weiteren Lautsprecher, die du verwalten kannst.',
+  'components.members.dialogTitle': 'Lautsprecher zu {item} hinzufügen',
+  'components.members.noLongerOffered':
+    '{count, plural, one {# Lautsprecher steht} other {# Lautsprecher stehen}} nicht mehr zur Auswahl.',
+  'components.members.nowInRoomMove': 'Aktuell im Raum {room}. Beim Hinzufügen wechselt er zu {item}.',
+  'components.members.nowInRoom': 'Aktuell im Raum {room}.',
+  'components.members.adding': 'Wird hinzugefügt…',
+  'components.members.addOne': '{name} hinzufügen',
+  'components.members.addOneFallback': 'Lautsprecher hinzufügen',
+  'components.members.addMany': '{count} Lautsprecher hinzufügen',
+
+  'components.loading': 'Wird geladen',
+  'components.alert.dismiss': 'Hinweis schließen',
+  'components.toast.dismiss': 'Benachrichtigung schließen',
+  'components.skeleton.slow': 'Das dauert länger als erwartet.',
+  'components.passwordField.show': 'Passwort anzeigen',
+  'components.passwordField.rules': 'Passwortregeln',
+  'components.passwordField.mismatch': 'Die Passwörter stimmen nicht überein.',
+  'components.passwordField.met': ': erfüllt',
+  'components.passwordField.notMet': ': nicht erfüllt',
+  'components.passwordField.notChecked': ': noch nicht geprüft',
+  'components.textField.required': ' (erforderlich)',
+  'components.searchField.clear': 'Suche leeren',
+  'components.select.placeholder': 'Auswahl treffen',
+  'components.skipLink.label': 'Zum Hauptinhalt springen',
+  'components.back.to': 'Zurück zu {name}',
+  'components.formAlert.title':
+    '{count, plural, one {# Problem braucht Aufmerksamkeit.} other {# Probleme brauchen Aufmerksamkeit.}}',
+  'components.oneTimeSecret.copyLabel': '{label} kopieren',
+  'components.oneTimeSecret.copyUnavailableCode':
+    'Automatisches Kopieren hat nicht geklappt. Markiere den Code und kopiere ihn selbst.',
+  'components.oneTimeSecret.copyUnavailableLink':
+    'Automatisches Kopieren hat nicht geklappt. Markiere den Link und kopiere ihn selbst.',
+  'components.fingerprint.copyLabel': 'Fingerabdruck kopieren',
+  'components.fingerprint.copyUnavailable':
+    'Automatisches Kopieren hat nicht geklappt. Markiere den Fingerabdruck und kopiere ihn selbst.',
+
+  'components.transport.resume': 'Fortsetzen',
+  'components.transport.pauseName': 'Wiedergabe auf {target} pausieren',
+  'components.transport.resumeName': 'Wiedergabe auf {target} fortsetzen',
+  'components.transport.finishing': 'Beende …',
+  'components.transport.goingNext': 'Weiter zur nächsten Datei …',
+  'components.transport.finish': 'Wiedergabe beenden',
+  'components.transport.finishingName': 'Wiedergabe auf {target} wird beendet',
+  'components.transport.goingNextName': 'Weiter zur nächsten Datei auf {target}',
+  'components.transport.finishName': 'Wiedergabe auf {target} beenden: Es gibt keine nächste Datei',
+  'components.transport.nextName': 'Nächste Datei auf {target} abspielen',
+  'components.transport.group': 'Wiedergabesteuerung für {target}',
+  'components.transport.previous': 'Zurück',
+  'components.transport.goingPrevious': 'Weiter zur vorherigen Datei …',
+  'components.transport.previousName': 'Vorherige Datei auf {target}',
+  'components.transport.goingPreviousName': 'Weiter zur vorherigen Datei auf {target}',
+  'components.transport.repeat.off': 'Wiederholen aus',
+  'components.transport.repeat.all': 'Alle wiederholen',
+  'components.transport.repeat.one': 'Eine Datei wiederholen',
+  'components.transport.repeatName.off': 'Wiederholen ist auf {target} aus. Zu „Alle wiederholen“ wechseln',
+  'components.transport.repeatName.all': 'Alle wiederholen ist auf {target} an. Zu „Eine Datei wiederholen“ wechseln',
+  'components.transport.repeatName.one': 'Eine Datei wiederholen ist auf {target} an. Wiederholen ausschalten',
+  'components.progress.label': 'Fortschritt von {file}',
+  'components.progress.value': '{elapsed} von {total}',
+  'components.progress.seekLabel': 'Position in {file}',
+
+  'components.sourceToggle.label': 'Quelle',
+  'components.sourceToggle.bluetooth': 'Bluetooth',
+  'components.sourceToggle.bluetoothDesc':
+    'Spiele ab, was dein Handy abspielt. Du verbindest das Handy nach dem Start.',
+  'components.sourceToggle.files': 'Dateien aus einer Bibliothek',
+
+  'components.stopResult.joinNames': '{head} und {last}',
+  'components.stopResult.stopped': 'Wiedergabe auf {target} gestoppt.',
+  'components.stopResult.failedHeading': 'Stoppen fehlgeschlagen',
+  'components.stopResult.failedBody':
+    'Stoppen fehlgeschlagen: {names} {count, plural, one {hat} other {haben}} das Stoppen abgelehnt. Die Sitzung bleibt erhalten, damit nichts von selbst wieder anfängt zu spielen. Versuche es erneut.',
+  'components.stopResult.partialBody':
+    '{names} {count, plural, one {hat} other {haben}} nicht bestätigt, dass {count, plural, one {er} other {sie}} gestoppt {count, plural, one {wurde} other {wurden}}. {count, plural, one {Er} other {Sie}} {count, plural, one {sollte} other {sollten}} innerhalb von etwa 35 Sekunden von selbst verstummen, aber motif kann das nicht bestätigen.',
+  'components.stopResult.memberConfirmed': '{name} gestoppt.',
+  'components.stopResult.memberUnconfirmed': '{name}: Stoppen nicht bestätigt.',
+  'components.stopResult.memberRefused': '{name}: Stoppen abgelehnt.',
+  'components.stopResult.stopping': 'Stoppe …',
+  'components.stopResult.tryAgain': 'Erneut stoppen',
+
+  'components.preStart.heading': 'Das wird abgespielt',
+  'components.preStart.okSingle': '{name}. Online.',
+  'components.preStart.okMany':
+    'Spielt auf {count, plural, one {# Lautsprecher} other {# Lautsprechern}}: {names}.',
+  'components.preStart.skipSingle': '{name}. Offline.',
+  'components.preStart.skipMany':
+    'Offline, wird übersprungen: {names}. {count, plural, one {Er} other {Sie}} {count, plural, one {steigt} other {steigen}} später nicht ein.',
+  'components.preStart.busy':
+    'Spielt bereits anderswo: {names}. Der Start wird abgelehnt, bis diese Wiedergabe endet.',
+  'components.preStart.next': 'Nach dem Start wartet motif darauf, dass sich dein Handy verbindet.',
+
+  'components.pairing.heading': 'Handy koppeln',
+  'components.pairing.wantsToPair': 'Dein Handy möchte koppeln. Vergleiche die Zahl.',
+  'components.pairing.failedNote':
+    'Das Koppeln hat nicht geklappt. Tippe in den Bluetooth-Einstellungen deines Handys auf den Lautsprecher, um es erneut zu versuchen.',
+  'components.pairing.invalidNote':
+    'Diese Zahl ist nicht mehr gültig. Tippe in den Bluetooth-Einstellungen deines Handys noch einmal auf den Lautsprecher.',
+  'components.pairing.question': 'Zeigt dein Handy diese Zahl an?',
+  'components.pairing.spokenExpired': '{code}, abgelaufen',
+  'components.pairing.expiredNote':
+    'Diese Zahl ist abgelaufen. Versucht dein Handy es erneut, erscheint hier eine neue Zahl.',
+  'components.pairing.validFor': 'Gültig für {time}.',
+  'components.pairing.confirming': 'Bestätige …',
+  'components.pairing.yes': 'Ja, sie stimmt',
+  'components.pairing.refusing': 'Lehne ab …',
+  'components.pairing.no': 'Nein, sie stimmt nicht',
+  'components.pairing.confirmToo': 'Bestätige auch auf deinem Handy.',
+
+  'components.library.foldedMore': 'Weitere Ordner im Pfad',
+  'components.library.path': 'Pfad',
+  'components.library.location': 'Ort',
+  'components.library.upTo': 'Hoch zu {name}',
+  'components.library.emptyRootPreview':
+    'Diese Bibliothek enthält noch keine Dateien. Prüfe den Ordnerpfad in den Bibliothekseinstellungen.',
+  'components.library.emptyRoot': 'Diese Bibliothek enthält noch keine Dateien.',
+  'components.library.emptyFolder': 'Dieser Ordner ist leer.',
+  'components.library.noSupported': 'Keine unterstützten Audiodateien in diesem Ordner.',
+  'components.library.addAll': 'Alle Dateien in {name} hinzufügen',
+  'components.library.addAllNotOnly':
+    'Alle Dateien in {name} hinzufügen, nicht nur die {count} angezeigten',
+  'components.library.loading': '{name} wird geladen.',
+  'components.library.slow': 'Der Ordner konnte noch nicht gelesen werden.',
+  'components.library.count':
+    '{files, plural, one {# Datei} other {# Dateien}}, {folders, plural, one {# Ordner} other {# Ordner}}',
+  'components.sort.label': 'Sortieren nach',
+  'components.sort.default': 'Meine Reihenfolge',
+  'components.sort.name': 'Name',
+  'components.sort.newest': 'Neueste',
+  'components.library.sortChanged':
+    '{sort, select, name {Nach Name sortiert.} newest {Neueste zuerst.} other {In Standardreihenfolge sortiert.}} Auswahl aufgehoben.',
+  'components.library.filterLabel': 'Diesen Ordner filtern',
+  'components.library.clearFilter': 'Filter löschen',
+  'components.library.filterStatus': '{shown} von {total} angezeigt',
+  'components.library.noMatch': 'Kein Name passt.',
+  'components.library.listLabel': 'Dateien in {name}',
+  'components.library.addFile': 'Datei hinzufügen',
+  'components.library.kindUnsupported': 'Nicht unterstützt',
+  'components.library.kindAudio': 'Audiodatei',
+  'components.library.entry': '{kind}, {name}',
+  'components.library.entrySelected': '{kind}, {name}, ausgewählt',
+  'components.library.subUnsupported': '{kind}. Keine unterstützte Audiodatei.',
+
+  'components.queue.actions': 'Aktionen für {name}',
+  'components.queue.moveUp': 'Nach oben',
+  'components.queue.moveDown': 'Nach unten',
+  'components.queue.alreadyFirst': 'Schon an erster Stelle.',
+  'components.queue.alreadyLast': 'Schon an letzter Stelle.',
+  'components.queue.list': 'Warteschlange',
+  'components.queue.playedLabel': '{name}, Datei {position} von {total}',
+  'components.queue.rowLabel': 'Als Nächstes, {name}, Position {position} von {total}',
+  'components.queue.drag': '{name} zum Umsortieren ziehen',
+  'components.queue.place': 'Als Nächstes, {index} von {total}',
+  'components.queue.fileLabel': '{state}, {name}, Datei {position} von {total}',
+  'components.queue.skipped': 'Übersprungen',
+  'components.queue.now': 'Jetzt',
+  'components.queue.empty': 'Nach dieser Datei ist nichts in der Warteschlange.',
+  'components.queue.emptyWithAdd':
+    'Nach dieser Datei ist nichts in der Warteschlange. Füge Dateien hinzu, damit es weitergeht.',
+
+  'components.memberStatus.starting': 'Startet',
+  'components.memberStatus.playing': 'Spielt',
+  'components.memberStatus.recovering': 'Verbindet neu',
+  'components.memberStatus.outputFault': 'Ausgabeproblem',
+  'components.memberStatus.stopping': 'Stoppt',
+  'components.memberStatus.stopUnconfirmed': 'Stopp nicht bestätigt',
+  'components.memberStatus.offlineNote':
+    '{name} ist offline. Er nutzt wieder die Sitzungslautstärke, sobald er zurück ist.',
+  'components.memberStatus.recoveringNote':
+    '{name} verbindet sich neu und bleibt still, bis er bereit ist.',
+  'components.memberStatus.outputFaultNote': 'Prüfe das Audiogerät des Lautsprechers.',
+  'components.memberStatus.stopUnconfirmedNote':
+    '{name} hat nicht bestätigt, dass er gestoppt ist. motif kann nicht bestätigen, dass er still ist.',
+
+
+  'components.accessMatrix.checkboxName': '{right} {name}',
+  'components.rowMark.added': 'Hinzugefügt, nicht gespeichert',
+  'components.rowMark.removed': 'Wird entfernt, nicht gespeichert',
+  'components.rowMark.unsaved': 'Nicht gespeichert',
+  'components.speakerBadge.connecting': 'Verbindet',
+  'components.slider.muted': 'Stumm',
+  'components.slider.saving': 'Speichere …',
+  'components.pendingButton.loading': '{label}, wird geladen',
+  'components.pendingButton.button': 'Schaltfläche',
+  'components.memberPicker.noMatch': 'Keine Treffer für „{query}“.',
+  'components.memberPicker.selected': '{count} ausgewählt.',
+  'components.avatar.cat': 'Katze',
+  'components.avatar.dog': 'Hund',
+  'components.avatar.fox': 'Fuchs',
+  'components.avatar.bear': 'Bär',
+  'components.avatar.panda': 'Panda',
+  'components.avatar.rabbit': 'Hase',
+  'components.avatar.owl': 'Eule',
+  'components.avatar.penguin': 'Pinguin',
+  'components.avatar.frog': 'Frosch',
+  'components.avatar.koala': 'Koala',
+  'components.avatarPicker.initials': 'Kein Avatar (Initialen)',
+  'components.logViewer.level.debug': 'debug',
+  'components.logViewer.level.info': 'info',
+  'components.logViewer.level.warning': 'warnung',
+  'components.logViewer.level.error': 'fehler',
+
+  'components.upload.heading': 'Uploads',
+  'components.upload.listLabel': 'Uploads',
+  'components.upload.status': '{done} von {total} hochgeladen.',
+  'components.upload.uploaded': '{name} hochgeladen.',
+  'components.upload.progressAnnounce': '{name}: {percent} %',
+  'components.upload.waiting': 'Wartet',
+  'components.upload.waitingTo': 'Wartet, nach {folder}',
+  'components.upload.uploading': 'Lädt hoch {percent} %',
+  'components.upload.progressLabel': '{name} wird hochgeladen',
+  'components.upload.done': 'Hochgeladen',
+  'components.upload.cancelled': 'Abgebrochen.',
+  'components.upload.stopped': 'Gestoppt: kein Speicherplatz mehr.',
+  'components.upload.rateWait':
+    'Zu viele Anfragen. Wartet {seconds, plural, one {# Sekunde} other {# Sekunden}}.',
+  'components.upload.cancel': 'Abbrechen',
+  'components.upload.cancelAria': 'Upload von {name} abbrechen',
+  'components.upload.retry': 'Wiederholen',
+  'components.upload.retryAria': 'Upload von {name} wiederholen',
+  'components.upload.clearFinished': 'Erledigte entfernen',
+  'components.upload.size.bytes': '{value} B',
+  'components.upload.size.kilobytes': '{value} KB',
+  'components.upload.size.megabytes': '{value} MB',
+  'components.upload.size.gigabytes': '{value} GB',
+  'components.upload.error.nameTaken':
+    "Eine Datei namens ''{name}'' gibt es hier schon. Benenne sie um und lade sie erneut hoch.",
+  'components.upload.error.itemUnsupported':
+    '{name} ist keine unterstützte Datei. Unterstützt: MP3, FLAC, WAV, AAC in M4A, Ogg Vorbis oder Opus sowie JPEG oder PNG für ein Cover.',
+  'components.upload.error.bodyTooLarge':
+    '{name} ist zu groß zum Hochladen. Die Grenze legt der Server-Administrator fest.',
+  'components.upload.error.storageFull':
+    'Auf dem Server ist kein Platz mehr für diese Datei. Bitte einen Administrator, Speicherplatz freizugeben.',
+  'components.upload.error.readOnly':
+    'Diese Bibliothek ist schreibgeschützt. motif kann hier keine Dateien hinzufügen oder entfernen.',
+  'components.upload.error.forbidden':
+    'Du kannst diese Bibliothek nicht ändern. Bitte einen Administrator um Zugriff.',
+  'components.upload.error.libraryUnavailable':
+    'Der Server kann diese Bibliothek nicht lesen. Prüfe, ob sie eingebunden ist.',
+  'components.upload.error.rateLimited': 'Zu viele Anfragen. Versuche es gleich noch einmal.',
+  'components.upload.error.invalidName':
+    'Nimm einen Namen ohne Schrägstriche, der nicht mit einem Punkt beginnt.',
+  'components.upload.error.nameTooLong': 'Dieser Name ist zu lang. Nimm einen kürzeren Namen.',
+  'components.upload.error.connection': 'Verbindung unterbrochen. {name} wurde nicht hochgeladen.',
+  'components.upload.error.folder':
+    'Ordner lassen sich nicht hochladen. Lege einen Ordner an und lade dann seine Dateien hoch.',
+  'components.upload.error.folderNameTaken':
+    "Einen Ordner namens ''{name}'' gibt es hier schon. Benenne ihn um und ziehe ihn erneut hinein.",
+  'components.upload.error.tooMany':
+    'Ein Ablegen darf höchstens {limit} Dateien enthalten. Es wurde nichts hochgeladen. Lege weniger Dateien oder Ordner ab.',
+  'components.upload.error.other': '{name} wurde nicht hochgeladen.',
+
+  'components.dropZone.idle': 'Dateien hierher ziehen, um sie nach {folder} hochzuladen',
+  'components.dropZone.idleRoot': 'Dateien hierher ziehen, um sie in diese Bibliothek hochzuladen',
+  'components.dropZone.over': 'Zum Hochladen loslassen.',
+  'components.dropZone.overTarget': 'Die Dateien gehen nach {folder}',
+  'components.dropZone.button': 'Dateien hochladen',
+  'components.dropZone.coverHint':
+    'Für ein Cover lade ein JPEG oder PNG namens cover, folder oder front hoch.',
+});

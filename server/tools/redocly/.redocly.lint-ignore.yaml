@@ -1,0 +1,28 @@
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+../../../contracts/openapi/app-api.yaml:
+  operation-4xx-response:
+    - '#/paths/~1health~1ready/get/responses'
+  no-unused-components:
+    - '#/components/schemas/ChangeEvent'
+../../../contracts/openapi/common.yaml:
+  no-unused-components:
+    - '#/components/schemas/Timestamp'
+    - '#/components/schemas/Name'
+    - '#/components/schemas/Description'
+    - '#/components/schemas/Percent'
+    - '#/components/schemas/KeyFingerprint'
+    - '#/components/schemas/SessionBinding'
+    - '#/components/schemas/LogLevel'
+    - '#/components/responses/BadRequest'
+    - '#/components/responses/Unauthenticated'
+    - '#/components/responses/Forbidden'
+    - '#/components/responses/NotFound'
+    - '#/components/responses/Conflict'
+    - '#/components/responses/PayloadTooLarge'
+    - '#/components/responses/InsufficientStorage'
+    - '#/components/responses/TooManyRequests'
+    - '#/components/responses/InternalError'
+    - '#/components/responses/BadGateway'
+    - '#/components/responses/ServiceUnavailable'
+    - '#/components/responses/GatewayTimeout'

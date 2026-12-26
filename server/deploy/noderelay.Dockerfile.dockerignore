@@ -1,0 +1,4 @@
+# Build context of deploy/noderelay.Dockerfile is server/. Only the noderelay
+# binaries belong in it.
+*
+!dist/noderelay/

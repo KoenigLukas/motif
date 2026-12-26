@@ -1,0 +1,79 @@
+/* The row menu's trigger: a quiet 44 px icon button (transparent, a sunken tint on hover). */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: var(--motif-touch-target-min);
+  min-height: var(--motif-touch-target-min);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  color: var(--motif-color-text);
+  cursor: pointer;
+}
+
+.trigger[data-hovered],
+.trigger[data-pressed] {
+  background: var(--motif-fill-2);
+}
+
+.trigger[aria-expanded='true'] {
+  background: var(--motif-fill-2);
+}
+
+.trigger[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.trigger[data-disabled] {
+  color: var(--motif-color-text-muted);
+  cursor: not-allowed;
+}
+
+/* The glass look comes from Overlay.module.css (.menu on the popover, .menuItem on the items). */
+.popover {
+  max-width: calc(100vw - 2 * var(--motif-space-4));
+  overflow: auto;
+}
+
+.menuList {
+  margin: 0;
+  padding: 0;
+}
+
+/* The label and, under it, its reason; an icon stays beside both. */
+.menuItemText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding-block: var(--motif-space-2);
+  overflow-wrap: anywhere;
+}
+
+.menuItem[data-disabled] {
+  color: var(--motif-color-text-muted);
+  cursor: not-allowed;
+}
+
+.reason {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+/* Before the destructive items, which come last. */
+.separator {
+  height: 1px;
+  margin: var(--motif-space-1) 0;
+  border: 0;
+  background: var(--motif-color-border);
+}
+
+@media (forced-colors: active) {
+  .separator {
+    background: CanvasText;
+  }
+}

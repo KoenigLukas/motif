@@ -1,0 +1,65 @@
+# left out: snapserver's ControlServer and ControlSessionHTTP lines (one pair per JSON-RPC call: the server's reconcile polls and this test's probes) and the server's request lines of sendHeartbeat and getReadiness
+2026-11-28T06:47:55.034183901Z 2026-11-28 06-47-55.034 [Notice] (StreamServer) StreamServer::NewConnection: 192.168.80.3
+2026-11-28T06:47:55.037591823Z 2026-11-28 06-47-55.037 [Info] (Server) Hello from 087645a9233226bce7722a15f13a8c07, host: 0a1bf6ac8d3b, v0.31.0, ClientName: Snapclient, OS: Debian GNU/Linux 13 (trixie), Arch: x86_64, Protocol version: 2
+2026-11-28T06:48:04.703542920Z 2026-11-28 06-48-04.703 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:04.703567357Z 2026-11-28 06-48-04.703 [Info] (StreamServer) onDisconnect: 087645a9233226bce7722a15f13a8c07
+2026-11-28T06:48:05.476863446Z 2026-11-28 06-48-05.476 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.476896987Z 2026-11-28 06-48-05.476 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.476899125Z 2026-11-28 06-48-05.476 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477102390Z 2026-11-28 06-48-05.476 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477112214Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477203235Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477207129Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477242281Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477364042Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477369463Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477405527Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477480371Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477485126Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477488366Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477550291Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477613032Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.477621337Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.478638608Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.478654094Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:05.478656325Z 2026-11-28 06-48-05.477 [Notice] (StreamServer) StreamServer::NewConnection: 127.0.0.1
+2026-11-28T06:48:15.479916640Z 2026-11-28 06-48-15.479 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.479932206Z 2026-11-28 06-48-15.479 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480127106Z 2026-11-28 06-48-15.479 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480138068Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480318820Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480323556Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480326558Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480328533Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480330109Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480331480Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480588682Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480593780Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480612742Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480614591Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480615932Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480617184Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480618419Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480619713Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480672294Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480678374Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480829492Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480836122Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480849839Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480851474Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480927394Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480933517Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.480953976Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.480955483Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481003374Z 2026-11-28 06-48-15.480 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481005383Z 2026-11-28 06-48-15.480 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481122737Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481130311Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481134673Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481136050Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481323756Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481329513Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481347881Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481350013Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
+2026-11-28T06:48:15.481351312Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:48:15.481352494Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 

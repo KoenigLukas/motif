@@ -1,0 +1,13 @@
+# Milestone A ignore rules (ADR 0027). The root .gitignore ignores every dist/
+# folder; the embedded web bundle lives in internal/web/dist/ and is committed.
+!/internal/web/dist/
+
+# Local stack secrets (ADR 0021, ADR 0025): never committed.
+/.dev/
+/.staging/
+# Integration stack (docs/integration.md): secrets, administrator credentials
+# and the Playwright environment file; removed by `task integration:down`.
+/.integration/
+# Load run (FEAT-047): the generated library, the secrets of the load stack and
+# the run directories with their summaries.
+/.load/

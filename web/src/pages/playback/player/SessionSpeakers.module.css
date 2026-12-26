@@ -1,0 +1,248 @@
+/* The places of the shown playback (style lab "glass", roomList): one column, the speakers of an open room
+   indented under it. A place that is out is outlined, one that is in is filled. */
+.section {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--motif-font-size-lg);
+  font-weight: var(--motif-font-weight-bold);
+  line-height: var(--motif-line-height-snug);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.entry {
+  min-width: 0;
+}
+
+.entry[data-indented] {
+  padding-inline-start: var(--motif-space-5);
+}
+
+.caption {
+  margin: var(--motif-space-2) 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.speaker {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) var(--motif-control-size);
+  align-items: center;
+  align-content: center;
+  column-gap: var(--motif-space-3);
+  min-width: 0;
+  min-height: 58px;
+  padding: 5px 8px 5px 16px;
+  border-radius: 17px;
+  background: var(--motif-fill);
+  box-shadow: inset 0 1px 0 var(--motif-line);
+}
+
+.speaker[data-offline],
+.speaker[data-out] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.label {
+  min-width: 0;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the row, below the level and the button: the whole pane opens the speaker, or the room's list. */
+.name .link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  color: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+button.link {
+  gap: var(--motif-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.link > svg {
+  flex: none;
+  color: var(--motif-soft);
+}
+
+.link[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+}
+
+.name .link[data-hovered] {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.name .link[data-focus-visible] {
+  outline-color: transparent; /* the row shows the ring */
+  box-shadow: none;
+}
+
+.link[data-focus-visible]::after {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+/* A state worth drawing stands below the name and its level, which both keep their places. */
+.aside {
+  min-width: 0;
+}
+
+.standing {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.standing > svg {
+  flex: none;
+}
+
+.toggle {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.toggle[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.state {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-1);
+}
+
+.state:has([data-tone]) {
+  margin-block-end: var(--motif-space-2);
+}
+
+.level {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* The note about the output sits close under the line, whose box is the target of a finger. */
+.level p {
+  margin-block: -14px 6px;
+}
+
+/* The row names the speaker: the slider's label is for assistive technology only. */
+.level label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note,
+.problem {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--motif-space-2);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--motif-color-danger-text);
+}
+
+/* In a narrow sheet the level and the note stand below the name, which keeps the width. */
+@container (max-width: 28rem) {
+  .speaker {
+    grid-template-columns: minmax(0, 1fr) var(--motif-control-size);
+  }
+
+  .toggle {
+    grid-column: 2;
+  }
+
+  .aside {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .state {
+    grid-row: 3;
+  }
+}
+
+.skipped {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  color: var(--motif-soft);
+  overflow-wrap: anywhere;
+}
+
+.skipped > svg {
+  flex: none;
+  margin-block-start: 0.2em;
+}
+
+@media (forced-colors: active) {
+  .speaker {
+    border: 1px solid CanvasText;
+  }
+}

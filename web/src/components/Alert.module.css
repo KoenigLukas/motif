@@ -1,0 +1,94 @@
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  padding: var(--motif-space-2) var(--motif-space-3);
+  border-radius: var(--motif-radius-lg);
+  font-size: var(--motif-font-size-sm);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* One line of text only: it sits level with Dismiss. */
+.alert:has(> .body > .title:only-child) {
+  align-items: center;
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.125rem;
+  display: inline-flex;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  color: inherit;
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.bodyText {
+  margin: 0;
+}
+
+.dismiss {
+  flex: none;
+  color: inherit;
+}
+
+.dismiss[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.danger {
+  background: var(--motif-color-danger-bg);
+  color: var(--motif-color-danger-text);
+}
+
+.warning {
+  background: var(--motif-color-warning-bg);
+  color: var(--motif-color-warning-text);
+}
+
+.info {
+  background: var(--motif-color-info-bg);
+  color: var(--motif-color-info-text);
+}
+
+.success {
+  background: var(--motif-color-success-bg);
+  color: var(--motif-color-success-text);
+}
+
+.danger .icon {
+  color: var(--motif-color-danger);
+}
+
+.warning .icon {
+  color: var(--motif-color-warning);
+}
+
+.info .icon {
+  color: var(--motif-color-info);
+}
+
+.success .icon {
+  color: var(--motif-color-success);
+}
+
+@media (forced-colors: active) {
+  .alert {
+    border-color: CanvasText;
+  }
+
+  .icon {
+    color: CanvasText;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "relied": {
+    "after_sigkill": "closed",
+    "closed_within_2s_of_sigkill": true,
+    "lobby": "PREPARED",
+    "playing": "RUNNING",
+    "server_sees_disconnect_within_15s": true,
+    "stream_after_move": "tone"
+  },
+  "info": {
+    "owner_pid": "reported",
+    "sigkill_to_closed_ms": 50
+  }
+}

@@ -1,0 +1,14 @@
+# SHA-256 of every migration file (ADR 0029). Never edit an entry: merged
+# migrations are immutable. 'go tool task generate' appends new files and
+# 'go tool task lint' checks the list. To change a migration that is not
+# merged yet, delete its line and run 'go tool task generate' again.
+16494f3f8ae96233f96b12ce4ed2758418739dee83c70761e6657179a9126c7a  0001_initial.sql
+c8ca51d85463806017f1bf0b601e89e2d18c8e4bfc7b06a89efeb4e9844cc05a  0002_library_upload_order_covers_grants.sql
+acab8855660e0fb336f8c664b715aa0b443d0bf1b021ced827ae5b68ae39ea77  0003_repeat_and_duration.sql
+4abe84dc3b26cd258bf3df0605fcdd6fd0ee0849e5e21f023a207a8731ce316e  0004_shuffle_state.sql
+ca3496727a397ec0ab097c23168d6948f1b316ad854a9204af93a1e4c757a601  0005_end_reason_and_item_error.sql
+98d5ec32e292bd0e941911616b87ac2e458b8f06db6404720c6352381cba1563  0006_speaker_identity_conflict.sql
+13e094be98b8d7a231369905ca48d1fbff065f5c82ef8bd8fbb9d12a28a8628d  0007_queue_item_tags.sql
+7b8585a7897ca136ff5d93670c1d531287499353c725f9e042122610adcb4d66  0008_entity_symbols.sql
+2685b00f5743788c33ee0847100475cf49d3b5ce4c6a8d07e382426ff9809f34  0009_session_member_origin.sql
+6dfcb835942cd152c039b0581dade317ec278244fcf210550821db8f6ccc204e  0010_remembered_phones.sql

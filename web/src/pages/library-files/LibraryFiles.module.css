@@ -1,0 +1,312 @@
+/* The Library (flows/library-files.md, style lab "glass"). Semantic --motif-* tokens only. */
+
+/* The page and, beside it, the chosen playback (NowPane). No `overflow` here: the pane is sticky. */
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-6);
+  min-width: 0;
+}
+
+/* It holds the drop zone while files are dragged (FolderTools.module.css). */
+.page {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+.filter {
+  inline-size: min(100%, 24rem);
+}
+
+.sortRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The songs lie on one gray card, below the covers. */
+.songsPane {
+  margin-block-start: var(--motif-space-2);
+  padding: var(--motif-space-4) var(--motif-space-5);
+}
+
+.songsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-2) var(--motif-space-4);
+  margin-block-end: var(--motif-space-2);
+}
+
+.songsHead h2 {
+  margin: 0;
+  font-size: var(--motif-font-size-md);
+  font-weight: var(--motif-font-weight-bold);
+}
+
+/* The rows reach a little beyond the words above them. */
+.songs {
+  margin-inline: calc(-1 * var(--motif-space-2));
+}
+
+.song {
+  border-radius: var(--motif-radius-md);
+}
+
+.song + .song {
+  box-shadow: 0 -1px 0 var(--motif-line);
+}
+
+.song[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+@media (max-width: 700px) {
+  .songsPane {
+    padding-inline: var(--motif-space-4);
+  }
+}
+
+.spinner {
+  animation: library-spin 1s linear infinite;
+}
+
+@keyframes library-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+/* A folder on its way: the measures of FolderGrid. */
+.loading {
+  container-type: inline-size;
+}
+
+.loadingTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+  gap: 24px 12px;
+}
+
+@container (min-width: 560px) {
+  .loadingTiles {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    column-gap: 18px;
+  }
+}
+
+.loadingTile {
+  display: grid;
+  gap: var(--motif-space-2);
+}
+
+.loadingTile > .loadingCover {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.loadingPlaces {
+  display: flex;
+  gap: var(--motif-space-2);
+}
+
+.loadingPlaces > * {
+  inline-size: 7rem;
+  block-size: var(--motif-touch-target-min);
+}
+
+.note {
+  margin: 0;
+  color: var(--motif-soft);
+  overflow-wrap: anywhere;
+}
+
+.visuallyHidden {
+  composes: visuallyHidden from '../../components/visuallyHidden.module.css';
+}
+
+.entryList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  min-height: var(--motif-touch-target-min);
+  padding: var(--motif-space-1) var(--motif-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill);
+}
+
+.entryFolder:has([data-row-link][data-hovered]) {
+  border-color: var(--motif-color-accent);
+}
+
+.entryFolder:has([data-row-link][data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+/* Whole-row link: the name's link stretches over the row; the menu button stays above it. */
+.entryLink {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.entryLink[data-focus-visible] {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.entryLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.entryName {
+  overflow-wrap: anywhere;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.entryKind {
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-xs);
+}
+
+.entryText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entryUnsupported .entryName,
+.entryUnsupported .entryKind {
+  color: var(--motif-color-text-muted);
+}
+
+.entryIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--motif-touch-target-min);
+  height: var(--motif-touch-target-min);
+  color: var(--motif-color-text-muted);
+}
+
+.menuButton {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--motif-touch-target-min);
+  min-height: var(--motif-touch-target-min);
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.menuButton[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+/* Reorder handle (LF-12): above the whole-row link; a touch drag starts only on it. */
+.handle {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--motif-touch-target-min);
+  min-height: var(--motif-touch-target-min);
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  background: transparent;
+  color: var(--motif-color-accent);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.handle[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.entry[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+/* The row being dragged (LF-12): dashed accent edge and a raised shadow. */
+.entry[data-dragging] {
+  border-style: dashed;
+  border-color: var(--motif-color-accent);
+  box-shadow: var(--motif-shadow-2);
+}
+
+/* The insertion line of a drag (a drop indicator between two rows). */
+.dropIndicator {
+  display: block;
+  min-width: 0;
+}
+
+.dropIndicator[data-drop-target] .dropLine {
+  display: block;
+  border-top: 4px solid var(--motif-color-accent);
+  margin-block: var(--motif-space-1);
+}
+
+.dropLine {
+  display: none;
+}
+
+/* The reason stands under the words and belongs to the item's name, as in the menus of RowMenu. */
+.moveText {
+  display: grid;
+}
+
+.moveReason {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}

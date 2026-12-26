@@ -1,0 +1,24 @@
+/* The words of a full-page state inside the Gate; everything else is Gate and StateScene. */
+.words {
+  display: grid;
+  justify-items: center;
+  gap: var(--motif-space-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.muted {
+  margin: 0;
+  max-width: 30rem;
+  color: var(--motif-soft);
+}
+
+.details {
+  color: var(--motif-soft);
+  --motif-details-summary-color: var(--motif-ink);
+}
+
+.action > * {
+  width: 100%;
+  min-height: 3.375rem;
+}

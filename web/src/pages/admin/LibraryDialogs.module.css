@@ -1,0 +1,85 @@
+/*
+ * Library dialogs (CD6 library-edit.html): form fields, type radio, preview sheet.
+ * Semantic --motif-* tokens only. Bottom sheet below 768 px, centred dialog from 768 px.
+ */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.paragraph {
+  margin: 0 0 var(--motif-space-2);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+.changed {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.typeLabel {
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.typeText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-1);
+}
+
+.radioGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.radio {
+  composes: option from '../../components/SourceToggle.module.css';
+  align-items: center;
+  padding-block: var(--motif-space-2);
+}
+
+.dot {
+  composes: dot from '../../components/SourceToggle.module.css';
+  margin-top: 0;
+}
+
+/* The preview dialog (BL-14): glass surface from Overlay.module.css (DialogSurface); wider than a confirm dialog. */
+.previewModal.previewModal {
+  max-width: min(100%, 40rem);
+}
+
+.previewActions {
+  display: flex;
+  flex-direction: column;
+}
+
+.previewActions > * {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .previewModal.previewModal {
+    width: min(100%, 40rem);
+  }
+
+  .previewActions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .previewActions > * {
+    width: auto;
+  }
+}

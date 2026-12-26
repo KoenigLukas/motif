@@ -1,0 +1,83 @@
+/* The speakers of a room or group: one row each, its level at the end while it plays. */
+.level {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  max-inline-size: 18rem;
+  color: var(--motif-ink);
+}
+
+/* The level keeps its place beside the menu, so the lines of all rows end together. */
+.member :has(> .level) {
+  flex: 1 1 14rem;
+  justify-content: flex-end;
+}
+
+/* Track and number on one line; the name of the speaker beside it says whose level it is. */
+.level > :first-child {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 12px;
+}
+
+.level label,
+.level > :first-child > :first-child > :first-child {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.level svg {
+  display: none;
+}
+
+.level [data-slider-track] {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.level [data-slider-readout] {
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 2.75rem;
+}
+
+.unconfirmed {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.member > :last-child:has(> .notice:empty) {
+  display: none;
+}
+
+.reason {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+}
+
+/* On a phone the level is a line of its own below name and menu: the thumb has the width of the pane. */
+@media (max-width: 580px) {
+  .member > :first-child:has(.level) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .member :has(> .level) {
+    display: contents;
+  }
+
+  .level {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    max-inline-size: none;
+  }
+
+  .level ~ * {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .level svg {
+    display: block;
+  }
+}

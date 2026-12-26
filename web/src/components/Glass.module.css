@@ -1,0 +1,120 @@
+/*
+ * The materials of a control (ADR 0124, ADR 0139), shared through `composes`. Every
+ * colour is inherited from the recipe of the nearest lit surface (styles/glass.css), so a control
+ * fits the surface it lies on. No blur here: only the floating surfaces blur, and they are large.
+ */
+
+/* Raised above its surface: a secondary button, a chosen tab, a segment. */
+.raised {
+  background: var(--motif-fill-2);
+  box-shadow: inset 0 0 0 1px var(--motif-line), var(--motif-shadow-1);
+}
+
+/* A card on the page. No glass box lies inside another one: a list, a table or an empty
+   state in the card gives up its own surface, and its rows reach a little beyond the text beside them. */
+.sheet {
+  background: var(--motif-sheet);
+  border-radius: var(--motif-radius-xl);
+  box-shadow: var(--motif-fall);
+}
+
+.sheet > * {
+  --motif-management-surface: transparent;
+  --motif-management-shadow: none;
+  --motif-list-bleed: var(--motif-space-3);
+}
+
+/* One switch with a few positions: a groove, and the chosen position raised in it. */
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--motif-radius-pane);
+  background: var(--motif-well);
+  box-shadow: inset 0 1px 3px var(--motif-hole), inset 0 0 0 1px var(--motif-line);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--motif-touch-target-min);
+  padding-inline: var(--motif-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  color: var(--motif-soft);
+  font: inherit;
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  cursor: pointer;
+}
+
+.segment:is(:hover, [data-hovered]) {
+  background: var(--motif-fill);
+}
+
+.segment:is([aria-pressed='true'], [aria-current], [data-selected]) {
+  background: var(--motif-fill-2);
+  box-shadow: var(--motif-shadow-1);
+  color: var(--motif-ink);
+}
+
+/* More contrast: the chosen position has an edge. */
+@media (prefers-contrast: more) {
+  .segment:is([aria-pressed='true'], [aria-current], [data-selected]) {
+    border-color: var(--motif-edge);
+  }
+}
+
+/* The one main action of a surface, and what is switched on: the accent, solid. */
+.gem {
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+}
+
+/* The sign of the house: a ball of the same accent. */
+.jewel {
+  flex: none;
+  border-radius: 50%;
+  background: var(--motif-gem);
+}
+
+/* Pressed into the surface: a field and everything one types or ticks into. */
+.well {
+  background: var(--motif-well);
+  box-shadow: inset 0 1px 3px var(--motif-hole);
+}
+
+/* A menu, a dialog, a message: it floats over moving content, so it blurs what lies under it. */
+.floating {
+  background-color: var(--motif-float);
+  -webkit-backdrop-filter: var(--motif-frost);
+  backdrop-filter: var(--motif-frost);
+  box-shadow: var(--motif-shadow-3);
+}
+
+@media (forced-colors: active) {
+  .sheet,
+  .segments {
+    border: 1px solid CanvasText;
+  }
+
+  .segment:is([aria-pressed='true'], [aria-current], [data-selected]) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .jewel {
+    background: CanvasText;
+  }
+
+  .gem {
+    background: ButtonFace;
+    color: ButtonText;
+    outline: 1px solid ButtonText;
+    outline-offset: -3px;
+  }
+}

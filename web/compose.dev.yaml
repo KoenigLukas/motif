@@ -1,0 +1,64 @@
+# Containerized Node.js 24 LTS and Playwright toolchain (ADR 0035).
+# No hardcoded `name:` so parallel git worktrees keep distinct Compose projects and volumes.
+# One shared toolchain image for every project (`image:`), so `-p <name>` never builds a copy;
+# change its tag whenever Dockerfile.dev changes, or Compose keeps using the old build.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: motif-web-toolchain:node24
+    volumes:
+      - ..:/repo
+      - web_node_modules:/repo/web/node_modules
+    working_dir: /repo/web
+
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: motif-web-toolchain:node24
+    volumes:
+      - ..:/repo
+      - web_node_modules:/repo/web/node_modules
+    working_dir: /repo/web
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_MODE: ${VITE_API_MODE:-mock}
+      VITE_API_TARGET: ${VITE_API_TARGET:-https://localhost:8443}
+      VITE_DEV_TLS_CERT: ${VITE_DEV_TLS_CERT:-}
+      VITE_DEV_TLS_KEY: ${VITE_DEV_TLS_KEY:-}
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    volumes:
+      - ..:/repo
+      - web_node_modules:/repo/web/node_modules
+    working_dir: /repo/web
+    ipc: host
+    command: ["npm", "run", "test:e2e"]
+
+  # Integrated tests against the stack of server/.integration (docs/integration.md, "Commands").
+  integration:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    volumes:
+      - ..:/repo
+      - web_node_modules:/repo/web/node_modules
+    working_dir: /repo/web
+    ipc: host
+    env_file:
+      - path: ../server/.integration/playwright.env
+        required: false
+    networks:
+      - motif-integration
+    command: ["npm", "run", "test:integration"]
+
+networks:
+  motif-integration:
+    external: true
+
+volumes:
+  web_node_modules:

@@ -1,0 +1,117 @@
+/* Home: the places as a grid of glass cards, the chosen playback beside them on a wide window. */
+.columns {
+  display: flex;
+  gap: var(--motif-space-6);
+}
+
+.page {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-3);
+}
+
+.heading {
+  flex: 1 1 auto;
+}
+
+.search {
+  flex: 0 1 16rem;
+}
+
+.create > button {
+  gap: var(--motif-space-2);
+  padding-inline: var(--motif-space-4) var(--motif-space-3);
+  font: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+  background: var(--motif-fill-2);
+  box-shadow: inset 0 0 0 1px var(--motif-line), var(--motif-shadow-1);
+}
+
+.create > button:is([data-hovered], [aria-expanded='true']) {
+  background: var(--motif-fill-3);
+}
+
+.note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 16px;
+}
+
+/* The picture of a card takes its size from the width of the card. */
+.grid > li {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.skeleton {
+  box-sizing: border-box;
+  padding: 17px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  border-radius: var(--motif-radius-glass);
+}
+
+.skeleton > span {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton .skeletonCover {
+  inline-size: clamp(4.75rem, 27cqi, 6.5rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 16px;
+}
+
+.skeleton .skeletonFoot {
+  grid-column: 1 / -1;
+  block-size: 36px;
+  border-radius: var(--motif-radius-full);
+}
+
+@media (max-width: 580px) {
+  .grid {
+    gap: 12px;
+  }
+
+  /* The heading and Create share a line, the search has its own. */
+  .search {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .note {
+    order: 2;
+  }
+
+  .skeleton {
+    padding: 13px;
+  }
+}
+
+@media (forced-colors: active) {
+  .create > button {
+    border: 1px solid ButtonText;
+  }
+}

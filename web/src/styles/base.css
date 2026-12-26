@@ -1,0 +1,128 @@
+/*
+ * Global base styles (ADR 0139, ADR 0030, ADR 0031). Uses the tokens of glass.css and tokens.css only.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  font-size: 100%;
+  font-variant-numeric: lining-nums;
+  color: var(--motif-color-text);
+  background-color: var(--motif-wall);
+}
+
+/* The page: one gray, a little lighter at the top, with fine grain so no bands show.
+   It is fixed, so pages move over it. */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("./grain.svg"), var(--motif-field), var(--motif-wall);
+  background-blend-mode: soft-light, normal, normal;
+}
+
+@media (forced-colors: active) {
+  html::before {
+    display: none;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: transparent;
+  color: var(--motif-color-text);
+  font-family: var(--motif-font-sans);
+  font-size: var(--motif-font-size-md);
+  font-weight: var(--motif-font-weight-regular);
+  line-height: var(--motif-line-height-normal);
+  word-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--motif-font-display);
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  letter-spacing: var(--motif-tracking-display);
+  font-size: var(--motif-font-size-display-2);
+  line-height: var(--motif-line-height-tight);
+}
+
+h2 {
+  font-size: var(--motif-font-size-xl);
+  line-height: var(--motif-line-height-snug);
+}
+
+h3 {
+  font-size: var(--motif-font-size-lg);
+  line-height: var(--motif-line-height-snug);
+}
+
+a {
+  color: var(--motif-color-link);
+}
+
+/* Visible focus ring everywhere (accessibility.md A3, NFR-APP-002). Never removed. */
+:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+/*
+ * A heading the page focuses itself (tabindex="-1": the h1 after navigation or a result, a new
+ * section) shows no ring (BUG-053, A3). Tab never reaches it, so it is never a keyboard focus stop;
+ * a screen reader still announces it. Every control keeps the ring above. Forced colours draw the
+ * outline in a system colour, so it stays visible there.
+ */
+:is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:is(:focus, :focus-visible) {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* Reduced motion: the tokens collapse durations; this also switches animations and
+ * transitions off for components that do not use the duration tokens. A transition gets no time at all,
+ * not a very short one: every element would start one for each colour it inherits, one frame per level,
+ * and a new light or theme would crawl down the page. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,23 @@
+{
+  "bitrateKbps": 355.8068,
+  "bytes": 2668551,
+  "ffmpegCommand": "ffmpeg -hide_banner -nostdin -y -f lavfi -i sine=frequency=523:sample_rate=44100:duration=60 -f lavfi -i anoisesrc=color=pink:amplitude=0.02:sample_rate=44100:duration=60 -filter_complex [0:a][1:a]amix=inputs=2:duration=first:normalize=0,aformat=sample_fmts=s16:channel_layouts=stereo[a] -map [a] -c:a flac /tmp/tone.flac",
+  "seconds": 60,
+  "sessionFile": {
+    "currentFileName": "load-contact-523hz.flac",
+    "currentPosition": 0,
+    "itemCount": 1,
+    "mediaDurationMs": 60000,
+    "mediaPositionMs": 2080,
+    "queueRevision": 0,
+    "repeatMode": "off",
+    "shuffle": false
+  },
+  "sessionMembers": {
+    "01a220e8-4802-732d-8209-f1e2d5d3e601": "playing"
+  },
+  "sessionPlays": true,
+  "sessionSpeakers": 1,
+  "toneCheck523Hz": "ok",
+  "uploadAccepted": true
+}

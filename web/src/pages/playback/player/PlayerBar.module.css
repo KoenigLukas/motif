@@ -1,0 +1,603 @@
+/*
+ * The player bar (ADR 0124 point 5, style lab "glass": .dock and .playbacks): one pane of dense, frosted
+ * glass over the page, in the light of the chosen playback. Everything that plays stands in a row on top
+ * of it, each entry in the light of its own song; the buttons below belong to the chosen one.
+ */
+.player {
+  grid-area: pb;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  margin: 0 max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+  padding: 8px 10px;
+  color: var(--motif-ink);
+  background: var(--motif-bar);
+  -webkit-backdrop-filter: var(--motif-frost);
+  backdrop-filter: var(--motif-frost);
+  border-radius: var(--motif-radius-glass);
+  box-shadow: var(--motif-fall);
+  animation: rise var(--motif-duration-slow) var(--motif-easing-enter) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Everything that plays ---------- */
+.rowBox + .session {
+  margin-top: 6px;
+}
+
+.ask {
+  padding: 0 6px 4px;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  line-height: var(--motif-line-height-snug);
+}
+
+/* The padding keeps the focus rings inside the scrolled box. */
+.row {
+  display: flex;
+  gap: 6px;
+  margin: -5px;
+  padding: 5px;
+  overflow-x: auto;
+  border-radius: 19px;
+  scroll-padding-inline: 24px;
+  scrollbar-width: none;
+}
+
+/* Positioned, so the hidden name stays in the scrolled row. */
+.entry {
+  position: relative;
+  flex: 1 0 8.5rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 10px 5px 7px;
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  color: var(--motif-ink);
+  /* Solid, so its text needs no thought about the bar below it. */
+  background: linear-gradient(100deg, var(--motif-pane), var(--motif-deep)), var(--motif-base);
+  box-shadow: inset 0 1px 0 var(--motif-line);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: inherit;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.entry:hover {
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.entry[aria-current] {
+  background: linear-gradient(100deg, var(--motif-lamp), var(--motif-pane)), var(--motif-lamp);
+  box-shadow: inset 0 0 0 1.5px var(--motif-chosen);
+}
+
+.entry:focus-visible {
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.entryText {
+  display: grid;
+  min-width: 0;
+}
+
+.entryPlace,
+.place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.entryPlace b,
+.place b,
+.entrySong,
+.line {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.entryPlace b,
+.place b {
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.entrySong {
+  color: var(--motif-soft);
+  font-size: 0.8125rem;
+}
+
+/* The bar below names the song of the chosen one. */
+.entry[aria-current] .entrySong {
+  display: none;
+}
+
+.mark {
+  color: var(--motif-accent);
+}
+
+/* ---------- Pictures ---------- */
+.cover {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--motif-fill-2);
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entryCover {
+  width: 30px;
+  border-radius: 8px;
+}
+
+.entryPicture {
+  position: relative;
+  display: grid;
+}
+
+/* Phone only: the row there has no words for the state. */
+.sign {
+  display: none;
+}
+
+.songCover {
+  width: 52px;
+  border-radius: var(--motif-radius-md);
+  box-shadow: var(--motif-shadow-1);
+}
+
+/* ---------- The chosen playback ---------- */
+/* Phone: song, play, Next and Stop on one line; the page of the playback has the rest. */
+.session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.session .song {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  margin-inline-end: 6px;
+  color: var(--motif-ink);
+  text-decoration: none;
+  border-radius: var(--motif-radius-md);
+}
+
+.session .song[data-hovered] {
+  color: var(--motif-ink);
+}
+
+.session .song[data-hovered] .title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.songText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.place {
+  font-size: 0.875rem;
+}
+
+:is(.place, .entryPlace) svg:not(.mark) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--motif-accent);
+}
+
+/* The drawn speaker is an upright box, not a symbol of 18 px. */
+:is(.place, .entryPlace) [data-speaker-cabinet] {
+  inline-size: 13px;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.2;
+}
+
+.line {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.controls {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* The gem while the playback sounds, gray with a coloured symbol while it is paused. */
+.session .play {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.play:not([data-sounds]) {
+  color: var(--motif-accent);
+}
+
+.play svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.session .skip {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--motif-ink);
+}
+
+.session .skip[aria-disabled='true']:not([data-pending]) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Always there; its look is StopKey's. */
+.session .stop {
+  grid-column: 3;
+}
+
+.skip svg {
+  fill: currentColor;
+}
+
+@media (max-width: 767.98px) {
+  /* The picture over the name of the place: four of them fit on a phone. The bar below shows the song of the chosen one. */
+  .entry {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 8px 4px;
+  }
+
+  .entryText {
+    max-width: min(100%, 8rem);
+  }
+
+  .entryPlace {
+    gap: 4px;
+    font-size: 0.75rem;
+  }
+
+  .entrySong,
+  .entryPlace .mark {
+    display: none;
+  }
+
+  .entryPlace svg:not(.mark) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .entryPlace [data-speaker-cabinet] {
+    inline-size: 10px;
+  }
+
+  /* Over the whole picture, so it reads on any cover. */
+  .sign {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--motif-ink);
+    background: color-mix(in oklab, var(--motif-base) 74%, transparent);
+  }
+
+  .sign svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Pause, Next and Stop; Previous, Shuffle and Repeat are on the page of the playback. */
+  .session :is(.mode, .skip:has(~ .skip, ~ .play), .progress, .volume, .line:not([data-state])) {
+    display: none;
+  }
+
+  .session {
+    column-gap: 0;
+  }
+
+  .session .song {
+    gap: 10px;
+    margin-inline-end: 4px;
+  }
+
+  .songCover {
+    width: 44px;
+  }
+
+  .controls {
+    gap: 0;
+  }
+
+  .title:has(+ .line[data-state]) {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .session .skip {
+    display: none;
+  }
+}
+
+/* ---------- Notices ---------- */
+.alert {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.cue {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.cueLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--motif-touch-target-min);
+  padding-inline: 6px;
+}
+
+/* Read by screen readers, not drawn. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- From 768 px: song, controls over the time, volume and Stop ---------- */
+@media (min-width: 768px) {
+  .player {
+    margin: 0 var(--motif-space-4) var(--motif-space-4);
+    padding: 12px 14px;
+  }
+
+  .rowBox + .session {
+    margin-top: 10px;
+  }
+
+  .row {
+    gap: 8px;
+  }
+
+  .entry {
+    flex-basis: 10.5rem;
+  }
+
+  .session .stop {
+    margin-inline-start: 6px;
+  }
+
+  /* No transport: the song takes the width, the volume and Stop stand at the end. */
+  .session {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14.375rem) auto;
+    column-gap: 8px;
+  }
+
+  .session .song {
+    grid-row: 1;
+    grid-column: 1;
+    margin-inline-end: 12px;
+  }
+
+  .volume {
+    grid-row: 1;
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .session .stop {
+    grid-row: 1;
+  }
+
+  /* Previous, play and next stand in the middle; the time below them, when there is one. */
+  .session[data-has-transport] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.9fr) auto;
+  }
+
+  [data-has-transport] .controls {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  [data-has-transport] .volume {
+    grid-column: 3;
+    justify-self: end;
+    width: min(100%, 14.375rem);
+    padding-inline-start: 10px;
+  }
+
+  [data-has-transport] .stop {
+    grid-column: 4;
+  }
+
+  [data-has-progress] :is(.song, .volume, .stop) {
+    grid-row: 1 / span 2;
+  }
+
+  .session .progress {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  /* Elapsed time, line and total on one line (PlaybackProgress puts the times below the line). */
+  .session .progress:not(p) {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem;
+    align-items: center;
+    /* Half the knob (8 px) and 8 px of air at both ends of the line. */
+    gap: 16px;
+  }
+
+  .progress:not(p) > :first-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .progress:not(p) > :last-child {
+    display: contents;
+  }
+
+  .progress > :last-child > span {
+    grid-row: 1;
+    color: var(--motif-soft);
+  }
+
+  .progress > :last-child > :first-child {
+    grid-column: 1;
+    text-align: end;
+  }
+}
+
+@media (min-width: 1181px) {
+  .player {
+    padding-inline: 14px 18px;
+  }
+
+  .songCover {
+    width: 64px;
+  }
+
+  .title {
+    -webkit-line-clamp: 1;
+  }
+
+  .session .song {
+    gap: 14px;
+  }
+
+  .session[data-has-transport] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) auto;
+  }
+}
+
+p.progress {
+  text-align: center;
+}
+
+/* The volume on one line: symbol, line and number (Slider puts the label above). */
+.volume > * {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Half the knob (12 px) and 8 px of air at both ends of the line. */
+  column-gap: 20px;
+}
+
+.volume label {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.volume [data-slider-track] {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.volume [data-slider-readout] {
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 2.75rem;
+}
+
+/* A mouse has no sideways swipe: the row shows a thin bar once it is wider than its place. */
+@media (min-width: 768px) and (pointer: fine) {
+  .row {
+    scrollbar-width: thin;
+    scrollbar-color: var(--motif-line) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player {
+    animation: none;
+  }
+}
+
+:global(html[data-motion='reduce']) .player {
+  animation: none;
+}
+
+/* More contrast: solid glass whose rim is faint gets an edge. */
+@media (prefers-contrast: more) {
+  .player,
+  .entry {
+    border: 1px solid var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .player,
+  .entry {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  .entry[aria-current] {
+    border: 3px solid Highlight;
+  }
+}

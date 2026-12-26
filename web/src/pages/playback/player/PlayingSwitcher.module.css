@@ -1,0 +1,244 @@
+/* Everything that plays (style lab "glass", .playbacks and .places): lit panes in a row on a computer, round
+   symbols on a phone, where the chosen one also has its name. */
+.row {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: -5px;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.place,
+.large {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 0;
+  color: var(--motif-ink);
+  /* Solid, so its words need no thought about what lies below. */
+  background: linear-gradient(100deg, var(--motif-pane), var(--motif-deep)), var(--motif-base);
+  box-shadow:
+    inset 0 1px 0 var(--motif-line),
+    inset 0 0 0 1px var(--motif-line);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.place {
+  flex: 1 0 11rem;
+  max-width: 20rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-height: 60px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 18px;
+}
+
+.place:hover {
+  box-shadow: inset 0 0 0 1px var(--motif-edge);
+}
+
+.place[aria-current] {
+  background: linear-gradient(100deg, var(--motif-lamp), var(--motif-pane)), var(--motif-lamp);
+  box-shadow: inset 0 0 0 1.5px var(--motif-chosen);
+}
+
+.place:focus-visible,
+.large:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 1px;
+}
+
+.place .cover {
+  --cover-size: 44px;
+  --cover-radius: 12px;
+}
+
+.symbol {
+  display: none;
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.words > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name b {
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.name svg {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.name svg:not([data-icon='playing']) {
+  width: 18px;
+  height: 18px;
+}
+
+/* The drawn speaker is an upright box, not a symbol of 18 px. */
+.name [data-speaker-cabinet] {
+  inline-size: 13px;
+}
+
+.song {
+  font-size: 0.875rem;
+}
+
+/* ---------- Nothing is shown yet: large panes to choose from ---------- */
+.panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--motif-space-4);
+}
+
+.large {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-5);
+  padding: var(--motif-space-5);
+  border-radius: var(--motif-radius-pane);
+  background: var(--motif-pane-lit), var(--motif-base);
+  box-shadow: var(--motif-fall);
+}
+
+.large[data-low] {
+  background: var(--motif-pane-low), var(--motif-base);
+}
+
+.large:hover {
+  box-shadow: var(--motif-fall), inset 0 0 0 1.5px var(--motif-chosen);
+}
+
+.large .cover {
+  --cover-size: 8rem;
+  --cover-radius: var(--motif-radius-lg);
+}
+
+.large .words {
+  gap: 4px;
+}
+
+.large .name {
+  color: var(--motif-soft);
+}
+
+.large .song {
+  font-size: 1.5rem;
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.large .line {
+  color: var(--motif-soft);
+}
+
+@media (max-width: 767.98px) {
+  .row {
+    flex: none;
+    gap: 6px;
+    margin-inline: calc(-1 * var(--player-pad, 20px));
+    padding-inline: var(--player-pad, 20px);
+  }
+
+  /* Centred while they fit; auto margins do not cut the start off when they do not. */
+  .place:first-child {
+    margin-inline-start: auto;
+  }
+
+  .place:last-child {
+    margin-inline-end: auto;
+  }
+
+  .place {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: var(--motif-radius-full);
+  }
+
+  .place .cover {
+    display: none;
+  }
+
+  .symbol {
+    display: grid;
+    place-items: center;
+    color: var(--motif-accent);
+  }
+
+  .large .symbol,
+  .place:not([aria-current]) .words {
+    display: none;
+  }
+
+  .symbol svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .symbol [data-speaker-cabinet] {
+    inline-size: 15px;
+  }
+
+  .place[aria-current] {
+    padding: 0 17px 0 14px;
+  }
+
+  /* The round symbol of the chip says it already. */
+  .place .song,
+  .place .name > :not(b) {
+    display: none;
+  }
+
+  .large .cover {
+    --cover-size: 6rem;
+  }
+
+  .large .song {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .place,
+  .large {
+    box-shadow: inset 0 0 0 2px var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .place,
+  .large {
+    border: 1px solid ButtonText;
+  }
+
+  .place[aria-current] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

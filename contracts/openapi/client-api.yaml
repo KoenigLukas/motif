@@ -1,0 +1,819 @@
+openapi: 3.1.0
+info:
+  title: motif Client API
+  version: 1.6.0
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+  description: |
+    **State:** Accepted (D-127) under CON-SYS-001 / ADR 0003. Later changes
+    need a new `D-NNN` and a version bump. The authentication model follows
+    ADR 0015 (Accepted, D-110; CON-DISC-001). **1.1.0 (D-184):** the
+    playback operations are final under the audio pipeline of ADR 0069
+    (D-183); the shapes are unchanged from 1.0.0. The points settled before
+    acceptance are listed at the end of this description (D-126).
+
+    **1.6.0 (D-261):** what bears the product's name is renamed, among it
+    the `x-motif-*` extensions. No shape changes.
+
+    **1.5.0 (D-253):** `source_connected` may carry `phone`, so the server
+    can remember the phone for the user who paired it (FR-AUDIO-024,
+    ADR 0143).
+
+    **1.2.0 (D-194):** the Bluetooth source (ADR 0077). Adds
+    `uploadCaptureAudio`, through which the capture node sends the
+    phone's decoded audio, and the session event `bluetooth_pairing_ended`
+    with its `pairingOutcome`. `bluetooth_pairing_requested` is no longer
+    provisional.
+
+    **1.3.0 (D-237):** the session event `bluetooth_track_changed` with its
+    `track`: the title and artist of the song the phone plays.
+
+    **1.4.0 (D-243):** the cover and the playback state of the phone
+    (FR-AUDIO-023, ADR 0125). Adds `uploadBluetoothCover`, `track.trackId`
+    and the session event `bluetooth_playback_changed` with its `playback`.
+
+    The interface a speaker node calls on the central server (ADR 0013):
+    registration, the pairing exchange, heartbeat and log upload. Its
+    counterpart, which the server calls on each node, is `node-api.yaml`.
+    Shared components (error envelope, error catalogue, scalar types) live
+    in `common.yaml` (ADR 0014).
+
+    ## Transport
+
+    - HTTPS only (TLS 1.3), on its own port of the server container,
+      separate from the browser port (ADR 0013). JSON bodies only.
+    - The server presents its **control key** (ADR 0015), not the browser
+      certificate of ADR 0005. On first registration the node records the
+      key's SHA-256 SPKI fingerprint and shows it in node setup. After
+      adoption the node refuses any other server key.
+
+    ## Node authentication (ADR 0015)
+
+    - Every call carries the node's self-signed certificate as the TLS
+      client certificate (`nodeKey`). The **node identity** is `sha256:`
+      plus the lowercase hex SHA-256 fingerprint of that certificate's
+      public key (SPKI). The server takes it from the TLS handshake only,
+      never from a header or a body (FR-DISC-003, NFR-DISC-004).
+    - The node's **network address** is the TCP peer address of the
+      connection. Forwarding headers are ignored unless they come from a
+      proxy configured as trusted (NFR-DISC-004).
+    - After adoption, calls also carry `Authorization: Bearer <node
+      credential>` (`nodeCredential`). The credential is issued only by
+      `POST /pairing/credential` (IR-DISC-001, NFR-DISC-003). It is an
+      opaque 256-bit value. The server stores only its HMAC (ADR 0010,
+      DR-DISC-001). A missing or wrong credential, or a credential of
+      another speaker, answers `401 unauthenticated` and changes nothing
+      (NFR-DISC-003, FR-DISC-003). The server reports such a conflicting
+      identity claim to administrators in its log.
+    - `x-motif-authorization` values:
+      - `node_key`: any TLS client key. Used before adoption.
+      - `node_key_adopted`: the key of an adopted speaker, without a
+        credential. Used only by the pairing exchange.
+      - `node`: the key of an adopted speaker and that speaker's current
+        credential.
+
+    ## Node lifecycle
+
+    1. Discover the server through DNS-SD (`_motif-client._tcp`) or use the
+       configured address (FR-DISC-006, ADR 0022).
+    2. `POST /registrations` every heartbeat period while pending. The first
+       call creates the pending speaker (FR-DISC-001).
+    3. `POST /pairing-codes`, show the code and the server fingerprint in
+       node setup. The administrator adopts the speaker in the web
+       interface with that code (App API `adoptSpeaker`, FR-DISC-002).
+    4. When registration answers `adopted`, call `POST /pairing/credential`
+       once and store the credential.
+    5. `POST /heartbeats` every heartbeat period (NFR-DISC-001). `POST /logs`
+       when log lines are pending.
+
+    Every call from the node ends within one heartbeat period, except
+    `uploadCaptureAudio`, which lasts as long as the phone's audio flows.
+    After a
+    failed, refused or timed-out call the node logs the answer locally and
+    retries at its next heartbeat time (NFR-DISC-005).
+
+    ## Request rules
+
+    - State-changing operations require `Content-Type: application/json`
+      when they have a body (`400 invalid_content_type`). Unknown JSON
+      members are rejected (`400 validation_failed`). There is no `Origin`
+      check: no browser calls this API.
+    - Bodies are limited to 64 KiB on `POST /logs` (FR-OPS-014) and 16 KiB
+      elsewhere (`413 body_too_large`), except the audio stream of
+      `POST /capture-audio`, which has no size limit and counts as one call
+      against the rate limit. Rates are limited per source address
+      before adoption (60 per minute) and per speaker after it (600 per
+      minute, and 20 log submissions per minute) (`429 rate_limited` with
+      `Retry-After`, NFR-SEC-001, FR-OPS-014). All defaults are
+      configurable. These answers can occur on every operation and are not
+      repeated per operation.
+    - `500 internal_error` and `503 database_unavailable` can occur on every
+      operation.
+    - Credentials and pairing codes never appear in a path, a query string
+      or a log line (NFR-OPS-002).
+
+    ## Settled points (D-126)
+
+    1. **Credential model:** ADR 0015 (D-110).
+    2. **Data-model amendment:** applied to `data-model.md` (D-111).
+    3. **Discovery (FR-DISC-006)** is not an HTTP operation and is defined
+       in ADR 0022: the server announces the Client API port through DNS-SD
+       on the LAN, service type `_motif-client._tcp`, and setup offers manual
+       address entry when zero or several servers answer.
+    4. **Heartbeat period from the server:** registration and heartbeat
+       answers return `heartbeatIntervalSeconds`, and the node uses it from
+       the next call on. The server's configuration therefore governs both
+       the period and the offline timeout of NFR-DISC-001. Until its first
+       answer, a node uses 10 seconds.
+    5. **Playback operations:** `POST /playback-authority`
+       (NFR-AUDIO-006, D-067) and `POST /session-events` (IR-PLAY-003,
+       FR-PLAY-011, FR-AUDIO-002); the server is the session coordinator
+       (ADR 0069), final in 1.1.0 (D-184). File-source
+       events (pause, item change, exhaustion) stay inside the server and
+       are not in this document.
+    6. **Fingerprints in the web interface:** App API 1.1.0 shows the server
+       control key fingerprint and each pending speaker's node identity for
+       the administrator's comparison (ADR 0015).
+    7. **New error codes** in `common.yaml` 1.1.0: `speaker_not_adopted`
+       and `credential_already_claimed`.
+    8. **Calls without the credential after adoption:** two operations
+       accept an adopted node's TLS key without its credential.
+       `registerNode` answers an adopted identity with its state and changes
+       nothing; `issueNodeCredential` is the pairing exchange that
+       IR-DISC-001 requires before the node has a credential. Every other
+       operation requires the credential (NFR-DISC-003).
+servers:
+  - url: /client/v1
+    description: Client API port of the central server (ADR 0013).
+
+tags:
+  - name: registration
+    description: First contact and pending state (DISC).
+  - name: pairing
+    description: Pairing code and credential issue (FR-DISC-002, IR-DISC-001).
+  - name: liveness
+    description: Heartbeats (FR-DISC-004, NFR-DISC-001).
+  - name: logs
+    description: Node log upload (FR-OPS-013, FR-OPS-014).
+  - name: playback
+    description: Playback authority, session events and the capture node's audio (ADR 0069, ADR 0077).
+
+security:
+  - nodeKey: []
+    nodeCredential: []
+
+paths:
+  /registrations:
+    post:
+      tags: [registration]
+      operationId: registerNode
+      summary: Register a node, or read its adoption state
+      description: |
+        Idempotent upsert on the node identity from the TLS client
+        certificate (FR-DISC-001, DR-DISC-001). The first call from an
+        unknown identity creates a pending speaker with a server-chosen
+        placeholder name, visible only to administrators. Concurrent first
+        calls create exactly one record.
+
+        Later calls return the current state:
+
+        - `pending`: the stored address and `nodeApiPort` are updated from
+          this call.
+        - `adopted`: nothing is changed. Address updates of an adopted
+          speaker come only from authenticated heartbeats (FR-SEC-002,
+          FR-DISC-003). The node continues with the pairing exchange if it
+          has no credential yet.
+        - `rejected`: nothing is changed and no pending speaker is created
+          (FR-DISC-002). The node stays rejected until fresh setup, which
+          creates a new key and so a new identity.
+
+        A node removed by an administrator (FR-SPKR-004) has no record left,
+        so its next registration creates a new pending speaker. Its old
+        credential stays invalid (D-028).
+      security:
+        - nodeKey: []
+      x-motif-authorization: {kind: node_key}
+      x-motif-requirements: [FR-DISC-001, FR-DISC-002, FR-DISC-003, IR-DISC-001, DR-DISC-001, NFR-DISC-004, NFR-DISC-005, ADR-0015]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegistrationRequest'}
+      responses:
+        '200':
+          description: The node's speaker ID and adoption state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RegistrationResult'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401':
+          description: '`unauthenticated`: no TLS client certificate.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /pairing-codes:
+    post:
+      tags: [pairing]
+      operationId: requestPairingCode
+      summary: Get a fresh one-time pairing code for node setup to show
+      description: |
+        Only for a pending speaker. Generates a new code, stores only its
+        HMAC bound to this speaker (ADR 0010) and returns it once. A new
+        request replaces the previous code, which stops working. The code
+        expires 10 minutes after this answer, configurable (D-044). Node
+        setup shows the code with `expiresAt` and the server control
+        fingerprint; the administrator enters it in the App API adoption
+        (FR-DISC-002). A successful adoption consumes it.
+
+        Errors: `404 not_found` (the identity has not registered),
+        `409 speaker_not_pending` (adopted or rejected).
+      security:
+        - nodeKey: []
+      x-motif-authorization: {kind: node_key}
+      x-motif-requirements: [FR-DISC-002, IR-DISC-001, D-019, D-044, ADR-0015]
+      responses:
+        '201':
+          description: A new pairing code.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PairingCode'}
+        '401':
+          description: '`unauthenticated`: no TLS client certificate.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409':
+          description: '`speaker_not_pending`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /pairing/credential:
+    post:
+      tags: [pairing]
+      operationId: issueNodeCredential
+      summary: Receive the node credential after adoption (the pairing exchange)
+      description: |
+        The only way a node credential is delivered (IR-DISC-001, D-019).
+        Bound to the approved node by its TLS identity: only the key the
+        administrator adopted receives it. The server generates an opaque
+        256-bit credential, stores only its HMAC and returns it in this
+        response only.
+
+        Until the credential's first successful use on another operation,
+        a repeated call issues a fresh credential and invalidates the
+        previous one, so a lost response does not strand the node. After
+        the first use the call answers `409 credential_already_claimed`;
+        the node then needs fresh setup (D-028).
+
+        Errors: `404 not_found` (unknown identity), `409 speaker_not_adopted`
+        (pending or rejected), `409 credential_already_claimed`.
+      security:
+        - nodeKey: []
+      x-motif-authorization: {kind: node_key_adopted}
+      x-motif-requirements: [IR-DISC-001, NFR-DISC-003, DR-DISC-001, FR-DISC-002, D-019, ADR-0015]
+      responses:
+        '201':
+          description: The node credential. The node stores it readable only by its service account.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IssuedCredential'}
+        '401':
+          description: '`unauthenticated`: no TLS client certificate.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409':
+          description: '`speaker_not_adopted` or `credential_already_claimed`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /heartbeats:
+    post:
+      tags: [liveness]
+      operationId: sendHeartbeat
+      summary: Report that the node is alive
+      description: |
+        Sent every `heartbeatIntervalSeconds`, 10 seconds by default
+        (NFR-DISC-001). The server records the heartbeat against the
+        adopted speaker identified by the TLS key and credential
+        (FR-DISC-004). It measures the offline timeout with its own
+        monotonic clock only (NFR-DISC-002), stores the wall-clock time in
+        `last_heartbeat_at` for display, and updates the stored address
+        when the connection comes from a new one (FR-DISC-003). After a
+        server restart every speaker is offline until its first heartbeat.
+
+        A heartbeat grants no playback authority and never restores or
+        issues a credential (IR-DISC-001, NFR-AUDIO-006).
+
+        Errors: `401 unauthenticated` (missing or wrong credential, or the
+        speaker is pending or rejected: the heartbeat is discarded,
+        FR-DISC-004), `404 not_found` (the identity is unknown, for example
+        after removal; the registry stays unchanged, IR-DISC-001).
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [FR-DISC-003, FR-DISC-004, IR-DISC-001, NFR-DISC-001, NFR-DISC-002, NFR-DISC-003, NFR-DISC-005, ADR-0015]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HeartbeatRequest'}
+      responses:
+        '200':
+          description: Recorded.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HeartbeatResult'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /logs:
+    post:
+      tags: [logs]
+      operationId: uploadNodeLogs
+      summary: Ship a batch of node log lines to the server
+      description: |
+        Accepted only with the speaker's credential (FR-OPS-013). The server
+        records the sending speaker and its own receive time with each
+        line, writes them to the rotated speaker logs (FR-OPS-012), and
+        serves them read-only through the App API `getSpeakerLogs`.
+
+        A submission over 64 KiB answers `413 body_too_large`; more than
+        20 submissions per minute per speaker answer `429 rate_limited`
+        with `Retry-After` (FR-OPS-014, both configurable). The node then
+        sends smaller batches less often. A submission that is not stored
+        always answers an error status; nothing is partially stored.
+
+        Lines must not contain credentials or pairing codes (NFR-OPS-002).
+        The server treats the text as untrusted data and never interprets
+        it.
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [FR-OPS-012, FR-OPS-013, FR-OPS-014, NFR-OPS-002, NFR-SEC-001, NFR-SEC-004]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LogBatch'}
+      responses:
+        '204': {description: All lines stored.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '413': {$ref: './common.yaml#/components/responses/PayloadTooLarge'}
+        '429': {$ref: './common.yaml#/components/responses/TooManyRequests'}
+
+  /playback-authority:
+    post:
+      tags: [playback]
+      operationId: renewPlaybackAuthority
+      summary: Renew the node's playback authority for its current session
+      description: |
+        A node renders or accepts session audio only while it holds fresh
+        authority (NFR-AUDIO-006, D-067): it runs its media client only
+        then, and stops it when the server rejects a renewal or the
+        authority expires (ADR 0069).
+        The Node API start prepares a session but grants no authority, so
+        the node calls this operation before it unmutes and then within
+        `renewWithinMs` of each answer.
+
+        The node reads its monotonic clock **before sending** and sets its
+        deadline to that reading plus `validForMs`. A late answer therefore
+        never extends authority beyond the hard bound of 35 seconds.
+        Duplicates and replays cannot extend it either.
+
+        The server grants authority only to an admitted member of the named
+        session, for the current backend runtime, while the session is not
+        stopping or ending. Otherwise it answers `409 session_not_active`:
+        an authoritative rejection, after which the node mutes and clears
+        the session (FR-AUDIO-008). The answer carries the current session
+        incarnation, which the node uses for later session-scoped calls.
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [NFR-AUDIO-006, FR-AUDIO-008, FR-PLAY-002, FR-PLAY-012, D-067, D-107]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthorityRequest'}
+      responses:
+        '200':
+          description: Authority granted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthorityGrant'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '409':
+          description: '`session_not_active`: the node must mute and clear the session.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /session-events:
+    post:
+      tags: [playback]
+      operationId: reportSessionEvent
+      summary: Report a source or output event for the node's session
+      description: |
+        Node-side events reach the
+        session coordinator through this operation (IR-PLAY-003,
+        FR-PLAY-011). The user request that started the session never waits
+        for them (NFR-PLAY-002).
+
+        Each event has a node-generated `eventId`; a repeated `eventId` is
+        acknowledged without effect, so a repeat never extends the
+        Bluetooth grace (IR-PLAY-003). `detectedAgoMs` is the time between
+        detection and sending, from the node's monotonic clock, so the
+        server can start the grace from detection rather than from receipt.
+
+        An event bound to an ended, superseded or stopping session, or to an
+        old backend runtime, changes nothing and answers
+        `409 session_not_active` (IR-PLAY-003, DR-PLAY-001).
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [IR-PLAY-003, FR-PLAY-011, FR-PLAY-012, FR-AUDIO-002, FR-AUDIO-008, FR-AUDIO-016, D-107]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SessionEvent'}
+      responses:
+        '204': {description: 'Accepted, or a repeat of an accepted event.'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '409':
+          description: '`session_not_active` or `stale_incarnation`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /capture-audio:
+    post:
+      tags: [playback]
+      operationId: uploadCaptureAudio
+      summary: Stream the phone's decoded audio from the capture node to the server
+      description: |
+        The capture node of a Bluetooth session sends the phone's audio,
+        as BlueALSA decodes it, to the server in one long request body
+        (ADR 0077 point 6, D-194, FR-AUDIO-001). The server converts it to
+        48 kHz in the confined decoder and plays it to every member of the
+        session as it plays a file. No listener is opened on the LAN for
+        it.
+
+        The body is raw interleaved PCM in the format the query names,
+        sent with chunked transfer encoding and no `Content-Length`. The
+        node sends only while it holds playback authority for the session
+        (NFR-AUDIO-006) and the phone's transport delivers frames. It ends
+        the body when the phone pauses, disconnects, or its authority
+        lapses, and starts a new upload when frames flow again.
+
+        The server accepts the stream only from the session's capture
+        node, for the current backend runtime, on a Bluetooth session that
+        is not stopping or ending, while the node's authority is current.
+        It checks this at the start and again while the stream runs, and
+        ends the request with `409 session_not_active` once it no longer
+        holds. That answer does **not** clear the node's session: only
+        `renewPlaybackAuthority` decides that. A new upload from the same
+        node replaces a running one, which the server closes without an
+        answer, so a half-open old connection never blocks a reconnect.
+        The audio that reached the server before the stream ended still
+        plays.
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [FR-AUDIO-001, FR-PLAY-004, NFR-AUDIO-006, FR-AUDIO-016, D-067]
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: runtimeId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: format
+          in: query
+          required: true
+          description: The sample format. Only signed 16-bit little-endian, as BlueALSA delivers it.
+          schema: {type: string, enum: [s16le]}
+        - name: rate
+          in: query
+          required: true
+          description: The sample rate the phone negotiated.
+          schema: {type: integer, enum: [44100, 48000]}
+        - name: channels
+          in: query
+          required: true
+          schema: {type: integer, enum: [2]}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: 'The node ended the stream; what arrived plays.'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '409':
+          description: |
+            `session_not_active`: the session ended or is stopping, belongs
+            to an old runtime, the caller is not its capture node, or the
+            caller's authority is not current. `wrong_source`: the session
+            is not a Bluetooth session.
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '429': {$ref: './common.yaml#/components/responses/TooManyRequests'}
+
+  /bluetooth-cover:
+    post:
+      tags: [playback]
+      operationId: uploadBluetoothCover
+      summary: Hand over the cover of the song the phone plays
+      description: |
+        The capture node of a Bluetooth session sends the picture the phone
+        gave it for the current song (1.4.0, D-243, FR-AUDIO-023,
+        ADR 0125). `trackId` is the one of the `bluetooth_track_changed`
+        event the server has acknowledged; the node sends the event first
+        and the picture afterwards, once per song at most. A repeat with the
+        same `trackId` replaces the picture.
+
+        The body is the picture as the phone sent it, at most 512 KiB
+        (524288 bytes; more answers `413 body_too_large`). The server
+        decides JPEG or PNG by the first bytes, never by a declared type,
+        does not decode it, keeps it in memory only and writes neither it
+        nor its size to a log. Another format or an empty body answers
+        `400 validation_failed` with the field `/` and the problem
+        `unsupported_image`.
+
+        The node gives up after 10 seconds and does not retry a refusal: a
+        song without a cover is no fault. It cancels a running upload when
+        the song changes. The server compares `trackId` again once the body
+        has arrived, so a late picture never reaches another song.
+      x-motif-authorization: {kind: node}
+      x-motif-requirements: [FR-AUDIO-023, FR-PLAY-007, D-243]
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: runtimeId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: trackId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: 'The picture is the cover of the current song.'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '409':
+          description: |
+            `stale_track`: another song is current, or none.
+            `session_not_active`: the session ended or is stopping, belongs
+            to an old runtime, its source is not connected, or the caller is
+            not its capture node or holds no current playback authority. `wrong_source`: the session is not a
+            Bluetooth session.
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '413': {$ref: './common.yaml#/components/responses/PayloadTooLarge'}
+        '429': {$ref: './common.yaml#/components/responses/TooManyRequests'}
+
+components:
+  securitySchemes:
+    nodeKey:
+      type: mutualTLS
+      description: |
+        The node's self-signed certificate as the TLS client certificate.
+        The node identity is `sha256:` plus the hex SHA-256 of its public
+        key (SPKI). Chains and validity dates are not checked (ADR 0015).
+    nodeCredential:
+      type: http
+      scheme: bearer
+      description: The opaque node credential issued by `POST /pairing/credential` (ADR 0015).
+
+  schemas:
+    AdoptionState:
+      type: string
+      enum: [pending, adopted, rejected]
+    HeartbeatInterval:
+      type: integer
+      minimum: 1
+      maximum: 60
+      description: Heartbeat period in seconds set by the server's configuration, 10 by default (NFR-DISC-001).
+    RegistrationRequest:
+      type: object
+      required: [nodeApiPort]
+      additionalProperties: false
+      properties:
+        nodeApiPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: TCP port of this node's Node API listener (ADR 0013). The server calls only the recorded address on this port (FR-SEC-002).
+    RegistrationResult:
+      type: object
+      required: [speakerId, adoptionState, heartbeatIntervalSeconds]
+      additionalProperties: false
+      properties:
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        adoptionState: {$ref: '#/components/schemas/AdoptionState'}
+        heartbeatIntervalSeconds: {$ref: '#/components/schemas/HeartbeatInterval'}
+        pairingComplete:
+          type: boolean
+          description: Adopted speakers only. True once the issued credential has been used, so the pairing exchange is closed.
+    PairingCode:
+      type: object
+      required: [code, expiresAt]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+          description: |
+            Eight Crockford Base32 characters shown as two groups. The App
+            API accepts it with or without the hyphen, case-insensitively.
+          examples: [7KQ2-M9XD]
+        expiresAt: {$ref: './common.yaml#/components/schemas/Timestamp'}
+    IssuedCredential:
+      type: object
+      required: [speakerId, credential, heartbeatIntervalSeconds]
+      additionalProperties: false
+      properties:
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        credential:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: '256 random bits, base64url without padding. Sent as `Authorization: Bearer` on later calls.'
+        heartbeatIntervalSeconds: {$ref: '#/components/schemas/HeartbeatInterval'}
+    HeartbeatRequest:
+      type: object
+      additionalProperties: false
+      description: Empty in this version. The body is optional; members may be added in minor versions.
+    HeartbeatResult:
+      type: object
+      required: [speakerId, adoptionState, heartbeatIntervalSeconds]
+      additionalProperties: false
+      properties:
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        adoptionState:
+          type: string
+          const: adopted
+          description: Always `adopted`; other states are answered with an error.
+        heartbeatIntervalSeconds: {$ref: '#/components/schemas/HeartbeatInterval'}
+    LogBatch:
+      type: object
+      required: [lines]
+      additionalProperties: false
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/NodeLogLine'}
+    NodeLogLine:
+      type: object
+      required: [level, text]
+      additionalProperties: false
+      properties:
+        loggedAt:
+          description: The node's wall-clock time. Shown for information only, because the node's clock may be wrong (D-078). The server adds its own receive time.
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        level: {$ref: './common.yaml#/components/schemas/LogLevel'}
+        text: {type: string, minLength: 1, maxLength: 4096}
+    AuthorityRequest:
+      type: object
+      required: [sessionId, runtimeId]
+      additionalProperties: false
+      properties:
+        sessionId: {$ref: './common.yaml#/components/schemas/Id'}
+        runtimeId: {$ref: './common.yaml#/components/schemas/Id'}
+    AuthorityGrant:
+      type: object
+      required: [sessionId, runtimeId, incarnation, validForMs, renewWithinMs]
+      additionalProperties: false
+      properties:
+        sessionId: {$ref: './common.yaml#/components/schemas/Id'}
+        runtimeId: {$ref: './common.yaml#/components/schemas/Id'}
+        incarnation: {type: integer, minimum: 0}
+        validForMs:
+          type: integer
+          minimum: 1
+          maximum: 35000
+          description: Validity from the node's pre-send monotonic reading. Never more than 35 seconds (D-067).
+        renewWithinMs:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: The node renews before this much time has passed, at most 10 seconds (D-067).
+    SessionEvent:
+      type: object
+      required: [eventId, session, type]
+      additionalProperties: false
+      properties:
+        eventId:
+          $ref: './common.yaml#/components/schemas/Id'
+        session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+        type:
+          type: string
+          description: |
+            - `source_connected`: the capture node has a confirmed source (Bluetooth phone connected).
+            - `source_disconnected`: the confirmed source was lost; the phone grace starts (FR-AUDIO-016).
+            - `source_failed`: the source cannot start or continue.
+            - `bluetooth_pairing_requested`: a phone asks to pair; `pairing` carries the comparison (FR-AUDIO-002). Each request is a new attempt of at most 30 seconds; a new one replaces an open one (ADR 0077).
+            - `bluetooth_pairing_ended`: an attempt is over without the starter's answer pending any more; `pairingOutcome` says how (1.2.0, D-194).
+            - `bluetooth_track_changed`: the phone plays another song, or gives none any more; `track` carries what it gives (1.3.0, D-237). The capture node sends it after `source_connected`, once with the current song and then on each change, at most one per second; of several changes in between only the latest is sent. The server keeps it only while the source is connected and acknowledges it without effect otherwise. A lost source clears the song, so the node sends it again after a reconnect.
+            - `bluetooth_playback_changed`: the phone plays or pauses, or takes other controls than before; `playback` carries the whole state (1.4.0, D-243). The capture node sends it after `source_connected`, once with the current state and then on each change; of several changes in between only the latest is sent. A phone that is connected and does not play is `paused`. The server takes it only while the source is connected or paused and acknowledges it without effect otherwise. A lost source clears it, so the node sends it again after a reconnect.
+            - `output_fault`: the selected output failed or cannot be kept in sync; the node stays muted.
+            - `output_recovered`: the output works again after reconciliation (FR-PLAY-012).
+            - `local_session_cleared`: the node cleared its local session on its own, for example after authority expiry (FR-AUDIO-008, FR-PLAY-011).
+          enum: [source_connected, source_disconnected, source_failed, bluetooth_pairing_requested, bluetooth_pairing_ended, bluetooth_track_changed, bluetooth_playback_changed, output_fault, output_recovered, local_session_cleared]
+        detectedAgoMs:
+          type: integer
+          minimum: 0
+          maximum: 600000
+          description: Milliseconds between detection and sending, from the node's monotonic clock.
+        pairing:
+          type: object
+          description: Only for `bluetooth_pairing_requested`.
+          required: [attemptId, comparisonCode]
+          additionalProperties: false
+          properties:
+            attemptId: {$ref: './common.yaml#/components/schemas/Id'}
+            comparisonCode: {type: string, pattern: '^[0-9]{6}$'}
+        pairingOutcome:
+          type: object
+          description: |
+            Only for `bluetooth_pairing_ended` (1.2.0, D-194). `paired`: the
+            phone confirmed too and the bond exists; `source_connected`
+            follows when its audio transport appears. `failed`: the starter
+            declined, or the phone declined or gave up after the starter
+            accepted. `expired`: nobody answered within the 30-second limit.
+          required: [attemptId, outcome]
+          additionalProperties: false
+          properties:
+            attemptId: {$ref: './common.yaml#/components/schemas/Id'}
+            outcome: {type: string, enum: [paired, failed, expired]}
+        track:
+          type: object
+          description: |
+            Required for `bluetooth_track_changed` and refused on every other
+            type (1.3.0, D-237). The song as the phone names it (AVRCP),
+            without control characters and cut to the limits. A member the
+            phone does not give is absent; an empty object means the phone
+            gives no song. The values are personal data: neither side writes
+            them to a log.
+          additionalProperties: false
+          properties:
+            title: {type: string, minLength: 1, maxLength: 200}
+            artist: {type: string, minLength: 1, maxLength: 200}
+            trackId:
+              description: Names this song for `uploadBluetoothCover` (1.4.0, D-243). New for every song and after every reconnect. A node without it sends no cover.
+              $ref: './common.yaml#/components/schemas/Id'
+        phone:
+          type: object
+          description: |
+            Only for `source_connected`, refused on every other type (1.5.0,
+            D-253, FR-AUDIO-024). The capture node sends it when the
+            prepare carried `phones`, except when it could not record the
+            phone; it then keeps no bond of it either. The server remembers the phone
+            for the session's starter when the source was still waited for,
+            and changes nothing on a reconnect within the grace.
+          required: [phoneId]
+          additionalProperties: false
+          properties:
+            phoneId:
+              description: Made by the node, stable while it keeps the bond. The phone's Bluetooth address never leaves the node.
+              $ref: './common.yaml#/components/schemas/Id'
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: The name the phone gives itself, without control characters and cut to the limit; absent when it gives none. Personal data, neither side writes it to a log.
+        playback:
+          type: object
+          description: |
+            Required for `bluetooth_playback_changed` and refused on every
+            other type (1.4.0, D-243). `state` is what the phone reports
+            (AVRCP), not what was asked of it. `controls` are the commands
+            the phone's player takes now; empty when it offers no player.
+          required: [state, controls]
+          additionalProperties: false
+          properties:
+            state: {type: string, enum: [playing, paused]}
+            controls:
+              type: array
+              uniqueItems: true
+              maxItems: 4
+              items: {type: string, enum: [pause, resume, next, previous]}

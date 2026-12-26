@@ -1,0 +1,108 @@
+.search {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+/* The label rests in the empty field and floats onto its top edge once the field holds a query, so it is
+   always visible and the field takes one line. */
+.label {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--motif-space-4) + 1.5rem);
+  line-height: var(--motif-control-size);
+  max-inline-size: calc(100% - var(--motif-space-4) - 2rem);
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.search:not([data-empty]) .label {
+  inset-inline-start: var(--motif-space-3);
+  line-height: 1.1;
+  padding-inline: var(--motif-space-1);
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-base);
+  transform: translateY(-50%);
+}
+
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  inset-inline-start: var(--motif-space-4);
+  pointer-events: none;
+  color: var(--motif-color-text-muted);
+}
+
+.input {
+  composes: well from './Glass.module.css';
+  width: 100%;
+  min-width: 0;
+  min-height: var(--motif-control-size);
+  padding-block: var(--motif-space-2);
+  padding-inline: calc(var(--motif-space-4) + 1.5rem) var(--motif-control-size);
+  border: 1px solid var(--motif-color-border-strong);
+  border-radius: var(--motif-radius-full);
+  color: var(--motif-color-text);
+  font: inherit;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.input:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.clear {
+  position: absolute;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  min-width: var(--motif-control-size);
+  min-height: var(--motif-control-size);
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  color: var(--motif-color-text-muted);
+  cursor: pointer;
+}
+
+.clear:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.clear[data-hovered] {
+  background: var(--motif-fill);
+  color: var(--motif-color-text);
+}
+
+.search[data-empty] .clear {
+  display: none;
+}
+
+.help:empty {
+  position: absolute;
+}
+
+.help {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}

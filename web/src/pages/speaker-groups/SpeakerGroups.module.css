@@ -1,0 +1,20 @@
+/* The page of a place looks the same for a room and a group. */
+.page {
+  composes: page from '../rooms/RoomDetail.module.css';
+}
+
+.panes {
+  composes: panes from '../rooms/RoomDetail.module.css';
+}
+
+/* The "choose at least one speaker" message under the member picker of the create dialog. */
+.membersError {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-danger-text);
+}
+
+.muted {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+  overflow-wrap: anywhere;
+}

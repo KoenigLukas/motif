@@ -1,0 +1,456 @@
+/*
+ * The head of a room, speaker group or speaker page (style lab "glass", .hero): the cover is the lamp of the
+ * pane, the words stand beside it and the controls below them. On a phone the controls take the whole width.
+ */
+.hero {
+  /* A page in a narrow column sets --hero-art. */
+  --art-size: var(--hero-art, 14.5rem);
+  position: relative;
+  display: grid;
+  grid-template:
+    'art . edit' 1fr
+    'art words edit' auto
+    'art about about' auto
+    'art play play' auto
+    'art level level' auto
+    'art alert alert' auto
+    'art . .' 1fr
+    / var(--art-size) minmax(0, 1fr) auto;
+  gap: 0 28px;
+  min-inline-size: 0;
+  padding: 20px;
+  border-radius: var(--motif-radius-pane);
+}
+
+.passing {
+  display: contents;
+}
+
+.art {
+  grid-area: art;
+  align-self: center;
+  justify-self: center;
+  display: block;
+  min-inline-size: 0;
+  border-radius: var(--motif-radius-lg);
+}
+
+.hero .cover {
+  --cover-size: var(--art-size);
+  --cover-radius: var(--motif-radius-lg);
+}
+
+.hero .cover > [data-cover]:not([data-cover='placeholder']) {
+  box-shadow: var(--motif-fall);
+}
+
+.words {
+  grid-area: words;
+  align-self: center;
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+  padding-block: 4px;
+}
+
+.words > * {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: 6px;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.25rem);
+  font-weight: var(--motif-font-weight-bold);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+.name > :last-child {
+  min-inline-size: 0;
+}
+
+.symbol {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.symbol > svg {
+  display: block;
+  inline-size: 26px;
+  block-size: 26px;
+}
+
+.symbol [data-speaker-cabinet] {
+  display: block;
+  inline-size: 17px;
+}
+
+.song {
+  color: var(--motif-accent);
+  font-size: 1.3125rem;
+  line-height: 1.22;
+}
+
+/* The mark follows the last word of the title, on whichever line that is. */
+.song > :nth-child(2) {
+  margin-inline-start: 10px;
+}
+
+.hero .title {
+  display: inline;
+  padding-block: 3px;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-size: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+/* The line is 31 px high; the link answers a touch in a 44 px band around it. */
+.hero .title {
+  position: relative;
+}
+
+.hero .title::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+
+.hero .title[data-hovered] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.line,
+.last,
+.note {
+  color: var(--motif-soft);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.small {
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+}
+
+.hero .edit {
+  grid-area: edit;
+  align-self: start;
+}
+
+.description {
+  grid-area: about;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-inline-size: 68ch;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--motif-radius-sm);
+  background: none;
+  color: var(--motif-soft);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+button.description {
+  min-block-size: var(--motif-touch-target-min);
+  cursor: pointer;
+}
+
+button.description:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 4px;
+}
+
+.descriptionText {
+  min-inline-size: 0;
+}
+
+.descriptionText:not([data-open]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.description > svg {
+  flex: none;
+  margin-block-end: 2px;
+}
+
+.description[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.play {
+  grid-area: play;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-block-start: 12px;
+}
+
+.transport {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: -8px;
+}
+
+.transport > :first-child:not(.skip) {
+  margin-inline-start: 8px;
+}
+
+.hero .toggle {
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.toggle:not([data-sounds]) {
+  color: var(--motif-accent);
+}
+
+.toggle svg {
+  inline-size: 24px;
+  block-size: 24px;
+  fill: currentColor;
+}
+
+.hero .skip {
+  inline-size: 48px;
+  block-size: 48px;
+  color: var(--motif-ink);
+}
+
+.skip svg {
+  inline-size: 22px;
+  block-size: 22px;
+  fill: currentColor;
+}
+
+.progress {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Elapsed time, line and total on one line, as in the player bar. */
+.hero .progress:not(p) {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 18px;
+}
+
+.progress:not(p) > :first-child {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.progress:not(p) > :last-child {
+  display: contents;
+}
+
+.progress > :last-child > span {
+  grid-row: 1;
+}
+
+.progress > :last-child > :first-child {
+  grid-column: 1;
+  text-align: end;
+}
+
+.level {
+  grid-area: level;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 48px;
+  margin-block-start: 6px;
+}
+
+.volume {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.hero .stop {
+  margin-inline-start: auto;
+}
+
+.start {
+  min-inline-size: 11rem;
+  min-block-size: 48px;
+}
+
+.guests {
+  grid-area: play;
+  display: grid;
+  justify-items: start;
+  margin-block-start: 10px;
+}
+
+.hero .from {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 100%;
+  min-block-size: var(--motif-touch-target-min);
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+  text-decoration: none;
+}
+
+.from > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.from > svg {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.hero .from[data-hovered] > span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.alert {
+  grid-column: 2 / -1;
+  display: grid;
+  justify-items: start;
+  gap: var(--motif-space-2);
+  margin-block-start: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 701px) and (max-width: 1180px) {
+  .hero {
+    --art-size: 11.875rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero {
+    --art-size: 7rem;
+    grid-template:
+      'art words' auto
+      'about about' auto
+      'play play' auto
+      'level level' auto
+      / var(--art-size) minmax(0, 1fr);
+    gap: 0 14px;
+    padding: 14px;
+  }
+
+  .hero .edit {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+  }
+
+  .name {
+    gap: 8px;
+    margin-block-end: 4px;
+    font-size: 1.4375rem;
+  }
+
+  .hero:has(.edit) .name {
+    padding-inline-end: 40px;
+  }
+
+  .symbol > svg {
+    inline-size: 19px;
+    block-size: 19px;
+  }
+
+  .song {
+    font-size: 1.0625rem;
+  }
+
+  .line,
+  .last,
+  .note {
+    font-size: 0.9375rem;
+  }
+
+  .description {
+    margin-block-start: 12px;
+  }
+
+  .play {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-block-start: 14px;
+  }
+
+  /* The line lies above the buttons: the thumb rests on the lower ones. */
+  .progress {
+    order: -1;
+    flex: none;
+    min-block-size: 44px;
+  }
+
+  .transport {
+    justify-content: center;
+    gap: 18px;
+    margin-inline-start: 0;
+  }
+
+  .transport > :first-child:not(.skip) {
+    margin-inline-start: 0;
+  }
+
+  .hero .toggle {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+
+  .hero .skip {
+    inline-size: 52px;
+    block-size: 52px;
+  }
+
+  .start {
+    inline-size: 100%;
+    min-block-size: 52px;
+  }
+
+  .guests {
+    justify-items: stretch;
+  }
+
+  .hero .from {
+    justify-content: space-between;
+  }
+
+  .alert {
+    grid-column: 1 / -1;
+  }
+}

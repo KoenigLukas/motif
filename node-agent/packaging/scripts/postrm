@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+remove)
+	# The drop-ins are gone: BlueZ and BlueALSA run as their packages ship them.
+	if [ -d /run/systemd/system ]; then
+		systemctl --system daemon-reload
+		# Together and with the start limit cleared, as in postinst.
+		systemctl reset-failed bluetooth.service bluealsa.service 2>/dev/null || true
+		deb-systemd-invoke try-restart bluetooth.service bluealsa.service >/dev/null ||
+			echo "motif-node: could not restart bluetooth.service and bluealsa.service; see journalctl" >&2
+	fi
+	# The agent leaves the radio off; whether it may be on is not ours to say.
+	echo "motif-node: Bluetooth stays switched off on this device; switch it on with: sudo rfkill unblock bluetooth"
+	;;
+purge)
+	# The node's identity and settings. The account stays.
+	rm -rf /var/lib/motif-node
+	if command -v deb-systemd-helper >/dev/null; then
+		deb-systemd-helper purge motif-node.service >/dev/null
+	fi
+	# Shared with a server installed on the same device.
+	if [ -d /etc/motif ]; then
+		rmdir --ignore-fail-on-non-empty /etc/motif
+	fi
+	;;
+esac

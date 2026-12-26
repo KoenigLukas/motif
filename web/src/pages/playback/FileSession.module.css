@@ -1,0 +1,144 @@
+/* The file part of the player (CD6 queue QU-2): song, notices, line and keys. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--motif-ink, inherit);
+  font-size: var(--motif-font-size-lg);
+  font-weight: var(--motif-font-weight-bold);
+  line-height: var(--motif-line-height-snug);
+}
+
+/* The time, the line and the length on one row (style lab "glass", .line). */
+.progress.progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 22px;
+}
+
+.progress > div:last-child:not(:first-child) {
+  display: contents;
+}
+
+.progress > div:last-child:not(:first-child) > span {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.progress > div:last-child > span:first-child {
+  order: -1;
+}
+
+.keyRow {
+  composes: keyRow from './player/PlayerKeys.module.css';
+}
+
+.middle {
+  composes: middle from './player/PlayerKeys.module.css';
+}
+
+.transport {
+  min-width: 0;
+}
+
+/* Previous and Next are solid, as Play is. */
+.transport [role='group'] > button:not([aria-pressed]) svg {
+  fill: currentColor;
+}
+
+/* The place of Shuffle: its size stays without the button, so the disc keeps the middle. */
+.shuffleHost {
+  display: inline-flex;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.visuallyHidden {
+  composes: visuallyHidden from '../../components/visuallyHidden.module.css';
+}
+
+.skippedList {
+  overflow-wrap: anywhere;
+}
+
+.skippedList ul {
+  margin: var(--motif-space-2) 0 0;
+  padding-left: var(--motif-space-4);
+}
+
+/* The queue region (C6.10 mounts the queue section here): it shrinks with its place, so the list scrolls. */
+.queueRegion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+  .section {
+    gap: 10px;
+  }
+
+  /* The times stand below the line, which has the whole width for a finger. */
+  .progress.progress {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-inline: 0;
+    padding-block-start: 8px;
+  }
+
+  .progress > div:last-child:not(:first-child) {
+    display: flex;
+  }
+
+  /* Previous and Next are as large as a thumb likes them; the row keeps its width at 360 px. */
+  .transport [role='group'] {
+    gap: 2px;
+  }
+
+  .transport [role='group'] > button:first-child,
+  .transport [role='group'] > button:last-child {
+    width: 48px;
+    height: 48px;
+  }
+
+  .transport [role='group'] > button:first-child svg,
+  .transport [role='group'] > button:last-child svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .transport [role='group'] > button:not(:first-child, :last-child) {
+    width: 66px;
+    height: 66px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 767.98px) and (min-height: 720px) {
+  .transport [role='group'] > button:first-child,
+  .transport [role='group'] > button:last-child {
+    width: 56px;
+    height: 56px;
+  }
+
+  .transport [role='group'] > button:not(:first-child, :last-child) {
+    width: 78px;
+    height: 78px;
+  }
+}
+
+@media (max-width: 767.98px) and (min-height: 720px) {
+  .section {
+    gap: 16px;
+  }
+}

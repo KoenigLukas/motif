@@ -1,0 +1,72 @@
+/* The hills of a place and their ball. The ball shows a live state, so it may loop (ADR 0119); it moves only
+   `transform` and `opacity`, and the global reduced-motion rule (styles/base.css) ends every animation.
+   The class stands twice: the boxes it fills size their symbols with a rule for `svg`. */
+.hills.hills {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--motif-tile);
+  fill: var(--motif-hill);
+}
+
+.back {
+  opacity: 0.4;
+}
+
+.ball {
+  fill: var(--motif-hill-ball);
+  transform: var(--note-2);
+}
+
+.hills[data-active] > .ball {
+  animation: walk 3s cubic-bezier(0.3, 0, 0.1, 1) infinite;
+}
+
+@keyframes walk {
+  0% {
+    opacity: 0;
+    transform: var(--note-0);
+  }
+
+  4%,
+  13% {
+    opacity: 1;
+    transform: var(--note-0);
+  }
+
+  20%,
+  31% {
+    transform: var(--note-1);
+  }
+
+  38%,
+  49% {
+    transform: var(--note-2);
+  }
+
+  56%,
+  67% {
+    transform: var(--note-3);
+  }
+
+  74%,
+  92% {
+    opacity: 1;
+    transform: var(--note-4);
+  }
+
+  100% {
+    opacity: 0;
+    transform: var(--note-4);
+  }
+}
+
+@media (forced-colors: active) {
+  .hills.hills {
+    fill: CanvasText;
+  }
+
+  .ball {
+    fill: Canvas;
+  }
+}

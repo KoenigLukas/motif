@@ -1,0 +1,327 @@
+import { translation } from '../../catalogTypes';
+import type { playback as en } from '../en/playback';
+
+export const playback = translation<typeof en>()({
+  // Session state labels (PB-2)
+  'playback.state.starting': 'Startet',
+  'playback.state.stopping': 'Stoppt',
+  'playback.state.ending': 'Endet',
+  'playback.state.waiting': 'Wartet auf ein Handy',
+  'playback.state.ready': 'Bereit',
+  'playback.state.playing': 'Spielt',
+  'playback.state.paused': 'Pausiert',
+  'playback.state.reconnectWait': 'Handy getrennt',
+  'playback.state.sourceError': 'Quelle ausgefallen',
+  'playback.state.unknown': 'Unbekannt',
+
+  // Session view texts
+  'playback.list.heading': 'Läuft',
+  'playback.session.heading': 'Wiedergabe',
+  'playback.session.headingOn': '<label>Wiedergabe in</label> <who>{name}</who>',
+  'playback.session.startedBy': '{name}, seit {time}',
+  'playback.session.startedAt': 'Seit {time}',
+  'playback.source.bluetooth': 'Bluetooth',
+  'playback.source.file': 'Datei',
+  'playback.source.spotify': 'Spotify',
+  'playback.memberCount.head': '{count, plural, one {# Lautsprecher} other {# Lautsprecher}}',
+  'playback.memberCount.line': '{head}: {parts}.',
+  'playback.memberCount.headOnly': '{head}.',
+  'playback.memberCount.playing': '{count, plural, one {# spielt} other {# spielen}}',
+  'playback.memberCount.paused': '{count} pausiert',
+  'playback.memberCount.ready': '{count} bereit',
+  'playback.memberCount.offline': '{count} offline',
+  'playback.memberCount.starting': '{count, plural, one {# startet} other {# starten}}',
+  'playback.memberCount.stopping': '{count, plural, one {# wird gestoppt} other {# werden gestoppt}}',
+  'playback.memberCount.unconfirmed': '{count} ohne Bestätigung des Stopps',
+  'playback.memberCount.other': '{count} in einem anderen Zustand',
+  'playback.skipped.known':
+    '{count, plural, one {Spielt nicht: {names} war beim Start der Wiedergabe offline und steigt später nicht mehr ein.} other {Spielen nicht: {names} waren beim Start der Wiedergabe offline und steigen später nicht mehr ein.}}',
+  'playback.skipped.unknown':
+    '{count, plural, one {Spielt nicht: # weiterer Lautsprecher war beim Start der Wiedergabe offline und steigt später nicht mehr ein.} other {Spielen nicht: # weitere Lautsprecher waren beim Start der Wiedergabe offline und steigen später nicht mehr ein.}}',
+  'playback.pairing.timeUp': 'Die Zeit ist abgelaufen. Warte, bis der Server die Wiedergabe beendet.',
+  'playback.pairing.timeLeft': 'Verbleibende Zeit zum Verbinden: {remaining} (bis {until}).',
+  'playback.pairing.disconnected': 'Handy getrennt.',
+  'playback.pairing.disconnectedFor': 'Handy getrennt. Es kann sich noch {remaining} wieder verbinden.',
+  'playback.ended.deadline': 'Es hat sich rechtzeitig kein Handy verbunden, die Wiedergabe wurde beendet.',
+  'playback.ended.stopped': 'Die Wiedergabe wurde gestoppt.',
+  'playback.ended.ended': 'Diese Wiedergabe ist bereits beendet.',
+  'playback.ended.gone': 'Diese Wiedergabe ist beendet oder für dich nicht mehr verfügbar.',
+  'playback.ended.finished': 'Die Wiedergabe ist beendet.',
+  'playback.ended.fileError': 'Die Wiedergabe wurde beendet, weil eine Datei nicht gelesen werden konnte.',
+  'playback.ended.sourceError': 'Die Wiedergabe wurde beendet, weil die Quelle ausgefallen ist.',
+  'playback.ended.sourceLost': 'Das Handy ist nicht zurückgekommen, die Wiedergabe wurde beendet.',
+
+  // The places of a playback (FEAT-159, PB-10)
+  'playback.places.add': '{kind, select, speaker {Lautsprecher {name} hinzufügen} speakerGroup {Lautsprechergruppe {name} hinzufügen} other {{name} hinzufügen}}',
+  'playback.places.takeOut': '{kind, select, speaker {Lautsprecher {name} herausnehmen} speakerGroup {Lautsprechergruppe {name} herausnehmen} other {{name} herausnehmen}}',
+  'playback.places.partly': '{present} von {total, plural, one {# Lautsprecher} other {# Lautsprechern}}',
+  'playback.places.hiddenState': '{name}: {status}',
+  'playback.places.plays': 'Spielt',
+  'playback.places.inUse': 'Belegt',
+  'playback.places.noOnlineSpeaker': 'Kein Lautsprecher ist online.',
+  'playback.places.phoneSpeaker': 'Das Handy spielt auf diesen Lautsprecher, deshalb bleibt er dabei. Beende stattdessen die Wiedergabe.',
+  'playback.places.lastPlace': 'Das ist der letzte Ort, der spielt. Beende stattdessen die Wiedergabe.',
+  'playback.places.also': 'Spielt auch',
+  'playback.places.loading': 'Orte werden geladen…',
+  'playback.places.slow': 'Das Laden der Orte dauert länger als üblich.',
+  'playback.places.askTitle': '{name} hinzufügen?',
+  'playback.places.askEnds': 'Die Wiedergabe in {playback} endet.',
+  'playback.places.askPlaysOn': 'Die Wiedergabe in {playback} verliert diese Lautsprecher und läuft in {places} weiter.',
+  'playback.places.askUnknown': 'Eine andere Wiedergabe belegt Lautsprecher von {name}. Beim Hinzufügen werden sie ihr entzogen.',
+  'playback.places.handedOver': '{name}: Die Musik läuft an einem Ort weiter, den du nicht steuern kannst.',
+  'playback.volume.joining': '{name} kommt gerade dazu. Der Pegel lässt sich ändern, sobald er spielt.',
+
+  // Session volume
+  'playback.volume.master': 'Gesamtlautstärke',
+  'playback.volume.level': 'Sitzungslautstärke von {speaker}',
+  'playback.volume.speakerSection': 'Lautstärke in dieser Wiedergabe',
+  'playback.volume.rangeText': 'Die Lautstärke muss eine ganze Zahl von 0 bis 100 sein.',
+  'playback.volume.noMasterText': 'Ein einzelner Lautsprecher hat keine Gesamtlautstärke.',
+  'playback.volume.staleText': 'Die Wiedergabe hat sich geändert, während du sie angesehen hast.',
+  'playback.volume.endedText': 'Diese Wiedergabe ist bereits beendet.',
+  'playback.volume.forbiddenText': 'Dafür fehlt dir die Berechtigung.',
+  'playback.volume.inUseElsewhere': 'Dieser Lautsprecher wird von einer anderen Sitzung verwendet.',
+  'playback.volume.output': 'Lautstärke {output}',
+  'playback.volume.outputUnconfirmed': 'Lautstärke {output}, nicht bestätigt',
+  'playback.volume.outputWithMaster': 'Lautstärke {output} (Master bei {master})',
+  'playback.volume.outputUnconfirmedWithMaster': 'Lautstärke {output}, nicht bestätigt (Master bei {master})',
+  'playback.volume.notConfirmedUnnamed':
+    'Die Lautsprecher haben die neue Lautstärke nicht bestätigt. Sie spielen möglicherweise noch mit der alten Lautstärke.',
+  'playback.volume.notConfirmed':
+    '{names} {count, plural, one {hat} other {haben}} die neue Lautstärke nicht bestätigt. {count, plural, one {Er spielt} other {Sie spielen}} möglicherweise noch mit der alten Lautstärke.',
+  'playback.volume.offlineLevel': '{name} ist offline. Die Lautstärke lässt sich gerade nicht ändern.',
+  'playback.volume.offlineAfterMaster':
+    '{name} ist offline. Die neue Lautstärke gilt, sobald der Lautsprecher zurück ist.',
+  'playback.volume.appliesOnly':
+    'Gilt nur für diese Wiedergabe. Die gespeicherte Lautstärke bleibt bei {savedVolume}.',
+  'playback.volume.reconnecting':
+    '{name} verbindet sich neu. Die Lautstärke lässt sich ändern, sobald der Lautsprecher wieder dabei ist.',
+  'playback.volume.outputFault':
+    '{name} hat ein Ausgabeproblem. Die Lautstärke lässt sich ändern, sobald es behoben ist.',
+  'playback.volume.rateLimited':
+    'Zu viele Anfragen. Warte {seconds, plural, one {# Sekunde} other {# Sekunden}} und versuche es dann erneut.',
+
+  // Play control and play sheet texts
+  'playback.play.groupEmpty': 'Diese Lautsprechergruppe hat keine Lautsprecher.',
+  'playback.play.noMembersYet': '{name} hat noch keine Lautsprecher.',
+  'playback.play.offline': '{name} ist offline.',
+  'playback.play.noneOnline': 'Kein Lautsprecher in {name} ist online.',
+  'playback.play.partOf': 'Spielt als Teil von {name}.',
+  'playback.play.inAnotherSession': 'Spielt in einer anderen Sitzung.',
+  'playback.play.inUse': 'Von einer anderen Sitzung belegt.',
+  'playback.start.openThat': 'Diese Wiedergabe öffnen',
+  'playback.start.stopFirst':
+    'Stoppe diese Wiedergabe zuerst oder frage die Person, die sie gestartet hat.',
+  'playback.start.busyUnnamed': 'Ein Lautsprecher spielt bereits in einer anderen Sitzung.',
+  'playback.start.busy':
+    '{names} {count, plural, one {spielt} other {spielen}} bereits in einer anderen Sitzung, deshalb wurde nichts gestartet.',
+  'playback.start.busyOn':
+    '{names} {count, plural, one {spielt} other {spielen}} bereits in einer anderen Sitzung, deshalb wurde in {target} nichts gestartet.',
+  'playback.start.didNotHappen': 'Die Wiedergabe wurde nicht gestartet. Du kannst es erneut versuchen.',
+  'playback.start.notFound': 'Dieses Element gibt es nicht oder du kannst es nicht sehen.',
+  'playback.start.theSpeaker': 'Der Lautsprecher',
+  'playback.start.speakerOffline': '{name} ist offline, deshalb wurde nichts gestartet.',
+  'playback.start.speakerOfflineBody': 'Prüfe Strom und Netzwerk und versuche es dann erneut.',
+  'playback.start.noneOnline': 'Kein Lautsprecher in {name} ist online, deshalb wurde nichts gestartet.',
+  'playback.start.noneOnlineBody': 'Prüfe, ob sie eingeschaltet sind.',
+  'playback.start.addSpeakers': 'Lautsprecher zur Gruppe hinzufügen.',
+  'playback.start.refused':
+    '{names} {count, plural, one {war} other {waren}} nicht bereit, deshalb wurde nichts gestartet.',
+  'playback.start.refusedBody': 'Prüfe den Lautsprecher und versuche es erneut.',
+  'playback.start.refusedUnnamed': 'Ein Lautsprecher hat die Anfrage abgelehnt.',
+  'playback.start.timeout':
+    '{names} {count, plural, one {hat} other {haben}} nicht rechtzeitig geantwortet, deshalb wurde nichts gestartet.',
+  'playback.start.timeoutBody': 'Prüfe, ob er online ist, und versuche es erneut.',
+  'playback.start.timeoutUnnamed': 'Ein Lautsprecher hat nicht rechtzeitig geantwortet.',
+  'playback.start.sourceUnsupported': 'Diese Audioquelle ist nicht verfügbar.',
+  'playback.start.sourceUnsupportedBody': 'Wähle eine andere Quelle.',
+  'playback.start.forbidden': 'Dafür fehlt dir die Berechtigung.',
+  'playback.start.forbiddenBody': 'Frage einen Administrator.',
+  'playback.start.network':
+    'Der motif-Server ist nicht erreichbar, deshalb ist unklar, ob die Wiedergabe gestartet wurde.',
+  'playback.start.networkBody': 'Die Ansicht prüft erneut, sobald der Server antwortet.',
+
+  // Files source of the play sheet
+  'playback.files.description': 'Spiele Audiodateien ab, die ein Administrator veröffentlicht hat.',
+  'playback.files.loadFailed': 'Die Bibliotheken konnten nicht geladen werden.',
+  'playback.files.chooseReason': 'Wähle eine Datei oder einen Ordner zum Abspielen.',
+  'playback.files.noRight': 'Du darfst keine Dateien aus Bibliotheken abspielen.',
+  'playback.files.noRightBody': 'Bluetooth ist weiterhin verfügbar.',
+  'playback.files.itemUnsupported': 'Dieses Element ist keine unterstützte Audiodatei und kein unterstützter Ordner.',
+  'playback.files.itemUnsupportedBody': 'Wähle ein anderes Element.',
+  'playback.files.libraryUnavailable': 'Die Bibliothek ist gerade nicht verfügbar.',
+  'playback.files.libraryUnavailableBody': 'Bitte einen Administrator, sie zu prüfen.',
+  'playback.files.gone': 'Diese Bibliothek oder Datei gibt es nicht mehr. Wähle erneut.',
+  'playback.files.count': '{count, plural, one {# Datei} other {# Dateien}}',
+  'playback.files.withFolders': 'mit allen Unterordnern',
+  'playback.files.limited': 'Nur die ersten {count, number} Dateien sind in der Warteschlange.',
+  'playback.files.sortedBy': '{sort, select, name {Nach Name sortiert.} newest {Neueste zuerst.} other {}}',
+  'playback.files.shuffleLabel': 'Mischen',
+  'playback.files.wholeLibrary': 'Die ganze Bibliothek',
+  'playback.files.wholeFolder': 'Der ganze Ordner',
+  'playback.files.folders': 'Ordner in {name}',
+  'playback.files.skipped': '{count} nicht abspielbar',
+  'playback.files.order': '{sort, select, name {nach Name} newest {neueste zuerst} other {}}',
+
+  // File session
+  'playback.file.startingReason': 'Verfügbar, sobald die Wiedergabe gestartet ist.',
+  'playback.file.checkSpeaker': 'Lautsprecher prüfen',
+  'playback.file.refused': 'Der Server hat diese Anfrage abgelehnt.',
+  'playback.file.queueFailed': 'Die Warteschlange konnte nicht geladen werden.',
+  'playback.file.blockedReason': 'Wieder verfügbar, sobald der Server antwortet.',
+  'playback.file.position': 'Datei {position} von {length}',
+  'playback.file.pausedNoPosition': 'Pausiert. Die Lautsprecher bleiben reserviert.',
+  'playback.file.pausedLine': 'Pausiert bei {position}. Die Lautsprecher bleiben reserviert.',
+  'playback.file.sourceLibrary': 'Dateien · {library}',
+  'playback.file.skippedUnsupported': '{name} übersprungen: keine unterstützte Audiodatei.',
+  'playback.file.skippedCorrupt': '{name} übersprungen: Die Datei scheint beschädigt zu sein.',
+  'playback.file.skippedUnreadable': '{name} übersprungen: Sie konnte nicht gelesen werden.',
+  'playback.file.skippedSummary':
+    'In dieser Wiedergabe übersprungen: {count, plural, one {# Datei} other {# Dateien}}',
+  'playback.file.sourceFailedNamed': 'Die Wiedergabe wurde beendet, weil {name} nicht gelesen werden konnte.',
+  'playback.file.successPaused': 'Pausiert.',
+  'playback.file.successPlaying': 'Wiedergabe läuft.',
+  'playback.file.successNext': 'Jetzt läuft {name}.',
+  'playback.file.successRestart': 'Zurück zum Anfang von {name}.',
+  'playback.file.repeatOff': 'Wiederholen ist aus.',
+  'playback.file.repeatAll': 'Alle wiederholen ist an.',
+  'playback.file.repeatOne': 'Eine Datei wiederholen ist an.',
+  'playback.file.alreadyPaused': 'Bereits pausiert.',
+  'playback.file.alreadyPlaying': 'Spielt bereits.',
+  'playback.file.movedOn': 'Die Wiedergabe ist zu {name} weitergegangen.',
+  'playback.file.aSpeaker': 'Ein Lautsprecher',
+  'playback.file.notConfirmedPause':
+    '{who} {count, plural, one {hat} other {haben}} die Pause nicht bestätigt. {count, plural, one {Er spielt} other {Sie spielen}} möglicherweise noch.',
+  'playback.file.notConfirmedResume':
+    '{who} {count, plural, one {hat} other {haben}} nicht bestätigt. Die Wiedergabe ist möglicherweise noch pausiert.',
+  'playback.file.notConfirmedNext':
+    '{who} {count, plural, one {hat} other {haben}} den Wechsel nicht bestätigt. Die Datei hat sich möglicherweise nicht geändert.',
+  'playback.file.notConfirmedRepeat':
+    '{who} {count, plural, one {hat} other {haben}} nicht bestätigt. Wiederholen hat sich möglicherweise nicht geändert.',
+  'playback.file.notConfirmedSeek':
+    '{who} {count, plural, one {hat} other {haben}} die neue Position nicht bestätigt. Es spielt möglicherweise noch an der alten Stelle.',
+
+  // Queue
+  'playback.queue.heading': 'Warteschlange',
+  'playback.queue.changed': 'Die Warteschlange hat sich geändert.',
+  'playback.queue.conflict': 'Die Warteschlange hat sich geändert, während du sie bearbeitet hast.',
+  'playback.queue.invalidEdit': 'Diese Änderung ist an der Warteschlange in ihrem jetzigen Zustand nicht möglich.',
+  'playback.queue.nothingChanged': 'Es wurde nichts geändert.',
+  'playback.queue.slow': 'Das dauert länger als erwartet.',
+  'playback.queue.tryAgain': 'Erneut versuchen',
+  'playback.queue.newerDrag': 'Eine neuere Warteschlange ist verfügbar. Sie erscheint, wenn du das Ziehen beendest.',
+  'playback.queue.newerMenu': 'Eine neuere Warteschlange ist verfügbar. Sie erscheint, wenn du das Menü schließt.',
+  'playback.queue.count':
+    '{total, plural, one {# Datei} other {# Dateien}}, {upNext} als Nächstes',
+  'playback.queue.conflictMove': 'Die Warteschlange unten ist die aktuelle. Es wurde nichts verschoben.',
+  'playback.queue.conflictRemove': 'Die Warteschlange unten ist die aktuelle. Es wurde nichts entfernt.',
+  'playback.queue.conflictShuffle': 'Die Warteschlange unten ist die aktuelle. Mischen wurde nicht geändert.',
+  'playback.queue.conflictPlay': 'Die Warteschlange unten ist die aktuelle. Es wurde nichts abgespielt.',
+  'playback.queue.unplayable': 'Diese Datei kann nicht wiedergegeben werden.',
+  'playback.queue.shuffleOff': 'Mischen aus',
+  'playback.queue.shuffleOn': 'Mischen an',
+  'playback.queue.shuffleNameOff': 'Mischen ist auf {target} aus. Einschalten',
+  'playback.queue.shuffleNameOn': 'Mischen ist auf {target} an. Ausschalten',
+  'playback.queue.shuffleTooFew': 'Mischen braucht mindestens zwei Dateien in der Warteschlange',
+  'playback.queue.shuffledOn': 'Mischen an. Als Nächstes gemischt.',
+  'playback.queue.shuffledOff': 'Mischen aus. Als Nächstes in der ursprünglichen Reihenfolge.',
+  'playback.queue.moved': '{name} an Position {place} von {upNext} als Nächstes verschoben.',
+  'playback.queue.movedUp': '{name} nach oben verschoben, an Position {place} von {upNext} als Nächstes.',
+  'playback.queue.movedDown': '{name} nach unten verschoben, an Position {place} von {upNext} als Nächstes.',
+  'playback.queue.removed': '{name} aus der Warteschlange entfernt.',
+
+  // Append dialog
+  'playback.append.addFilesLabel': 'Dateien zur Warteschlange hinzufügen',
+  'playback.append.addFilesButton': 'Hinzufügen',
+  'playback.append.title': 'Dateien zur Warteschlange in {place} hinzufügen',
+  'playback.append.reason': 'Wähle eine Datei oder öffne einen Ordner.',
+  'playback.append.forbidden':
+    'Du darfst keine Dateien aus Bibliotheken hinzufügen. Die Warteschlange ist unverändert.',
+  'playback.append.close': 'Schließen',
+  'playback.append.conflict': 'Die Warteschlange hat sich geändert, während du sie bearbeitet hast.',
+  'playback.append.conflictBody':
+    'Deine Auswahl ist noch da. Versuche es erneut, um sie zur Warteschlange in ihrem jetzigen Zustand hinzuzufügen.',
+  'playback.append.unsupported': 'Dieses Element ist keine unterstützte Audiodatei und kein unterstützter Ordner.',
+  'playback.append.unsupportedBody': 'Wähle ein anderes Element.',
+  'playback.append.gone': 'Diese Bibliothek oder Datei gibt es nicht mehr.',
+  'playback.append.goneBody': 'Wähle erneut.',
+  'playback.append.unavailable': 'Die Bibliothek ist gerade nicht verfügbar.',
+  'playback.append.unavailableBody': 'Bitte einen Administrator, sie zu prüfen.',
+  'playback.append.tryAgain': 'Erneut versuchen',
+  'playback.append.backToLibraries': 'Zurück zu den Bibliotheken',
+  'playback.append.adding': 'Wird hinzugefügt …',
+  'playback.append.addedFile': '{name} am Ende der Warteschlange hinzugefügt.',
+  'playback.append.addedFolder':
+    '{added, plural, one {# Datei} other {# Dateien}} am Ende der Warteschlange hinzugefügt.',
+  'playback.append.addedFolderSkipped':
+    '{added, plural, one {# Datei} other {# Dateien}} hinzugefügt, {skipped, plural, one {# übersprungen, weil sie nicht abgespielt werden kann} other {# übersprungen, weil sie nicht abgespielt werden können}}.',
+
+  // Sessions list and the legacy session summary page
+  'playback.list.loading': 'Wiedergabe wird geladen.',
+  'playback.list.emptyTitle': 'Es läuft nichts.',
+  'playback.list.goRooms': 'Zur Startseite',
+
+  // Play control, stop and pairing
+  'playback.control.openOn': 'Wiedergabe öffnen: {name}',
+  'playback.control.open': 'Wiedergabe öffnen',
+  'playback.control.playOn': 'Auf {name} abspielen',
+  'playback.stop.theSpeakers': 'die Lautsprecher',
+  'playback.pairing.reload': 'Lade neu, um den aktuellen Stand zu sehen.',
+  'playback.pairing.requestEnded': 'Diese Kopplungsanfrage ist beendet.',
+  'playback.pairing.starterOnly': 'Nur die Person, die diese Wiedergabe gestartet hat, kann die Kopplung bestätigen.',
+  'playback.pairing.stale': 'Die Wiedergabe hat sich geändert, während du geantwortet hast. Prüfe die Zahl noch einmal.',
+  'playback.volume.setting': 'Wird auf {value} gesetzt …',
+
+  // Session view
+  'playback.session.titleNotFound': 'Seite nicht gefunden - motif',
+  'playback.session.goToPlayback': 'Zu „Läuft“',
+  'playback.session.notFound': 'Diese Wiedergabe ist beendet oder für dich nicht sichtbar.',
+  'playback.session.hasEnded': 'Die Wiedergabe ist beendet.',
+  'playback.session.phoneConnected': 'Ein Handy ist verbunden.',
+  'playback.session.slowLoading': 'Das dauert länger als erwartet.',
+  'playback.session.playAgain': 'Erneut abspielen',
+  'playback.session.stoppingWait': 'Wird gestoppt. Warte auf die Bestätigung der Lautsprecher.',
+  'playback.session.members': 'Lautsprecher',
+  'playback.session.sourceFailed': 'Die Audioquelle ist ausgefallen. Die Wiedergabe endet.',
+  'playback.session.secondsLeft': 'Noch 15 Sekunden, um ein Handy zu verbinden.',
+  'playback.session.minuteLeft': 'Noch 1 Minute, um ein Handy zu verbinden.',
+  'playback.session.bluetoothHint':
+    'Öffne auf deinem Handy die Bluetooth-Einstellungen und verbinde dich mit {name}.',
+  'playback.session.bluetoothHintPlain':
+    'Öffne auf deinem Handy die Bluetooth-Einstellungen und verbinde dich mit dem Lautsprecher.',
+  'playback.session.forgetHint':
+    'Der Lautsprecher steht in der Liste des Handys, verbindet sich aber nicht? Wähle dort "Dieses Gerät ignorieren" bzw. "Gerät vergessen" und verbinde erneut.',
+  'playback.session.knownPhoneHint':
+    'motif verbindet sich mit {phone}. Wenn nichts passiert, tippe in den Bluetooth-Einstellungen des Handys auf {name}.',
+  'playback.session.knownPhoneHintPlain':
+    'motif verbindet sich mit {phone}. Wenn nichts passiert, tippe in den Bluetooth-Einstellungen des Handys auf den Lautsprecher.',
+  'playback.session.yourPhone': 'deinem Handy',
+  'playback.session.otherPhoneHint': 'Dort kann sich auch ein anderes Handy verbinden. Es braucht den Code.',
+  'playback.session.waitingFor': 'Warte darauf, dass sich das Handy von {name} verbindet.',
+  'playback.session.waitingForPhone': 'Warte darauf, dass sich ein Handy verbindet.',
+
+  // Play sheet
+  'playback.sheet.fallbackSpeaker': 'diesem Lautsprecher',
+  'playback.sheet.fallbackRoom': 'diesem Raum',
+  'playback.sheet.fallbackGroup': 'dieser Lautsprechergruppe',
+  'playback.sheet.title': 'Auf {name} abspielen',
+  'playback.sheet.loading': '{name} wird geladen.',
+  'playback.sheet.nowInUse': '{name} wird jetzt von einer anderen Sitzung verwendet.',
+  'playback.sheet.nowPlaying': '{name} spielt jetzt.',
+  'playback.sheet.preparing': 'Die Lautsprecher werden vorbereitet. Das kann einige Sekunden dauern.',
+  'playback.sheet.noCancel':
+    'Das Starten lässt sich nicht abbrechen. Du kannst die Wiedergabe stoppen, sobald sie gestartet ist.',
+  'playback.sheet.starting': 'Startet …',
+  'playback.sheet.start': 'Wiedergabe starten',
+  'playback.start.didStart': 'Die Wiedergabe wurde gestartet.',
+  'playback.start.playingIn': '{source} spielt in {target}.',
+  'playback.start.openPlayback': 'Wiedergabe öffnen',
+  'playback.files.chosenLabel': 'Aus der Bibliothek gewählt',
+
+  // File session and queue rows
+  'playback.file.thisPlayback': 'diese Wiedergabe',
+  'playback.file.loadingQueue': 'Die Warteschlange wird geladen.',
+  'playback.queue.partSkippedUnreadable': 'Übersprungen: Sie konnte nicht gelesen werden',
+  'playback.queue.partSkippedUnsupported': 'Übersprungen: keine unterstützte Audiodatei',
+  'playback.queue.partSkippedCorrupt': 'Übersprungen: Die Datei scheint beschädigt zu sein',
+});

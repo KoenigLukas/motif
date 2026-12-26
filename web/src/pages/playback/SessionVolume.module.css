@@ -1,0 +1,115 @@
+/* The Master volume: a compact row on the stage pane, without a plate. Its text and the edge of the
+   slider follow the light of the pane, so contrast never depends on the hue (V4). */
+.master {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.masterSlider {
+  --motif-color-text: var(--motif-ink);
+  --motif-color-text-muted: var(--motif-soft);
+  --motif-color-border-strong: var(--motif-soft);
+  --motif-color-surface-sunken: var(--motif-fill);
+}
+
+/* The label, the track and the value on one line (Slider.module.css puts the label above). */
+.masterSlider > * {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Half the knob (12 px) and 8 px of air at both ends of the line. */
+  column-gap: 20px;
+}
+
+@media (min-width: 768px) {
+  @container (max-width: 36rem) {
+    .masterSlider > * {
+      column-gap: 12px;
+    }
+
+    .masterSlider [data-slider-readout] {
+      min-width: 2.75rem;
+    }
+  }
+}
+
+.masterSlider label {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.masterSlider [data-slider-track] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.masterSlider [data-slider-readout] {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* "This speaker's level" of a speaker's own page. */
+.card {
+  composes: sheet from '../../components/Glass.module.css';
+  color: var(--motif-color-text);
+  padding: var(--motif-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--motif-font-display);
+  font-size: var(--motif-font-size-md);
+  line-height: var(--motif-line-height-snug);
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A member row's slider (FEAT-114.1): its name label is read by assistive technology only (the row names the
+   speaker), so the grid has no row above the track. */
+.memberSlider {
+  row-gap: 0;
+}
+
+/* The output when it differs from the slider or is unconfirmed: one muted line under the slider. */
+.outputNote {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-xs);
+  overflow-wrap: anywhere;
+}

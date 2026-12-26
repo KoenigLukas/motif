@@ -1,0 +1,33 @@
+# Redocly CLI rules for the motif contracts (ADR 0018 `contracts-lint`).
+# The file lives here, not in contracts/, because an implementation task never
+# edits contracts/. The motif-specific rules (x-motif-authorization,
+# x-motif-requirements, ErrorCode x-motif-status) are checked by
+# tools/contractcheck.
+#
+# Run from server/ with: npx --prefix tools/redocly redocly lint --config tools/redocly/redocly.yaml
+# Paths of `apis` are relative to this file.
+extends:
+  - recommended
+
+rules:
+  # Both rules gate new problems. The known, justified cases are listed in
+  # .redocly.lint-ignore.yaml next to this file: `getReadiness` (public, no
+  # input, so no 4XX answer), the `ChangeEvent` schema (a server-sent event
+  # payload no operation references) and the building blocks of the shared
+  # common.yaml.
+  no-unused-components: error
+  operation-4xx-response: error
+
+apis:
+  app-api:
+    root: ../../../contracts/openapi/app-api.yaml
+  client-api:
+    root: ../../../contracts/openapi/client-api.yaml
+  node-api:
+    root: ../../../contracts/openapi/node-api.yaml
+  common:
+    root: ../../../contracts/openapi/common.yaml
+    rules:
+      # common.yaml is a library of shared components, not a served API: it has
+      # no paths and therefore no servers.
+      no-empty-servers: off

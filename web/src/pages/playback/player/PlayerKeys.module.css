@@ -1,0 +1,112 @@
+/* The transport row. On a phone the keys of the two sheets stand at its ends (style lab "glass", .keys). */
+.keyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+
+.middle {
+  display: grid;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.key {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 58px;
+  min-height: 58px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--motif-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.key[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.key[data-pressed] {
+  background: var(--motif-fill-2);
+}
+
+.key[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: -1px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  color: var(--motif-accent);
+}
+
+.icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.icon [data-speaker-cabinet] {
+  inline-size: 19px;
+}
+
+.toggle {
+  composes: control from '../../../components/TransportControls.module.css';
+}
+
+.hidden {
+  composes: visuallyHidden from '../../../components/visuallyHidden.module.css';
+}
+
+.balance {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  /* The ends are equally wide, so Play keeps the middle whatever the words are. */
+  .keyRow:has(> .key) {
+    grid-template-columns: minmax(62px, auto) minmax(0, 1fr) minmax(62px, auto);
+    gap: 2px;
+  }
+
+  .keyRow > .key:first-child {
+    justify-self: start;
+    margin-inline-start: -6px;
+  }
+
+  .keyRow > .key:last-child:not(:first-child) {
+    justify-self: end;
+    margin-inline-end: -6px;
+  }
+
+  .balance {
+    display: block;
+  }
+}
+
+@media (max-width: 380px) {
+  .key {
+    font-size: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .key {
+    border: 1px solid ButtonText;
+  }
+
+  .icon {
+    color: ButtonText;
+  }
+}

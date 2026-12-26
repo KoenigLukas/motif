@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useRef, type JSX, type ReactNode } from 'react';
+import {
+  GridLayout,
+  GridList,
+  GridListItem,
+  Size,
+  Virtualizer,
+  type GridLayoutOptions,
+  type GridListRenderProps,
+} from 'react-aria-components';
+import { CoverTile, type PlayAction } from './CoverTile';
+import type { LibraryEntryItem } from './LibraryBrowser';
+import styles from './FolderGrid.module.css';
+
+/** From this many folders on only the tiles near the visible part are in the page. */
+export const FOLDER_WINDOW_THRESHOLD = 60;
+
+// The measures of FolderGrid.module.css: a windowed grid places its tiles itself, and must look the same.
+const NARROW = 560;
+const measures = (width: number) => (width < NARROW ? { tile: 102, gap: 12 } : { tile: 172, gap: 18 });
+const ROW_GAP = 24;
+/** The name in one line and the space above it: an estimate, each row is measured. */
+const NAME_HEIGHT = 30;
+
+/**
+ * React Aria's grid layout with the columns of the style sheet. The library keeps a gap around the grid
+ * and spreads what is left between the columns; the list is wider by that gap (negative margins), and
+ * the tiles take all the room, so the outer edges are those of the grid without a window.
+ */
+class CoverLayout<T> extends GridLayout<T> {
+  override update(context: Parameters<GridLayout<T>['update']>[0]): void {
+    const outer = this.virtualizer?.size.width ?? 0;
+    // Without a layout (a test page) the width is not finite: the library's own defaults do.
+    if (!Number.isFinite(outer)) {
+      super.update(context);
+      return;
+    }
+    const { gap } = measures(outer - 2 * measures(0).gap);
+    const width = Math.max(0, outer - 2 * gap);
+    const { tile } = measures(width);
+    const columns = Math.max(1, Math.floor((width + gap) / (tile + gap)));
+    const side = Math.max(1, Math.floor((width - (columns - 1) * gap) / columns));
+    const layoutOptions: GridLayoutOptions = {
+      ...context.layoutOptions,
+      minItemSize: new Size(side, side + NAME_HEIGHT),
+      maxItemSize: new Size(side, side + NAME_HEIGHT),
+      minSpace: new Size(gap, ROW_GAP),
+      maxColumns: columns,
+    };
+    super.update({ ...context, layoutOptions });
+  }
+}
+
+export interface FolderGridProps {
+  /** Names the grid: "Folders in Music". */
+  readonly 'aria-label': string;
+  readonly libraryId: string;
+  /** The folders in the order to show. */
+  readonly folders: readonly LibraryEntryItem[];
+  readonly onOpen: (folder: LibraryEntryItem) => void;
+  /** The Play button of a tile; undefined: none. */
+  readonly play?: ((folder: LibraryEntryItem) => PlayAction | undefined) | undefined;
+  /** The menu button of a tile. */
+  readonly menu?: ((folder: LibraryEntryItem) => ReactNode) | undefined;
+  readonly selectedId?: string | null;
+  /** The folder whose songs play in the chosen place. */
+  readonly currentId?: string | null;
+  /** Moves the focus to this folder once, wherever it stands (going up, or after a removal). */
+  readonly focusItemId?: string | null;
+}
+
+/**
+ * Folders as covers in as many columns as fit. One tab stop: the arrow keys move between the tiles in both
+ * directions, Enter opens, Tab goes on to the buttons of the tile. It scrolls with the page or dialog.
+ */
+export function FolderGrid({
+  'aria-label': label,
+  libraryId,
+  folders,
+  onOpen,
+  play,
+  menu,
+  selectedId = null,
+  currentId = null,
+  focusItemId = null,
+}: FolderGridProps) {
+  const items = useMemo(() => folders.map((folder) => ({ ...folder, id: folder.itemId })), [folders]);
+  const windowed = folders.length >= FOLDER_WINDOW_THRESHOLD;
+  const grid = (
+    <GridList
+      aria-label={label}
+      layout="grid"
+      items={items}
+      // The tiles come from the items; what else they show has to be named (the list keeps them by item).
+      dependencies={[libraryId, onOpen, play, menu, selectedId, currentId]}
+      className={windowed ? styles.window : styles.grid}
+      render={(props, { state }) => <GridRoot {...props} state={state} focusItemId={focusItemId} />}
+    >
+      {(folder) => (
+        <GridListItem id={folder.id} textValue={folder.name} className={styles.cell} onAction={() => onOpen(folder)}>
+          <CoverTile
+            isInGrid
+            libraryId={libraryId}
+            name={folder.name}
+            coverItemId={folder.coverItemId}
+            onOpen={() => onOpen(folder)}
+            play={play?.(folder)}
+            menu={menu?.(folder)}
+            isSelected={folder.itemId === selectedId}
+            isCurrent={folder.itemId === currentId}
+          />
+        </GridListItem>
+      )}
+    </GridList>
+  );
+  return <div className={styles.frame}>{windowed ? <Virtualizer layout={CoverLayout}>{grid}</Virtualizer> : grid}</div>;
+}
+
+type GridRootProps = JSX.IntrinsicElements['div'] & Pick<GridListRenderProps, 'state'> & { readonly focusItemId: string | null };
+
+/** The element of the grid. It hands the focus to an item once, also to one outside the window. */
+function GridRoot({ state, focusItemId, ...props }: GridRootProps) {
+  const done = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusItemId === null) {
+      done.current = null;
+    } else if (done.current !== focusItemId && state.collection.getItem(focusItemId)) {
+      done.current = focusItemId;
+      state.selectionManager.setFocused(true);
+      state.selectionManager.setFocusedKey(focusItemId);
+    }
+  }, [focusItemId, state]);
+  return <div {...props} />;
+}

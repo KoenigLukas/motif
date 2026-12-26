@@ -1,0 +1,299 @@
+/*
+ * Shared overlay surfaces (CD-V restyle map section 4, motion section 5; V6, V8, V11).
+ * Dialogs, sheets and menus are floating glass (Glass.module.css `.floating`).
+ * Only transform and opacity animate; the blur radius is static (V6).
+ *
+ * Page dialogs adopt it through <DialogSurface> or by importing these classes.
+ */
+
+/* ---- Scrim + positioning container (RAC ModalOverlay) ---- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--motif-z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* The scrim fades on a pseudo-element: the overlay stays at opacity 1, so the modal's
+   backdrop-filter sees the page during the fade. */
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--motif-scrim);
+}
+
+/* RAC keeps data-entering only while the overlay element itself animates (getAnimations()
+   ignores pseudo-elements), so the overlay holds a no-op animation of the same duration. */
+.overlay[data-entering] {
+  animation: overlay-hold var(--motif-duration-normal) linear;
+}
+
+@keyframes overlay-hold {
+  from,
+  to {
+    --motif-overlay-hold: 1;
+  }
+}
+
+.overlay[data-entering]::before {
+  animation: overlay-fade var(--motif-duration-normal) var(--motif-easing-standard) both;
+}
+
+.overlay[data-exiting]::before {
+  animation: overlay-fade var(--motif-duration-normal) var(--motif-easing-exit) reverse both;
+}
+
+/* ---- Surface of a dialog or sheet (RAC Modal) ---- */
+.modal {
+  composes: floating from './Glass.module.css';
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100dvh - var(--motif-space-6));
+  overflow-y: auto;
+  /* A classic scrollbar track would cover the rounded corners. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-color-border-strong) transparent;
+  position: relative;
+  color: var(--motif-color-text);
+  border: 1px solid transparent;
+  border-radius: 32px 32px 0 0;
+}
+
+.modal[data-entering] {
+  animation: sheet-up var(--motif-duration-slow) var(--motif-easing-enter) both;
+}
+
+.modal[data-exiting] {
+  animation: sheet-down var(--motif-duration-normal) var(--motif-easing-exit) both;
+}
+
+/* Sheet: full height minus a top gap on phones. */
+.sheet {
+  height: calc(100dvh - var(--motif-space-3));
+  max-height: calc(100dvh - var(--motif-space-3));
+}
+
+/* ---- Content frame of the dialog (RAC Dialog) ---- */
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  padding: var(--motif-space-4) var(--motif-space-5) max(var(--motif-space-5), env(safe-area-inset-bottom, 0px));
+  min-width: 0;
+  /* RAC Dialog sets no focus outline of its own; it is programmatically focused only. */
+}
+
+.sheet > .dialog {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--motif-font-display);
+  font-size: 1.4375rem;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* The title and the round X, which stands nearer to the corner than the text to its edge. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-3);
+  min-height: var(--motif-control-size);
+}
+
+.head > .title {
+  min-width: 0;
+}
+
+.head > .close {
+  margin-inline-end: -10px;
+}
+
+/* Wide buttons side by side on a phone; a long label takes a line of its own. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block-start: var(--motif-space-1);
+}
+
+.foot > *,
+.leading > * {
+  flex: 1 1 auto;
+}
+
+.leading {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .overlay {
+    align-items: center;
+    padding: var(--motif-space-6);
+  }
+
+  .modal {
+    width: auto;
+    max-width: min(32.5rem, 100%);
+    min-width: min(100%, 25.5rem);
+    border-radius: 32px;
+    max-height: calc(100dvh - 2 * var(--motif-space-6));
+  }
+
+  .modal[data-entering] {
+    animation: overlay-fade var(--motif-duration-normal) var(--motif-easing-standard) both;
+  }
+
+  .sheet {
+    height: auto;
+  }
+
+  .sheet > .dialog {
+    min-height: 0;
+  }
+
+  .dialog {
+    padding: 18px 26px var(--motif-space-6);
+  }
+
+  .foot {
+    justify-content: flex-end;
+  }
+
+  .foot > *,
+  .leading > * {
+    flex: 0 1 auto;
+  }
+
+  .leading {
+    margin-inline-end: auto;
+  }
+}
+
+/* ---- Popover and menu ---- */
+.popover {
+  composes: floating from './Glass.module.css';
+  box-sizing: border-box;
+  color: var(--motif-color-text);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-lg);
+}
+
+.menu {
+  composes: floating from './Glass.module.css';
+  box-sizing: border-box;
+  color: var(--motif-color-text);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-lg);
+}
+
+.popover {
+  padding: var(--motif-space-3);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  min-width: 13rem;
+}
+
+/* The menu takes the focus when it opens by pointer; its items show where the keyboard is, never the whole menu. */
+.menu [role='menu']:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-height: var(--motif-touch-target-min);
+  padding: 0 var(--motif-space-3);
+  border-radius: var(--motif-radius-md);
+  color: var(--motif-color-text);
+  font-weight: var(--motif-font-weight-semibold);
+  cursor: pointer;
+}
+
+/* The symbol of an entry wears the light; a destructive one keeps its own colour. */
+.menuItem > svg {
+  color: var(--motif-color-accent);
+}
+
+.menuItemDestructive > svg {
+  color: inherit;
+}
+
+.menuItem[data-focused],
+.menuItem[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.menuItem:focus-visible,
+.menuItem[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+/* A destructive item names its danger twice: color and icon. */
+.menuItemDestructive {
+  color: var(--motif-color-danger);
+}
+
+/* ---- Tooltip: a small floating chip, no blur (short-lived and small) ---- */
+.tooltip {
+  box-sizing: border-box;
+  max-width: 20rem;
+  padding: var(--motif-space-1) var(--motif-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-float);
+  box-shadow: 0 0 0 1px var(--motif-line), var(--motif-shadow-2);
+  color: var(--motif-color-text);
+  font-size: var(--motif-font-size-sm);
+  line-height: var(--motif-line-height-snug);
+}
+
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-down {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

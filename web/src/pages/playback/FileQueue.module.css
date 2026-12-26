@@ -1,0 +1,156 @@
+/* The queue section of a file session (CD6 queue QU-7): heading with Add files, the count line, the list. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-2);
+}
+
+.header h2 {
+  flex: 1 1 auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.visuallyHidden {
+  composes: visuallyHidden from '../../components/visuallyHidden.module.css';
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+/* The one scroller of the queue: it takes the height its place gives (the pane beside the player, the pane
+   below it, the sheet of a phone). The padding keeps the rows' focus rings inside. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-line) transparent;
+  margin: calc(-1 * var(--motif-space-2));
+  padding: var(--motif-space-2);
+}
+
+.scroll > * {
+  flex: 0 0 auto;
+}
+
+/* QueueList caps its own list from 1024 px; here the box around it scrolls. */
+.section .scroll [role='grid'] {
+  max-height: none;
+  overflow-y: visible;
+  margin: 0;
+  padding: 0;
+}
+
+/* A long queue (QueueList draws a window of rows from 60 files): its list is the scroller. */
+.scroll:has([data-virtualized='true']) {
+  flex: 1 1 32rem;
+  overflow: hidden;
+}
+
+.scroll:has([data-virtualized='true']) > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.scroll [data-virtualized='true'] {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-line) transparent;
+}
+
+.sectionTitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  font-family: var(--motif-font-display);
+  font-size: var(--motif-font-size-lg);
+  line-height: var(--motif-line-height-snug);
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-ink, inherit);
+}
+
+.sectionMuted {
+  margin: 0;
+  color: var(--motif-soft, var(--motif-color-text-muted));
+  overflow-wrap: anywhere;
+}
+
+/* Soft edges: the list fades out where more of it is hidden above or below, and only there (a
+   scroll-driven animation of the fade sizes; without support, a plain hard edge). The scroll padding
+   keeps a focused row off the fades. */
+@property --motif-scroll-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --motif-scroll-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes scroll-fade {
+  0% {
+    --motif-scroll-fade-top: 0px;
+    --motif-scroll-fade-bottom: var(--motif-space-6);
+  }
+
+  8%,
+  92% {
+    --motif-scroll-fade-top: var(--motif-space-6);
+    --motif-scroll-fade-bottom: var(--motif-space-6);
+  }
+
+  100% {
+    --motif-scroll-fade-top: var(--motif-space-6);
+    --motif-scroll-fade-bottom: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll,
+  .scroll [data-virtualized='true'] {
+    scroll-padding-block: var(--motif-space-6);
+    /* A mask, not a colour: black keeps, transparent hides. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--motif-scroll-fade-top) calc(100% - var(--motif-scroll-fade-bottom)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--motif-scroll-fade-top) calc(100% - var(--motif-scroll-fade-bottom)),
+      transparent
+    );
+    animation: scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}

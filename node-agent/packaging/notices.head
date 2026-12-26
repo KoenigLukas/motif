@@ -1,0 +1,22 @@
+Third-party notices of motif-node
+================================
+
+Separate programs
+-----------------
+
+motif-node runs beside these programs of the distribution and depends on their
+packages. They are not contained in this package; their license texts are in
+/usr/share/doc/<package>/copyright.
+
+  snapclient (Snapcast)     GPL-3.0-or-later
+  bluez                     GPL-2.0-or-later
+  bluez-alsa-utils          MIT
+  systemd                   LGPL-2.1-or-later
+  init-system-helpers       BSD-3-Clause
+
+Linked libraries
+----------------
+
+/usr/bin/motif-node is statically linked with the Go standard library and the
+modules below. Their license and notice files follow.
+

@@ -1,0 +1,196 @@
+/* The table "May use" (style lab "glass", .access): the item at the start, two columns of ticks at the end. */
+.table {
+  --tick-column: 5rem;
+
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+@media (min-width: 768px) {
+  .table {
+    --tick-column: 5.25rem;
+  }
+}
+
+.table :is(th, td) {
+  padding: 0;
+  font-weight: inherit;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table :is(thead th, .item > tr > td):not(:first-child) {
+  width: var(--tick-column);
+  text-align: center;
+}
+
+.table thead th {
+  height: 2.25rem;
+  padding-inline: 2px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.item {
+  border-block-start: 1px solid var(--motif-line);
+}
+
+/* A row with a change that is not saved: its ground, and the mark in words. */
+.item[data-unsaved] {
+  background: var(--motif-fill);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+  min-height: 3.5rem;
+  padding-block: 6px;
+  box-sizing: border-box;
+}
+
+.leading {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  color: var(--motif-accent);
+}
+
+.words {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.name.name {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole cell is the target of the name. */
+.name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.name[data-hovered] {
+  text-decoration: underline;
+}
+
+.secondary {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  font-weight: var(--motif-font-weight-regular);
+}
+
+/* Not a pill: the pencil and the word in the soft ink say it, and the row's own ground (above) marks the row. */
+.mark.mark {
+  min-height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--motif-soft);
+  font-size: 0.8125rem;
+  font-weight: var(--motif-font-weight-regular);
+}
+
+/* The drawn tick, larger than a checkbox in a form; its label is the 44 px target. */
+.tick.tick {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: var(--motif-touch-target-min);
+}
+
+.tick > span:first-child {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-radius: 10px;
+}
+
+.from {
+  position: relative;
+}
+
+/* What comes from elsewhere: a line per source, its ticks in the same two columns. */
+.sources {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+
+.source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tick-column) var(--tick-column);
+  align-items: center;
+  justify-items: center;
+  min-height: 2.25rem;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.via {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.lock {
+  flex: none;
+  width: 1.25rem;
+  height: 0.875rem;
+}
+
+.viaLink.viaLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: inherit;
+}
+
+/* Glass without a groove: it shows a right and takes no press. */
+.locked {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  color: var(--motif-ink);
+}
+
+.given {
+  border-radius: 8px;
+  background: var(--motif-fill-2);
+}
+
+@media (forced-colors: active) {
+  .given {
+    border: 1px solid GrayText;
+  }
+
+  .item[data-unsaved] {
+    outline: 1px dashed Highlight;
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .given {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}

@@ -1,0 +1,130 @@
+/*
+ * Administration screens: the frame, the users, the user groups and the page of a user.
+ * Semantic --motif-* tokens only.
+ */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+/* The title row is as high as the main action, so a page without one does not sit higher than its neighbours. */
+.frameHeader {
+  min-block-size: var(--motif-touch-target-min);
+}
+
+/* On a phone the title and the main action share one row. */
+@media (max-width: 767.98px) {
+  .frameHeader {
+    --motif-page-title-size: 1.75rem;
+
+    column-gap: var(--motif-space-2);
+  }
+}
+
+.cardText {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+}
+
+.nextStep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+}
+
+/* "You" and "Default" beside a name: words on a soft ground. */
+.softLabel {
+  vertical-align: 1px;
+}
+
+/* A row whose faces lie outside its link: the link reaches over them. */
+.wholeRow {
+  position: relative;
+}
+
+.wholeRow a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pile {
+  display: flex;
+}
+
+.pileFace.pileFace {
+  width: 2.25rem;
+  height: 2.25rem;
+  background-color: var(--motif-base);
+  box-shadow: 0 0 0 2px var(--motif-wall);
+}
+
+.pileFace + .pileFace {
+  margin-inline-start: -0.75rem;
+}
+
+/* The head of a user's page: the face, the name and one soft line. */
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+.personFace.personFace {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.personWords {
+  min-width: 0;
+}
+
+.personLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  color: var(--motif-soft);
+}
+
+.personGroups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+.personGroup.personGroup {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: inherit;
+}
+
+/* What somebody may use beside the account or the members, one below the other until there is room for both. */
+.userPanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .personFace.personFace {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+@media (min-width: 1180px) {
+  .userPanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

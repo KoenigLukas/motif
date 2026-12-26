@@ -1,0 +1,4 @@
+# Build context of deploy/stackcontrol.Dockerfile is server/. Only the
+# stackcontrol binaries belong in it.
+*
+!dist/stackcontrol/

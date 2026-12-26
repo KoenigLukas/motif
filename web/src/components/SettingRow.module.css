@@ -1,0 +1,135 @@
+/* Rows between hairlines (style lab "glass", .lines and .entry). */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row {
+  min-width: 0;
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--motif-line);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--motif-space-3);
+  min-height: 3.75rem;
+  padding-block: 6px;
+}
+
+/* The words keep a readable width; a wide control goes below them then. */
+.main {
+  flex: 1 1 9.5rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 3rem;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+/* The touched ground reaches a little beyond the text. */
+.opener {
+  box-sizing: border-box;
+  margin-inline: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+.opener[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.opener:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 0;
+}
+
+.lead {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--motif-accent);
+}
+
+.tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--motif-fill);
+}
+
+.tile > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.words {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.note {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.row[data-tone='quiet'] :is(.title, .lead) {
+  color: var(--motif-soft);
+}
+
+.row[data-tone='bad'] .note {
+  color: var(--motif-bad);
+}
+
+.chevron {
+  flex: none;
+  color: var(--motif-soft);
+}
+
+.end {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  margin-inline-start: auto;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.below {
+  padding-block: var(--motif-space-1) var(--motif-space-4);
+}
+
+/* A row whose control stands under it (a slider, an alert) needs no tall line above that control. */
+.line:has(+ .below) {
+  min-height: 0;
+  padding-block-end: 0;
+}
+
+.line:has(+ .below) .main {
+  min-height: 2.25rem;
+}

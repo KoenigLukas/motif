@@ -1,0 +1,7 @@
+# Error codes that are catalogued in contracts/openapi/common.yaml but not returned by
+# any Go code yet (ADR 0018 `error-catalogue`). Every entry needs a reason. The check
+# fails when a listed code is returned, so delete the entry in the change that first
+# returns the code. A code reserved on purpose keeps its entry with that reason.
+allow:
+  - code: role_unsupported
+    reason: not returned yet (A0); remove when implemented

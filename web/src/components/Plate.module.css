@@ -1,0 +1,18 @@
+/* Plate: a quiet surface for dense content. Clear glass; with a light the same glass as a paused pane, so
+   rows of text lie on an even ground. */
+.plate {
+  composes: sheet from './Glass.module.css';
+  position: relative;
+  color: var(--motif-ink);
+  --signal-on: initial;
+}
+
+.plate[data-lit] {
+  --signal-on: var(--motif-accent);
+  background: var(--motif-pane-low);
+}
+
+/* Being reachable is not music: its lamp stays green. */
+.plate[data-lit] [data-lamp='on'] {
+  --signal-on: initial;
+}

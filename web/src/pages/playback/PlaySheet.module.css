@@ -1,0 +1,278 @@
+/*
+ * Play sheet: the shared glass sheet surface (DialogSurface variant sheet), a sheet rising from the bottom on
+ * phones, a centred dialog from 768 px. The content lies over the whole surface with the glass of its own
+ * light. With covers the sheet has a fixed height, so it stands still while folders open.
+ */
+.surface.surface {
+  display: flex;
+  height: auto;
+  max-height: calc(100dvh - var(--motif-space-3));
+}
+
+.surface.tall {
+  height: calc(100dvh - var(--motif-space-3));
+}
+
+.surface.surface > .dialog {
+  flex: 1 1 auto;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: inherit;
+}
+
+.content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+  padding: var(--motif-space-5) var(--motif-space-4) max(var(--motif-space-4), env(safe-area-inset-bottom, 0px));
+  color: var(--motif-ink);
+}
+
+/* Lit by the chosen cover: its light falls in from the corner. */
+.content[data-lit] {
+  background:
+    radial-gradient(ellipse 120% 60% at 70% -10%, var(--motif-lamp), transparent 70%),
+    var(--motif-base);
+  border-radius: inherit;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+}
+
+.symbol {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.covers {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.covers > * {
+  flex: 1 1 auto;
+}
+
+.covers[inert] {
+  opacity: 0.55;
+}
+
+.waiting {
+  flex: 1 1 0;
+  min-height: 12rem;
+  overflow: hidden;
+}
+
+/* The phone and the place it will play in. */
+.phone {
+  display: grid;
+  gap: var(--motif-space-5);
+  padding: var(--motif-space-6) var(--motif-space-4) var(--motif-space-4);
+  border-radius: var(--motif-radius-xl);
+  background: linear-gradient(150deg, var(--motif-fill-2), var(--motif-fill) 62%);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--motif-space-3);
+  color: var(--motif-accent);
+}
+
+.way > svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 76px;
+  height: 76px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--motif-fill-2);
+  box-shadow: inset 0 0 0 1px var(--motif-line), 0 16px 28px -18px var(--motif-hole);
+}
+
+.way > .wave {
+  flex: 0 1 7rem;
+}
+
+/* Lines on the glass they lie on, not a box in a box; the heading is for a screen reader. */
+.summary.summary {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.summary > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--motif-space-3);
+}
+
+.actions {
+  flex: 1 0 auto;
+  display: flex;
+  gap: var(--motif-space-2);
+}
+
+.actions > * {
+  flex: 1 1 0;
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.playIcon {
+  fill: currentColor;
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+}
+
+.status,
+.note,
+.reason {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+/* A disabled Play or Start that stays in the tab order (aria-disabled, SP-2), styled as disabled. */
+.reason {
+  display: flex;
+  gap: var(--motif-space-2);
+}
+
+.reasonIcon {
+  display: inline-flex;
+  flex: none;
+  padding-top: 0.125rem;
+}
+
+.softDisabled[aria-disabled='true'] {
+  background: var(--motif-fill);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-soft);
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Entry points: the control sits outside the row link, above its stretched hit area (SP-1). On a
+   phone it goes under the badges at the right; from 768 px it is the last column of the row. */
+.rowPlay {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--motif-space-1) var(--motif-space-2);
+  margin-top: var(--motif-space-2);
+  text-align: right;
+}
+
+.rowPlay > :first-child {
+  min-height: var(--motif-touch-target-min);
+}
+
+/* The detail banner's one actions row (R4): [Stop] [Open playback], or [Play] with its reason
+   beside it; start-aligned, wrapping only when the width forces it. */
+.headPlay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--motif-space-2);
+}
+
+.headPlay > :is(button, a) {
+  min-height: var(--motif-touch-target-min);
+}
+
+/* The reason text: beside Play when it fits, else on the next line, start-aligned. */
+.headPlay > .reason {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* A Stop notice (alert or result panel) takes its own line under the buttons; it follows them in
+   the DOM too, so reading and focus order match what is drawn. */
+.headPlay > div {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .surface.surface {
+    width: min(100%, 540px);
+    max-width: min(100%, 540px);
+    max-height: 100%;
+  }
+
+  .surface.tall {
+    height: min(100%, 46rem);
+  }
+
+  .content {
+    padding: var(--motif-space-6);
+  }
+
+  .actions {
+    flex: 0 0 auto;
+  }
+
+  .actions > * {
+    flex: none;
+  }
+
+  .rowPlay {
+    grid-column: 3;
+    grid-row: 1;
+    margin-top: 0;
+    max-width: 16rem;
+  }
+}

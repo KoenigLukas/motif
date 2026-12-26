@@ -1,0 +1,33 @@
+# sqlc configuration (ADR 0008, ADR 0016): typed Go code for the plain SQL
+# queries in queries/, checked against the schema the goose migrations in
+# migrations/ build. Run through `go tool task generate`; the output in
+# internal/store/db/ is generated code and never edited by hand.
+version: "2"
+sql:
+  - engine: postgresql
+    # sqlc reads the "-- +goose Up" part of each migration and ignores
+    # "-- +goose Down" (ADR 0029).
+    schema: migrations
+    queries: queries
+    strict_function_checks: true
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        sql_package: pgx/v5
+        # No Querier interface: each query file generates its own output
+        # file, so tasks that add query files do not collide in a shared one.
+        emit_interface: false
+        emit_empty_slices: true
+        # Nullable columns become pointers (*string, *int32, *time.Time)
+        # instead of pgtype wrappers; timestamptz becomes time.Time (UTC
+        # instants, DR-AUTH-001). UUIDs stay pgtype.UUID.
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              type: time.Time
+              pointer: true

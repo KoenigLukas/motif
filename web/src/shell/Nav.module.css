@@ -1,0 +1,447 @@
+/*
+ * Main navigation (D-242, ADR 0124): a floating pane of glass, a column at the side from 768 px and
+ * a row at the bottom below it. Every colour comes from the recipe (styles/glass.css); its tokens
+ * make the pane solid without blur, with reduced transparency and with more contrast.
+ */
+
+/* Phone: the row is its own pane over the page, denser than the column and frosted. */
+.nav {
+  grid-area: nav;
+  position: relative;
+  z-index: 2;
+  margin: 0 max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px))
+    max(10px, env(safe-area-inset-left, 0px));
+  padding: 4px;
+  background: var(--motif-dense);
+  -webkit-backdrop-filter: var(--motif-frost);
+  backdrop-filter: var(--motif-frost);
+  border-radius: var(--motif-radius-glass);
+  box-shadow: var(--motif-fall);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 12px 20px;
+}
+
+.wordmark {
+  height: 1.1875rem;
+}
+
+/* The app icon. */
+.brandMark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -3px;
+  background: url('/favicon.svg') center / contain no-repeat;
+}
+
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.navItem {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+.nav .navLink,
+.sheetList .navLink {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--motif-ink);
+  font-family: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--motif-duration-fast) var(--motif-easing-standard);
+}
+
+.nav .navLink {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 3.375rem;
+  padding: var(--motif-space-1) 0;
+  font-size: var(--motif-font-size-xs);
+  text-align: center;
+  border-radius: 22px;
+}
+
+.nav .navLink[data-hovered],
+.sheetList .navLink[data-hovered] {
+  background: var(--motif-fill);
+}
+
+/* The current entry: a soft pill, its symbol in the accent. */
+.nav .navLink[aria-current] {
+  background: var(--motif-fill-2);
+}
+
+.navLink[aria-current] .navIcon {
+  color: var(--motif-accent);
+}
+
+.nav .navLink:is(:focus-visible, [data-focus-visible]),
+.sheetList .navLink:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.navIconWrap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.375rem;
+  height: 1.375rem;
+}
+
+.navIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The face of the signed-in user: the accent with the picture or the first letter. */
+.nav .avatar,
+.sheetList .avatar {
+  width: 1.6875rem;
+  height: 1.6875rem;
+  margin-block: -3px;
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  font-size: 0.8125rem;
+  font-weight: var(--motif-font-weight-bold);
+}
+
+.navLinkLabel,
+.userName {
+  white-space: nowrap;
+}
+
+.userName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The count of running playbacks stays quiet; what waits for the administrator wears the accent. */
+.playingCount {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav .navCount,
+.sheetList .navCount {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding: 0 0.375rem;
+  border: 0;
+  border-radius: 11px;
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+  font-size: 0.8125rem;
+  font-weight: var(--motif-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav .playingCount,
+.nav .navCount {
+  position: absolute;
+  top: 0.25rem;
+  left: calc(50% + 0.875rem);
+}
+
+/* ---------- The sheet of "More" ---------- */
+.moreSheet.moreSheet {
+  width: 100%;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 32px 32px 0 0;
+  background: var(--motif-float);
+  -webkit-backdrop-filter: var(--motif-frost);
+  backdrop-filter: var(--motif-frost);
+  box-shadow: var(--motif-fall);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-3);
+}
+
+.sheetHead h2 {
+  padding-inline-start: var(--motif-space-1);
+}
+
+.sheetHead .close {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sheetHead .close[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.moreSheet .sheetSignOut {
+  min-height: 2.875rem;
+  border-radius: var(--motif-radius-full);
+}
+
+.sheetList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetList li {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetList li + li {
+  border-top: 1px solid var(--motif-line);
+}
+
+.sheetList .navLink {
+  justify-content: flex-start;
+  gap: var(--motif-space-4);
+  min-height: 3.75rem;
+  margin-block: 2px;
+  padding: var(--motif-space-1) var(--motif-space-2);
+  border-radius: var(--motif-radius-md);
+}
+
+.sheetList .navLink[aria-current] {
+  background: var(--motif-fill-2);
+}
+
+/* Each row's symbol on its own tile. */
+.sheetList .navIconWrap {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill);
+}
+
+.sheetList .navIcon {
+  color: var(--motif-accent);
+}
+
+.sheetList .avatar {
+  margin-block: 0;
+}
+
+.sheetList .userName {
+  min-width: 0;
+}
+
+.sheetList .navCount {
+  margin-inline-start: auto;
+}
+
+.chevron {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline-start: auto;
+  color: var(--motif-soft);
+}
+
+.navCount ~ .chevron {
+  margin-inline-start: 0;
+}
+
+/* ---------- The column at the side ---------- */
+@media (min-width: 768px) {
+  /* Only as tall as it needs to be: more wall, more light. */
+  .nav {
+    z-index: 1;
+    align-self: start;
+    box-sizing: border-box;
+    max-height: calc(100% - 2 * var(--motif-space-4));
+    min-height: 0;
+    overflow-y: auto;
+    margin: var(--motif-space-4) 0 var(--motif-space-4) var(--motif-space-4);
+    padding: 20px 8px 12px;
+    background: var(--motif-sheet);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .navList {
+    flex-direction: column;
+  }
+
+  .navItem {
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .apart {
+    position: relative;
+    margin-block-start: 18px;
+  }
+
+  .apart::before {
+    content: '';
+    position: absolute;
+    inset: -11px 14px auto;
+    height: 1px;
+    background: var(--motif-line);
+  }
+
+  .profileItem {
+    gap: 2px;
+  }
+
+  .nav .signOut {
+    flex: none;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--motif-soft);
+  }
+
+  .nav .signOut[data-hovered] {
+    background: var(--motif-fill);
+    color: var(--motif-ink);
+  }
+
+  .nav .navLink {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 9px;
+    min-height: 2.875rem;
+    padding: var(--motif-space-1) 2px var(--motif-space-1) 9px;
+    font-size: 0.875rem;
+    text-align: left;
+    border-radius: var(--motif-radius-lg);
+  }
+
+  /* A hidden bold copy reserves the bold width, so the column does not widen when an entry becomes current. */
+  .nav .navLinkLabel {
+    display: inline-flex;
+    flex-direction: column;
+  }
+
+  .nav .navLinkLabel::after {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: var(--motif-font-weight-bold);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .profileItem .userName {
+    min-width: 0;
+  }
+
+  /* Out of the flow, so a count that comes and goes moves nothing. */
+  .nav .playingCount {
+    top: 50%;
+    right: var(--motif-space-2);
+    left: auto;
+    translate: 0 -50%;
+  }
+
+  /* On the corner of the symbol, as on a phone: beside "Administration" the column has no room. It grows
+     away from the label. */
+  .nav .navCount {
+    top: 0.3125rem;
+    right: calc(100% - 2.375rem);
+    left: auto;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+  }
+}
+
+@media (min-width: 1181px) {
+  .nav {
+    padding-inline: 12px;
+  }
+
+  .nav .navLink {
+    gap: 12px;
+    padding-inline-start: 12px;
+    font-size: var(--motif-font-size-sm);
+  }
+
+  .nav .navCount {
+    right: calc(100% - 2.625rem);
+  }
+}
+
+/* The wide space of a phone ends where the column begins. */
+@media (max-width: 359.98px) {
+  .nav {
+    margin-inline: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav .navLink,
+  .sheetList .navLink {
+    transition: none;
+  }
+}
+
+:global(html[data-motion='reduce']) :is(.nav, .sheetList) .navLink {
+  transition: none;
+}
+
+/* More contrast: the panes, whose light rim is faint, get an edge. */
+@media (prefers-contrast: more) {
+  .nav,
+  .moreSheet.moreSheet {
+    border: 1px solid var(--motif-edge);
+  }
+}
+
+/* Forced colours drop shadows and fills: the pane and the current entry keep an outline. */
+@media (forced-colors: active) {
+  .nav,
+  .moreSheet.moreSheet {
+    border: 1px solid CanvasText;
+  }
+
+  /* The spare border of the other entries would be drawn too. */
+  .nav .navLink,
+  .sheetList .navLink {
+    border-color: Canvas;
+  }
+
+  .nav .navLink[aria-current],
+  .sheetList .navLink[aria-current] {
+    border-color: Highlight;
+  }
+}

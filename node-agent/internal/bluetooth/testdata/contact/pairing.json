@@ -1,0 +1,57 @@
+{
+  "relied": {
+    "agent_calls": [
+      "RequestConfirmation:accept",
+      "AuthorizeService:accept"
+    ],
+    "authorize_service_accepted": true,
+    "bonded": true,
+    "closed_readback": {
+      "Discoverable": false,
+      "Pairable": false
+    },
+    "code_below_one_million": true,
+    "device_property_types": {
+      "Adapter": "o",
+      "Address": "s",
+      "AddressType": "s",
+      "Alias": "s",
+      "Blocked": "b",
+      "Bonded": "b",
+      "Class": "u",
+      "Connected": "b",
+      "Icon": "s",
+      "Name": "s",
+      "Paired": "b",
+      "ServicesResolved": "b",
+      "Trusted": "b",
+      "UUIDs": "as"
+    },
+    "open_readback": {
+      "Discoverable": true,
+      "Pairable": true
+    },
+    "paired": true,
+    "trusted": false
+  },
+  "info": {
+    "authorize_service_uuids": [
+      "0000110d-0000-1000-8000-00805f9b34fb",
+      "0000110e-0000-1000-8000-00805f9b34fb"
+    ],
+    "laptop_reported_not_pairable": true,
+    "laptop_result_not_pairable": "AuthenticationTimeout",
+    "pair_seconds": 36,
+    "property_sequence": [
+      "Paired=false",
+      "Bonded=false",
+      "Trusted=false",
+      "Connected=true",
+      "ServicesResolved=false",
+      "Bonded=true",
+      "Paired=true",
+      "ServicesResolved=true"
+    ],
+    "services_resolved_before_audio": true
+  }
+}

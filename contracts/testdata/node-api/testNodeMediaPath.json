@@ -1,0 +1,544 @@
+{
+  "operationId": "testNodeMediaPath",
+  "method": "POST",
+  "path": "/media-path-test",
+  "cases": [
+    {
+      "name": "nothing listens on the port",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "beside a prepared session",
+      "setup": "session_prepared",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "host missing",
+      "body": {
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port missing",
+      "body": {
+        "host": "127.0.0.1",
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId missing",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown member",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210",
+        "extra": 1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host wrong type",
+      "body": {
+        "host": 10,
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host empty",
+      "body": {
+        "host": "",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host over 253 characters",
+      "body": {
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host with a slash",
+      "body": {
+        "host": "10.0.0.2/24",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host with a space",
+      "body": {
+        "host": "media host",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host an IPv6 address",
+      "body": {
+        "host": "fe80::1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host the IPv6 loopback",
+      "body": {
+        "host": "::1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host starting with a hyphen",
+      "body": {
+        "host": "-media",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host starting with a dot",
+      "body": {
+        "host": ".media",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port 0",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 0,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port 65536",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 65536,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port a string",
+      "body": {
+        "host": "127.0.0.1",
+        "port": "1704",
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port not an integer",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 1704.5,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId upper case",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "0123456789ABCDEF0123456789ABCDEF"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId 31 characters",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "0123456789abcdef0123456789abcde"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId wrong type",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": 1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId 33 characters",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "0123456789abcdef0123456789abcdef0"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId empty",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": ""
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "host null",
+      "body": {
+        "host": null,
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/host",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "port null",
+      "body": {
+        "host": "127.0.0.1",
+        "port": null,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mediaClientId null",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/mediaClientId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty body",
+      "rawBody": "",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "malformed JSON",
+      "rawBody": "{\"a\":",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is null",
+      "rawBody": "null",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is an array",
+      "rawBody": "[]",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "content type text/plain",
+      "contentType": "text/plain",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "content type missing",
+      "contentType": "",
+      "body": {
+        "host": "127.0.0.1",
+        "port": 9,
+        "mediaClientId": "fedcba9876543210fedcba9876543210"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "trailing data after the object",
+      "rawBody": "{\"host\": \"127.0.0.1\", \"port\": 9, \"mediaClientId\": \"fedcba9876543210fedcba9876543210\"} {}",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    }
+  ]
+}

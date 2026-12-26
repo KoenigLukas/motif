@@ -1,0 +1,578 @@
+{
+  "operationId": "setNodeVolume",
+  "method": "POST",
+  "path": "/volume",
+  "cases": [
+    {
+      "name": "idle without binding",
+      "body": {
+        "volume": 40
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "volume 0",
+      "body": {
+        "volume": 0
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "volume 100",
+      "body": {
+        "volume": 100
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "volume missing",
+      "body": {},
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume null",
+      "body": {
+        "volume": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume a string",
+      "body": {
+        "volume": "40"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume not an integer",
+      "body": {
+        "volume": 40.5
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume below 0",
+      "body": {
+        "volume": -1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume above 100",
+      "body": {
+        "volume": 101
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown member",
+      "body": {
+        "volume": 40,
+        "extra": 1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member name in another case",
+      "body": {
+        "volume": 40,
+        "Volume": 40
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/Volume",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "idle with a binding",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "session with its binding",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "session with a higher incarnation",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 4
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "session without binding",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40
+      },
+      "want": {
+        "status": 409,
+        "code": "speaker_not_idle"
+      }
+    },
+    {
+      "name": "session with a lower incarnation",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 2
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "stale_incarnation"
+      }
+    },
+    {
+      "name": "session with another sessionId",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "session with another runtimeId",
+      "setup": "session_prepared",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0011",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "binding sessionId missing",
+      "body": {
+        "volume": 40,
+        "session": {
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId not a UUID",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "not-a-uuid",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId wrong type",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": 7,
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId missing",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId not a UUID",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation missing",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation below 0",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": -1
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation a string",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": "3"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation not an integer",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 1.5
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding unknown member",
+      "body": {
+        "volume": 40,
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3,
+          "extra": 1
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding not an object",
+      "body": {
+        "volume": 40,
+        "session": "binding"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding null",
+      "body": {
+        "volume": 40,
+        "session": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty body",
+      "rawBody": "",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "malformed JSON",
+      "rawBody": "{\"a\":",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "trailing data after the object",
+      "rawBody": "{\"volume\": 40} {}",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is null",
+      "rawBody": "null",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is an array",
+      "rawBody": "[]",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is a string",
+      "rawBody": "\"x\"",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "content type text/plain",
+      "contentType": "text/plain",
+      "body": {
+        "volume": 40
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "content type missing",
+      "contentType": "",
+      "body": {
+        "volume": 40
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    }
+  ]
+}

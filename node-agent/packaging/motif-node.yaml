@@ -1,0 +1,22 @@
+# Configuration of the motif speaker node agent (motif-node).
+#
+# Every key is shown with its default, commented out. Uncomment a key and its
+# section line to change it, then restart the agent:
+#
+#   sudo systemctl restart motif-node
+#
+# A MOTIF_<KEY_PATH> environment variable overrides a key, for example
+# MOTIF_LOG_LEVEL. The file holds no secret; the node's identity is made by
+# `sudo motif-node-setup` and kept in /var/lib/motif-node. state_dir is not
+# offered here: the packaged service reads and writes that directory only.
+
+# log:
+#   level: info                  # debug, info, warn or error
+# node_api:
+#   port: 18000
+#   bind: 0.0.0.0
+#   controller_per_minute: 600   # requests of the paired server
+#   others_per_minute: 60        # requests of any other caller
+# media:
+#   snapclient: snapclient
+#   asound: /proc/asound

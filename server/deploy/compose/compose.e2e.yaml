@@ -1,0 +1,24 @@
+# Test-only override of the e2e stacks (server/e2e, `task test:e2e`), added after
+# the files a test names. It changes how often Docker looks at a starting
+# container, never what the services run: without `start_interval` Docker waits
+# 5 s before the first health check, and a stack start waits for several in turn.
+# Not in compose.yaml: that file ships, and `start_interval` needs Docker Engine 25.
+services:
+  db:
+    healthcheck:
+      # Over TCP: the first start of PostgreSQL runs a temporary server that
+      # listens on the socket only, and an early check would call it ready.
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=motif --dbname=motif"]
+      start_interval: 500ms
+
+  audio:
+    healthcheck:
+      start_interval: 500ms
+
+  decoder:
+    healthcheck:
+      start_interval: 500ms
+
+  server:
+    healthcheck:
+      start_interval: 500ms

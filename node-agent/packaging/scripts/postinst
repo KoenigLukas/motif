@@ -1,0 +1,76 @@
+#!/bin/sh
+set -e
+
+running_systemd() {
+	[ -d /run/systemd/system ]
+}
+
+# A service that does not come up must not leave the package half configured.
+invoke() {
+	action=$1
+	shift
+	deb-systemd-invoke "$action" "$@" >/dev/null || echo "motif-node: could not $action $*; see journalctl" >&2
+}
+
+# Whether a keyboard or mouse is paired over Bluetooth: BlueZ holds a key of a
+# device with the classic or the low-energy input service.
+bluetooth_input_paired() {
+	for info in /var/lib/bluetooth/*/*/info; do
+		if grep -q '^\[.*\(LinkKey\|LongTermKey\)\]' "$info" 2>/dev/null &&
+			grep -qi '^Services=.*0000\(1124\|1812\)-' "$info"; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+case "$1" in
+configure)
+	# Before BlueZ restarts without its input plugins (ADR 0121).
+	if bluetooth_input_paired; then
+		cat >&2 <<-'EOF'
+			motif-node: WARNING: a Bluetooth keyboard or mouse is paired with this device.
+			motif-node: It stops working now, and its pairing is deleted when the speaker starts.
+			motif-node: Use a USB keyboard or mouse, also one with its own wireless receiver, or SSH.
+		EOF
+	fi
+
+	systemd-sysusers motif-node.conf
+	systemd-tmpfiles --create motif-node.conf
+
+	# Enables on a first installation and keeps an administrator's disable.
+	deb-systemd-helper unmask motif-node.service >/dev/null || true
+	if deb-systemd-helper --quiet was-enabled motif-node.service; then
+		deb-systemd-helper enable motif-node.service >/dev/null
+	else
+		deb-systemd-helper update-state motif-node.service >/dev/null
+	fi
+
+	if running_systemd; then
+		systemctl --system daemon-reload
+		# The drop-ins' condition stops the next start; end what runs now.
+		invoke stop snapclient.service
+		invoke stop bluealsa-aplay.service
+		# Together: bluealsa restarts with bluetooth, and a second restart of its
+		# own soon reaches systemd's start limit. The reset clears what earlier
+		# installations and removals within the limit's 10 seconds counted.
+		systemctl reset-failed bluetooth.service bluealsa.service 2>/dev/null || true
+		invoke try-restart bluetooth.service bluealsa.service
+		if ! deb-systemd-invoke start motif-node.service >/dev/null; then
+			echo "motif-node: could not start motif-node.service: this version does not run; see journalctl -u motif-node" >&2
+			if [ -n "$2" ] && [ "$2" != "$(dpkg-query -W -f '${Version}' motif-node)" ]; then
+				cat >&2 <<-EOF
+					motif-node: the previous version is not restored by itself. To go back to it, with identity and settings kept:
+					motif-node:   sudo apt install --allow-downgrades ./motif-node_$2_$(dpkg --print-architecture).deb
+				EOF
+			fi
+		fi
+	fi
+	;;
+abort-upgrade | abort-remove)
+	if running_systemd; then
+		systemctl --system daemon-reload
+		invoke start motif-node.service
+	fi
+	;;
+esac

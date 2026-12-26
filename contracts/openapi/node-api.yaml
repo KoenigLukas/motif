@@ -1,0 +1,939 @@
+openapi: 3.1.0
+info:
+  title: motif Node API
+  version: 1.7.0
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+  description: |
+    **State:** Accepted (D-127) under CON-SYS-001 / ADR 0003. Later changes
+    need a new `D-NNN` and a version bump. The authentication model follows
+    ADR 0015 (Accepted, D-110; CON-DISC-001).
+
+    **1.7.0 (D-261):** what bears the product's name is renamed, among it
+    the `x-motif-*` extensions. No shape changes.
+
+    **1.6.0 (D-253):** `CaptureSettings.phones` names the phones the
+    capture node may keep a Bluetooth bond for after the session, and those
+    the starter may reconnect without a code (FR-AUDIO-024, ADR 0143).
+
+    **1.5.0 (D-243):** `controlBluetoothPlayback` passes pause, resume, next
+    and previous to the phone of a Bluetooth session (FR-AUDIO-023,
+    ADR 0125).
+
+    **1.4.0 (D-239):** `testNodeMediaPath` lets the server test whether the
+    node reaches the media port and receives a stream, without a session
+    and without sound (NFR-AUDIO-002, ADR 0120).
+
+    **1.2.0 (D-194):** the Bluetooth source is final (ADR 0077).
+    `answerBluetoothPairing` is no longer provisional: the node answers
+    `accepted` or `declined`, an attempt that is over is
+    `409 pairing_attempt_expired`, and the outcome of an accepted attempt
+    follows as the Client API event `bluetooth_pairing_ended`.
+    `prepareNodeSession` carries a `capture` object for the capture node:
+    the source wait, the reconnect grace and the name the phone sees.
+
+    **1.1.2 (D-190, description only):** the 0..100 level maps to gain on
+    a quadratic curve (gain = (level/100)^2, so 50 is about -12 dB),
+    applied once by the node's media client (ADR 0076).
+
+    **1.1.1 (D-189, description only):** `listNodeOutputs` lists only the
+    devices that can play now, and a selected output whose device went
+    missing stays selected (NFR-SYS-002).
+
+    **1.1.0 (D-184):** the session operations and the typed `transport` of
+    the start request are final, following the audio pipeline of ADR 0069
+    (Snapcast 0.31.0, D-183). `answerBluetoothPairing` stayed
+    provisional until 1.2.0 (FR-AUDIO-002). The
+    points settled before acceptance are listed at the end of this
+    description (D-126).
+
+    The interface the central server calls on each adopted speaker node
+    (ADR 0013). The node agent (ADR 0006) and the simulated node
+    (`contracts/node-sim.md`) both implement it. Its counterpart, which the
+    node calls on the server, is `client-api.yaml`. Shared components live
+    in `common.yaml` (ADR 0014).
+
+    ## Transport and authentication (ADR 0015)
+
+    - HTTPS only (TLS 1.3) on a fixed configurable port, which the node
+      reports at registration. The node serves its node key; the server
+      accepts only the key whose fingerprint is that speaker's identity,
+      and calls only the recorded address (FR-SEC-002).
+    - The server presents its control key as the TLS client certificate
+      (`controllerKey`). The node accepts only the server fingerprint it
+      pinned at registration. A missing or foreign certificate, including
+      another node's key, answers `401 unauthenticated` with no content
+      (NFR-AUDIO-003, FR-SEC-003, D-070). The node requests but does not
+      require the certificate at the TLS layer, so this answer is always
+      the documented JSON body.
+    - A node that holds no node credential (pending, rejected or not yet
+      through the pairing exchange) answers every operation except
+      `getNodeStatus` with `403 forbidden`.
+    - `x-motif-authorization` values:
+      - `controller`: the pinned server control key, on an adopted node.
+        Used for configuration and reads, with no session required
+        (NFR-AUDIO-003).
+      - `controller_session`: `controller`, plus a session binding that
+        matches the node's local session (see below).
+      - `controller_any`: the pinned server control key, in any adoption
+        state.
+
+    ## Session binding (D-067, NFR-AUDIO-003)
+
+    Session-scoped calls carry a `SessionBinding` (`sessionId`, backend
+    `runtimeId`, session `incarnation`) in the body. The node compares it
+    with its local session:
+
+    - a different `sessionId` or `runtimeId` answers `409 session_not_active`
+      and changes nothing;
+    - an `incarnation` lower than the highest the node has seen for that
+      session answers `409 stale_incarnation`;
+    - an equal or higher `incarnation` is accepted, and the node keeps the
+      higher value.
+
+    Stop is the exception: it matches on `sessionId` only, because a stop is
+    always safe to apply (FR-PLAY-002).
+
+    ## Failures (IR-PLAY-002, IR-AUDIO-001)
+
+    - Every success has a defined body. Every failure is an HTTP error
+      status with the `common.yaml` envelope. The node never answers 2xx
+      with a failure in the body; the server treats such an answer as a
+      contract violation and fails the operation.
+    - Every error body names the failing speaker in `details.speakerIds`,
+      using the speaker ID the node received at registration. Field errors
+      name the field in `details.fields` (IR-AUDIO-001).
+    - The server ends every call within the node-call limit, 5 seconds by
+      default (NFR-PLAY-002). It maps a node error to `502 node_refused` and
+      a timeout to `504 node_timeout` towards the App API (IR-PLAY-001). A
+      failed or timed-out call does not change the speaker's online state
+      (FR-DISC-004).
+    - The node validates every value against its schema before use and
+      never builds a shell command from a request value (FR-SEC-001).
+
+    ## Request rules
+
+    `Content-Type: application/json` on bodies (`400 invalid_content_type`),
+    unknown members rejected (`400 validation_failed`), bodies limited to
+    64 KiB (`413 body_too_large`), requests limited per source address
+    (`429 rate_limited`, NFR-SEC-001). These answers and
+    `500 internal_error` can occur on every operation and are not repeated
+    per operation.
+
+    ## Settled points (D-126)
+
+    1. **Credential model:** ADR 0015 (D-110).
+    2. **Session operations** (D-107, final in 1.1.0 by D-184). The server
+       coordinates the session and sends media to output nodes (ADR 0069).
+       Playback authority is renewed by the node through the Client API
+       `renewPlaybackAuthority`, so a start grants no authority by itself;
+       the node runs its media client only while it holds authority. File
+       pause, resume and next act at the server's source and need no node
+       operation.
+    3. **Volume semantics:** `POST /volume` sets the node's resulting output
+       level. The server computes it (saved volume when idle; individual
+       level × master in a session, FR-AUDIO-009, FR-AUDIO-010). Nodes never
+       compute the master product themselves. In a session the server also
+       sets the same level as the media client's volume on the media
+       server (ADR 0069); the node records and confirms the level and
+       keeps its own mixer fixed, so the level is applied once (D-184).
+       The level maps to gain on a quadratic curve,
+       gain = (level/100)^2 (D-190, ADR 0076).
+    4. **Volume after a session:** the stop request may carry `idleVolume`,
+       the saved volume to restore (FR-AUDIO-009), so no second call is
+       needed.
+    5. **Node log read (FR-SEC-003)** is a server-internal operation, used
+       by server diagnostics and tests. The App API shows administrators only
+       the lines the server stores; it does not proxy this operation.
+    6. **New error codes** in `common.yaml` 1.1.0: `role_unsupported`,
+       `output_unavailable` and `cleanup_failed`; in `common.yaml` 1.3.0
+       (D-184): `media_client_version_mismatch`.
+servers:
+  - url: /node/v1
+    description: Node API port of a speaker node (ADR 0013).
+
+tags:
+  - name: status
+    description: Node state for reconciliation.
+  - name: outputs
+    description: Audio outputs (FR-PLAY-008).
+  - name: volume
+    description: Output volume (IR-AUDIO-001).
+  - name: sessions
+    description: Session control (ADR 0069).
+  - name: diagnostics
+    description: Media path test (NFR-AUDIO-002).
+  - name: logs
+    description: Local log read (FR-SEC-003).
+
+security:
+  - controllerKey: []
+
+paths:
+  /status:
+    get:
+      tags: [status]
+      operationId: getNodeStatus
+      summary: Read the node's adoption, output, volume and local session state
+      description: |
+        Used by the server to reconcile a node before it admits it again:
+        after a heartbeat returns, after a server restart, and before a
+        start (FR-PLAY-012, NFR-PLAY-001, IR-PLAY-003). Changes nothing.
+      x-motif-authorization: {kind: controller_any}
+      x-motif-requirements: [FR-PLAY-012, NFR-PLAY-001, IR-PLAY-003, NFR-AUDIO-003, NFR-AUDIO-006]
+      responses:
+        '200':
+          description: Current node state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeStatus'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /outputs:
+    get:
+      tags: [outputs]
+      operationId: listNodeOutputs
+      summary: List the audio outputs the node offers
+      description: |
+        The node lists only the devices that can play now: an HDMI port only
+        while the attached sink reports audio (a screen is connected), a USB
+        device only while it is plugged in (D-189). A selected output whose
+        device went missing stays selected: `selectedOutputId` keeps its ID
+        while `outputs` no longer contains it, the node never changes the
+        selection by itself, and `prepareNodeSession` answers
+        `409 output_unavailable` until the device is back or another output
+        is selected (NFR-SYS-002).
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [FR-PLAY-008, IR-PLAY-001, IR-PLAY-002]
+      responses:
+        '200':
+          description: Outputs and the selected one.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeOutputs'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  /outputs/selected:
+    put:
+      tags: [outputs]
+      operationId: selectNodeOutput
+      summary: Select the node's audio output
+      description: |
+        Only while the node holds no local session: otherwise
+        `409 speaker_not_idle`, and the output and session stay unchanged
+        (FR-PLAY-008). An ID the node does not offer is `400 output_unknown`.
+        The selection persists across node restarts.
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [FR-PLAY-008, IR-PLAY-001, IR-PLAY-002, NFR-AUDIO-003, FR-SEC-001]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outputId]
+              additionalProperties: false
+              properties:
+                outputId: {$ref: '#/components/schemas/OutputId'}
+      responses:
+        '200':
+          description: Outputs with the new selection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeOutputs'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '409':
+          description: '`speaker_not_idle`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /volume:
+    get:
+      tags: [volume]
+      operationId: getNodeVolume
+      summary: Read the node's current output volume
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [IR-AUDIO-001]
+      responses:
+        '200':
+          description: The current output volume.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeVolume'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+    post:
+      tags: [volume]
+      operationId: setNodeVolume
+      summary: Set the node's output volume
+      description: |
+        One field, `volume`, an integer percentage 0..100 (IR-AUDIO-001).
+        The server sends the resulting output level: the saved volume when
+        idle (FR-AUDIO-005), or the individual session level times the
+        master in a session (FR-AUDIO-009, FR-AUDIO-010).
+
+        While the node holds a local session the request must carry that
+        session's binding, checked under the session-binding rules
+        (`409 session_not_active`, `409 stale_incarnation`). Without a
+        binding it answers `409 speaker_not_idle`. While idle, a binding is
+        refused with `409 session_not_active`. A missing or invalid field
+        answers `400 validation_failed` naming it. The answer reports the
+        level actually applied; a refused change is never reported as
+        applied.
+      x-motif-authorization:
+        kind: custom
+        rule: controller when idle; controller_session while the node holds a local session.
+      x-motif-requirements: [IR-AUDIO-001, FR-AUDIO-005, FR-AUDIO-009, FR-AUDIO-010, NFR-AUDIO-003, FR-SEC-001]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VolumeRequest'}
+      responses:
+        '200':
+          description: The applied output volume.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NodeVolume'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '409':
+          description: '`speaker_not_idle`, `session_not_active` or `stale_incarnation`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /sessions:
+    post:
+      tags: [sessions]
+      operationId: prepareNodeSession
+      summary: Prepare the node for a playback session
+      description: |
+        Prepares the node's part of a
+        session: an `output` receiver, or the `capture` node of a Bluetooth
+        session, which also outputs audio (FR-PLAY-004). The node answers
+        when it is prepared and does not wait for the audio source
+        (NFR-PLAY-002, IR-PLAY-003). Preparing grants **no playback
+        authority**: the node stays muted until the Client API
+        `renewPlaybackAuthority` grants it (NFR-AUDIO-006).
+
+        The node first confirms that any earlier local session is cleared.
+        If another session is still held, or its cleanup failed, it answers
+        `409 speaker_busy` and changes nothing (NFR-PLAY-001, FR-AUDIO-008).
+        A repeated request with the same binding returns the same answer. A
+        lower incarnation of the same session is `409 stale_incarnation`.
+
+        Other errors: `400 output_unknown` (the output is not offered),
+        `400 role_unsupported` (for example `capture` without a Bluetooth
+        adapter), `400 validation_failed` at `/capture` for `role: capture`
+        without a `capture` object or `role: output` with one, `409 output_unavailable` (the selected output device is
+        missing or failed), `400 validation_failed` for invalid `transport`
+        parameters, with nothing changed (IR-AUDIO-002). A `transport` whose
+        `session` differs from the request's `session` is
+        `400 validation_failed` naming the field `/transport/session` with
+        the problem `session_mismatch`, and the node's session is unchanged.
+        A media client other than the release `transport.engineVersion`
+        names is `409 media_client_version_mismatch`, with nothing prepared
+        (CON-AUDIO-001). The node validates `transport` before it compares
+        the session with any session it holds.
+
+        The server compensates prepared nodes with a stop when the start
+        fails elsewhere (NFR-PLAY-001).
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [FR-PLAY-001, FR-PLAY-004, FR-PLAY-008, IR-AUDIO-002, IR-PLAY-002, IR-PLAY-003, NFR-PLAY-001, NFR-PLAY-002, NFR-AUDIO-003, NFR-AUDIO-006, FR-AUDIO-007, CON-AUDIO-001, D-067, D-107, D-184]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PrepareSessionRequest'}
+      responses:
+        '200':
+          description: Prepared and muted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LocalSession'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '409':
+          description: '`speaker_busy`, `stale_incarnation`, `output_unavailable` or `media_client_version_mismatch`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /sessions/{sessionId}/stop:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [sessions]
+      operationId: stopNodeSession
+      summary: Stop and clear the node's local session
+      description: |
+        Mutes the output and clears the
+        local session: discards buffers, disables source intake, removes
+        session processing and every Bluetooth bond that is not a
+        remembered phone's (1.6.0, D-253, FR-AUDIO-024), and
+        clears temporary volume state (FR-AUDIO-008). The radio is off
+        afterwards, so a remembered phone cannot connect either. Matches on
+        `sessionId` only and accepts any incarnation, because stopping is
+        always safe; a different, later session is never affected
+        (FR-PLAY-002).
+
+        Idempotent: if the node holds no session with this ID (never
+        prepared, already cleared, or cleared by authority expiry) it
+        answers `200` with `result: cleared`. With `idleVolume` the node
+        then sets that output level (FR-AUDIO-009).
+
+        If cleanup fails, the node keeps its output muted, refuses later
+        sessions until cleanup succeeds, and answers
+        `500 cleanup_failed` (FR-AUDIO-008, FR-PLAY-002). The server keeps
+        terminal stopping intent and reports the member as refused.
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [FR-PLAY-002, FR-PLAY-003, FR-AUDIO-008, FR-AUDIO-009, IR-PLAY-002, NFR-PLAY-002, NFR-AUDIO-003, D-048, D-107]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StopSessionRequest'}
+      responses:
+        '200':
+          description: The session is cleared on this node.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StopSessionResult'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '500':
+          description: '`cleanup_failed` or `internal_error`. The output stays muted.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /sessions/{sessionId}/bluetooth-pairing/{attemptId}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - name: attemptId
+        in: path
+        required: true
+        schema: {$ref: './common.yaml#/components/schemas/Id'}
+    post:
+      tags: [sessions]
+      operationId: answerBluetoothPairing
+      summary: Accept or decline a phone's pairing request on the capture node
+      description: |
+        Relays the starter's decision on the comparison code the node
+        reported through the Client API `reportSessionEvent`
+        (`bluetooth_pairing_requested`, FR-AUDIO-002, ADR 0077, D-194).
+        Only the capture node of the bound session accepts it. An attempt
+        the node never reported is `404 not_found`. An attempt that is over
+        (its 30-second limit passed, a newer attempt replaced it, or it was
+        already answered) is `409 pairing_attempt_expired`. A session
+        mismatch follows the session-binding rules.
+
+        `accepted` means only that the node confirmed the comparison: the
+        bond follows when the phone's user confirms too. The node reports
+        the outcome later as the Client API event `bluetooth_pairing_ended`
+        (`paired`, `failed` or `expired`), and `source_connected` when the
+        phone's audio transport appears. Declining or expiry adds no bond.
+      x-motif-authorization: {kind: controller_session}
+      x-motif-requirements: [FR-AUDIO-002, NFR-AUDIO-003, D-107]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session, accept]
+              additionalProperties: false
+              properties:
+                session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+                accept: {type: boolean}
+      responses:
+        '200':
+          description: The decision was applied.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [attemptId, result]
+                additionalProperties: false
+                properties:
+                  attemptId: {$ref: './common.yaml#/components/schemas/Id'}
+                  result: {type: string, enum: [accepted, declined]}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409':
+          description: '`pairing_attempt_expired`, `session_not_active` or `stale_incarnation`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /sessions/{sessionId}/bluetooth-control:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [sessions]
+      operationId: controlBluetoothPlayback
+      summary: Pass a playback control to the phone of a Bluetooth session
+      description: |
+        Sends one AVRCP command to the phone that is the source of the
+        session (1.5.0, D-243, FR-AUDIO-023, ADR 0125). Only the capture
+        node of the bound session accepts it; an `output` node answers
+        `404 not_found`. A session mismatch follows the session-binding
+        rules.
+
+        The node answers `200` once the phone confirmed the command:
+        `pause` and `resume` by its new state, `next` by another song.
+        `pause` for a phone that is paused, and `resume` for one that
+        plays, answer `200` at once, unless the opposite command is still
+        unconfirmed: then the command is sent, so a quick second press is
+        not lost. `previous` answers `200` as soon as it
+        was sent, because a phone that starts the same song again does not
+        report it (measured, ADR 0125). A phone that does not confirm
+        within 3 seconds is `504 phone_no_response`; the node does not send
+        the command again. One exception: a second press that was sent
+        because the opposite command is unconfirmed answers `200` after the
+        3 seconds when the phone still reports the state it asks for (a
+        phone may report neither of the two). Commands reach the phone in the order they
+        arrive, and one new song confirms every `next` sent before it.
+
+        The answer says nothing about the state: the node reports what the
+        phone does through the Client API events
+        `bluetooth_playback_changed` and `bluetooth_track_changed`, also
+        when it happens after the 3 seconds or without a command.
+        `409 control_unavailable`: the phone is not connected or offers no
+        player, and nothing was sent.
+      x-motif-authorization: {kind: controller_session}
+      x-motif-requirements: [FR-AUDIO-023, D-243]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session, action]
+              additionalProperties: false
+              properties:
+                session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+                action: {$ref: '#/components/schemas/BluetoothControl'}
+      responses:
+        '200':
+          description: The phone confirmed the command, or `previous` was sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [action]
+                additionalProperties: false
+                properties:
+                  action: {$ref: '#/components/schemas/BluetoothControl'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409':
+          description: '`control_unavailable`, `session_not_active` or `stale_incarnation`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '504': {$ref: './common.yaml#/components/responses/GatewayTimeout'}
+
+  /media-path-test:
+    post:
+      tags: [diagnostics]
+      operationId: testNodeMediaPath
+      summary: Test the node's path to the media server
+      description: |
+        A bounded test of the media path (NFR-AUDIO-002, D-214, ADR 0120).
+        The node opens a TCP connection to `host` and `port`, reads its
+        media client's version, and, when the port is reachable and the
+        version is the one of `SessionTransport.engineVersion`, runs the
+        media client for about 2.5 seconds with `mediaClientId` and no
+        audio device. It makes no sound and needs no session.
+
+        The test runs beside a session the node may hold and changes
+        neither the session, its authority, the output nor the volume. The
+        server never admits `mediaClientId` to a session, so the client
+        receives no session's audio. The node answers within the node-call
+        limit (NFR-PLAY-002) and ends the client before it answers.
+
+        A media port the node cannot reach is a `200` result. While another
+        test runs on the node the answer is `409 speaker_busy`.
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [NFR-AUDIO-002, NFR-AUDIO-003, NFR-PLAY-002, D-214, D-239]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MediaPathTestRequest'}
+      responses:
+        '200':
+          description: The test ran.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaPathTestResult'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '409':
+          description: '`speaker_busy`: another media path test is running.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+
+  /logs:
+    get:
+      tags: [logs]
+      operationId: readNodeLogs
+      summary: Read the node's most recent local log lines
+      description: |
+        Only for the pinned server control key (FR-SEC-003). A missing or
+        foreign key, including another node's, is `401 unauthenticated`
+        with no content; a node without a credential answers
+        `403 forbidden` with no content. Lines never contain credentials or
+        pairing codes (NFR-OPS-002).
+      x-motif-authorization: {kind: controller}
+      x-motif-requirements: [FR-SEC-003, NFR-OPS-002, D-070]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 200}
+      responses:
+        '200':
+          description: Newest lines last.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [speakerId, lines]
+                additionalProperties: false
+                properties:
+                  speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      required: [loggedAt, level, text]
+                      additionalProperties: false
+                      properties:
+                        loggedAt:
+                          description: The node's wall-clock time, which may be wrong (D-078).
+                          $ref: './common.yaml#/components/schemas/Timestamp'
+                        level: {$ref: './common.yaml#/components/schemas/LogLevel'}
+                        text: {type: string, maxLength: 4096}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+components:
+  securitySchemes:
+    controllerKey:
+      type: mutualTLS
+      description: |
+        The server control key as the TLS client certificate. The node
+        accepts only the SHA-256 SPKI fingerprint it pinned at registration
+        (ADR 0015).
+
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: {$ref: './common.yaml#/components/schemas/Id'}
+
+  schemas:
+    BluetoothControl:
+      type: string
+      description: A command for the phone's player (1.5.0, D-243). No seek.
+      enum: [pause, resume, next, previous]
+    OutputId:
+      type: string
+      pattern: '^[A-Za-z0-9._:-]{1,64}$'
+      description: Output identifier chosen by the node, stable across restarts. Same format as the App API `OutputId`.
+    NodeOutputs:
+      type: object
+      required: [outputs, selectedOutputId]
+      additionalProperties: false
+      properties:
+        outputs:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            additionalProperties: false
+            properties:
+              id: {$ref: '#/components/schemas/OutputId'}
+              label: {type: string, minLength: 1, maxLength: 100}
+        selectedOutputId:
+          oneOf:
+            - $ref: '#/components/schemas/OutputId'
+            - type: 'null'
+    NodeVolume:
+      type: object
+      required: [volume]
+      additionalProperties: false
+      properties:
+        volume: {$ref: './common.yaml#/components/schemas/Percent'}
+    VolumeRequest:
+      type: object
+      required: [volume]
+      additionalProperties: false
+      properties:
+        volume: {$ref: './common.yaml#/components/schemas/Percent'}
+        session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+    SessionRole:
+      type: string
+      enum: [output, capture]
+      description: '`capture`: the required source node of a Bluetooth session, which also outputs audio (FR-PLAY-004).'
+    PrepareSessionRequest:
+      type: object
+      required: [session, role, sourceKind, outputId, volume, transport]
+      additionalProperties: false
+      properties:
+        session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+        role: {$ref: '#/components/schemas/SessionRole'}
+        sourceKind:
+          type: string
+          enum: [bluetooth, file, spotify]
+        outputId: {$ref: '#/components/schemas/OutputId'}
+        volume:
+          description: The initial output level the node applies before it unmutes (FR-PLAY-012).
+          $ref: './common.yaml#/components/schemas/Percent'
+        transport: {$ref: '#/components/schemas/SessionTransport'}
+        capture:
+          $ref: '#/components/schemas/CaptureSettings'
+          description: 'Required for `role: capture`, absent for `role: output` (1.2.0).'
+    CaptureSettings:
+      type: object
+      required: [sourceWaitMs, reconnectGraceMs, deviceName]
+      additionalProperties: false
+      description: |
+        How the capture node of a Bluetooth session runs its source
+        (ADR 0077, D-194). The node is pairable and discoverable only from
+        the prepare until the source connects, the session ends or
+        `sourceWaitMs` has passed (IR-PLAY-003). After a disconnect it pages
+        the bonded phone until it is back or `reconnectGraceMs` has passed
+        (FR-AUDIO-016). It uploads the phone's audio through the Client API
+        `uploadCaptureAudio` only while it holds playback authority.
+      properties:
+        sourceWaitMs:
+          type: integer
+          minimum: 1000
+          maximum: 600000
+          description: The server's initial source wait, 120 seconds by default (IR-PLAY-003).
+        reconnectGraceMs:
+          type: integer
+          minimum: 1000
+          maximum: 600000
+          description: The server's reconnect grace for the same bond, 60 seconds by default (FR-AUDIO-016).
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The Bluetooth name the phone sees while pairing, the speaker's name (D-194).
+        phones:
+          type: object
+          description: |
+            The phones remembered on this speaker (1.6.0, D-253,
+            FR-AUDIO-024, ADR 0143). The IDs are the `phoneId` values this
+            node reported with `source_connected`. The node removes every
+            bond whose ID is not in `known` before it lets a phone connect,
+            and ignores an ID it has no bond for. Absent: the node keeps no
+            bond at all and reports no `phone`, as before 1.6.0. The server
+            sends it on every Bluetooth start; a node before 1.6.0 refuses
+            it as an unknown member, and the server then prepares once more
+            without it.
+          required: [known, starter]
+          additionalProperties: false
+          properties:
+            known:
+              type: array
+              maxItems: 100
+              items: {$ref: './common.yaml#/components/schemas/Id'}
+              description: Every phone the server remembers on this speaker, for any user.
+            starter:
+              type: array
+              maxItems: 100
+              items: {$ref: './common.yaml#/components/schemas/Id'}
+              description: |
+                The phones the session's starter paired here, most recently
+                used first. An ID that is not in `known` counts as absent. Only these may connect
+                without a new comparison, and only during the initial source
+                wait. The node calls them one after another in this order
+                while it stays open for a new pairing. A phone in `known`
+                only is refused, and its bond is kept.
+    SessionTransport:
+      type: object
+      required: [engine, engineVersion, host, port, mediaClientId, session]
+      additionalProperties: false
+      description: |
+        Where and how the node receives this session's audio (IR-AUDIO-002,
+        FR-AUDIO-007, ADR 0069, D-184). The node takes these values only
+        from this authenticated request and runs its media client with them
+        only while it holds playback authority (NFR-AUDIO-006).
+      properties:
+        engine:
+          type: string
+          enum: [snapcast]
+          description: The media transport (ADR 0069).
+        engineVersion:
+          type: string
+          enum: ['0.31.0']
+          description: |
+            The media client release the server speaks to. A node whose
+            installed media client is another release answers
+            `409 media_client_version_mismatch` (CON-AUDIO-001).
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+          pattern: '^[A-Za-z0-9.-]+$'
+          description: |
+            Media server address, a DNS name or an IPv4 address. An IPv6
+            address is not a media host in this version (D-216); a node
+            answers a host it cannot use `400` with the field problem
+            `unsupported_host`.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Media server stream port.
+        mediaClientId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: |
+            128 random bits the server issues per node and session; the
+            node passes it as the media client's host ID. Knowing it lets a
+            host on the LAN receive this session's audio (D-183); it confers
+            no authority to control a node or play. Never logged.
+        session:
+          description: |
+            The session this endpoint belongs to. It must equal the
+            request's `session`; otherwise the request is
+            `400 validation_failed` at `/transport/session`
+            (IR-AUDIO-002).
+          $ref: './common.yaml#/components/schemas/SessionBinding'
+    MediaPathTestRequest:
+      type: object
+      required: [host, port, mediaClientId]
+      additionalProperties: false
+      description: The media server to test, with the rules of `SessionTransport`.
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+          pattern: '^[A-Za-z0-9.-]+$'
+          description: |
+            Media server address, a DNS name or an IPv4 address (D-216). A
+            host the node cannot use is `400` with the field problem
+            `unsupported_host`.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          description: Media server stream port.
+        mediaClientId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: |
+            128 random bits issued for this test only and never admitted to
+            a session. Never logged.
+    MediaPathTestResult:
+      type: object
+      required: [mediaPort, mediaClientVersion, streamReceived]
+      additionalProperties: false
+      properties:
+        mediaPort:
+          type: string
+          enum: [reachable, unreachable, timeout]
+          description: |
+            - `reachable`: the TCP connection was opened.
+            - `unreachable`: it was refused, the host has no route or its name does not resolve.
+            - `timeout`: nothing answered within the test's limit.
+        mediaClientVersion:
+          oneOf:
+            - type: string
+              minLength: 1
+              maxLength: 64
+            - type: 'null'
+          description: Release of the installed media client, or null when it is missing or does not answer.
+        streamReceived:
+          type: boolean
+          description: |
+            The media client received the stream header from the media
+            server. False when the client did not run.
+    LocalSessionState:
+      type: string
+      description: |
+        - `prepared`: ready, muted, no authority yet.
+        - `playing`: authority is valid and output is enabled.
+        - `muted`: authority is valid, but the node is reconciling or waiting for the source, or the output is faulty.
+        - `cleanup_failed`: the last cleanup failed; output muted, new sessions refused.
+      enum: [prepared, playing, muted, cleanup_failed]
+    LocalSession:
+      type: object
+      required: [session, role, state]
+      additionalProperties: false
+      properties:
+        session: {$ref: './common.yaml#/components/schemas/SessionBinding'}
+        role: {$ref: '#/components/schemas/SessionRole'}
+        state: {$ref: '#/components/schemas/LocalSessionState'}
+        authorityRemainingMs:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 35000
+          description: Remaining local authority by the node's monotonic clock; null when the node holds none.
+    NodeStatus:
+      type: object
+      required: [speakerId, paired, selectedOutputId, volume, localSession]
+      additionalProperties: false
+      properties:
+        speakerId:
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Id'
+            - type: 'null'
+          description: The speaker ID from registration, null before the first successful registration.
+        paired:
+          type: boolean
+          description: True when the node holds a node credential.
+        agentVersion:
+          type: string
+          maxLength: 64
+          description: Node agent version, for diagnostics.
+        selectedOutputId:
+          oneOf:
+            - $ref: '#/components/schemas/OutputId'
+            - type: 'null'
+        volume: {$ref: './common.yaml#/components/schemas/Percent'}
+        localSession:
+          description: The session the node currently holds, or null when idle.
+          oneOf:
+            - $ref: '#/components/schemas/LocalSession'
+            - type: 'null'
+    StopSessionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        idleVolume:
+          description: Output level to apply once cleared, normally the saved volume (FR-AUDIO-009).
+          $ref: './common.yaml#/components/schemas/Percent'
+    StopSessionResult:
+      type: object
+      required: [sessionId, result]
+      additionalProperties: false
+      properties:
+        sessionId: {$ref: './common.yaml#/components/schemas/Id'}
+        result:
+          type: string
+          const: cleared

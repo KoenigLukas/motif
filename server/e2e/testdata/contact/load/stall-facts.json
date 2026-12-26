@@ -1,0 +1,41 @@
+{
+  "nominalBytesPerSecond": 192000,
+  "stalls": [
+    {
+      "actualMs": 3082,
+      "bytesPerSecondAfter": 193045,
+      "bytesPerSecondBefore": 191023,
+      "bytesPerSecondDuring": 192068,
+      "captureKeepsGrowing": true,
+      "capturedBytesDuringStall": 595200,
+      "longestSilentMs": 2087,
+      "requestedMs": 3000,
+      "sessionHTTPStatus7sAfter": 200,
+      "silenceInCapture": true,
+      "silentRunsMin10ms": [
+        {
+          "lengthMs": 2087,
+          "startMsAfterStallBegan": 1950
+        }
+      ]
+    },
+    {
+      "actualMs": 8128,
+      "bytesPerSecondAfter": 0,
+      "bytesPerSecondBefore": 190981,
+      "bytesPerSecondDuring": 143247,
+      "captureKeepsGrowing": false,
+      "capturedBytesDuringStall": 1123200,
+      "longestSilentMs": 3800,
+      "requestedMs": 8000,
+      "sessionHTTPStatus7sAfter": 404,
+      "silenceInCapture": true,
+      "silentRunsMin10ms": [
+        {
+          "lengthMs": 3800,
+          "startMsAfterStallBegan": 2050
+        }
+      ]
+    }
+  ]
+}

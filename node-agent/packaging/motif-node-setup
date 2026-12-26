@@ -1,0 +1,40 @@
+#!/bin/sh
+# motif-node-setup: pair this node with the motif server. Runs `motif-node setup`
+# as the agent's account with the service stopped, and starts the service
+# again however setup ends. Takes the flags of `motif-node setup`. Fails when
+# setup succeeds and the service does not run afterwards.
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+	echo "motif-node-setup: must run as root: sudo motif-node-setup" >&2
+	exit 1
+fi
+
+# Called by the EXIT trap.
+# shellcheck disable=SC2317,SC2329
+start_service() {
+	setup_status=$?
+	[ -d /run/systemd/system ] || return 0
+	systemctl start motif-node.service ||
+		echo "motif-node-setup: motif-node.service did not start; see journalctl -u motif-node" >&2
+	if [ "$setup_status" -eq 0 ] && ! systemctl is-active --quiet motif-node.service; then
+		echo "motif-node-setup: setup succeeded, but motif-node.service is not active: this node plays nothing" >&2
+		if [ ! -e /var/lib/motif-node/node.key ]; then
+			echo "motif-node-setup: there is no identity in /var/lib/motif-node, the only state directory of the service; remove state_dir from the configuration and run motif-node-setup again" >&2
+		fi
+		exit 1
+	fi
+}
+
+# A handler, not "ignore": setup still receives the signal, and this script
+# goes on to report setup's status and start the service.
+trap : HUP INT TERM
+trap start_service EXIT
+
+if [ -d /run/systemd/system ]; then
+	systemctl stop motif-node.service
+fi
+
+status=0
+runuser -u motif-node -- /usr/bin/motif-node setup "$@" || status=$?
+exit "$status"

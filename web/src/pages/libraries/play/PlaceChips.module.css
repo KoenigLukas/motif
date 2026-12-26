@@ -1,0 +1,125 @@
+.block {
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+/* On a phone one row: it runs to the edges of the page (or the dialog) and scrolls. */
+@media (max-width: 700px) {
+  .group {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--motif-space-4));
+    padding: 6px var(--motif-space-4);
+    margin-block: -6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--motif-space-4);
+  }
+
+  .chip {
+    flex: none;
+    max-width: 80vw;
+  }
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  box-sizing: border-box;
+  min-height: var(--motif-touch-target-min);
+  padding: var(--motif-space-2) var(--motif-space-4) var(--motif-space-2) var(--motif-space-3);
+  border-radius: 22px;
+  background: var(--motif-fill);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.chip > svg {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.chip[data-hue] {
+  background: var(--motif-tile);
+}
+
+.chip[data-hue] > svg {
+  color: var(--motif-symbol);
+}
+
+.chip[data-lit] {
+  background: var(--motif-pane);
+}
+
+.chip[data-hovered]:not([data-selected]) {
+  background: var(--motif-fill-2);
+}
+
+.chip[data-hue][data-hovered]:not([data-selected]) {
+  background: linear-gradient(var(--motif-fill-2), var(--motif-fill-2)), var(--motif-tile);
+}
+
+.chip[data-lit][data-hovered]:not([data-selected]) {
+  background: var(--motif-lamp);
+}
+
+.chip[data-selected] {
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+  box-shadow: none;
+}
+
+.chip[data-selected] > svg {
+  color: inherit;
+}
+
+/* Its speakers are off: only the outline of the glass is left, as on every place. */
+.chip[data-off]:not([data-selected]) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--motif-line);
+  color: var(--motif-soft);
+}
+
+.chip[data-off]:not([data-selected]) > svg {
+  color: inherit;
+}
+
+.chip[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.reason {
+  margin: var(--motif-space-2) 0 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.reason:empty {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .chip {
+    border: 1px solid ButtonText;
+  }
+
+  .chip[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

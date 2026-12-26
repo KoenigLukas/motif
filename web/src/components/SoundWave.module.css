@@ -1,0 +1,52 @@
+/* The travelling wave of a playback (ADR 0119). Only the strip moves, by whole pattern tiles (280 px), so the
+   loop has no seam; the global reduced-motion rule (styles/base.css) stops it. */
+.wave {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 2rem;
+  overflow: hidden;
+  color: var(--sound-wave, var(--motif-color-accent));
+  /* A mask, not a colour: black keeps, transparent hides. */
+  mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 2rem), transparent);
+  pointer-events: none;
+}
+
+.strip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(100% + 280px);
+  height: 2rem;
+}
+
+.strip pattern rect {
+  fill: currentColor;
+}
+
+.wave[data-sound-wave='moving'] > .strip {
+  animation: travel 9s linear infinite;
+}
+
+.wave[data-sound-wave='flat'] > .strip {
+  animation: wait 1.4s var(--motif-easing-standard) infinite alternate;
+}
+
+@keyframes travel {
+  to {
+    transform: translateX(-280px);
+  }
+}
+
+@keyframes wait {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@media (forced-colors: active) {
+  .wave {
+    display: none;
+  }
+}

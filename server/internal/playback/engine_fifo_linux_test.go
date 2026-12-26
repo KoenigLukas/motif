@@ -1,0 +1,244 @@
+//go:build linux
+
+package playback
+
+import (
+	"encoding/binary"
+	"io"
+	"os"
+	"path/filepath"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// itemWritten is the bytes the current item of a session has written.
+func itemWritten(e *Engine, id uuid.UUID) int64 {
+	ss := e.session(id)
+	if ss == nil {
+		return 0
+	}
+	ss.mu.Lock()
+	defer ss.mu.Unlock()
+	if ss.cur == nil {
+		return 0
+	}
+	return ss.cur.written
+}
+
+// Verifies: IR-PLAY-003, FR-AUDIO-017 (a real FIFO: the writer fills the pipe
+// before any reader, is paced by the pipe, counts the pipe's backlog as not
+// heard, survives its reader going away and continues with whole frames for
+// the next one, and reports the clean end once the reader read everything).
+func TestEngineRealFIFO(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session.fifo")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rec := newEndRecorder()
+	e := NewEngine(EngineOptions{
+		FIFOPath:       func(uuid.UUID) string { return path },
+		StreamBufferMs: 20,
+		OnEnd:          rec.onEnd,
+	})
+	t.Cleanup(e.Close)
+	id := uuid.New()
+	const total = 256 << 10
+	tok, err := e.Play(id, 1, newFakeStream(pcm(total), 4096, io.EOF), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond) // the writer fills the pipe without a reader
+	if p, _ := e.PositionMs(id); p != 0 {
+		t.Errorf("PositionMs without a reader = %d, want 0", p)
+	}
+
+	r1, err := os.OpenFile(path, os.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The pipe fills and the writer waits: all it wrote is backlog.
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	if p, _ := e.PositionMs(id); p != 0 {
+		t.Errorf("PositionMs with a full pipe = %d, want 0", p)
+	}
+	head := make([]byte, 8192)
+	if _, err := io.ReadFull(r1, head); err != nil {
+		t.Fatal(err)
+	}
+	// 8192 bytes heard (42 ms) minus the 20 ms buffer: writes of at most
+	// PIPE_BUF are atomic, so what the writer adds meanwhile is backlog.
+	waitFor(t, "the position to advance", func() bool {
+		p, _ := e.PositionMs(id)
+		return p == 22
+	})
+	_ = r1.Close()
+
+	time.Sleep(30 * time.Millisecond)
+	r2, err := os.OpenFile(path, os.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = r2.Close() }()
+	lastFrame := uint32(total/4 - 1)
+	var got []byte
+	buf := make([]byte, 16<<10)
+	deadline := time.Now().Add(60 * time.Second)
+	for len(got) < 4 || binary.LittleEndian.Uint32(got[len(got)-len(got)%4-4:]) != lastFrame {
+		if time.Now().After(deadline) {
+			t.Fatal("the second reader did not get the last frame")
+		}
+		n, err := r2.Read(buf)
+		got = append(got, buf[:n]...)
+		if err != nil {
+			t.Fatalf("second reader: %v", err)
+		}
+	}
+	if len(got)%4 != 0 {
+		t.Fatalf("second reader got %d bytes, want whole frames", len(got))
+	}
+	first := binary.LittleEndian.Uint32(got)
+	if first < uint32(len(head)/4) { //nolint:gosec // G115: small test numbers
+		t.Errorf("second reader starts at frame %d, before what the first read", first)
+	}
+	for i := 0; i < len(got); i += 4 {
+		if f := binary.LittleEndian.Uint32(got[i:]); f != first+uint32(i/4) {
+			t.Fatalf("second reader frame %d holds %d, want %d", i/4, f, first+uint32(i/4))
+		}
+	}
+	end := rec.wait(t, 30*time.Second)
+	if end.Token != tok || end.Err != nil {
+		t.Errorf("end = %+v, want a clean end of token %d", end, tok)
+	}
+	e.Stop(id)
+	if n, err := r2.Read(buf); n != 0 || err != io.EOF {
+		t.Errorf("after Stop the reader got %d, %v; want io.EOF", n, err)
+	}
+}
+
+// pcmFrom is n bytes of PCM whose frames hold first, first+1, ...
+func pcmFrom(first uint32, n int) []byte {
+	b := make([]byte, n)
+	for i := 0; i+4 <= n; i += 4 {
+		binary.LittleEndian.PutUint32(b[i:], first+uint32(i/4))
+	}
+	return b
+}
+
+// fifoEngine is an engine on a new real FIFO, which has no reader.
+func fifoEngine(t *testing.T, opts EngineOptions) (*Engine, string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "session.fifo")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts.FIFOPath = func(uuid.UUID) string { return path }
+	e := NewEngine(opts)
+	t.Cleanup(e.Close)
+	return e, path
+}
+
+// openReader opens the FIFO as snapserver does: non-blocking, read-only.
+func openReader(t *testing.T, path string) *os.File {
+	t.Helper()
+	r, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	return r
+}
+
+// readFrames reads n bytes from r within 5 s and checks they are the
+// consecutive frames from want on.
+func readFrames(t *testing.T, r *os.File, n int, want uint32) {
+	t.Helper()
+	if err := r.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	got := make([]byte, n)
+	if _, err := io.ReadFull(r, got); err != nil {
+		t.Fatalf("reading %d bytes: %v", n, err)
+	}
+	for i := 0; i < n; i += 4 {
+		if f := binary.LittleEndian.Uint32(got[i:]); f != want+uint32(i/4) {
+			t.Fatalf("frame %d holds %d, want %d", i/4, f, want+uint32(i/4))
+		}
+	}
+}
+
+// Verifies: IR-PLAY-003, FR-AUDIO-017 (FEAT-040.18: next, previous and
+// repeat replace an item whose audio is still in the FIFO; the old item's
+// backlog is dropped, so the reader's next frame is the new item's first and
+// the new item's position starts clean)
+func TestEngineSwitchDropsTheOldBacklog(t *testing.T) {
+	e, path := fifoEngine(t, EngineOptions{})
+	id := uuid.New()
+	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	const second = 1 << 20
+	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(second, 32<<10), 4096, nil), 5000); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the new item written", func() bool { return itemWritten(e, id) == 32<<10 })
+	if p, _ := e.PositionMs(id); p != 5000 {
+		t.Errorf("PositionMs = %d, want 5000 (nothing of the new item read yet)", p)
+	}
+	r := openReader(t, path)
+	if n, _ := fifoBacklog(r); n != 32<<10 {
+		t.Errorf("backlog = %d, want only the new item's %d bytes", n, 32<<10)
+	}
+	readFrames(t, r, 32<<10, second)
+	// 32 KiB is 170 ms, all of it read now.
+	if p, _ := e.PositionMs(id); p != 5170 {
+		t.Errorf("PositionMs after the read = %d, want 5170", p)
+	}
+}
+
+// Verifies: FR-AUDIO-017 (FEAT-040.18: a pause drops what is still in the
+// FIFO, which lies after the kept position; the resume is heard from it)
+func TestEnginePauseDropsTheBacklog(t *testing.T) {
+	e, path := fifoEngine(t, EngineOptions{})
+	id := uuid.New()
+	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	kept, ok := e.Pause(id)
+	if !ok || kept != 0 {
+		t.Fatalf("Pause = %d, %v, want 0 (nothing read)", kept, ok)
+	}
+	r := openReader(t, path)
+	waitFor(t, "the backlog dropped", func() bool {
+		n, err := fifoBacklog(r)
+		return err == nil && n == 0
+	})
+	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(7, 8192), 4096, nil), kept); err != nil {
+		t.Fatal(err)
+	}
+	readFrames(t, r, 8192, 7)
+}
+
+// Verifies: FR-AUDIO-017 (FEAT-040.18, review D-1: a reader that stops
+// reading leaves the write parked on a full pipe; after the stall timeout
+// the item ends with an error, which the caller reports as source_error)
+func TestEngineStalledFIFOEndsTheItem(t *testing.T) {
+	rec := newEndRecorder()
+	e, _ := fifoEngine(t, EngineOptions{OnEnd: rec.onEnd, StallTimeout: 300 * time.Millisecond})
+	id := uuid.New()
+	tok, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := rec.wait(t, 30*time.Second)
+	if end.Token != tok || end.Err == nil {
+		t.Fatalf("end = %+v, want an error end of token %d", end, tok)
+	}
+	if w := itemWritten(e, id); w < FIFOPipeSize {
+		t.Errorf("written = %d, want a full pipe first", w)
+	}
+}

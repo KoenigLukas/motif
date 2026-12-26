@@ -1,0 +1,235 @@
+{
+  "operationId": "selectNodeOutput",
+  "method": "PUT",
+  "path": "/outputs/selected",
+  "cases": [
+    {
+      "name": "offered output",
+      "body": {
+        "outputId": "{{offeredOutputId}}"
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "output not offered",
+      "body": {
+        "outputId": "no-such-output"
+      },
+      "want": {
+        "status": 400,
+        "code": "output_unknown"
+      }
+    },
+    {
+      "name": "outputId missing",
+      "body": {},
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId null",
+      "body": {
+        "outputId": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId wrong type",
+      "body": {
+        "outputId": 5
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId empty",
+      "body": {
+        "outputId": ""
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId over 64 characters",
+      "body": {
+        "outputId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId with a space",
+      "body": {
+        "outputId": "bad id"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown member",
+      "body": {
+        "outputId": "{{offeredOutputId}}",
+        "extra": true
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member name in another case",
+      "body": {
+        "outputId": "{{offeredOutputId}}",
+        "OutputId": "{{offeredOutputId}}"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/OutputId",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "node holds a session",
+      "setup": "session_prepared",
+      "body": {
+        "outputId": "{{offeredOutputId}}"
+      },
+      "want": {
+        "status": 409,
+        "code": "speaker_not_idle"
+      }
+    },
+    {
+      "name": "empty body",
+      "rawBody": "",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "malformed JSON",
+      "rawBody": "{\"a\":",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "trailing data after the object",
+      "rawBody": "{\"outputId\": \"{{offeredOutputId}}\"} {}",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is null",
+      "rawBody": "null",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is an array",
+      "rawBody": "[]",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is a string",
+      "rawBody": "\"x\"",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "content type text/plain",
+      "contentType": "text/plain",
+      "body": {
+        "outputId": "{{offeredOutputId}}"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "content type missing",
+      "contentType": "",
+      "body": {
+        "outputId": "{{offeredOutputId}}"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    }
+  ]
+}

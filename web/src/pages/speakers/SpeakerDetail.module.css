@@ -1,0 +1,301 @@
+/* The page of one speaker: its hero, then its panes side by side while there is room for two. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-4);
+  min-inline-size: 0;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--motif-space-4);
+}
+
+.panes > :only-child {
+  grid-column: 1 / -1;
+}
+
+.column {
+  display: grid;
+  gap: var(--motif-space-4);
+  min-inline-size: 0;
+}
+
+@media (max-width: 1180px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Beside the list (SK-32) the page is as wide as its column, not as the window. */
+@container speaker (max-width: 56rem) {
+  .page {
+    --hero-art: 11rem;
+  }
+
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The speaker in the art slot of the hero, standing upright, a little over half the width of the slot as drawn. */
+.cabinet {
+  --cabinet-width: calc(var(--art-size) * 0.64);
+  inline-size: var(--cabinet-width);
+  border-radius: calc(var(--cabinet-width) * 0.2);
+  box-shadow: inset 0 0 0 1px var(--motif-edge);
+}
+
+@media (max-width: 700px) {
+  .cabinet {
+    --cabinet-width: calc(var(--art-size) * 0.75);
+  }
+}
+
+/* While it is off: when it was last heard from, in the words of the hero. */
+.offlineLine {
+  grid-area: alert;
+  margin: 10px 0 0;
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .offlineLine {
+    grid-area: auto;
+    grid-column: 1 / -1;
+  }
+}
+
+.muted {
+  margin: 0;
+  color: var(--motif-soft);
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The output control sits at the end of its row; positions that do not fit go to a second row. */
+.outputControl {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* The move dialog: a tile for each room, with its symbol; "No room" last. */
+.roomTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--motif-space-2);
+}
+
+.roomTile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-block-size: 3.5rem;
+  padding: 0 16px;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.roomTile > svg {
+  flex: none;
+  color: var(--motif-accent);
+}
+
+.roomTile[data-hovered]:not([data-selected]) {
+  background: var(--motif-fill-2);
+}
+
+.roomTile[data-selected] {
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+  box-shadow: none;
+}
+
+.roomTile[data-selected] > svg {
+  color: inherit;
+}
+
+.roomTile[data-disabled]:not([data-selected]) {
+  background: none;
+  color: var(--motif-soft);
+  cursor: not-allowed;
+}
+
+.roomTile[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.roomHelp {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+}
+
+.effect {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+}
+
+/* The result of the connection check: a line for each stage, with its glyph. */
+.stages {
+  display: grid;
+  gap: var(--motif-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.stage > svg {
+  flex: none;
+  margin-block-start: 3px;
+}
+
+.stage[data-outcome='success'] > svg {
+  color: var(--motif-ok);
+}
+
+.stage[data-outcome='warning'] > svg {
+  color: var(--motif-warn);
+}
+
+.stage[data-outcome='danger'] > svg {
+  color: var(--motif-bad);
+}
+
+.stage[data-outcome='neutral'] > svg {
+  color: var(--motif-soft);
+}
+
+.stageWords {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.stageWords b {
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.stageNote {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+/* The log: time, level and text of each line (style lab "glass", .log), in a groove that scrolls on its own. */
+.log {
+  max-block-size: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--motif-space-3);
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-well);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
+  font-family: var(--motif-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* On its page the lines fill what the head, the tools and the bars leave, so the newest line is in view. */
+.logTall {
+  max-block-size: max(20rem, 100dvh - 25rem);
+}
+
+.log:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.logLines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logLines > li {
+  display: grid;
+  grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.logLines > li + li {
+  border-block-start: 1px solid var(--motif-line);
+}
+
+.logLines time {
+  color: var(--motif-soft);
+}
+
+.logLevel {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.logLevel > svg {
+  margin-block-start: 3px;
+}
+
+.logLines > [data-level='error'] .logLevel {
+  color: var(--motif-bad);
+}
+
+.logLines > [data-level='warning'] .logLevel {
+  color: var(--motif-warn);
+}
+
+@media (max-width: 520px) {
+  .logLines > li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .logLines > li > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.logTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+}

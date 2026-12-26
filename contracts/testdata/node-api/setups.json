@@ -1,0 +1,40 @@
+{
+  "idle": {
+    "description": "A paired node (it holds a node credential and a speaker ID) whose pinned controller key is the caller's. It holds no local session, offers at least one output, its media client is the release transport.engineVersion names, and it has no Bluetooth adapter.",
+    "steps": []
+  },
+  "session_prepared": {
+    "description": "idle, then this prepareNodeSession, which must answer 200: the node holds output session S (runtime R, incarnation 3), muted, with no playback authority.",
+    "steps": [
+      {
+        "operationId": "prepareNodeSession",
+        "method": "POST",
+        "path": "/sessions",
+        "body": {
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          },
+          "role": "output",
+          "sourceKind": "file",
+          "outputId": "{{offeredOutputId}}",
+          "volume": 30,
+          "transport": {
+            "engine": "snapcast",
+            "engineVersion": "0.31.0",
+            "host": "10.0.0.2",
+            "port": 1704,
+            "mediaClientId": "0123456789abcdef0123456789abcdef",
+            "session": {
+              "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+              "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+              "incarnation": 3
+            }
+          }
+        },
+        "wantStatus": 200
+      }
+    ]
+  }
+}

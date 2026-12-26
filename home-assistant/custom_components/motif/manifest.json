@@ -1,0 +1,13 @@
+{
+  "domain": "motif",
+  "name": "motif",
+  "codeowners": ["@KoenigLukas"],
+  "config_flow": true,
+  "documentation": "https://github.com/KoenigLukas/motif/blob/main/home-assistant/README.md",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/KoenigLukas/motif/issues",
+  "loggers": ["custom_components.motif"],
+  "requirements": [],
+  "version": "0.1.0"
+}

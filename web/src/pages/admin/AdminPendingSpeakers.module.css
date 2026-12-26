@@ -1,0 +1,106 @@
+/*
+ * New speakers: the waiting rows beside the key of this server, and the sheet that adds one.
+ * Semantic --motif-* tokens only.
+ */
+
+/* One pane under the other on a phone; the rows wide, the key narrow from 960 px (style lab "glass", .two.wide). */
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .panes {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.rowActions {
+  display: inline-flex;
+  gap: var(--motif-space-2);
+}
+
+/* The key in a dark mono block, its Copy beside it; groups of four never break apart. */
+.key {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--motif-space-2);
+}
+
+.key code,
+.keys code {
+  flex: none;
+  box-sizing: border-box;
+  padding: var(--motif-space-3);
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-hole);
+  color: var(--motif-ink);
+  line-height: 1.7;
+}
+
+.key > button {
+  align-self: flex-start;
+}
+
+.notice:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.noticeBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  align-items: flex-start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+/* Both keys one above the other, written the same way. */
+.keys {
+  gap: var(--motif-space-3);
+}
+
+.match {
+  align-self: stretch;
+}
+
+/* Why Add is off, as text next to the button (AD-5); on a phone it stands above the wide buttons. */
+.reason.reason {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+@media (min-width: 768px) {
+  .surface.surface {
+    max-width: var(--motif-content-max-width-text);
+    min-width: min(100%, 28rem);
+  }
+
+  .reason.reason {
+    flex: 1 1 12rem;
+    align-self: center;
+  }
+}

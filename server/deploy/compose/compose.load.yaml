@@ -1,0 +1,47 @@
+# The load run (FEAT-047): the stack at the D-083 scale, an override used with
+# compose.yaml and compose.sim.yaml, always with the `sim` profile:
+#
+#   docker compose -f compose.yaml -f compose.sim.yaml -f compose.load.yaml \
+#     --profile sim up -d --wait
+#
+# The project is `motif-load`, so a load run never shares containers or volumes
+# with another stack. Production timings: the server's heartbeat, offline and
+# node-call timings stay at the defaults of compose.sim.yaml (10 s, 0 s, 5 s),
+# which the end-to-end tests shorten; none of the MOTIF_SIM_* timing variables
+# is set here. The 33 simulated nodes are created by the seed through the
+# node-sim control interface (loadrun seed), not by a scenario file, so node-sim
+# starts empty (MOTIF_SIM_SCENARIO empty).
+#
+# Variables (interpolated by Compose; the ones of compose.sim.yaml apply too):
+#   MOTIF_LOAD_LIBRARY_DIR  host folder with the generated FLAC files (required,
+#                          an absolute path; `loadrun` generates it). Mounted
+#                          read-only at /srv/motif-load-library, the rootPath of
+#                          the server_folder library.
+#   MOTIF_LOAD_HTTPS_PORT   host port of the browser listener (App API), 28444,
+#                          on 127.0.0.1 only.
+#   MOTIF_SECRETS_DIR, MOTIF_SERVER_IMAGE, MOTIF_PUBLIC_ORIGIN  as in compose.yaml.
+#                          MOTIF_PUBLIC_ORIGIN must be the origin the run loop
+#                          sends, https://127.0.0.1:28444 (Origin check).
+#   MOTIF_SIM_CONTROL_PORT, MOTIF_RECEIVER_PORT  control ports of node-sim (19090)
+#                          and the receiver (19091), on 127.0.0.1 only.
+#   MOTIF_SIM_SERVER_FINGERPRINT  the server's control-key fingerprint.
+#
+# Nothing else is published: not 1704, not the Client API port 9443 (node-sim
+# reaches the server on the Compose network), not the database.
+
+name: motif-load
+
+services:
+  server:
+    ports: !override
+      - "127.0.0.1:${MOTIF_LOAD_HTTPS_PORT:-28444}:8443"
+    volumes:
+      # Next to compose.sim.yaml's fixture mount (another target, so both stay).
+      - ${MOTIF_LOAD_LIBRARY_DIR:?set MOTIF_LOAD_LIBRARY_DIR to the folder of the generated library}:/srv/motif-load-library:ro
+
+  receiver:
+    # One snapclient per media client; the run loop truncates every capture each
+    # 10 s, so 512 MiB is far above what 32 clients write between truncations
+    # (192 kB/s each) and still bounds a run loop that stops.
+    tmpfs: !override
+      - /captures:uid=65532,gid=65532,size=512m

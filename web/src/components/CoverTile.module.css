@@ -1,0 +1,238 @@
+/*
+ * A folder as a cover (ADR 0124). No blur and no light: many tiles stand side by side, and only what
+ * plays is lit.
+ */
+.tile {
+  --tile-radius: 18px;
+  position: relative;
+  /* The measure of its own cover, which is square: the button and the menu follow it. */
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--motif-ink);
+  transition: transform var(--motif-duration-normal) var(--motif-easing-standard);
+}
+
+.open {
+  display: flex;
+  inline-size: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tile-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.open:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 4px;
+}
+
+.open > .cover {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: var(--tile-radius);
+  background: var(--motif-fill);
+  box-shadow: 0 16px 30px -18px var(--motif-hole), var(--motif-shadow-1);
+  transition: box-shadow var(--motif-duration-normal) var(--motif-easing-standard);
+}
+
+/* Without a cover: a colour of its own with a symbol, so many of them are no wall of one box. */
+.open > .cover[data-cover='placeholder'] {
+  background: linear-gradient(
+    150deg,
+    oklch(from var(--motif-tile) calc(l + 0.03) c h),
+    oklch(from var(--motif-tile) calc(l + -0.04) c calc(h + 22))
+  );
+  color: var(--motif-symbol);
+  box-shadow: 0 16px 30px -18px var(--motif-hole);
+}
+
+.symbol {
+  inline-size: 27%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+.name {
+  min-width: 0;
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: var(--motif-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  display: inline-block;
+  margin-inline-end: 0.45em;
+  vertical-align: -0.1em;
+}
+
+/* The menu stands beside the name, below the cover, which is as high as the tile is wide. */
+.tile:has(.menu) .name {
+  min-height: var(--motif-touch-target-min);
+  padding-inline-end: calc(var(--motif-touch-target-min) + var(--motif-space-1));
+}
+
+.menu {
+  position: absolute;
+  inset-block-start: calc(100cqi + 2px);
+  inset-inline-end: 0;
+  display: inline-flex;
+}
+
+/* Three covers in a row of a phone: the name needs the whole width, so the menu lies on the cover. */
+@container (max-width: 139px) {
+  .tile:has(.menu) .name {
+    min-height: 0;
+    padding-inline-end: 0;
+  }
+
+  .menu {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  /* 34 px of glass in the 44 px touch area, as the Play button below: the clear border is the rest. */
+  .tile .menu button {
+    border-width: 5px;
+    background: var(--motif-disc) padding-box;
+    box-shadow: inset 0 0 0 1px var(--motif-line);
+    color: var(--motif-ink);
+    filter: drop-shadow(0 2px 5px var(--motif-hole));
+  }
+
+  .tile .menu button:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+    background: var(--motif-base) padding-box;
+  }
+}
+
+.play {
+  position: absolute;
+  inset-block-start: calc(100cqi - 48px - 10px);
+  inset-inline-end: 10px;
+}
+
+.disc {
+  display: inline-flex;
+  border-radius: 50%;
+}
+
+.discButton.discButton {
+  inline-size: 48px;
+  block-size: 48px;
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  /* On any cover: the shadow and the edge set the button off from the picture below it. */
+  box-shadow: 0 0 0 1px var(--motif-hole), 0 8px 20px -6px rgb(0 0 0 / 0.6);
+}
+
+.discButton.discButton:is(:focus-visible, [data-focus-visible]) {
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.discButton.discButton[aria-disabled='true']:not([data-pending]) {
+  background: var(--motif-base);
+}
+
+.discButton svg {
+  fill: currentColor;
+}
+
+/*
+ * On such a small cover the middle opens the folder (D-244): 34 px of the button are drawn, inside a touch
+ * area of 44 px that lies flush in the lower corner. The clear border is the rest of that area.
+ */
+@container (max-width: 139px) {
+  .play {
+    inset-block-start: calc(100cqi - var(--motif-touch-target-min));
+    inset-inline-end: 0;
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+  }
+
+  .discButton.discButton {
+    inline-size: var(--motif-touch-target-min);
+    block-size: var(--motif-touch-target-min);
+    min-inline-size: var(--motif-touch-target-min);
+    min-block-size: var(--motif-touch-target-min);
+    border-width: 5px;
+    background-clip: padding-box;
+    box-shadow: none;
+  }
+
+  .discButton svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+}
+
+/* Chosen, or what plays: the ring of the lab. */
+.tile[data-selected] .cover,
+.tile[data-current] .cover {
+  box-shadow: 0 0 0 3px var(--motif-accent);
+}
+
+.tile[data-selected] .name,
+.tile[data-current] .name {
+  color: var(--motif-accent);
+}
+
+/* With a mouse the button waits for the pointer or the focus. Any touch screen shows it always. */
+@media (hover: hover) {
+  .tile:hover {
+    transform: translateY(-4px);
+  }
+
+  .tile:not([data-selected], [data-current]):hover .cover {
+    box-shadow: inset 0 0 0 1px var(--motif-line), 0 22px 36px -16px var(--motif-hole);
+  }
+}
+
+@media (hover: hover) and (any-pointer: fine) and (not (any-pointer: coarse)) {
+  .play:not([data-pending]) {
+    opacity: 0;
+    transition: opacity var(--motif-duration-fast) var(--motif-easing-standard);
+  }
+
+  .tile:is(:hover, :focus-within) .play,
+  :global([role='row']):focus-visible .play {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .cover {
+    outline: 1px solid var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .cover {
+    border: 1px solid CanvasText;
+  }
+
+  /* The clear border would be drawn here. */
+  .tile .menu button {
+    border-width: 1px;
+  }
+
+  .tile[data-selected] .cover,
+  .tile[data-current] .cover {
+    border: 3px solid Highlight;
+  }
+}

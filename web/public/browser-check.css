@@ -1,0 +1,109 @@
+/* The page for browsers that cannot show the app: plain colours only, because such a browser cannot
+   compute the colours of the app's own style sheet (ADR 0139). The grays of src/styles/glass.css, by
+   hand: the page, one card and the ball, as in the Gate (src/components/Gate.module.css). */
+body {
+  margin: 0;
+}
+.motif-supported #unsupported-browser {
+  display: none;
+}
+.motif-unsupported {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #dcdddf;
+  color: #17181a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.motif-unsupported *,
+.motif-unsupported *::before,
+.motif-unsupported *::after {
+  box-sizing: border-box;
+}
+.motif-unsupported-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.motif-unsupported-card {
+  width: 100%;
+  max-width: 26.25rem;
+  padding: 28px 22px 26px;
+  border-radius: 34px;
+  background-color: #f2f2f2;
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+.motif-unsupported-orb {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  background-color: #2b2c2f;
+}
+.motif-unsupported-card h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.motif-unsupported-card p {
+  margin: 0;
+}
+/* The four names, two by two, each pressed into the pane. */
+.motif-unsupported-card ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 1.25rem -4px;
+  padding: 0;
+  list-style: none;
+}
+.motif-unsupported-card li {
+  flex: 1 1 40%;
+  margin: 4px;
+  padding: 0.75rem;
+  border: 1px solid #d2d2d2;
+  border-radius: 16px;
+  background-color: #eaeaea;
+  font-weight: 600;
+}
+.motif-unsupported-muted {
+  color: #47484c;
+}
+@media (min-width: 768px) {
+  .motif-unsupported-card {
+    padding: 36px 32px 32px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .motif-unsupported {
+    background-color: #17181a;
+    color: #fafafa;
+  }
+  .motif-unsupported-orb {
+    background-color: #eceef0;
+  }
+  .motif-unsupported-card {
+    background-color: #28292b;
+    box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.5);
+  }
+  .motif-unsupported-card li {
+    border-color: #48494b;
+    background-color: #1f2021;
+  }
+  .motif-unsupported-muted {
+    color: #d6d7d9;
+  }
+}
+@media (forced-colors: active) {
+  .motif-unsupported-orb {
+    background: CanvasText;
+  }
+}

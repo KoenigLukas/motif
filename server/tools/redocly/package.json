@@ -1,0 +1,15 @@
+{
+  "name": "motif-server-contract-lint",
+  "private": true,
+  "description": "Pins the Redocly CLI that lints the OpenAPI documents in contracts/openapi (ADR 0018).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "lint": "redocly lint --config redocly.yaml"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@redocly/cli": "2.84.0"
+  }
+}

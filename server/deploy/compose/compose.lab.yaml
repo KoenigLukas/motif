@@ -1,0 +1,29 @@
+# Lab-only relay for a real node on the lab Pi (FEAT-031, TI-039). Never part of
+# a release. Use it only through `task lab:relay:up` / `lab:relay:down`.
+#
+# Why: on Docker Desktop a LAN client reaches a published port as the address of
+# the staging network's gateway (10.250.28.1, fixed in compose.staging.yaml),
+# not as its own address. The server records that address for the node and calls
+# https://<address>:<nodeApiPort>. This relay binds that gateway address on the
+# host and forwards the connection to the Pi, so the server's call reaches it.
+# It therefore needs the staging network (project motif-staging) to be up.
+#
+# Settings (environment): MOTIF_LAB_GATEWAY (default 10.250.28.1), MOTIF_LAB_NODE1_ADDR
+# (the Pi, default 192.168.0.23), MOTIF_LAB_NODE1_PORT (its Node API port, default 18000).
+
+name: motif-lab
+
+services:
+  relay-node1:
+    image: motif-noderelay:local
+    pull_policy: never
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - -listen
+      - ${MOTIF_LAB_GATEWAY:-10.250.28.1}:${MOTIF_LAB_NODE1_PORT:-18000}
+      - -target
+      - ${MOTIF_LAB_NODE1_ADDR:-192.168.0.23}:${MOTIF_LAB_NODE1_PORT:-18000}

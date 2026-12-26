@@ -1,0 +1,17 @@
+# Added by server/install.sh when a music folder is given (--music), read-only
+# at /srv/motif-music in the server. MOTIF_MUSIC_BIND is the folder itself, or,
+# when it is on another disk or share, the parent of that mount point: Docker
+# does not start a container whose bind source is missing, and the parent is
+# there without the disk. rslave: a disk or share mounted below it later
+# appears without a restart. Such a late mount keeps its own options, so it is
+# writable where its permissions let the server's user write.
+services:
+  server:
+    volumes:
+      - type: bind
+        source: ${MOTIF_MUSIC_BIND:?set by server/install.sh}
+        target: /srv/motif-music
+        read_only: true
+        bind:
+          propagation: rslave
+          create_host_path: false

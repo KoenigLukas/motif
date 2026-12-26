@@ -1,0 +1,117 @@
+# Simulated speaker nodes next to the server (ADR 0019, ADR 0043). An override
+# for compose.yaml (the end-to-end tests) or compose.yaml plus compose.dev.yaml
+# (`task dev:sim`); the node-sim service runs only with the `sim` profile.
+# node-sim is test infrastructure: it never runs in production, and the server
+# image never contains it (ADR 0027).
+#
+# Variables (interpolated by Compose):
+#   MOTIF_NODE_SIM_IMAGE          node-sim image (motif-node-sim:local, built by
+#                                `task image:node-sim`).
+#   MOTIF_SIM_CONTROL_PORT        host port of the control interface (19090),
+#                                published on 127.0.0.1 only: the interface has
+#                                no authentication.
+#   MOTIF_RECEIVER_IMAGE          software receiver image (motif-receiver:local, built
+#                                by `task image:receiver`).
+#   MOTIF_RECEIVER_PORT           host port of its control interface (19091), on
+#                                127.0.0.1 only.
+#   MOTIF_SIM_SERVER_FINGERPRINT the server's control-key fingerprint
+#                                (`motif-server fingerprint`); empty pins the key
+#                                seen on the first registration.
+#   MOTIF_SIM_SCENARIO            scenario file in the image (/etc/node-sim/...);
+#                                empty creates no node at start.
+#   MOTIF_SIM_STATE_DIR           node-sim state directory (-state-dir); empty keeps
+#                                the nodes in memory (the end-to-end test),
+#                                `task dev:sim` sets /var/lib/node-sim (the
+#                                named volume node-sim-state).
+#   MOTIF_SIM_HEARTBEAT_INTERVAL, MOTIF_SIM_OFFLINE_TIMEOUT,
+#   MOTIF_SIM_NODE_CALL_TIMEOUT   the server's nodes.* timings (defaults as in
+#                                the image configuration); the end-to-end test
+#                                shortens them.
+#   MOTIF_SIM_AUTHORITY_VALIDITY, MOTIF_SIM_AUTHORITY_RENEW_WITHIN
+#                                the server's playback.authority_validity and
+#                                playback.authority_renew_within (defaults as in
+#                                the image configuration, 30s and 10s). The
+#                                nodes follow what each grant says, so node-sim
+#                                has no timing of its own; the rejoin tests
+#                                shorten both (FEAT-043.5).
+
+services:
+  server:
+    environment:
+      MOTIF_NODES_HEARTBEAT_INTERVAL: ${MOTIF_SIM_HEARTBEAT_INTERVAL:-10s}
+      MOTIF_NODES_OFFLINE_TIMEOUT: ${MOTIF_SIM_OFFLINE_TIMEOUT:-0s}
+      MOTIF_NODES_NODE_CALL_TIMEOUT: ${MOTIF_SIM_NODE_CALL_TIMEOUT:-5s}
+      MOTIF_PLAYBACK_AUTHORITY_VALIDITY: ${MOTIF_SIM_AUTHORITY_VALIDITY:-30s}
+      MOTIF_PLAYBACK_AUTHORITY_RENEW_WITHIN: ${MOTIF_SIM_AUTHORITY_RENEW_WITHIN:-10s}
+      MOTIF_DISCOVERY_ENABLED: "false" # a bridged network has no LAN multicast (ADR 0042)
+      # The media endpoint sent to nodes (IR-AUDIO-002): the audio service, which
+      # the receiver reaches on the Compose network (the default, the host of
+      # public_origin, would not resolve from the receiver container).
+      MOTIF_AUDIO_MEDIA_HOST: audio
+      MOTIF_AUDIO_MEDIA_PORT: "1704"
+    volumes:
+      # Fixture audio library for the file-source tests (A6.9): tiny generated
+      # files, read-only. In createLibrary use kind server_folder and rootPath
+      # /srv/motif-library. Regenerate with `go run ./tools/libraryfixture`.
+      - ../library-fixture/music:/srv/motif-library:ro
+
+  node-sim:
+    profiles: [sim]
+    image: ${MOTIF_NODE_SIM_IMAGE:-motif-node-sim:local}
+    pull_policy: never
+    depends_on:
+      server:
+        condition: service_healthy
+      receiver:
+        condition: service_started
+    command:
+      # The server's Client API on the Compose network. The server records the
+      # TCP peer of a registration (this container's address) and calls the
+      # Node API there, so the Node API listeners bind every address of the
+      # container. The control interface binds inside the container too; only
+      # the 127.0.0.1 port below reaches it from the host.
+      - -server=https://server:9443
+      - -server-fingerprint=${MOTIF_SIM_SERVER_FINGERPRINT:-}
+      - -control=:9090
+      - -node-api-bind=0.0.0.0
+      - -scenario=${MOTIF_SIM_SCENARIO:-}
+      - -state-dir=${MOTIF_SIM_STATE_DIR:-}
+      # Simulated nodes make the software receiver join their session's media
+      # stream while they hold playback authority (ADR 0073 point 8).
+      - -media-receiver=http://receiver:9091
+    volumes:
+      - node-sim-state:/var/lib/node-sim
+    ports:
+      - "127.0.0.1:${MOTIF_SIM_CONTROL_PORT:-19090}:9090"
+    networks: [default] # never the database network
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # The media port is not published next to simulated nodes (they and the
+  # receiver below reach audio:1704 on the Compose network), so the end-to-end
+  # stacks never compete for the host's port 1704.
+  audio:
+    ports: !override []
+
+  # The software receiver (FEAT-040.7, ADR 0073 point 8): snapclient instances
+  # that write what they receive to capture files. Test infrastructure, never
+  # shipped. Control interface on 127.0.0.1 only (no authentication).
+  receiver:
+    profiles: [sim]
+    image: ${MOTIF_RECEIVER_IMAGE:-motif-receiver:local}
+    pull_policy: never
+    depends_on:
+      audio:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MOTIF_RECEIVER_PORT:-19091}:9091"
+    networks: [default]
+    tmpfs:
+      - /captures:uid=65532,gid=65532
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  node-sim-state:

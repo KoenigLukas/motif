@@ -1,0 +1,4 @@
+# decoder frozen 2026-11-28T06:47:18.012721711Z, resumed 2026-11-28T06:47:21.095148336Z (UTC), 3082 ms
+# decoder frozen 2026-11-28T06:47:33.163795038Z, resumed 2026-11-28T06:47:41.292112893Z (UTC), 8128 ms
+# left out: snapserver's ControlServer and ControlSessionHTTP lines (one pair per JSON-RPC call: the server's reconcile polls and this test's probes) and the server's request lines of sendHeartbeat and getReadiness
+

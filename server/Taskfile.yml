@@ -1,0 +1,604 @@
+# Milestone A entry points (ADR 0027). Run inside server/ as `go tool task <name>`.
+# CI calls the same tasks, so every CI failure can be reproduced locally (ADR 0018).
+version: "3"
+
+vars:
+  MODULE: github.com/KoenigLukas/motif/server
+  VERSION: '{{.VERSION | default "dev"}}'
+  PLATFORMS: linux/amd64 linux/arm64
+  # Licenses allowed for code linked into shipped binaries (ADR 0018).
+  ALLOWED_LICENSES: Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,MPL-2.0
+  # Programs shipped in releases. node-sim is test infrastructure and never shipped.
+  SHIPPED: ./cmd/motif-server/... ./cmd/motif-decoder/...
+  # Compose files (ADR 0009, ADR 0021, ADR 0025). Project names come from the files.
+  COMPOSE_BASE: -f deploy/compose/compose.yaml
+  DEV_COMPOSE: docker compose {{.COMPOSE_BASE}} -f deploy/compose/compose.dev.yaml
+  STAGING_COMPOSE: docker compose --env-file .staging/env -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.staging.yaml
+  # Shell function: `staging_setting NAME` prints a staging setting as Compose
+  # resolves it, the environment before the last NAME= line of .staging/env (an
+  # optional leading `export `, blanks around `=` and the value, no CR, no
+  # quotes). Used for MOTIF_STAGING_BIND, MOTIF_STAGING_ADMIN_PASSWORD and
+  # MOTIF_PUBLIC_ORIGIN.
+  STAGING_SETTING: >-
+    staging_setting() { eval "v=\${$1:-}"; [ -n "$v" ] || v=$(sed -n "s/^[[:space:]]*\(export[[:space:]][[:space:]]*\)\{0,1\}$1[[:space:]]*=//p" .staging/env | tail -n 1 | tr -d "\r\"'" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'); printf '%s' "$v"; }
+  # Integration stack (docs/integration.md, I0.1): own project, files and folder.
+  INTEGRATION_COMPOSE: docker compose -p motif-integration {{.COMPOSE_BASE}} -f deploy/compose/compose.integration.yaml
+  # A built web bundle to embed. Empty: the bundle is built from this checkout
+  # in the web toolchain container (web/dist). CI builds it in its own step and
+  # passes it: `task integration:up WEB_DIST=<folder>`.
+  WEB_DIST: '{{.WEB_DIST | default ""}}'
+  BUNDLE_DIR: '{{if .WEB_DIST}}{{.WEB_DIST}}{{else}}../web/dist{{end}}'
+  # Image of the end-to-end tests and of the scans (host architecture).
+  LOCAL_IMAGE: motif-server:local
+  # node-sim image (test infrastructure, never shipped; host architecture).
+  NODE_SIM_IMAGE: motif-node-sim:local
+  # Audio pipeline image (snapserver and the confined decoder, ADR 0073) and the
+  # software receiver (test infrastructure, never shipped); host architecture.
+  AUDIO_IMAGE: motif-audio:local
+  RECEIVER_IMAGE: motif-receiver:local
+  SIM_COMPOSE: -f deploy/compose/compose.sim.yaml
+  # Build information the images carry as labels (ADR 0020, ADR 0025); "unknown"
+  # outside a git checkout.
+  BUILD_BRANCH:
+    sh: b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); if test -z "$b" || test "$b" = HEAD; then echo unknown; else echo "$b"; fi
+  BUILD_REVISION:
+    sh: git rev-parse --short=12 HEAD 2>/dev/null || echo unknown
+  BUILD_DIRTY:
+    sh: if git rev-parse --git-dir >/dev/null 2>&1; then if test -n "$(git status --porcelain)"; then echo true; else echo false; fi; else echo unknown; fi
+  BUILD_CREATED: '{{dateInZone "2006-01-02T15:04:05Z" now "UTC"}}'
+  LDFLAGS: -s -w -X {{.MODULE}}/internal/version.Version={{.VERSION}} -X {{.MODULE}}/internal/version.Branch={{.BUILD_BRANCH}} -X {{.MODULE}}/internal/version.Commit={{.BUILD_REVISION}} -X {{.MODULE}}/internal/version.Dirty={{.BUILD_DIRTY}}
+  BUILD_ARGS: >-
+    --build-arg VERSION={{.VERSION}} --build-arg BRANCH={{.BUILD_BRANCH}}
+    --build-arg REVISION={{.BUILD_REVISION}} --build-arg DIRTY={{.BUILD_DIRTY}}
+    --build-arg CREATED={{.BUILD_CREATED}}
+
+tasks:
+  default:
+    cmds:
+      - go tool task --list
+    silent: true
+
+  check:
+    desc: Run every local check that CI runs for milestone A (except integration and end-to-end tests)
+    cmds:
+      - task: generate
+      - task: contracts:lint
+      - task: error-catalogue
+      - task: lint
+      - task: test
+      - task: test:conformance
+      - task: build
+      - task: vuln
+      - task: licenses
+
+  generate:
+    desc: Generate the Go code of the three APIs, their operation tables and the error catalogue from ../contracts/openapi into internal/contract/, the typed queries from queries/ into internal/store/db/ (sqlc), and list new migrations in migrations/migrations.sum
+    cmds:
+      # common.yaml first: the three API packages import its types.
+      - go tool oapi-codegen -config internal/contract/common/oapi-codegen.yaml ../contracts/openapi/common.yaml
+      - go tool oapi-codegen -config internal/contract/appapi/oapi-codegen.yaml ../contracts/openapi/app-api.yaml
+      - go tool oapi-codegen -config internal/contract/clientapi/oapi-codegen.yaml ../contracts/openapi/client-api.yaml
+      - go tool oapi-codegen -config internal/contract/nodeapi/oapi-codegen.yaml ../contracts/openapi/node-api.yaml
+      - go run ./tools/errcodegen -in ../contracts/openapi/common.yaml -out internal/contract/errcode/errcode.gen.go
+      # Field rules (patterns, bounds, enums) next to each package's types.
+      - go run ./tools/rulesgen -in ../contracts/openapi/common.yaml -pkg common -out internal/contract/common/rules.gen.go
+      - go run ./tools/rulesgen -in ../contracts/openapi/app-api.yaml -pkg appapi -out internal/contract/appapi/rules.gen.go
+      - go run ./tools/rulesgen -in ../contracts/openapi/client-api.yaml -pkg clientapi -out internal/contract/clientapi/rules.gen.go
+      - go run ./tools/rulesgen -in ../contracts/openapi/node-api.yaml -pkg nodeapi -out internal/contract/nodeapi/rules.gen.go
+      # operationId → x-motif-authorization tables and Unimplemented servers (ADR 0019).
+      - go run ./tools/opsgen -contracts ../contracts/openapi -out internal/contract/operations
+      # Typed queries (ADR 0008, ADR 0016): queries/*.sql against the schema of
+      # migrations/*.sql into internal/store/db/ (sqlc.yaml).
+      - go tool sqlc generate -f sqlc.yaml
+      - task: migrations:sum
+
+  migrations:sum:
+    desc: Append the SHA-256 of new migration files to migrations/migrations.sum; existing entries are never rewritten (ADR 0029)
+    cmds:
+      - go run ./tools/migrationsum -update migrations
+
+  contracts:lint:
+    desc: Check the motif contract rules (contractcheck) and lint all four OpenAPI documents with Redocly CLI (needs Node.js)
+    cmds:
+      - go run ./tools/contractcheck ../contracts/openapi
+      - npm ci --prefix tools/redocly --ignore-scripts --no-audit --no-fund
+      - npm run --prefix tools/redocly lint
+
+  error-catalogue:
+    desc: Check that the error codes the code returns and the catalogue in common.yaml agree, and that the ErrorDetails.fields[].problem values the server and the node agent send match the lists in common.yaml
+    cmds:
+      - go run ./tools/errcatalog
+
+  lint:
+    desc: gofmt, goimports, go vet, golangci-lint with the ADR 0027 import boundaries (integration-, e2e- and dev-tagged files included), go.mod tidiness, migration checksums
+    cmds:
+      - go mod tidy -diff
+      # --allow-parallel-runners: the worktrees' toolchain containers share one
+      # golangci-lint cache, and without the flag a second lint refuses to start.
+      - go tool golangci-lint run --allow-parallel-runners --build-tags integration,e2e ./...
+      - go tool golangci-lint run --allow-parallel-runners --build-tags dev ./...
+      - go run ./tools/migrationsum migrations
+
+  fmt:
+    desc: Format Go code in place
+    cmds:
+      - go tool golangci-lint fmt ./...
+
+  test:
+    desc: Unit tests with the race detector and statement coverage (needs cgo and a C compiler); TEST_FLAGS=-json gives gate.sh the JSON stream (BUG-076)
+    cmds:
+      - go test {{.TEST_FLAGS}} -race -count=1 -cover ./...
+      - go test {{.TEST_FLAGS}} -race -count=1 -tags dev ./internal/...
+      # Tests that skip as root run as an unprivileged user (FEAT-024).
+      - sh tools/unprivileged-tests.sh
+
+  test:conformance:
+    desc: Contract conformance (IR-SYS-001) - the routes of the browser and Client API listeners against app-api.yaml and client-api.yaml in both directions, plus the generated operation tables and a self-check of the contract validator (the contract-validated API tests run in test and test:integration)
+    cmds:
+      - go test -race -count=1 -run 'TestContractConformance|TestImplementedOperationsMatchContract|TestConformanceReportsDrift|TestOperationTables|TestValidatingTransportCatchesViolations' ./internal/httpapi/
+
+  test:integration:
+    desc: Unit and integration tests against real PostgreSQL through testcontainers-go (needs Docker, cgo and a C compiler). Prints the statement coverage of internal/jobs that all of them reach together (FEAT-136); TEST_FLAGS=-json gives gate.sh the JSON stream
+    cmds:
+      - mkdir -p dist
+      - go test {{.TEST_FLAGS}} -race -count=1 -timeout 30m -tags integration -coverpkg=./internal/jobs -coverprofile=dist/integration.cover ./...
+      # The profile holds each block once per test binary; cover counts a block that any of them ran.
+      - |
+        go tool cover -func=dist/integration.cover | awk '/^total:/ { print "coverage merged: server/internal/jobs " $NF }'
+      # The development seed exists only in dev-tagged builds (ADR 0021).
+      - go test {{.TEST_FLAGS}} -race -count=1 -tags integration,dev ./internal/cli/
+
+  build:
+    desc: Build static, cgo-free server binaries for every platform into dist/ and verify them (they embed the placeholder page of internal/web/dist; the image tasks embed the web bundle)
+    cmds:
+      - for: { var: PLATFORMS, as: PLATFORM }
+        task: build:one
+        vars: { PLATFORM: "{{.PLATFORM}}", OVERLAY: "{{.OVERLAY}}" }
+      - go run ./tools/cgofree {{range $p := splitList " " .PLATFORMS}}dist/{{$p | replace "/" "_"}}/motif-server dist/{{$p | replace "/" "_"}}/motif-decoder {{end}}
+
+  build:one:
+    internal: true
+    vars:
+      GOOS: '{{index (splitList "/" .PLATFORM) 0}}'
+      GOARCH: '{{index (splitList "/" .PLATFORM) 1}}'
+    env:
+      CGO_ENABLED: "0"
+      GOOS: "{{.GOOS}}"
+      GOARCH: "{{.GOARCH}}"
+    cmds:
+      # OVERLAY (from web:overlay) swaps the placeholder page for the web bundle.
+      - go build {{if .OVERLAY}}-overlay {{.OVERLAY}} {{end}}-trimpath -ldflags "{{.LDFLAGS}}" -o dist/{{.GOOS}}_{{.GOARCH}}/motif-server ./cmd/motif-server
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o dist/{{.GOOS}}_{{.GOARCH}}/motif-decoder ./cmd/motif-decoder
+
+  vuln:
+    desc: Report reachable vulnerabilities in the server module (govulncheck)
+    cmds:
+      - go tool govulncheck ./...
+
+  licenses:
+    desc: Check the repository LICENSE and the licenses of every library linked into shipped binaries
+    cmds:
+      - go run ./tools/licensefile ../LICENSE
+      - go tool go-licenses check --allowed_licenses={{.ALLOWED_LICENSES}} --ignore {{.MODULE}} {{.SHIPPED}}
+
+  build:dev:
+    desc: Build the development server binary (dev tag, ADR 0021) for the host's Linux architecture into dist/dev/; never shipped
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - go build -tags dev -trimpath -ldflags "{{.LDFLAGS}}" -o dist/dev/linux_{{ARCH}}/motif-server ./cmd/motif-server
+
+  build:release:
+    desc: Cross-compile the server for linux/amd64 and linux/arm64 with the web bundle embedded, for the image task and tools/publish-images/run.sh
+    cmds:
+      - task: web:overlay
+      - task: build
+        vars: { OVERLAY: dist/web-overlay.json }
+      - sh tools/publish-images/notices.sh {{.BUNDLE_DIR}} {{.MODULE}} {{.ALLOWED_LICENSES}} {{.SHIPPED}}
+
+  image:
+    desc: Build the server image for linux/amd64 and linux/arm64 from the cross-compiled binaries with the web bundle embedded (multi-platform OCI archive dist/motif-server-oci.tar plus one Docker archive per platform for the scans, nothing pushed) and load the host architecture as motif-server:local (ADR 0018)
+    cmds:
+      - task: build:release
+      - docker buildx build --platform {{.PLATFORMS | replace " " ","}} -f deploy/Dockerfile {{.BUILD_ARGS}} --output type=oci,dest=dist/motif-server-oci.tar .
+      # One single-platform Docker archive each (with manifest.json, which
+      # Trivy's --input needs; it cannot read an OCI tarball), so Trivy scans
+      # every shipped architecture (server.yml). No provenance attestation, so
+      # each archive holds exactly one image. The Dockerfile only copies files,
+      # so no emulation is needed.
+      - for: { var: PLATFORMS, as: PLATFORM }
+        cmd: docker buildx build --platform {{.PLATFORM}} --provenance=false -f deploy/Dockerfile {{.BUILD_ARGS}} --output type=docker,name=motif-server:scan,dest=dist/motif-server-{{.PLATFORM | replace "/" "_"}}.docker.tar .
+      # The host architecture's binary is already built, so this is image:host without its builds.
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/Dockerfile {{.BUILD_ARGS}} --load -t {{.LOCAL_IMAGE}} .
+
+  image:host:
+    desc: Build only the host-architecture release image, with the web bundle embedded, and load it as motif-server:local
+    cmds:
+      - task: web:overlay
+      - task: build:one
+        vars: { PLATFORM: "linux/{{ARCH}}", OVERLAY: dist/web-overlay.json }
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/Dockerfile {{.BUILD_ARGS}} --load -t {{.LOCAL_IMAGE}} .
+
+  web:bundle:
+    desc: Build the web bundle of this checkout (web/dist) in the web toolchain container (ADR 0036), unless WEB_DIST names a built bundle; never runs node on the host
+    cmds:
+      # The volume is shared by every checkout: npm ci unless it was installed from this exact lockfile (TI-023).
+      - cmd: test -n "{{.WEB_DIST}}" || docker compose -p motif-web-build -f ../web/compose.dev.yaml run --rm -T web sh -c 'cmp -s package-lock.json node_modules/.motif-installed-lock || { npm ci && cp package-lock.json node_modules/.motif-installed-lock; }; npm run build'
+
+  web:overlay:
+    internal: true
+    desc: Build the web bundle (web:bundle) and write the go build overlay that embeds it in place of the placeholder of internal/web/dist, to dist/web-overlay.json
+    cmds:
+      - task: web:bundle
+      - go run ./deploy/bundleoverlay -bundle {{.BUNDLE_DIR}} -out dist/web-overlay.json
+
+  build:bundled:
+    desc: Build the host-architecture server binary with the real web bundle embedded, into dist/bundled/ (a go build overlay replaces the placeholder of internal/web/dist for this build only; the placeholder stays unchanged in git)
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - task: web:overlay
+      - go build -overlay dist/web-overlay.json -trimpath -ldflags "{{.LDFLAGS}}" -o dist/bundled/linux_{{ARCH}}/motif-server ./cmd/motif-server
+
+  build:stackcontrol:
+    internal: true
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - go build -trimpath -ldflags "-s -w" -o dist/stackcontrol/linux_{{ARCH}}/stackcontrol ./deploy/stackcontrol
+
+  build:noderelay:
+    desc: Build the lab node relay (never shipped) for the host's Linux architecture into dist/noderelay/
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - go build -trimpath -ldflags "-s -w" -o dist/noderelay/linux_{{ARCH}}/noderelay ./deploy/noderelay
+
+  image:noderelay:
+    desc: Build the lab node relay image for the host architecture and load it as motif-noderelay:local (lab only, never shipped)
+    cmds:
+      - task: build:noderelay
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/noderelay.Dockerfile --load -t motif-noderelay:local .
+
+  image:audio:
+    desc: Build the audio image (snapserver 0.31.0, FFmpeg and motif-decoder, built in the image; services `audio` and `decoder`, ADR 0073) for the host architecture and load it as motif-audio:local
+    cmds:
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/audio.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.AUDIO_IMAGE}} .
+
+  image:receiver:
+    desc: Build the software receiver image (snapclient 0.31.0, test infrastructure, never shipped; ADR 0073 point 8) for the host architecture and load it as motif-receiver:local
+    cmds:
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/receiver.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.RECEIVER_IMAGE}} .
+
+  fixtures:tones:
+    desc: Regenerate the WAV and FLAC tone fixtures of the sound test (the MP3, M4A, Ogg and Opus ones come from ffmpeg, see deploy/library-fixture/tones/README.md)
+    cmds:
+      - go run ./tools/tonegen
+
+  fixtures:library:
+    desc: Regenerate the staging fixture library deploy/library-fixture/music (audible sine tones, one frequency per file, ADR 0060; a test fails while the committed files differ from the generator)
+    cmds:
+      - go run ./tools/libraryfixture
+
+  build:node-sim:
+    desc: Build the node-sim binary (test infrastructure, never shipped) for the host's Linux architecture into dist/node-sim/
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o dist/node-sim/linux_{{ARCH}}/node-sim ./node-sim/cmd/node-sim
+
+  build:node-sim:arm64:
+    desc: Build the node-sim binary for linux/arm64 (the lab Pi, FEAT-031; test infrastructure, never shipped) into dist/node-sim/linux_arm64/
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: arm64
+    cmds:
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o dist/node-sim/linux_arm64/node-sim ./node-sim/cmd/node-sim
+
+  lab:relay:up:
+    desc: Start the lab node relay (project motif-lab, FEAT-031) that forwards the staging gateway address to the lab Pi; needs the staging stack up; MOTIF_LAB_GATEWAY, MOTIF_LAB_NODE1_ADDR and MOTIF_LAB_NODE1_PORT override the defaults
+    cmds:
+      - task: image:noderelay
+      - docker compose -p motif-lab -f deploy/compose/compose.lab.yaml up -d
+
+  lab:relay:down:
+    desc: Stop and remove the lab node relay
+    cmds:
+      - docker compose -p motif-lab -f deploy/compose/compose.lab.yaml down --remove-orphans
+
+  lab:fingerprint:
+    desc: Print the staging server's control-key fingerprint for node-sim's -server-fingerprint on the lab Pi (staging must be up)
+    env:
+      MOTIF_SECRETS_DIR: ../../.staging
+    cmds:
+      # The command prints the browser certificate first; the node pins the control key (SPKI, ADR 0015).
+      - "fp=$({{.STAGING_COMPOSE}} exec -T server /motif-server fingerprint --config /etc/motif/motif-server.yaml | sed -n 's/^control key SHA-256 (SPKI): //p'); test -n \"$fp\" || { echo 'no control key fingerprint (is staging up?)' >&2; exit 1; }; echo \"$fp\""
+
+  image:node-sim:
+    desc: Build the node-sim image for the host architecture and load it as motif-node-sim:local (separate from the server image, ADR 0027)
+    cmds:
+      - task: build:node-sim
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/node-sim.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.NODE_SIM_IMAGE}} .
+
+  images:e2e:
+    internal: true
+    cmds:
+      - task: build:dev
+      - task: image:host
+      - task: image:audio
+      - task: image:node-sim
+
+  images:race:
+    desc: Build the server, audio and node-sim images of the end-to-end tests with the race detector on, for the host architecture, and load them as motif-server:race, motif-audio:race and motif-node-sim:race; the development binary goes to dist/race/dev. For test:e2e RACE=1 (FEAT-139); never shipped
+    vars:
+      # Linked statically, so the images keep the distroless base without a C library; netgo and
+      # osusergo keep the pure Go resolver and user lookup of the cgo-free release build.
+      RACE_LDFLAGS: "{{.LDFLAGS}} -linkmode=external -extldflags=-static"
+    env:
+      CGO_ENABLED: "1"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      - task: web:overlay
+      - go build -race -tags netgo,osusergo -overlay dist/web-overlay.json -trimpath -ldflags "{{.RACE_LDFLAGS}}" -o dist/race/linux_{{ARCH}}/motif-server ./cmd/motif-server
+      - go build -race -tags netgo,osusergo,dev -trimpath -ldflags "{{.RACE_LDFLAGS}}" -o dist/race/dev/linux_{{ARCH}}/motif-server ./cmd/motif-server
+      - go build -race -tags netgo,osusergo -trimpath -ldflags "{{.RACE_LDFLAGS}}" -o dist/race/node-sim/linux_{{ARCH}}/node-sim ./node-sim/cmd/node-sim
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/Dockerfile {{.BUILD_ARGS}} --build-arg BINARY_DIR=dist/race --load -t motif-server:race .
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/audio.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --build-arg RACE=1 --load -t motif-audio:race .
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/node-sim.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --build-arg BINARY_DIR=dist/race/node-sim --load -t motif-node-sim:race .
+
+  dev:init:
+    desc: Write the development secrets (certificates, HMAC key, database password, each marked as development-only, plus the DEVELOPMENT-ONLY marker) into .dev/, idempotent; extra arguments after --, for example -ip 192.168.1.20
+    cmds:
+      - go run ./deploy/stackinit -dir .dev -kind dev {{.CLI_ARGS}}
+
+  dev:
+    desc: Development loop - PostgreSQL in Compose on 127.0.0.1:15432, the server natively in development mode on https://localhost:18443 (the Vite dev server of milestone C proxies to this origin, ADR 0021)
+    cmds:
+      - task: dev:init
+      - task: image:audio
+      - task: dev:db
+      # No MOTIF_ variable may be set here: the server rejects any that names no
+      # configuration key, so the Compose variables live in dev:db only.
+      - go run -tags dev ./cmd/motif-server -config deploy/config/motif-server.dev.yaml
+
+  dev:db:
+    internal: true
+    env:
+      MOTIF_SECRETS_DIR: ../../.dev
+    cmds:
+      - "{{.DEV_COMPOSE}} up -d --wait db audio decoder"
+
+  dev:stack:
+    desc: Everything in Compose from a freshly built development image, as CI's end-to-end job runs it (https://localhost:18443)
+    env:
+      MOTIF_SECRETS_DIR: ../../.dev
+    cmds:
+      - task: dev:init
+      - task: build:dev
+      - task: image:audio
+      - "{{.DEV_COMPOSE}} --profile app up -d --build --wait"
+      - echo "Stack is up at https://localhost:18443 (self-signed development certificate)"
+
+  dev:sim:
+    desc: The development stack of dev:stack plus node-sim (`sim` profile) with three pending simulated nodes to adopt by hand; control interface on http://127.0.0.1:19090 (node-sim/README.md)
+    env:
+      MOTIF_SECRETS_DIR: ../../.dev
+      MOTIF_SIM_SCENARIO: /etc/node-sim/dev.yaml
+      MOTIF_SIM_STATE_DIR: /var/lib/node-sim
+    cmds:
+      - task: dev:init
+      - task: build:dev
+      - task: image:node-sim
+      - task: image:audio
+      - task: image:receiver
+      - "{{.DEV_COMPOSE}} {{.SIM_COMPOSE}} --profile app --profile sim up -d --build --wait"
+      - echo "Stack is up at https://localhost:18443; node-sim control at http://127.0.0.1:19090/sim/v1/nodes"
+
+  dev:seed:
+    desc: Create a development administrator (dev-admin, in the development database) and a standard user (dev-user, through the App API of the running development server, ADR 0021); needs the server running, so start `task dev` or `task dev:stack` first; idempotent; their generated passwords and reset codes are kept in .dev/seed-credentials.json (git-ignored)
+    preconditions:
+      - sh: test -f .dev/db-password
+        msg: No development secrets yet; run `go tool task dev:init` and start the stack first.
+    cmds:
+      # The dev-seed subcommand exists only in dev-tagged builds (ADR 0021).
+      - go run -tags dev ./cmd/motif-server dev-seed -config deploy/config/motif-server.dev.yaml -credentials .dev/seed-credentials.json
+
+  dev:down:
+    desc: Stop the development stack, keeping its data
+    env:
+      MOTIF_SECRETS_DIR: ../../.dev
+    cmds:
+      - "{{.DEV_COMPOSE}} {{.SIM_COMPOSE}} --profile app --profile sim down --remove-orphans"
+
+  dev:reset:
+    desc: Stop the development stack and remove its volumes (the database and the saved node-sim nodes); .dev/ is kept
+    prompt: Remove the development database and node-sim volumes?
+    env:
+      MOTIF_SECRETS_DIR: ../../.dev
+    cmds:
+      - "{{.DEV_COMPOSE}} {{.SIM_COMPOSE}} --profile app --profile sim down --volumes --remove-orphans"
+
+  staging:init:
+    desc: Write the staging secrets into .staging/, idempotent; add a LAN address with -- -ip <address> (see .staging/env)
+    cmds:
+      - go run ./deploy/stackinit -dir .staging -kind staging {{.CLI_ARGS}}
+
+  staging:up:
+    desc: Build the server image from this working tree (uncommitted changes included) with the real web bundle embedded (built in the web container, or WEB_DIST=<folder>) and the node-sim image, start or update the local staging stack with its `sim` profile (three pending simulated nodes, control interface on 127.0.0.1:29090), create the staging administrator once (local login admin / adminadmin, ADR 0059, or admin with MOTIF_STAGING_ADMIN_PASSWORD of .staging/env; also in .staging/admin-username and admin-password), seed test data once (ADR 0060; rooms with plans, speakers, speaker groups, users anna, ben, clara, david, emma (administrator) and guest with password `password`, or with MOTIF_STAGING_ADMIN_PASSWORD when MOTIF_STAGING_BIND is not 127.0.0.1 or localhost, user groups, libraries Music (published), Album and Old collection (disabled) on the fixture folder, four pending speakers; .staging/seeded says whether the seeded users have the fixed or an own password; delete it to seed again on a loopback bind, while on a LAN bind only task staging:reset seeds again, since existing users keep their passwords). With MOTIF_STAGING_BIND other than 127.0.0.1 or localhost it refuses (ADR 0111) unless MOTIF_STAGING_ADMIN_PASSWORD is set and neither the stored administrator nor the seeded users have a fixed password and print the branch and commit now on staging (ADR 0025)
+    preconditions:
+      - sh: test -f .staging/db-password
+        msg: No staging secrets yet; run `go tool task staging:init` first.
+    env:
+      MOTIF_SECRETS_DIR: ../../.staging
+      BUILD_VERSION: "{{.VERSION}}"
+      BUILD_BRANCH: "{{.BUILD_BRANCH}}"
+      BUILD_REVISION: "{{.BUILD_REVISION}}"
+      BUILD_DIRTY: "{{.BUILD_DIRTY}}"
+      BUILD_CREATED: "{{.BUILD_CREATED}}"
+    cmds:
+      # No fixed password on a bind beyond this machine (ADR 0111, audit
+      # 2026-12-13 F-07): not the administrator's admin / adminadmin (ADR 0059)
+      # and not the seeded users' `password` (emma is an administrator). Once
+      # created, the stored administrator password and the kind in
+      # .staging/seeded count; what is still to create needs
+      # MOTIF_STAGING_ADMIN_PASSWORD. Silent, and never prints a password.
+      - cmd: |
+          {{.STAGING_SETTING}}
+          bind=$(staging_setting MOTIF_STAGING_BIND)
+          case "${bind:-127.0.0.1}" in 127.0.0.1|localhost) exit 0 ;; esac
+          refuse() { echo "staging:up refused: MOTIF_STAGING_BIND=$bind publishes staging beyond this machine, $1 Set MOTIF_STAGING_ADMIN_PASSWORD (at least 8 characters, no spaces) in .staging/env$2, or bind to 127.0.0.1." >&2; exit 1; }
+          if [ -f .staging/admin-password ] && [ "$(tr -d '\r\n' < .staging/admin-password)" = adminadmin ]; then
+            refuse "and its administrator was created with the fixed password of ADR 0059." " and run task staging:reset"
+          fi
+          if [ -f .staging/seeded ] && [ "$(head -n 1 .staging/seeded | tr -d '\r')" != own ]; then
+            refuse "and its test users were seeded with the fixed password \`password\` (deleting .staging/seeded is not enough: existing users keep their passwords)." " and run task staging:reset"
+          fi
+          if [ ! -f .staging/admin-password ] || [ ! -f .staging/seeded ]; then
+            password=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD)
+            [ "${password:-adminadmin}" != adminadmin ] || refuse "and MOTIF_STAGING_ADMIN_PASSWORD is unset or adminadmin, so the administrator or the seeded users would get a fixed password (ADR 0059)." ""
+          fi
+          exit 0
+        silent: true
+      - task: build:bundled
+      - task: image:node-sim
+      - task: image:audio
+      - defer: go run ./deploy/stackstatus motif-staging
+      - "{{.STAGING_COMPOSE}} up -d --build --remove-orphans --wait --wait-timeout 180"
+      # FR-AUTH-001: setup-admin on a pseudo-terminal is the only way; a rerun
+      # finds the credential files (or the refusal) and creates nothing. The
+      # login is admin / adminadmin (ADR 0059), or admin with
+      # MOTIF_STAGING_ADMIN_PASSWORD (required off loopback, checked above).
+      - '{{.STAGING_SETTING}}; password=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD); go run ./deploy/stackadmin -dir .staging -username admin -password "${password:-adminadmin}" -- {{.STAGING_COMPOSE}} exec server /motif-server setup-admin'
+      # ADR 0060: test data through the App API, once per database (.staging/seeded).
+      # Seeding connects to localhost; the Origin header follows MOTIF_PUBLIC_ORIGIN of .staging/env when set (LAN use, FEAT-031).
+      # Off loopback every seeded user gets MOTIF_STAGING_ADMIN_PASSWORD instead of `password` (ADR 0111).
+      - '{{.STAGING_SETTING}}; origin=$(staging_setting MOTIF_PUBLIC_ORIGIN); seedpw=; case "$(staging_setting MOTIF_STAGING_BIND)" in ""|127.0.0.1|localhost) ;; *) seedpw=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD) ;; esac; go run ./deploy/stackseed -dir .staging -server https://localhost:28443 -origin "${origin:-https://localhost:28443}" -sim http://127.0.0.1:29090 -password "$seedpw"'
+      - echo "Staging now runs branch {{.BUILD_BRANCH}}, commit {{.BUILD_REVISION}} (tree dirty {{.BUILD_DIRTY}}) at https://localhost:28443"
+
+  staging:status:
+    desc: Show the branch and commit on staging and the health of every service; names the newer-migration refusal
+    cmds:
+      - go run ./deploy/stackstatus motif-staging
+
+  staging:plan-flip-y:
+    desc: Once per staging database, turn the speaker positions saved before App API 1.8.0 the right way up (y becomes height - y; the plan origin moved to the bottom-left corner, D-206, BUG-040). Positions placed since 1.8.0 flip too, so run it before placing speakers again; a second run is refused (.staging/plan-y-flipped)
+    prompt: This flips the y of every stored speaker position on the staging database once. Continue?
+    preconditions:
+      - sh: test -f .staging/db-password
+        msg: No staging secrets yet; there is no staging database to convert.
+      - sh: test ! -f .staging/plan-y-flipped
+        msg: The staging positions were flipped already (.staging/plan-y-flipped); a second run would turn them back.
+    env:
+      MOTIF_SECRETS_DIR: ../../.staging
+    cmds:
+      - >-
+        {{.STAGING_COMPOSE}} exec -T db psql -U motif -d motif -v ON_ERROR_STOP=1 -c
+        "UPDATE speaker_positions p SET y = GREATEST(0, rp.height - p.y) FROM room_plans rp WHERE rp.room_id = p.room_id"
+      - date -u +%Y-%m-%dT%H:%M:%SZ > .staging/plan-y-flipped
+
+  staging:reset:
+    desc: Remove the staging containers, the database and node-sim volumes and .staging/ (asks first)
+    prompt: This deletes the staging database, the saved simulated nodes and the staging secrets. Continue?
+    env:
+      MOTIF_SECRETS_DIR: ../../.staging
+    cmds:
+      # Without --env-file: .staging/env may be gone already, and the volume of
+      # the project must still go, or a new staging:init's database password
+      # would not match the old database.
+      - docker compose -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.staging.yaml down --volumes --remove-orphans
+      - go run ./deploy/stackinit -dir .staging -remove
+
+  integration:up:
+    desc: Start the release-shaped integration stack (Compose project motif-integration, own ports and volumes) freshly seeded - the real web bundle embedded, PostgreSQL, a stack-control sidecar and node-sim (control interface http://motif-integration-sim:9090, nodes timed 1 s heartbeat, 3 s offline timeout, 1 s node-call limit; playback timings 30 s source wait and 10 s reconnect grace) - create its administrator and write .integration/playwright.env (with MOTIF_INTEGRATION_SIM_URL) for the Playwright container, which joins the Docker network motif-integration (docs/integration.md)
+    env:
+      MOTIF_SECRETS_DIR: ../../.integration/secrets
+      BUILD_VERSION: "{{.VERSION}}"
+      BUILD_BRANCH: "{{.BUILD_BRANCH}}"
+      BUILD_REVISION: "{{.BUILD_REVISION}}"
+      BUILD_DIRTY: "{{.BUILD_DIRTY}}"
+      BUILD_CREATED: "{{.BUILD_CREATED}}"
+    cmds:
+      # Fresh every run: the previous stack, its volumes and its folder go first.
+      - task: integration:down
+      - task: build:bundled
+      - task: build:stackcontrol
+      - task: image:node-sim
+      - task: image:audio
+      - task: image:receiver
+      - go run ./deploy/stackinit -dir .integration/secrets -kind staging
+      - "{{.INTEGRATION_COMPOSE}} up -d --build --wait --wait-timeout 180"
+      - go run ./deploy/stackadmin -dir .integration -username integration-admin -env-file .integration/playwright.env -origin https://motif-integration-server:8443 -control-url http://motif-integration-control:8080 -sim-url http://motif-integration-sim:9090 -- {{.INTEGRATION_COMPOSE}} exec server /motif-server setup-admin
+      - echo "Integration stack is up. Browsers on the Docker network motif-integration open https://motif-integration-server:8443 (debugging from the host - https://localhost:38443); environment for Playwright in server/.integration/playwright.env"
+
+  integration:down:
+    desc: Remove the integration stack - containers, volumes and the network motif-integration - and server/.integration/
+    env:
+      MOTIF_SECRETS_DIR: ../../.integration/secrets
+    cmds:
+      - "{{.INTEGRATION_COMPOSE}} down --volumes --remove-orphans"
+      - go run ./deploy/stackinit -dir .integration/secrets -remove
+      - rm -rf .integration
+
+  test:e2e:
+    desc: End-to-end tests through Compose - the development stack with the app profile, the production shape with the release image, and the speaker flows against node-sim (sim profile) (needs Docker). RUN='<regexp>' runs only the matching tests (go test -run); COUNT, TIMEOUT and TEST_FLAGS (-race -json) are for scripts/gate.sh flake= (FEAT-131). RACE=1 runs them against images:race, and a data race one of those programs reports fails the test that ran it (FEAT-139)
+    env:
+      MOTIF_E2E_IMAGE_TAG: '{{if eq .RACE "1"}}race{{else}}local{{end}}'
+      MOTIF_DEV_BINARY_DIR: '{{if eq .RACE "1"}}dist/race/dev{{else}}dist/dev{{end}}'
+    cmds:
+      - task: '{{if eq .RACE "1"}}images:race{{else}}images:e2e{{end}}'
+      - task: image:receiver
+      - go test -tags e2e -count={{.COUNT | default "1"}} -timeout {{.TIMEOUT | default "20m"}} {{.TEST_FLAGS}} -v {{if .RUN}}-run '{{.RUN}}' {{end}}./e2e/...
+
+  test:install:
+    desc: The install test (FEAT-004) - the real install.sh on a machine of its own (a privileged container with its own Docker daemon) with the real speaker agent on it and on a second device; nothing is published on this host. The machine gets images built here; FULL=1 builds them on the machine as a user does and prints time, memory and disk. Heavy - run it under scripts/heavy-lock.sh, one at a time (needs Docker)
+    env:
+      WEB_DIST: "{{.WEB_DIST}}"
+    cmds:
+      - bash tools/install-test/run.sh {{if .FULL}}--full{{end}}
+
+  load:run:
+    desc: The load run of FEAT-047 - the stack at the D-083 scale (32 speakers, 8 sessions, 20 accounts, software receivers; Compose project motif-load, 127.0.0.1:28444) sampled every 10 s for DURATION (default 30m), output in .load/<UTC stamp>/ (summary.md, summary.json, samples.csv, receivers.csv, events.jsonl, env.json); SESSIONS steps the load down (default 8), FLOOD=1 adds the flood phase (100 random-ID snapclients and 500 idle connections on 1704) for FLOOD_DURATION (default 10m). Exit 0 only when every target passes; the stack is removed at the end. Heavy - run it under scripts/heavy-lock.sh (needs Docker)
+    vars:
+      DURATION: '{{.DURATION | default "30m"}}'
+      SESSIONS: '{{.SESSIONS | default "8"}}'
+      FLOOD: '{{.FLOOD | default "0"}}'
+      FLOOD_DURATION: '{{.FLOOD_DURATION | default "10m"}}'
+      DIAG: '{{.DIAG | default ""}}'
+    cmds:
+      - task: image:host
+      - task: image:audio
+      - task: image:node-sim
+      - task: image:receiver
+      - go run ./deploy/loadrun -duration {{.DURATION}} -sessions {{.SESSIONS}} -flood={{if eq .FLOOD "1"}}true{{else}}false{{end}} -flood-duration {{.FLOOD_DURATION}}{{if .DIAG}} -diag-phases {{.DIAG}}{{end}}
+
+  load:smoke:
+    desc: The load run for two minutes (load:run DURATION=2m); fails on any refused request, a session not playing or a gap in a receiver
+    cmds:
+      - task: load:run
+        vars:
+          DURATION: 2m
+          SESSIONS: '{{.SESSIONS}}'
+          FLOOD: '{{.FLOOD}}'
+
+  load:down:
+    desc: Remove the load stack (project motif-load) with its volumes and its secrets; the generated library in .load/library-* stays for the next run
+    cmds:
+      - docker compose -p motif-load down --volumes --remove-orphans
+      - rm -rf .load/secrets
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf dist

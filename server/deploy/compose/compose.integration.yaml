@@ -1,0 +1,179 @@
+# Integration stack override (docs/integration.md, I0.1). Use it together with
+# compose.yaml; `task integration:up` and `integration:down` do, with project
+# name motif-integration.
+#
+# A release-shaped stack (release image with the real web bundle embedded,
+# PostgreSQL) that is created fresh for every run, for the Playwright tests of
+# the integrated suite. Secrets are in the git-ignored .integration/secrets/.
+#
+# Network: the default network has the fixed name motif-integration, so the
+# Playwright container joins it (`--network motif-integration`) and opens
+#   https://motif-integration-server:8443   browser listener (MOTIF_PUBLIC_ORIGIN)
+#   http://motif-integration-control:8080   stack control (below)
+# The browser listener is also published on 127.0.0.1:38443 for debugging only.
+# Nothing else is published, so the stack runs next to dev (18443) and
+# staging (28443).
+#
+# Configuration only through documented keys (ADR 0028): the access token lives
+# 1 minute (the lowest value the server accepts) so silent-refresh tests need
+# no long wait. Node timings (I3.1): a 1 s heartbeat and a 3 s offline timeout (3
+# periods, NFR-DISC-001) are the lowest values the validation allows; the 1 s
+# node-call limit is a chosen value (the minimum is 100 ms), so offline
+# detection and `504 node_timeout` take seconds.
+#
+# node-sim (I3.1, ADR 0043): simulated speaker nodes on the project network. Its
+#   http://motif-integration-sim:9090   control interface (no authentication)
+# is reachable from the Playwright container only; 127.0.0.1:39090 is for
+# debugging from the host. It starts with zero nodes; tests create them.
+
+name: motif-integration
+
+services:
+  server:
+    image: motif-server:integration
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+      args:
+        BINARY_DIR: dist/bundled
+        VERSION: ${BUILD_VERSION:-dev}
+        BRANCH: ${BUILD_BRANCH:-unknown}
+        REVISION: ${BUILD_REVISION:-unknown}
+        DIRTY: ${BUILD_DIRTY:-unknown}
+        CREATED: ${BUILD_CREATED:-unknown}
+    environment:
+      MOTIF_PUBLIC_ORIGIN: https://motif-integration-server:8443
+      MOTIF_AUTH_ACCESS_LIFETIME: 1m
+      MOTIF_DISCOVERY_ENABLED: "false" # bridged network, no LAN multicast (ADR 0042)
+      # All test browsers and driver calls share one source address, which no real
+      # deployment does; the per-username sign-in and recovery throttle stays real.
+      MOTIF_REQUESTS_UNAUTHENTICATED_PER_MINUTE: "6000"
+      MOTIF_NODES_HEARTBEAT_INTERVAL: 1s
+      MOTIF_NODES_OFFLINE_TIMEOUT: 3s
+      # Playback timings (FR-PLAY-004, FR-AUDIO-016, D-044): a session waits 30 s
+      # for its source and 10 s for a reconnecting phone, so the I5 tests need no
+      # 2 min and 60 s waits. Authority timings stay at their defaults.
+      # Library availability re-check (A6, ADR 0054): 10 s, the lowest value the
+      # server accepts, so hide/unhide tests see the change within seconds.
+      MOTIF_LIBRARY_CHECK_INTERVAL: 10s
+      # Uploads (ADR 0063): 2 MiB per file, so the over-limit test sends 3 MiB.
+      MOTIF_LIBRARY_UPLOAD_MAX_FILE_BYTES: "2097152"
+      MOTIF_PLAYBACK_SOURCE_WAIT: 30s
+      MOTIF_PLAYBACK_RECONNECT_GRACE: 10s
+      # Every pending node registers once per heartbeat and all simulated nodes
+      # share one source address, so the per-address limit before adoption must
+      # cover about 100 pending nodes at the 1 s heartbeat.
+      MOTIF_NODES_UNADOPTED_PER_MINUTE: "6000"
+      # The media endpoint sent to nodes (IR-AUDIO-002, ADR 0073 point 8): the
+      # audio service, so the receiver container reaches it on the project network
+      # (the default is the host of public_origin, which the receiver cannot use).
+      MOTIF_AUDIO_MEDIA_HOST: audio
+      MOTIF_AUDIO_MEDIA_PORT: "1704"
+    volumes:
+      # Fixture audio library (A6.9), read-only: createLibrary with kind
+      # server_folder and rootPath /srv/motif-library.
+      - ../library-fixture/music:/srv/motif-library:ro
+      # Generated and per-test library content, written by the stack-control
+      # sidecar (I6.1); read-only here.
+      - library-test:/srv/motif-library-test:ro
+    ports: !override
+      - "127.0.0.1:38443:8443"
+    networks:
+      default:
+        aliases: [motif-integration-server]
+      database:
+
+  # The stack-control sidecar: stops and starts the database and restarts the
+  # server for the browser tests. No authentication, so it exists only here, on
+  # the project's network and never published; it alone mounts the Docker
+  # socket. Test infrastructure, never in staging or production.
+  control:
+    image: motif-stackcontrol:integration
+    pull_policy: never
+    build:
+      context: ../..
+      dockerfile: deploy/stackcontrol.Dockerfile
+    restart: unless-stopped
+    environment:
+      MOTIF_CONTROL_PROJECT: motif-integration
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Library fixtures (I6.1): generated at start, changed by /library/* calls.
+      - library-test:/srv/motif-library-test
+    networks:
+      default:
+        aliases: [motif-integration-control]
+    healthcheck:
+      test: ["CMD", "/stackcontrol", "healthcheck"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+    # Runs as root (to reach the Docker socket) but needs no capability for it.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # The node simulator (contracts/node-sim.md). Image motif-node-sim:local, built
+  # by `task image:node-sim` (integration:up does). No scenario: no node at
+  # start. The server records the registration's TCP peer, so the Node API
+  # listeners bind every address of the container. Never on the database network.
+  node-sim:
+    image: ${MOTIF_NODE_SIM_IMAGE:-motif-node-sim:local}
+    pull_policy: never
+    depends_on:
+      server:
+        condition: service_healthy
+      receiver:
+        condition: service_started
+    command:
+      - -server=https://server:9443
+      - -control=:9090
+      - -node-api-bind=0.0.0.0
+      # Simulated nodes make the software receiver join their session's media
+      # stream while they hold playback authority (ADR 0073 point 8).
+      - -media-receiver=http://receiver:9091
+    ports:
+      - "127.0.0.1:39090:9090"
+    networks:
+      default:
+        aliases: [motif-integration-sim]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # The audio pipeline (ADR 0069, ADR 0073), image motif-audio:local from
+  # `task image:audio`. Nothing is published: the receiver below and the server
+  # reach it on the project network (audio:1704, audio:1780).
+  audio:
+    ports: !override []
+
+  # The software receiver (FEAT-040.7, ADR 0073 point 8): snapclient instances
+  # that write what they receive to capture files, for the sound tests. Its
+  # control interface (no authentication)
+  #   http://motif-integration-receiver:9091
+  # is reachable from the Playwright container only; 127.0.0.1:39091 is for
+  # debugging from the host. Test infrastructure, never shipped. Image
+  # motif-receiver:local, built by `task image:receiver` (integration:up does).
+  receiver:
+    image: ${MOTIF_RECEIVER_IMAGE:-motif-receiver:local}
+    pull_policy: never
+    depends_on:
+      audio:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:39091:9091"
+    networks:
+      default:
+        aliases: [motif-integration-receiver]
+    tmpfs:
+      - /captures:uid=65532,gid=65532
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  library-test:
+
+networks:
+  default:
+    name: motif-integration

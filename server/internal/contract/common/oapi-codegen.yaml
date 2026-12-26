@@ -1,0 +1,14 @@
+# Input: contracts/openapi/common.yaml (shared error envelope, error catalogue,
+# scalar types and the shared response components). Run from server/ with
+# `go tool task generate`.
+# skip-prune keeps every schema, because this document has no operations that
+# would reference them. strict-server makes the generator emit the response
+# types (BadRequestJSONResponse, ...) that the API packages import.
+package: common
+output: internal/contract/common/common.gen.go
+generate:
+  models: true
+  strict-server: true
+  std-http-server: true
+output-options:
+  skip-prune: true

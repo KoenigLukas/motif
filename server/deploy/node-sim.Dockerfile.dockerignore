@@ -1,0 +1,7 @@
+# Build context of deploy/node-sim.Dockerfile is server/. Only the node-sim
+# binaries and the scenario files belong in it.
+*
+!dist/node-sim/
+!dist/race/node-sim/
+!deploy/node-sim/
+!deploy/node-sim-state/

@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to motif",
+        "description": "Use a motif user of its own for Home Assistant, without administrator rights and with access to the rooms it should control. Home Assistant stores the password.",
+        "data": {
+          "url": "Address",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "url": "The address you open motif with in the browser, for example https://motif.local"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection to motif",
+        "data": {
+          "url": "Address",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "url": "The address you open motif with in the browser"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to motif again",
+        "description": "motif no longer accepts the stored password, or its certificate has changed.",
+        "data": {
+          "url": "Address",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "certificate": {
+        "title": "Is this your motif server?",
+        "description": "Home Assistant cannot check the certificate of {url} by itself. Your password has not been sent yet.\n\nSHA-256 fingerprint:\n\n`{fingerprint}`\n\nCompare it with the one your motif server prints in the line \"{line}\" after this command:\n\n`sudo docker compose -p motif exec server /motif-server fingerprint`\n\nContinue only if both are the same."
+      }
+    },
+    "error": {
+      "cannot_connect": "motif does not answer at this address.",
+      "certificate_changed": "This is not the certificate you confirmed before. Continue only if you know why it changed, for example after a new installation of motif.",
+      "invalid_auth": "The username or password is wrong.",
+      "invalid_url": "Enter an address that starts with https://.",
+      "throttled": "Too many attempts. Wait a few minutes and try again.",
+      "wrong_address": "motif is set up for another address. Enter exactly the one you use in the browser."
+    },
+    "abort": {
+      "already_configured": "This motif server is already set up.",
+      "reauth_successful": "Signed in to motif again.",
+      "reconfigure_successful": "The connection to motif was changed."
+    }
+  },
+  "exceptions": {
+    "announce_not_supported": {
+      "message": "motif cannot play announcements yet."
+    },
+    "library_missing": {
+      "message": "motif no longer has this library, or does not share it with this user."
+    },
+    "library_not_queueable": {
+      "message": "motif can only add songs and folders to the queue, not a whole library."
+    },
+    "media_not_supported": {
+      "message": "motif only plays music from its own libraries."
+    },
+    "no_queue": {
+      "message": "Only music from a library has a queue."
+    },
+    "not_a_room": {
+      "message": "Only rooms of the same motif server can play together."
+    },
+    "nothing_plays": {
+      "message": "Nothing is playing in this room."
+    },
+    "request_failed": {
+      "message": "motif: {error}"
+    },
+    "room_offline": {
+      "message": "No speaker of this room is online."
+    },
+    "too_many_for_next": {
+      "message": "This folder has too many songs to play next. They were added to the end of the queue."
+    }
+  }
+}

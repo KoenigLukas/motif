@@ -1,0 +1,12 @@
+.iconButton {
+  flex: none;
+  width: var(--motif-control-size);
+  height: var(--motif-control-size);
+  padding: 0;
+  border-radius: 50%;
+}
+
+.tooltip {
+  composes: tooltip from './Overlay.module.css';
+  z-index: var(--motif-z-toast);
+}

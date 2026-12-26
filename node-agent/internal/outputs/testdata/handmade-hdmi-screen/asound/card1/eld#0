@@ -1,0 +1,12 @@
+monitor_name		TESTMON
+connection_type		HDMI
+eld_version		[0x2] CEA-861D or below
+edid_version		[0x0] no CEA EDID Timing Extension block present
+manufacture_id		0x0
+product_id		0x0
+port_id			0x0
+support_hdcp		0
+support_ai		0
+audio_sync_delay	0
+speakers		[0x0]
+sad_count		1

@@ -1,0 +1,83 @@
+# golangci-lint configuration for milestone A (ADR 0018 lint check, ADR 0027).
+# Run inside server/ with `go tool task lint`.
+version: "2"
+
+run:
+  timeout: 15m
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - nolintlint
+    - revive
+    - unconvert
+  settings:
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    # No misspell locale: the docs and contracts use British spellings such as "catalogue".
+    #
+    # Import boundaries inside the server module (ADR 0027). Other milestones
+    # are separate modules, so Go itself keeps them apart.
+    depguard:
+      rules:
+        server-program:
+          files: ["**/server/cmd/**", "**/server/internal/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/node-sim
+              desc: the server program never imports node-sim (ADR 0027)
+        audience:
+          files: ["**/server/internal/audience/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal/httpapi
+              desc: the event audiences are a leaf package that the handlers and the background jobs share; it never imports httpapi (FEAT-076)
+            - pkg: github.com/KoenigLukas/motif/server/internal/jobs
+              desc: the event audiences are a leaf package; it never imports the background jobs (FEAT-076)
+        jobs:
+          files: ["**/server/internal/jobs/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal/httpapi
+              desc: the background jobs never import the handler layer; a handler's behaviour reaches them as a function (FEAT-076)
+        node-sim:
+          files: ["**/server/node-sim/**"]
+          list-mode: lax
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal
+              desc: node-sim uses only the generated contract code and the version package of the server module (ADR 0027)
+            - pkg: github.com/KoenigLukas/motif/server/cmd
+              desc: node-sim never imports the server program (ADR 0027)
+          allow:
+            - github.com/KoenigLukas/motif/server/internal/contract
+            - github.com/KoenigLukas/motif/server/internal/contracttest
+            - github.com/KoenigLukas/motif/server/internal/version
+        contracttest:
+          files: ["$all", "!$test"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal/contracttest
+              desc: the contract checks are test helpers; only tests import them (FEAT-143)
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # Build tools read the files and run the commands named on their command
+      # line or in their tests; that is their purpose, not untrusted input.
+      - path: ^tools/
+        linters: [gosec]
+        text: "G(204|304|703)"
+      - path: _test\.go$
+        linters: [gosec]
+        text: "G(204|304|703)"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/KoenigLukas/motif/server

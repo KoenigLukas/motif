@@ -1,0 +1,79 @@
+{
+  "relied": {
+    "codec": 0,
+    "configuration_bytes": 4,
+    "control_drop_reply": "OK",
+    "frames_arrive": true,
+    "level_in_range": true,
+    "open_error": "none",
+    "open_out_sig": "hh",
+    "path_shape": "/org/bluez/hci0/dev_\u003cpeer-addr\u003e/fd0",
+    "pcm_path_shape": "/org/bluealsa/hci0/dev_\u003cpeer-addr\u003e/a2dpsnk/source",
+    "pcm_property_types": {
+      "Channels": "y",
+      "Codec": "s",
+      "Delay": "q",
+      "Device": "o",
+      "Format": "q",
+      "Mode": "s",
+      "Sampling": "u",
+      "SoftVolume": "b",
+      "Transport": "s",
+      "Volume": "q"
+    },
+    "pcm_values": {
+      "Channels": "2",
+      "Codec": "SBC",
+      "Format": "33296",
+      "Mode": "source",
+      "Sampling": "44100",
+      "Transport": "A2DP-sink"
+    },
+    "property_types": {
+      "Codec": "y",
+      "Configuration": "ay",
+      "Device": "o",
+      "State": "s",
+      "UUID": "s"
+    },
+    "rate_matches_property": true,
+    "state_reaches_active": true,
+    "tone_is_1khz": true,
+    "uuid": "0000110b-0000-1000-8000-00805f9b34fb"
+  },
+  "info": {
+    "frames_per_second": 44027,
+    "pcm_property_names": [
+      "Channels",
+      "Codec",
+      "CodecConfiguration",
+      "Delay",
+      "DelayAdjustment",
+      "Device",
+      "Format",
+      "Mode",
+      "Running",
+      "Sampling",
+      "Sequence",
+      "SoftVolume",
+      "Transport",
+      "Volume"
+    ],
+    "property_names": [
+      "Codec",
+      "Configuration",
+      "Delay",
+      "Device",
+      "State",
+      "UUID",
+      "Volume"
+    ],
+    "rms_dbfs": -15,
+    "state_sequence": [
+      "idle",
+      "pending",
+      "active"
+    ],
+    "tone_hz": 1000
+  }
+}

@@ -1,0 +1,85 @@
+/* The tools of a manager stand beside Play. No `position` here: the drop zone covers the page. */
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--motif-space-2);
+}
+
+/* Round and gray, as the buttons beside it. */
+.menu > button {
+  inline-size: var(--motif-control-size);
+  block-size: var(--motif-control-size);
+  background: var(--motif-fill-2);
+  box-shadow: inset 0 0 0 1px var(--motif-line), var(--motif-shadow-1);
+}
+
+.menu > button:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+  background: var(--motif-fill-3);
+}
+
+/* At rest the drop zone is its button. What it says is read out, and drawn once files are dragged. */
+.upload:not(.dropping) [data-testid='upload-drop-zone'] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.upload:not(.dropping) p,
+.upload > div > p {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* On a phone Upload is its symbol; the word stays its name. */
+@media (max-width: 700px) {
+  .upload:not(.worded) button {
+    inline-size: var(--motif-control-size);
+    padding: 0;
+  }
+
+  .upload:not(.worded) button svg + span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The zone lies over the whole page (.page of LibraryFiles.module.css holds it). */
+.dropping [data-testid='upload-drop-zone'] {
+  position: absolute;
+  z-index: 5;
+  inset: calc(-1 * var(--motif-space-3));
+  align-items: center;
+  padding: var(--motif-space-6);
+  border-radius: var(--motif-radius-pane);
+  background: var(--motif-float);
+  color: var(--motif-ink);
+  text-align: center;
+}
+
+.dropping [data-testid='upload-drop-zone'] > p {
+  position: sticky;
+  inset-block-start: 34dvh;
+  display: block;
+  font-size: var(--motif-font-size-lg);
+}
+
+.dropping [data-testid='upload-drop-zone'] > p + p {
+  inset-block-start: calc(34dvh + 3rem);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+/* Files are in the hand: the button stays in the page for the keyboard only. */
+.dropping [data-testid='upload-drop-zone'] > button {
+  opacity: 0;
+}

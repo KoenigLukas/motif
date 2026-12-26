@@ -1,0 +1,72 @@
+/*
+ * User group screens (CD4 admin-user-groups.html, admin-user-group-detail.html).
+ * Semantic --motif-* tokens only. Phone below 768 px, desktop from 768 px.
+ */
+
+.default {
+  margin: 0;
+}
+
+/* Members and Delete, beside what the group may use. */
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+}
+
+.memberName.memberName {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The target reaches beyond the word, as high as a control. */
+.memberName::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+
+.memberName[data-hovered] {
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+.status {
+  margin: 0;
+  color: var(--motif-color-text);
+  font-weight: var(--motif-font-weight-medium);
+}
+
+/* The live region stays in the page; while it is empty it takes no room. */
+.status:empty {
+  margin-block-start: calc(-1 * var(--motif-space-3));
+}
+
+.note {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+}
+
+.deleteNote {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+}
+
+.pickerBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}

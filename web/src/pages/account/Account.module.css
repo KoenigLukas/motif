@@ -1,0 +1,108 @@
+/* The forms at the door (style lab "glass", .gate and .field). The pane and the ball are the Gate's. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+/* Every field here is required, so only screen readers hear it. */
+.form label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.form input {
+  min-height: 3.125rem;
+  border-radius: 16px;
+  scroll-margin-block: 3rem 1rem;
+}
+
+/* The eye lies in the field, at its end. */
+.form input:has(+ button) {
+  padding-inline-end: 3.5rem;
+}
+
+.form input + button {
+  align-self: center;
+  margin-inline: calc(-1 * var(--motif-control-size) - var(--motif-space-2) - 2px) 2px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--motif-soft);
+}
+
+.form input + button[aria-pressed='true'] {
+  color: var(--motif-accent);
+}
+
+.form input + button:is(:focus-visible, [data-focus-visible]) {
+  outline-offset: -3px;
+}
+
+.submit.submit {
+  min-height: 3.375rem;
+  margin-block-start: var(--motif-space-1);
+  scroll-margin-block-end: var(--motif-space-4);
+  font-size: var(--motif-font-size-md);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.wayOut {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  margin-block-end: -6px;
+}
+
+.wayOut > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--motif-touch-target-min);
+  padding-inline: var(--motif-space-3);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+/* The reset code: the largest writing on its pane, pressed into the glass. */
+.code code {
+  padding-block: var(--motif-space-5);
+  padding-inline: var(--motif-space-2);
+  font-size: clamp(1.125rem, 0.2rem + 5.2vw, 1.75rem);
+  letter-spacing: 0;
+  text-align: center;
+}
+
+/* Copy stands under the middle of the code. */
+.code > div:last-child {
+  justify-content: center;
+}
+
+.pauseBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  border-radius: var(--motif-radius-lg);
+}
+
+.pauseBlock:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+/* The ticking seconds of a throttle pause; outside every live region (A14). */
+.remaining {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  text-wrap: balance;
+}

@@ -1,0 +1,79 @@
+[Unit]
+Description=motif speaker node agent
+Documentation=file:///usr/share/doc/motif-node/copyright
+After=network.target sound.target bluetooth.service bluealsa.service
+# DeviceAllow=char-alsa is looked up in /proc/devices once, at the start. The
+# module snd registers it; without it a sound card that comes later stays
+# refused. Where there is no such module, this fails without a trace.
+Wants=modprobe@snd.service
+After=modprobe@snd.service
+# Starts only once `sudo motif-node-setup` made an identity (ADR 0121 point 4).
+ConditionPathExists=/var/lib/motif-node/node.key
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+# The agent shortens this to the playback authority that is left (ADR 0121).
+# SIGKILL: a frozen agent handles no other signal, and its media client goes
+# with it.
+WatchdogSec=15s
+WatchdogSignal=SIGKILL
+User=motif-node
+Group=motif-node
+SupplementaryGroups=audio bluetooth
+ExecStart=/usr/bin/motif-node run
+# Always: an unexpected clean exit is a failure too. A stop and an unpaired
+# node (ConditionPathExists=) are not restarted. systemd never forgets earlier
+# restarts, so the longest delay (1, 2, 5, then 10 s) is also that of a single
+# crash weeks later.
+Restart=always
+RestartSec=1s
+RestartSteps=3
+RestartMaxDelaySec=10s
+KillMode=mixed
+TimeoutStopSec=30s
+
+StateDirectory=motif-node
+StateDirectoryMode=0700
+UMask=0077
+
+# systemd opens the radio switch and hands over the descriptor (ADR 0121 point 3).
+OpenFile=/dev/rfkill:rfkill:graceful
+# Not PrivateDevices or ProcSubset=pid: they hide /dev/snd and /proc/asound.
+DevicePolicy=closed
+DeviceAllow=char-alsa rw
+DeviceAllow=/dev/rfkill rw
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+# Under strict, systemd 257 leaves /run writable once ProtectProc=,
+# ProtectControlGroups= or ProtectKernelTunables= is set (found by test/run.sh).
+ReadOnlyPaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+# AF_BLUETOOTH: the cover of a phone's song comes over an SDP query and an
+# L2CAP channel the agent opens itself, without obexd (ADR 0125).
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_BLUETOOTH
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

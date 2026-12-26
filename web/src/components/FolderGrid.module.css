@@ -1,0 +1,39 @@
+.frame {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* The same measures as CoverLayout in FolderGrid.tsx. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+  gap: 24px 12px;
+}
+
+/* The windowed grid keeps a gap around its tiles: it is moved out by as much. */
+.window {
+  margin: -24px -12px;
+}
+
+@container (min-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    column-gap: 18px;
+  }
+
+  .window {
+    margin-inline: -18px;
+  }
+}
+
+.cell {
+  min-width: 0;
+  border-radius: 18px;
+  cursor: pointer;
+}
+
+/* The ring lies in the gap between the tiles. */
+.cell[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 4px;
+}

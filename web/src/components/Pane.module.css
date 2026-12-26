@@ -1,0 +1,57 @@
+/*
+ * Pane: a place or a playback as a large card (ADR 0139). Lit, the tint of its cover falls in from the
+ * corner; without one it is gray. No blur: a pane lies on the page, which has nothing to blur.
+ */
+.pane {
+  position: relative;
+  isolation: isolate;
+  color: var(--motif-ink);
+  /* What sounds here wears the light: the wave, the rings of a cone and (below) the lamp of its state. */
+  --signal-on: initial;
+  --sound-wave: color-mix(in oklab, var(--motif-accent) 60%, transparent);
+  background: var(--motif-sheet);
+  border-radius: var(--motif-radius-pane);
+  box-shadow: var(--motif-fall);
+}
+
+.pane[data-lit] {
+  --signal-on: var(--motif-accent);
+  background: var(--motif-pane-lit);
+}
+
+/* Being reachable is not music: its lamp stays green. */
+.pane[data-lit] [data-lamp='on'] {
+  --signal-on: initial;
+}
+
+.pane[data-low] {
+  background: var(--motif-pane-low);
+}
+
+/* All speakers are offline: an empty outline. The words on it stay as strong as on every pane. */
+.pane[data-dim]:not([data-lit]) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--motif-line);
+}
+
+/* A link in the light of the pane; the gem keeps its own ink. */
+.pane a:where(:not([data-variant='primaryButton'])) {
+  color: inherit;
+}
+
+@media (prefers-contrast: more) {
+  .pane {
+    box-shadow: inset 0 0 0 2px var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .pane {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .pane[data-dim] {
+    border-style: dashed;
+  }
+}

@@ -1,0 +1,8 @@
+# Build context of deploy/Dockerfile is server/. Only the prebuilt binaries and
+# the configuration template belong in it; nothing else may reach the image.
+*
+!dist/
+!deploy/config/
+!deploy/speaker-logs/
+# The OCI archives of `go tool task image` (dist/*.tar) are output, not input.
+dist/*.tar

@@ -1,0 +1,102 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* Shrinks with the window, so that the list scrolls instead of the dialog around it. */
+  max-height: min(20rem, 34dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-color-border-strong) transparent;
+  border: 1px solid var(--motif-color-border);
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+}
+
+.list:focus-within {
+  border-color: var(--motif-color-border-strong);
+}
+
+.item {
+  /* Keeps the hidden input inside its row. */
+  position: relative;
+  display: flex;
+  /* A row is never squeezed below its content by the list's maximum height. */
+  flex: none;
+  min-height: var(--motif-touch-target-min);
+  padding: var(--motif-space-2) var(--motif-space-3);
+  border-bottom: 1px solid var(--motif-color-border);
+  min-width: 0;
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.item[data-selected] {
+  background: var(--motif-fill-2);
+  color: var(--motif-color-text);
+}
+
+.item[data-disabled] {
+  color: var(--motif-color-text-muted);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--motif-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.item[data-selected] .note {
+  color: inherit;
+}
+
+.badge {
+  display: flex;
+}
+
+.reason {
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-medium);
+  color: var(--motif-color-text);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  margin: 0;
+  min-height: 1.25rem;
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-medium);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--motif-space-3);
+  color: var(--motif-color-text-muted);
+}

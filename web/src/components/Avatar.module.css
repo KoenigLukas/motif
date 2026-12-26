@@ -1,0 +1,78 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill-2);
+  color: var(--motif-color-accent);
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px var(--motif-color-border), var(--motif-shadow-1);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1;
+  overflow: hidden;
+}
+
+.lg {
+  width: 4rem;
+  height: 4rem;
+  font-size: var(--motif-font-size-xl);
+}
+
+.avatar svg {
+  width: 60%;
+  height: 60%;
+  display: block;
+}
+
+/* A built-in picture fills the disc. Its four shades come from the hue on the element (ADR 0140); their
+   lightness is in glass.css, and src/theme/contrast.test.ts proves the drawing on its ground. */
+.avatar .art {
+  --face-ground: oklch(var(--motif-face-ground) 0.027 var(--face-hue));
+  --face-deep: oklch(var(--motif-face-deep) 0.045 var(--face-hue));
+  --face-mid: oklch(var(--motif-face-mid) 0.056 var(--face-hue));
+  --face-pale: oklch(var(--motif-face-pale) 0.007 var(--face-hue));
+
+  width: 100%;
+  height: 100%;
+}
+
+.ground {
+  fill: var(--face-ground);
+}
+
+.deep {
+  fill: var(--face-deep);
+}
+
+.mid {
+  fill: var(--face-mid);
+}
+
+.pale {
+  fill: var(--face-pale);
+}
+
+.deepLine,
+.paleLine {
+  fill: none;
+  stroke: var(--face-deep);
+  stroke-linecap: round;
+}
+
+.paleLine {
+  stroke: var(--face-pale);
+}
+
+/* Forced colours take no tints (DESIGN.md): the drawing in the text colour on the page's. */
+@media (forced-colors: active) {
+  .avatar .art {
+    --face-ground: Canvas;
+    --face-deep: CanvasText;
+    --face-mid: CanvasText;
+    --face-pale: Canvas;
+  }
+}

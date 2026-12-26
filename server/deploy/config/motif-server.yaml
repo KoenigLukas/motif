@@ -1,0 +1,112 @@
+# Configuration of the server image (ADR 0028): /etc/motif/motif-server.yaml.
+# It holds no secrets, only the paths of the files that do. The Compose files
+# mount those read-only under /run/secrets. Any key can be overridden with its
+# MOTIF_<KEY_PATH> variable, for example MOTIF_PUBLIC_ORIGIN.
+mode: production
+# Replace with the address users open (MOTIF_PUBLIC_ORIGIN).
+public_origin: https://motif.local
+listen:
+  https: ":8443"
+  http: ":8080"
+  client_api: ":9443"
+keys:
+  browser_cert_file: /run/secrets/browser.crt
+  browser_key_file: /run/secrets/browser.key
+  control_cert_file: /run/secrets/control.crt
+  control_key_file: /run/secrets/control.key
+  hmac_key_file: /run/secrets/hmac.key
+database:
+  host: db # the PostgreSQL service of the Compose project
+  port: 5432
+  name: motif
+  user: motif
+  password_file: /run/secrets/db-password
+  sslmode: prefer
+  connect_retry: 60s
+log:
+  level: info
+# Accounts and sessions (ADR 0010, ADR 0011), with their defaults. The limit
+# of five sessions per account is fixed, not configurable (D-008,
+# NFR-AUTH-004).
+auth:
+  access_lifetime: 15m
+  refresh_idle_lifetime: 720h # 30 days
+  invitation_lifetime: 168h # 7 days
+  recovery_link_lifetime: 24h
+  session_cleanup_interval: 1h
+  # Argon2id (ADR 0010); the defaults are also the lowest accepted values.
+  password_hash:
+    memory_kib: 19456
+    iterations: 2
+    parallelism: 1
+    max_concurrent: 2
+    wait_timeout: 5s
+# Request limits of the browser listener (NFR-SEC-001), with their defaults.
+requests:
+  max_body_bytes: 1048576
+  unauthenticated_per_minute: 60
+  authenticated_per_minute: 600
+  # Whole-request read and write bounds of every listener; the event stream and
+  # the uploads manage their own deadlines.
+  read_timeout: 30s
+  write_timeout: 120s
+# Live updates (ADR 0012), with their defaults. The 15-second keep-alive is
+# fixed, not configurable.
+events:
+  replay_events: 1000
+  replay_age: 5m
+  max_streams_per_session: 10
+# Speaker nodes and the Client API listener, with their defaults.
+nodes:
+  heartbeat_interval: 10s # whole seconds, 1s to 60s (NFR-DISC-001)
+  offline_timeout: 0s # 0s = 3 heartbeat intervals (30s by default); a set value must be at least 3 intervals
+  pairing_code_validity: 10m # D-044
+  node_call_timeout: 5s # every server call to a node (NFR-PLAY-002)
+  # Client API request limits (NFR-SEC-001, FR-OPS-014).
+  max_body_bytes: 16384
+  max_log_body_bytes: 65536
+  unadopted_per_minute: 60 # per source address, before adoption
+  adopted_per_minute: 600 # per adopted speaker
+  logs_per_minute: 20 # log uploads per adopted speaker
+  pending_max: 100 # pending speakers server-wide; one more registration answers 429 (NFR-SEC-001)
+  pending_expiry: 168h # pending speakers are deleted this long after their last contact, 24h to 8760h
+# Playback sessions, with their defaults.
+playback:
+  authority_validity: 30s # playback authority per grant, 1s to 35s (NFR-AUDIO-006 hard bound)
+  authority_renew_within: 10s # the node renews before this much time has passed since the grant; shorter than authority_validity, at most 10s, 0s = a third of it (at most 10s)
+  source_wait: 2m # initial wait for the source to connect (D-044)
+  reconnect_grace: 60s # wait for a disconnected Bluetooth phone (FR-AUDIO-016)
+# Audio libraries (ADR 0054, FR-AUDIO-015): every availability check, listing
+# and open of a library root is bounded, so a hung NAS share answers
+# "library unavailable" instead of blocking.
+library:
+  check_timeout: 5s # 100ms to 1m
+  check_interval: 60s # background availability check of every library, 10s to 24h, longer than check_timeout
+  # Upload and server-created libraries (ADR 0063, FR-AUDIO-018, FR-AUDIO-019).
+  data_root: /var/lib/motif/library-data # the library-data volume; a library without rootPath gets <data_root>/<library id>
+  upload_max_file_bytes: 1073741824 # largest uploaded file, 1 MiB to 1 TiB (1 GiB)
+  upload_min_free_bytes: 1073741824 # free space that must remain, otherwise 507 storage_full, 0 to 1 TiB (1 GiB)
+  upload_max_concurrent: 4 # uploads running at once, 1 to 64
+# Logs that speaker nodes upload (ADR 0044, FR-OPS-012): one file per speaker in
+# a volume of its own, rotated by size; a speaker uses at most
+# (kept_files + 1) x max_file_mib.
+speaker_logs:
+  directory: /var/lib/motif/speaker-logs
+  max_file_mib: 1 # 1 to 1024
+  kept_files: 4 # rotated files kept per speaker, 0 to 100
+  max_age: 720h # lines older than this are dropped (30 days, NFR-SEC-004), 1h to 8760h
+  compress: true # gzip rotated files
+# DNS-SD announcement of the Client API (ADR 0022, ADR 0042, FR-DISC-006). Needs
+# multicast on the host network: a container needs host networking.
+discovery:
+  enabled: true
+  instance_name: "" # empty = "motif <host name>"; at most 63 bytes
+# Where speaker nodes fetch the media stream (ADR 0069, IR-AUDIO-002); the server
+# sends this endpoint in prepareNodeSession.
+audio:
+  media_host: "" # empty = the host of public_origin; a DNS name or IP address nodes can reach, without brackets
+  media_port: 1704 # 1 to 65535
+  control_url: http://audio:1780 # snapserver JSON-RPC control API; http or https URL
+  fifo_dir: /run/motif-audio # absolute; per-session pipe sources shared with the audio container
+  decoder_socket: /run/motif-audio/decoder.sock # absolute; the confined decoder's socket
+  stream_buffer_ms: 1000 # 100 to 10000; must match the [stream] buffer of snapserver

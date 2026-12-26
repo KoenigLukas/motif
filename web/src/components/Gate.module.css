@@ -1,0 +1,83 @@
+/* The door (style lab "glass", .gate). No blur: the pane lies on the page. */
+.wall {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--motif-space-4);
+  padding: max(var(--motif-space-4), env(safe-area-inset-top, 0px)) max(var(--motif-space-4), env(safe-area-inset-right, 0px))
+    max(var(--motif-space-4), env(safe-area-inset-bottom, 0px)) max(var(--motif-space-4), env(safe-area-inset-left, 0px));
+}
+
+.wall:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.gate.gate {
+  border-radius: 34px;
+}
+
+.gate {
+  composes: sheet from './Glass.module.css';
+  box-sizing: border-box;
+  width: min(26.25rem, 100%);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 28px 22px 22px;
+  border: 1px solid transparent;
+}
+
+@media (min-width: 768px) {
+  .gate {
+    padding: 36px 32px 28px;
+  }
+}
+
+.wordmark {
+  justify-self: center;
+  height: 2.125rem;
+  /* The dot of the i stands above the box of the letters. */
+  margin-top: 0.6875rem;
+}
+
+.orb {
+  justify-self: center;
+}
+
+.title {
+  margin: 2px 0 6px;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2rem);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-display);
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.after {
+  max-width: 26.25rem;
+  padding-inline: var(--motif-space-4);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  text-align: center;
+}
+
+@media (prefers-contrast: more) {
+  .gate {
+    border-color: var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .gate {
+    border-color: CanvasText;
+  }
+}

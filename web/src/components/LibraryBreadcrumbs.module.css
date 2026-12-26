@@ -1,0 +1,100 @@
+.root {
+  min-width: 0;
+}
+
+.desktop {
+  display: none;
+}
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.trailText {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .desktop {
+    display: block;
+  }
+
+  .phone {
+    display: none;
+  }
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-1) var(--motif-space-2);
+  font-size: var(--motif-font-size-sm);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item + .item::before {
+  content: '/';
+  color: var(--motif-color-text-muted);
+}
+
+.link,
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-1);
+  min-height: var(--motif-touch-target-min);
+  padding-inline: var(--motif-space-2);
+  color: var(--motif-color-text-muted);
+  font-weight: var(--motif-font-weight-semibold);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link[data-focus-visible],
+.more[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.link[data-current] {
+  color: var(--motif-color-text);
+  cursor: default;
+}
+
+/* The glass look comes from Overlay.module.css (.menu on the popover, .menuItem on the items). */
+.popover {
+  max-width: calc(100vw - var(--motif-space-4));
+}
+
+.menu {
+  margin: 0;
+  padding: 0;
+}
+
+.link[data-hovered]:not([data-current]),
+.more[data-hovered] {
+  background: var(--motif-fill);
+  color: var(--motif-color-text);
+}

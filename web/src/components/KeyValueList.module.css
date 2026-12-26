@@ -1,0 +1,81 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  margin: 0;
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.term {
+  font-weight: var(--motif-font-weight-medium);
+  color: var(--motif-color-text-muted);
+}
+
+.desc {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list:not(.stack) .pair {
+  grid-template-columns: minmax(6rem, 34%) minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  align-items: baseline;
+}
+
+@media (min-width: 40rem) {
+  .list:not(.stack) .pair {
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+    gap: var(--motif-space-4);
+    align-items: baseline;
+  }
+}
+
+.copyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.fingerprint {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  gap: var(--motif-space-1) var(--motif-space-2);
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--motif-font-mono);
+  font-size: var(--motif-font-size-sm);
+}
+
+/* Wraps only at group boundaries, never mid-group. */
+.fingerprint span {
+  white-space: nowrap;
+}
+
+.prefix {
+  color: var(--motif-color-text-muted);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-1);
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-success-text);
+}
+
+.status:empty {
+  display: none;
+}

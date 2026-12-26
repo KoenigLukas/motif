@@ -1,0 +1,26 @@
+{
+  "relied": {
+    "connect_succeeds": true,
+    "connected_false_seen": true,
+    "device_object_stays": true,
+    "disconnect_error": "none",
+    "frames_after_reconnect": false,
+    "pcm_back": true,
+    "pcm_read_after_disconnect": "eof",
+    "pcm_removed_on_disconnect": true,
+    "transport_back": true,
+    "transport_removed_on_disconnect": true
+  },
+  "info": {
+    "authorize_service_calls_on_page": 0,
+    "connect_attempts": 2,
+    "connect_durations_ms": [
+      20900,
+      750
+    ],
+    "connect_errors": [
+      "org.bluez.Error.Failed"
+    ],
+    "first_frame_seconds": 40
+  }
+}

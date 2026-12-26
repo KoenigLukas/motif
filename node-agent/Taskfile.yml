@@ -1,0 +1,110 @@
+# Node agent entry points (ADR 0027). Run inside node-agent/ as `go tool task <name>`,
+# in the toolchain container (`./toolchain.sh go tool task <name>`).
+version: "3"
+
+vars:
+  MODULE: github.com/KoenigLukas/motif/node-agent
+  # Licenses allowed for code linked into shipped binaries (ADR 0018).
+  ALLOWED_LICENSES: Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,MPL-2.0
+  SHIPPED: ./cmd/motif-node/...
+  # Build information the binary reports (`motif-node version`); "unknown"
+  # outside a git checkout. Override with `task build BUILD_VERSION=v0.1.0`.
+  BUILD_VERSION: '{{.BUILD_VERSION | default "dev"}}'
+  BUILD_BRANCH:
+    sh: '{{if .BUILD_BRANCH}}echo {{.BUILD_BRANCH}}{{else}}git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown{{end}}'
+  BUILD_REVISION:
+    sh: '{{if .BUILD_REVISION}}echo {{.BUILD_REVISION}}{{else}}git rev-parse --short=12 HEAD 2>/dev/null || echo unknown{{end}}'
+  BUILD_DIRTY:
+    sh: '{{if .BUILD_DIRTY}}echo {{.BUILD_DIRTY}}{{else}}if git rev-parse --git-dir >/dev/null 2>&1 && test -n "$(git status --porcelain)"; then echo true; else echo false; fi{{end}}'
+  LDFLAGS: >-
+    -s -w
+    -X {{.MODULE}}/internal/version.Version={{.BUILD_VERSION}}
+    -X {{.MODULE}}/internal/version.Branch={{.BUILD_BRANCH}}
+    -X {{.MODULE}}/internal/version.Commit={{.BUILD_REVISION}}
+    -X {{.MODULE}}/internal/version.Dirty={{.BUILD_DIRTY}}
+
+tasks:
+  default:
+    desc: List the tasks
+    cmds:
+      - go tool task --list
+
+  generate:
+    desc: Generate the Go code of the contracts (common, Node API server, Client API client) from ../contracts/openapi into internal/contract/
+    cmds:
+      # common.yaml first: the two API packages import its types.
+      - go tool oapi-codegen -config internal/contract/common/oapi-codegen.yaml ../contracts/openapi/common.yaml
+      - go tool oapi-codegen -config internal/contract/nodeapi/oapi-codegen.yaml ../contracts/openapi/node-api.yaml
+      - go tool oapi-codegen -config internal/contract/clientapi/oapi-codegen.yaml ../contracts/openapi/client-api.yaml
+      - go run ./tools/errcodegen -in ../contracts/openapi/common.yaml -out internal/contract/errcode/errcode.gen.go
+      # Field rules (patterns, bounds, enums) next to each package's types.
+      - go run ./tools/rulesgen -in ../contracts/openapi/common.yaml -pkg common -out internal/contract/common/rules.gen.go
+      - go run ./tools/rulesgen -in ../contracts/openapi/node-api.yaml -pkg nodeapi -out internal/contract/nodeapi/rules.gen.go
+      - go run ./tools/rulesgen -in ../contracts/openapi/client-api.yaml -pkg clientapi -out internal/contract/clientapi/rules.gen.go
+
+  generate:check:
+    desc: Regenerate and fail when the generated code differs from the committed code (CON-SYS-002)
+    cmds:
+      - task: generate
+      - cmd: |
+          # status also lists new and deleted files; it needs no write access to .git.
+          # A git failure must fail the check, not read as "no changes".
+          changed=$(git status --porcelain -- internal/contract) || { echo "git status failed" >&2; exit 1; }
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "Generated code differs from the committed code. Run 'go tool task generate' in node-agent/ and commit the result." >&2
+            exit 1
+          fi
+
+  lint:
+    desc: gofmt, goimports, go vet, golangci-lint with the import boundaries, go.mod tidiness
+    cmds:
+      - go mod tidy -diff
+      # With the hardware tag, so hardware/ is linted too (the untagged
+      # files are included either way).
+      - go tool golangci-lint run --allow-parallel-runners ./...
+
+  fmt:
+    desc: Format Go code in place
+    cmds:
+      - go tool golangci-lint fmt ./...
+
+  test:
+    desc: Unit tests with the race detector and statement coverage (needs cgo and a C compiler); TEST_FLAGS=-json gives gate.sh the JSON stream (BUG-076)
+    cmds:
+      - go test {{.TEST_FLAGS}} -race -count=1 -cover ./...
+
+  build:
+    desc: Build the static, cgo-free agent into dist/linux_<ARCH>/ (ARCH=arm64, the default, or amd64) and verify it
+    vars:
+      ARCH: '{{.ARCH | default "arm64"}}'
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      # Only the agent is cross-built. The checker runs on the host, so it
+      # keeps the host's GOOS and GOARCH (BUG-062: built for arm64, it failed
+      # with "exec format error" on an x86_64 engine).
+      - GOOS=linux GOARCH={{.ARCH}} go build -trimpath -buildvcs=false -ldflags "{{.LDFLAGS}}" -o dist/linux_{{.ARCH}}/motif-node ./cmd/motif-node
+      - go run ./tools/cgofree dist/linux_{{.ARCH}}/motif-node
+
+  package:
+    desc: Build dist/motif-node_<version>_<ARCH>.deb (ARCH=arm64, the default, or amd64; PACKAGE_VERSION overrides the version from git, ADR 0121)
+    env:
+      ARCH: '{{.ARCH | default "arm64"}}'
+      ALLOWED_LICENSES: '{{.ALLOWED_LICENSES}}'
+      MODULE: '{{.MODULE}}'
+      # For pkgversion and the nested build: git status can take a minute.
+      BUILD_DIRTY: '{{.BUILD_DIRTY}}'
+    cmds:
+      - sh packaging/build.sh
+
+  vuln:
+    desc: Report reachable vulnerabilities in the node agent module (govulncheck)
+    cmds:
+      - go tool govulncheck ./...
+
+  licenses:
+    desc: Check the repository LICENSE and the licenses of every library linked into shipped binaries
+    cmds:
+      - go run ./tools/licensefile ../LICENSE
+      - go tool go-licenses check --allowed_licenses={{.ALLOWED_LICENSES}} --ignore {{.MODULE}} {{.SHIPPED}}

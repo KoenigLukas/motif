@@ -1,0 +1,114 @@
+.link {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.link:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.inline {
+  color: var(--motif-color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  border-radius: var(--motif-radius-sm);
+}
+
+.inline[data-hovered] {
+  color: var(--motif-color-accent-hover);
+}
+
+.button,
+.primaryButton,
+.onPane {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--motif-space-2);
+  min-height: var(--motif-control-size);
+  min-width: var(--motif-control-size);
+  padding: var(--motif-space-2) var(--motif-space-5);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-full);
+  font-size: var(--motif-font-size-md);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.1;
+  text-decoration: none;
+  transition: transform var(--motif-duration-fast) var(--motif-easing-standard);
+}
+
+:where(main, [role='dialog'], [role='alertdialog']) :is(.button, .primaryButton, .onPane) {
+  padding-inline: var(--motif-space-4);
+  font-size: var(--motif-font-size-sm);
+}
+
+.button[data-pressed],
+.primaryButton[data-pressed],
+.onPane[data-pressed] {
+  transform: scale(0.96);
+}
+
+/* The same materials as the buttons (Button.module.css), so a link beside one looks the same. */
+.button {
+  composes: raised from './Glass.module.css';
+  color: var(--motif-color-text);
+}
+
+.primaryButton {
+  composes: gem from './Glass.module.css';
+}
+
+.onPane {
+  composes: raised from './Glass.module.css';
+  background: var(--motif-fill-2);
+  border-color: transparent;
+  color: var(--motif-ink, var(--motif-color-text));
+}
+
+.button[data-hovered],
+.onPane[data-hovered] {
+  background: var(--motif-fill-3);
+}
+
+.primaryButton[data-hovered] {
+  background: var(--motif-color-accent-hover);
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-height: var(--motif-touch-target-min);
+  min-width: var(--motif-touch-target-min);
+  padding: var(--motif-space-2) var(--motif-space-3);
+  border-radius: var(--motif-radius-md);
+  color: var(--motif-color-text);
+  text-decoration: none;
+}
+
+.nav[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.nav[data-current],
+.nav[aria-current='page'] {
+  background: var(--motif-fill-2);
+  color: var(--motif-color-text);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.nav[data-current][data-hovered],
+.nav[aria-current='page'][data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.link[data-disabled] {
+  color: var(--motif-color-text-muted);
+  cursor: not-allowed;
+}
+
+.fullWidth {
+  width: 100%;
+}

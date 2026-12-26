@@ -1,0 +1,119 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.text,
+.hint,
+.countdown {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  font-size: var(--motif-font-size-lg);
+  line-height: var(--motif-line-height-snug);
+}
+
+.hint {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.countdown {
+  color: var(--motif-accent);
+  font-weight: var(--motif-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.keyRow {
+  composes: keyRow from './PlayerKeys.module.css';
+}
+
+.balance {
+  composes: balance from './PlayerKeys.module.css';
+}
+
+/* Without a transport and without a key there is no row. */
+.keyRow:not(:has(button, a)) {
+  display: none;
+}
+
+/* The measures of the keys of a queue (FileSession.module.css). Play keeps the middle, also of a phone that
+   takes only one of the two beside it. */
+.keys {
+  --skip: 44px;
+  --disc: 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--motif-space-3);
+}
+
+.previous,
+.next {
+  composes: control from '../../../components/TransportControls.module.css';
+}
+
+.keys > .previous,
+.keys > .next {
+  grid-row: 1;
+  inline-size: var(--skip);
+  block-size: var(--skip);
+}
+
+.keys > .previous {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.keys > .next {
+  grid-column: 3;
+  justify-self: start;
+}
+
+.play {
+  composes: disc from '../../../components/TransportControls.module.css';
+}
+
+.keys > .play {
+  grid-row: 1;
+  grid-column: 2;
+  inline-size: var(--disc);
+  block-size: var(--disc);
+}
+
+.previous svg,
+.next svg {
+  fill: currentColor;
+}
+
+@media (max-width: 767.98px) {
+  .keys {
+    --skip: 48px;
+    --disc: 66px;
+    gap: 2px;
+  }
+
+  .previous svg,
+  .next svg {
+    inline-size: 26px;
+    block-size: 26px;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 767.98px) and (min-height: 720px) {
+  .keys {
+    --skip: 56px;
+    --disc: 78px;
+  }
+}

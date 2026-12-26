@@ -1,0 +1,14 @@
+{
+  "relied": {
+    "calls_while_not_pairable": [],
+    "capability": "DisplayYesNo",
+    "default_agent_error": "none",
+    "dispatch": "untested: org.freedesktop.DBus.Error.AccessDenied",
+    "not_pairable_readback": {
+      "Discoverable": false,
+      "Pairable": false
+    },
+    "register_error": "none"
+  },
+  "info": {}
+}

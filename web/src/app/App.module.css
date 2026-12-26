@@ -1,0 +1,36 @@
+/* Before the app knows who is there: the ball of the house on the page. */
+.boot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--motif-space-5);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.boot:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.bootStatus {
+  margin: 0;
+  color: var(--motif-soft);
+  animation: boot-status 0.4s 1.2s ease-out backwards;
+}
+
+@keyframes boot-status {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bootStatus {
+    animation-duration: 1ms;
+  }
+}
+
+.action {
+  min-height: 3.375rem;
+}

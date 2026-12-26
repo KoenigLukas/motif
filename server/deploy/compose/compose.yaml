@@ -1,0 +1,189 @@
+# motif server and PostgreSQL, production shape (ADR 0008, ADR 0009).
+#
+# This is the file the installer and the release carry. compose.install.yaml is
+# the override of an installed server (server/install.sh, ADR 0122);
+# compose.dev.yaml and compose.staging.yaml are overrides for local use
+# (ADR 0021, ADR 0025).
+#
+# Variables (interpolated by Compose, never passed into the containers):
+#   MOTIF_SERVER_IMAGE   server image reference. The release workflow pins it by
+#                       digest (ADR 0020).
+#   MOTIF_SECRETS_DIR    folder with the files `motif-server init --db-password`
+#                       writes. Relative paths resolve against this file.
+#   MOTIF_AUDIO_IMAGE    motif-audio image reference (audio and decoder services). The
+#                       default is the local build of `task image:audio`; the release
+#                       workflow pins a digest (ADR 0020).
+#   MOTIF_HTTPS_PORT, MOTIF_HTTP_PORT, MOTIF_CLIENT_PORT, MOTIF_AUDIO_PORT  host
+#                       ports (443, 80, 9443, 1704: the speakers' media port).
+#   MOTIF_PUBLIC_ORIGIN  the https address users open; the HTTP listener
+#                       redirects to it. Passed to the server (key public_origin).
+#
+# The system never pulls an image at startup (CON-OPS-001): the installer builds
+# or pulls every image before `docker compose up`.
+
+name: motif
+
+services:
+  db:
+    # Also the pin of the integration tests (server/internal/store/storetest).
+    image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: motif
+      POSTGRES_USER: motif
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets:
+      - source: db_password
+        target: db-password
+    volumes:
+      # PostgreSQL 18 and newer keep a versioned data directory below this path.
+      - db-data:/var/lib/postgresql
+    networks: [database] # internal only: no route out and no published port
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=motif --dbname=motif"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # The audio pipeline (ADR 0069, ADR 0073): one image, two services. `audio` is
+  # snapserver 0.31.0: the media port 1704 is published for the speaker nodes,
+  # the JSON-RPC port 1780 only reaches the server over the internal network
+  # and is never published. The state directory is a tmpfs. The address the
+  # server tells a node is its audio.media_host and audio.media_port
+  # (MOTIF_AUDIO_MEDIA_HOST, MOTIF_AUDIO_MEDIA_PORT).
+  audio:
+    image: ${MOTIF_AUDIO_IMAGE:-motif-audio:local}
+    pull_policy: never
+    restart: unless-stopped
+    command: ["snapserver", "-c", "/etc/snapserver.conf"]
+    user: "65532:65532"
+    volumes:
+      # FIFOs of the streams. A new volume takes the owner of the image's
+      # /run/motif-audio (65532), so every service below can write to it.
+      - audio-run:/run/motif-audio
+    tmpfs:
+      - /var/lib/snapserver:uid=65532,gid=65532
+    ports:
+      - "${MOTIF_AUDIO_PORT:-1704}:1704"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # The image has no curl or wget; bash opens the HTTP port of the control API.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/1780"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
+  # The confined decoder (ADR 0073): parses untrusted media with FFmpeg. No
+  # network, no capability, no library mount; its only mount is the shared
+  # volume, where it creates its socket. The server passes it open files.
+  decoder:
+    image: ${MOTIF_AUDIO_IMAGE:-motif-audio:local}
+    pull_policy: never
+    restart: unless-stopped
+    command:
+      - motif-decoder
+      - -socket=/run/motif-audio/decoder.sock
+      - -ffmpeg=/usr/bin/ffmpeg
+      - -ffprobe=/usr/bin/ffprobe
+      - -max-procs=16
+    user: "65532:65532"
+    network_mode: none
+    volumes:
+      - audio-run:/run/motif-audio
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/motif-audio/decoder.sock"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+
+  server:
+    image: ${MOTIF_SERVER_IMAGE:-motif-server:unreleased}
+    # Installed, never pulled at runtime (CON-OPS-001): a missing image fails
+    # the start instead of reaching out to a registry. The local overrides
+    # build it (`up --build`).
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      audio:
+        condition: service_healthy
+      decoder:
+        condition: service_healthy
+    environment:
+      # Only names of configuration keys (ADR 0028): the server refuses any
+      # other MOTIF_ variable.
+      MOTIF_PUBLIC_ORIGIN: ${MOTIF_PUBLIC_ORIGIN:-https://motif.local}
+    volumes:
+      # The server's only writable path (the root file system is read-only).
+      - speaker-logs:/var/lib/motif/speaker-logs
+      # Uploaded music and server-created libraries (ADR 0063, library.data_root).
+      # The override files (dev, integration, staging, sim) extend this service,
+      # so they inherit the mount.
+      - library-data:/var/lib/motif/library-data
+      # FIFOs and the decoder socket, shared with audio and decoder (audio.fifo_dir,
+      # audio.decoder_socket).
+      - audio-run:/run/motif-audio
+    secrets:
+      - {source: browser_cert, target: browser.crt}
+      - {source: browser_key, target: browser.key}
+      - {source: control_cert, target: control.crt}
+      - {source: control_key, target: control.key}
+      - {source: hmac_key, target: hmac.key}
+      - {source: db_password, target: db-password}
+    ports:
+      # public_origin has no port, so users reach the browser listener on 443
+      # and the redirect listener on 80. The Client API keeps its own port.
+      - "${MOTIF_HTTPS_PORT:-443}:8443"
+      - "${MOTIF_HTTP_PORT:-80}:8080"
+      - "${MOTIF_CLIENT_PORT:-9443}:9443"
+    networks: [default, database]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Readiness over HTTPS from inside (FR-OPS-008). The image has no shell or
+      # curl, so the server binary does the request.
+      test: ["CMD", "/motif-server", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      # The server retries the database for at least 60 s before it gives up.
+      start_period: 90s
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  db-data:
+  # Speaker logs (ADR 0044): rotated and bounded by speaker_logs in the
+  # server configuration, kept across restarts.
+  speaker-logs:
+  # Library storage (ADR 0063): server data outside PostgreSQL, so a backup
+  # includes it.
+  library-data:
+  # Socket and FIFOs of the audio pipeline (ADR 0073); nothing to back up.
+  audio-run:
+
+secrets:
+  browser_cert:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/browser.crt
+  browser_key:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/browser.key
+  control_cert:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/control.crt
+  control_key:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/control.key
+  hmac_key:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/hmac.key
+  db_password:
+    file: ${MOTIF_SECRETS_DIR:-./secrets}/db-password

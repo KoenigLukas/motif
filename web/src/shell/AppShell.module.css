@@ -1,0 +1,180 @@
+/*
+ * Application shell layout. The page scrolls inside <main>, which reaches behind the glass bars at its
+ * end: short messages, the player bar and, on phones, the navigation (ADR 0124 point 6). Their own styles are in
+ * PlayerBar.module.css and Nav.module.css. Semantic --motif-* tokens only.
+ */
+
+.app {
+  /* The height of the bars over the end of the page; useBarsHeight.ts keeps it. */
+  --motif-shell-bars: 0px;
+  --motif-shell-pad-inline: var(--motif-space-4);
+  --motif-shell-content-max: var(--motif-content-max-width-page);
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'notice'
+    'main'
+    'toasts'
+    'pb'
+    'nav';
+}
+
+/*
+ * Messages and the notice line up with the content column: the same inline padding as .main and the
+ * same max width as .content at every breakpoint (the custom properties above change in the media
+ * queries together with .main and .content).
+ */
+
+/* Short messages above the player bar, in the measured place of the bars. Only a message itself takes a
+   press: the page beside it stays in reach. Empty, the row takes no space. */
+.toasts {
+  grid-area: toasts;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+
+.toasts > * > * {
+  pointer-events: auto;
+}
+
+.toasts:not([data-empty]) {
+  padding-block-end: var(--motif-space-2);
+}
+
+/* More messages than fit: they scroll, so the page keeps half of a low window. */
+.toasts:has(> * > :nth-child(3)) {
+  max-height: 45dvh;
+  overflow-y: auto;
+}
+
+/* Connection status notice: immediately before main, at the top of the content area (A22). */
+.notice {
+  grid-area: notice;
+  min-width: 0;
+}
+
+.notice:has(> div) {
+  padding: var(--motif-space-2)
+    max(var(--motif-shell-pad-inline), env(safe-area-inset-right, 0px)) 0
+    max(var(--motif-shell-pad-inline), env(safe-area-inset-left, 0px));
+}
+
+.notice > div {
+  max-width: var(--motif-shell-content-max);
+  margin-inline: auto;
+}
+
+/* Main content: from its row to the bottom edge, behind the bars. */
+.main {
+  --motif-shell-fade-top: var(--motif-space-4);
+  grid-area: main-start / main-start / -1 / main-end;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  /* Containing block for absolutely positioned descendants (React Aria's visually hidden inputs,
+     .visuallyHidden text). Without it they resolve against the viewport, escape this scroll box,
+     make the document itself scrollable, and focusing one (a switch click) scrolls the whole page
+     and pushes the shell off screen. */
+  position: relative;
+  padding: var(--motif-space-4);
+  padding-left: max(var(--motif-space-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--motif-space-4), env(safe-area-inset-right, 0px));
+  /* The end of the page scrolls clear of the bars, and a focused control is scrolled clear of them. */
+  padding-bottom: calc(var(--motif-shell-bars) + var(--motif-space-4));
+  scroll-padding-block: var(--motif-shell-fade-top) calc(var(--motif-shell-bars) + var(--motif-space-4));
+  /* The content fades out at the top edge. */
+  /* A mask, not a colour: black keeps, transparent hides. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--motif-shell-fade-top));
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--motif-shell-fade-top));
+}
+
+/* The player on a phone colours the whole screen, up to the top edge. */
+.main:has([data-player-light]) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* The focus ring of main itself is drawn whole. */
+.main:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.barsPlace {
+  grid-area: toasts-start / toasts-start / nav-end / toasts-end;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.content {
+  max-width: var(--motif-content-max-width-page);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+}
+
+/* Desktop: the navigation is a column beside the page, the player bar runs below both. */
+@media (min-width: 768px) {
+  .app {
+    --motif-shell-pad-inline: var(--motif-space-8);
+    /* A fixed column: a long user name ends with an ellipsis (Nav.module.css). */
+    grid-template-columns: 11.25rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'nav notice'
+      'nav main'
+      'nav toasts'
+      'pb pb';
+  }
+
+  /* Without a player bar the messages keep the distance of a pane to the edge. */
+  .toasts:not([data-empty]) {
+    padding-block-end: max(var(--motif-space-3), env(safe-area-inset-bottom, 0px));
+  }
+
+  .main {
+    --motif-shell-fade-top: var(--motif-space-6);
+    padding: var(--motif-space-6) var(--motif-space-8) calc(var(--motif-shell-bars) + var(--motif-space-6));
+  }
+
+  .barsPlace {
+    grid-area: toasts-start / toasts-start / pb-end / toasts-end;
+  }
+}
+
+@media (min-width: 1600px) {
+  .app {
+    --motif-shell-content-max: var(--motif-content-max-width-wide);
+  }
+
+  .content {
+    max-width: var(--motif-content-max-width-wide);
+  }
+}
+
+@media (min-width: 1181px) {
+  .app {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .app {
+    --motif-shell-pad-inline: var(--motif-space-10);
+  }
+
+  .main {
+    padding: var(--motif-space-8) var(--motif-space-10) calc(var(--motif-shell-bars) + var(--motif-space-6));
+  }
+}

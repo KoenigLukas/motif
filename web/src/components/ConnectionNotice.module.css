@@ -1,0 +1,48 @@
+/* In normal flow, never sticky or floating: it cannot cover content at 200 % zoom (A22). */
+.region {
+  display: block;
+  position: static;
+}
+
+/* One line on gray: the ball of the house, what is wrong, and Retry. */
+.notice {
+  composes: sheet from './Glass.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2) var(--motif-space-4);
+  padding: 10px 14px 10px var(--motif-space-5);
+  border: 1px solid transparent;
+  color: var(--motif-ink);
+}
+
+.body {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--motif-space-4);
+}
+
+.text {
+  margin: 0;
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.body > .details {
+  width: auto;
+  color: var(--motif-soft);
+}
+
+.button {
+  margin-inline-start: auto;
+}
+
+@media (prefers-contrast: more) {
+  .notice {
+    border-color: var(--motif-edge);
+  }
+}

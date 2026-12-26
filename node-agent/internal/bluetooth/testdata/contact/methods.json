@@ -1,0 +1,62 @@
+{
+  "relied": {
+    "Agent1.AuthorizeService": {
+      "in": "os",
+      "out": ""
+    },
+    "Agent1.RequestConfirmation": {
+      "in": "ou",
+      "out": ""
+    },
+    "org.bluealsa.PCM1.Open": {
+      "in": "",
+      "out": "hh"
+    },
+    "org.bluez.Adapter1.RemoveDevice": {
+      "in": "o",
+      "out": ""
+    },
+    "org.bluez.AgentManager1.RegisterAgent": {
+      "in": "os",
+      "out": ""
+    },
+    "org.bluez.AgentManager1.RequestDefaultAgent": {
+      "in": "o",
+      "out": ""
+    },
+    "org.bluez.AgentManager1.UnregisterAgent": {
+      "in": "o",
+      "out": ""
+    },
+    "org.bluez.Device1.Connect": {
+      "in": "",
+      "out": ""
+    },
+    "org.bluez.Device1.Disconnect": {
+      "in": "",
+      "out": ""
+    },
+    "org.freedesktop.DBus.ObjectManager.GetManagedObjects": {
+      "in": "",
+      "out": "a{oa{sa{sv}}}"
+    },
+    "org.freedesktop.DBus.Properties.GetAll": {
+      "in": "s",
+      "out": "a{sv}"
+    },
+    "org.freedesktop.DBus.Properties.Set": {
+      "in": "ssv",
+      "out": ""
+    }
+  },
+  "info": {
+    "org.bluez.Device1.Connect": [
+      "org.bluez.Error.Failed",
+      "org.bluez.Error.InProgress"
+    ],
+    "org.freedesktop.DBus.Properties.Set": [
+      "org.bluez.Error.Busy",
+      "org.bluez.Error.Failed"
+    ]
+  }
+}

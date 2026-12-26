@@ -1,0 +1,12 @@
+/* The fields of the name and description, room-plan and similar dialogs (components/TextField styles each field). */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+}
+
+/* The unit after a numeric field ("m"), centred beside the input. */
+.unit {
+  align-self: center;
+  color: var(--motif-color-text-muted);
+}

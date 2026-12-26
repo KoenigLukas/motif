@@ -1,0 +1,12 @@
+# Input: contracts/openapi/client-api.yaml. Run from server/ with `go tool task generate`.
+# The shared types of common.yaml come from package common (import-mapping), so
+# the documents are used as they are, without bundling.
+package: clientapi
+output: internal/contract/clientapi/clientapi.gen.go
+generate:
+  std-http-server: true
+  strict-server: true
+  client: true
+  models: true
+import-mapping:
+  ./common.yaml: github.com/KoenigLukas/motif/server/internal/contract/common

@@ -1,0 +1,35 @@
+# OpenAPI Overlay applied by oapi-codegen to contracts/openapi/app-api.yaml
+# before generation (oapi-codegen.yaml, output-options.overlay). It changes
+# only the generated Go types, never the contract.
+#
+# JSON Schema `const` without a `type` generates `interface{}`, so a response
+# could serialize null where the contract demands the constant. Adding the
+# type the constant already implies makes oapi-codegen generate a one-value
+# string enum or a bool instead. The overlay is strict: an action whose target
+# no longer exists fails generation, so a contract change cannot silently
+# bring the interface{} fields back.
+overlay: 1.0.0
+info:
+  title: motif App API code-generation overlay
+  version: 1.0.0
+actions:
+  - target: $.components.schemas.RoomAssignment.oneOf[*].properties.state
+    description: state is const assigned / none / hidden
+    update:
+      type: string
+  - target: $.components.schemas.StartPlaybackRequest.properties.source.oneOf[*].properties.kind
+    description: kind is const bluetooth / file / spotify
+    update:
+      type: string
+  - target: $.components.schemas.QueueEdit.properties.edit.oneOf[*].properties.op
+    description: op is const append / move / remove
+    update:
+      type: string
+  - target: $.components.schemas.LibraryUpdate.properties.published
+    description: published is const false
+    update:
+      type: boolean
+  - target: $.paths['/libraries/{libraryId}/publish'].post.requestBody.content['application/json'].schema.properties.audienceAcknowledged
+    description: audienceAcknowledged is const true
+    update:
+      type: boolean

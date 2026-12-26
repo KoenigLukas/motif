@@ -1,0 +1,122 @@
+/* Layout of /profile (style lab "glass": the profile screen). The panes are SectionPanes; this file only places them. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  max-width: 44rem;
+  min-width: 0;
+}
+
+/* The panes lie one under the other; wide, two balanced columns, so a short pane never leaves a gap beside a tall one. */
+.panes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+@media (min-width: 1120px) {
+  .page {
+    max-width: 66rem;
+  }
+
+  .panes {
+    display: block;
+    columns: 2;
+    column-gap: var(--motif-space-3);
+  }
+
+  .panes > * {
+    break-inside: avoid;
+    margin-block-end: var(--motif-space-3);
+  }
+}
+
+/* The head: the face, the name with its soft line, and Sign out at the end. */
+.head.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-3) var(--motif-space-4);
+}
+
+.headFace.headFace {
+  width: 4.5rem;
+  height: 4.5rem;
+  font-size: 1.75rem;
+}
+
+.headWords {
+  flex: 1 1 6rem;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.name {
+  margin: 0;
+  color: var(--motif-ink);
+  font-family: var(--motif-font-display);
+  font-size: 1.5rem;
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.soft {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+/* The picture: round faces, the chosen one ringed. */
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-3);
+}
+
+.face {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  cursor: pointer;
+  outline-offset: 3px;
+}
+
+.face .faceArt {
+  width: 100%;
+  height: 100%;
+  font-size: 1.25rem;
+}
+
+.face[aria-pressed='true'] {
+  outline: 3px solid var(--motif-accent);
+}
+
+.face[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 4px;
+}
+
+/* The kinds of "You may use". */
+.kinds {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.sources {
+  display: block;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+}

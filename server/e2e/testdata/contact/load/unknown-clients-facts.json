@@ -1,0 +1,33 @@
+{
+  "facts": {
+    "baselineClients": 1,
+    "establishedOnPort1704MinusTheSessionClient": 20,
+    "randomClientCaptureBytesAbove1s": true,
+    "randomClientCaptureHoldsSound": false,
+    "randomClientListedConnected": true,
+    "randomClientStaysConnectedOnLobby8s": true,
+    "randomClientStream": "lobby",
+    "removedAfterKill": true,
+    "serverLogLinesAboutUnknownClients": 0,
+    "sessionCaptureRateNominalDuringIdleConnections": true,
+    "sessionClientStillOnItsStream": true,
+    "snapserverEndOfFileErrorLinesAtClose": 20,
+    "snapserverHelloLines": 0,
+    "snapserverNewConnectionLines": 20,
+    "statusClientsEqualBaselineAfterClose": true,
+    "statusClientsEqualBaselineWithIdleConnections": true,
+    "truncateWhileRunning": {
+      "keepsGrowing": true,
+      "sizeAfterBelowBefore": true,
+      "sizeBeforeAboveOneSecond": true
+    }
+  },
+  "note": "an unknown client is one the server did not issue: the reconcile leaves a connected one on the lobby and deletes the record of a disconnected one; timings include docker exec",
+  "timings": {
+    "getStatusThroughDockerExecMs": 172,
+    "getStatusWith20IdleConnectionsThroughDockerExecMs": 163,
+    "randomClientCaptureBytes": 1814400,
+    "randomClientListedAfterMs": 168,
+    "removedAfterKillMs": 590
+  }
+}

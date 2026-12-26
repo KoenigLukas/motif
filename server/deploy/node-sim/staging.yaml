@@ -1,0 +1,12 @@
+# Scenario of the `sim` profile of the staging stack (`task staging:up`): three
+# pending simulated nodes to adopt by hand. Format: node-sim/README.md, "Running".
+# All three are Bluetooth-capable, so any adopted one can be the capture node of
+# a playback. A session on staging stays `waiting` until a phone (or a node-sim
+# event, `source_connected`) connects, and ends after the default 2 min source
+# wait (playback.source_wait, D-044).
+nodes:
+  - bluetooth: true # Analog jack and HDMI
+  - outputs: [{id: analog, name: Analog jack}, {id: hdmi, name: HDMI}, {id: usb, name: USB DAC}]
+    bluetooth: true
+  - outputs: [{id: analog, name: Analog jack}]
+    bluetooth: true

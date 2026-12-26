@@ -1,0 +1,17 @@
+# decoder frozen 2026-11-28T06:47:18.012721711Z, resumed 2026-11-28T06:47:21.095148336Z (UTC), 3082 ms
+# decoder frozen 2026-11-28T06:47:33.163795038Z, resumed 2026-11-28T06:47:41.292112893Z (UTC), 8128 ms
+# left out: snapserver's ControlServer and ControlSessionHTTP lines (one pair per JSON-RPC call: the server's reconcile polls and this test's probes) and the server's request lines of sendHeartbeat and getReadiness
+2026-11-28T06:47:19.171321540Z 2026-11-28 06-47-19.171 [Info] (AsioStream) No data since 120 ms, switching to idle
+2026-11-28T06:47:19.171353698Z 2026-11-28 06-47-19.171 [Info] (PcmStream) State changed: session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3, state: playing => idle
+2026-11-28T06:47:19.171355131Z 2026-11-28 06-47-19.171 [Info] (Server) onStateChanged (session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3): idle
+2026-11-28T06:47:21.087330758Z 2026-11-28 06-47-21.087 [Info] (PcmStream) State changed: session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3, state: idle => playing
+2026-11-28T06:47:21.087471930Z 2026-11-28 06-47-21.087 [Info] (Server) onStateChanged (session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3): playing
+2026-11-28T06:47:21.087646369Z 2026-11-28 06-47-21.087 [Info] (Server) onResync (session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3): 2016.87 ms
+2026-11-28T06:47:34.388394962Z 2026-11-28 06-47-34.388 [Info] (AsioStream) No data since 120 ms, switching to idle
+2026-11-28T06:47:34.388417516Z 2026-11-28 06-47-34.388 [Info] (PcmStream) State changed: session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3, state: playing => idle
+2026-11-28T06:47:34.388419389Z 2026-11-28 06-47-34.388 [Info] (Server) onStateChanged (session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3): idle
+2026-11-28T06:47:38.992102763Z 2026-11-28 06-47-38.991 [Error] (AsioStream) Error reading message: End of file, length: 1512, ec: asio.misc:2
+2026-11-28T06:47:38.999185953Z 2026-11-28 06-47-38.999 [Info] (ControlRequest) Stream.RemoveStream("session-01a220e8-558d-71f0-a7a1-1998cfb3b6e3")
+2026-11-28T06:47:38.999274635Z 2026-11-28 06-47-38.999 [Error] (AsioStream) Error during async wait: Operation canceled
+2026-11-28T06:47:39.002389410Z 2026-11-28 06-47-39.002 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
+2026-11-28T06:47:39.002400639Z 2026-11-28 06-47-39.002 [Info] (StreamServer) onDisconnect: a0b5e81c72ef5c37898b7cb4aa2542ac

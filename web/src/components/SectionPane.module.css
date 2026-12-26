@@ -1,0 +1,121 @@
+/* A section of a page (style lab "glass", .pane and .pane-head). The surface is Plate, or Pane while it is lit. */
+.pane.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-3);
+  align-content: start;
+  min-width: 0;
+  padding: 14px var(--motif-space-4);
+  border-radius: var(--motif-radius-xl);
+}
+
+@media (min-width: 768px) {
+  .pane.pane {
+    padding: 18px var(--motif-space-5);
+  }
+}
+
+.head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2) var(--motif-space-3);
+  min-height: 2.5rem;
+}
+
+.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-size: 1.1875rem;
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.title:not(:has(> .open)),
+.open.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.name {
+  min-width: 0;
+}
+
+.lead {
+  flex: none;
+  display: inline-flex;
+  color: var(--motif-accent);
+}
+
+.lead > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+  margin-inline-start: auto;
+}
+
+/* The whole head is the target of its link; a tool lies above it. */
+.open.open {
+  min-height: var(--motif-touch-target-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  inset: -4px -10px;
+  border-radius: var(--motif-radius-md);
+}
+
+.open[data-hovered]::after {
+  background: var(--motif-fill);
+}
+
+.head > :not(.title, .tool) {
+  position: relative;
+  pointer-events: none;
+}
+
+.open > span {
+  position: relative;
+  z-index: 1;
+}
+
+.head > .tool {
+  position: relative;
+  z-index: 1;
+}
+
+.chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--motif-soft);
+}
+
+.chevron + .tool {
+  margin-inline-start: 0;
+}
+
+/* The ring goes around the whole head. */
+.open.open:is(:focus-visible, [data-focus-visible]) {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.open:is(:focus-visible, [data-focus-visible])::after {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 0;
+}

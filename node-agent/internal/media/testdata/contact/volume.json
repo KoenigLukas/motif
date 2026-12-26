@@ -1,0 +1,23 @@
+{
+  "relied": {
+    "client_get_status_muted_after_set_10": false,
+    "client_get_status_muted_after_set_100": false,
+    "client_get_status_muted_after_set_50": false,
+    "client_get_status_percent_after_set_10": 10,
+    "client_get_status_percent_after_set_100": 100,
+    "client_get_status_percent_after_set_50": 50,
+    "curve_10_within_1db_of_quadratic": true,
+    "curve_50_within_1db_of_quadratic": true,
+    "on_volume_changed_notification": false,
+    "tone_present_at_100": true
+  },
+  "info": {
+    "expected_db_10": -40,
+    "expected_db_50": -12,
+    "measured_db_10_vs_100": -40,
+    "measured_db_50_vs_100": -12,
+    "not_exercised": "A volume change reported by the client itself needs a hardware mixer, which the contact test never uses (jack safety).",
+    "rms_db_10_vs_100": -40,
+    "rms_db_50_vs_100": -12
+  }
+}

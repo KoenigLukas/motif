@@ -1,0 +1,63 @@
+/* The list and the chosen speaker: one page after the other, or side by side from 1280 px (SK-32). */
+.split,
+.list,
+.speaker {
+  display: contents;
+}
+
+@media (min-width: 1280px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--motif-space-4);
+  }
+
+  /*
+   * Each side scrolls on its own, from the top edge of main to the bottom edge behind the bars, as main does
+   * (AppShell.module.css), so its padding is taken back here and given to the sides. No sticky list: WebKit holds
+   * one below the padding of main, the other engines at its edge.
+   */
+  .split:not(:has(> [data-alone]:only-child)) {
+    --split-side: 12px;
+    grid-template: minmax(0, 1fr) / 22rem minmax(0, 1fr);
+    gap: 28px;
+    block-size: 100dvh;
+    margin-block: calc(-1 * var(--motif-space-8)) calc(-1 * (var(--motif-shell-bars) + var(--motif-space-6)));
+  }
+
+  /* The room at the sides is for the shadows of the panes. */
+  .split:not(:has(> [data-alone]:only-child)) > * {
+    margin-inline: calc(-1 * var(--split-side));
+    padding: var(--motif-space-8) var(--split-side) calc(var(--motif-shell-bars) + var(--motif-space-6));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--motif-space-6) calc(var(--motif-shell-bars) + var(--motif-space-6));
+    scrollbar-width: thin;
+  }
+
+  .split:not(:has(> [data-alone]:only-child)) > .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--motif-space-4);
+  }
+
+  .split:not(:has(> [data-alone]:only-child)) > .list > * {
+    flex: none;
+  }
+
+  .split:not(:has(> [data-alone]:only-child)) > .list > ul {
+    columns: auto;
+    margin-block-start: 0;
+  }
+
+  .split:not(:has(> [data-alone]:only-child)) > .list > ul > li {
+    margin-block-end: var(--motif-space-4);
+  }
+
+  /* The speaker's page fits its panes and the art of its hero to the room it has here (SpeakerDetail.module.css). */
+  .speaker {
+    display: block;
+    container: speaker / inline-size;
+    min-inline-size: 0;
+  }
+}

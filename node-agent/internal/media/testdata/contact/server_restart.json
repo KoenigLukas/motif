@@ -1,0 +1,24 @@
+{
+  "relied": {
+    "alerts": [
+      "<time> [Error] (Connection) Failed to connect to host '127.0.0.1', error: Connection refused",
+      "<time> [Error] (Controller) Error: Connection refused",
+      "<time> [Error] (Connection) Error in socket shutdown: Transport endpoint is not connected"
+    ],
+    "reconnects_after_restart": true,
+    "reconnects_within_30s": true,
+    "running_while_server_stopped_15s": true,
+    "volume_percent_after_restart": 40
+  },
+  "info": {
+    "log": [
+      "<time> [Info] (Connection) Resolving host IP for: 127.0.0.1",
+      "<time> [Info] (Connection) Connecting to 127.0.0.1:1714",
+      "<time> [Error] (Connection) Failed to connect to host '127.0.0.1', error: Connection refused",
+      "<time> [Error] (Controller) Error: Connection refused",
+      "<time> [Error] (Connection) Error in socket shutdown: Transport endpoint is not connected"
+    ],
+    "pcm_while_server_stopped": "closed",
+    "seconds_to_reconnect": 0
+  }
+}

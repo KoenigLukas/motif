@@ -1,0 +1,234 @@
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.list:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.virtual {
+  max-height: 28rem;
+  overflow: auto;
+  min-width: 0;
+}
+
+/*
+ * The playlist's rows are quiet (no border) and all have one geometry (lead, body, menu), so nothing
+ * moves when another song becomes current. Only the mark does: tint, accent ink and level meter.
+ */
+.item {
+  --lead: var(--motif-touch-target-min);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--lead) minmax(0, 1fr) var(--motif-touch-target-min);
+  align-items: center;
+  column-gap: var(--motif-space-1);
+  min-width: 0;
+  padding: var(--motif-space-1);
+  border-radius: var(--motif-radius-lg);
+  color: var(--motif-color-text);
+  transition: transform var(--motif-duration-normal) var(--motif-easing-standard);
+}
+
+.itemPlayable {
+  cursor: pointer;
+}
+
+.item[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.itemCurrent,
+.itemCurrent[data-hovered] {
+  background: var(--motif-fill-2);
+  color: var(--motif-color-text);
+}
+
+.item[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+/* The drag lift: shadow-2 fades in on a pseudo-element (opacity only) and the row rises
+   (transform only); the drop settles back in duration-normal (V11). */
+.item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--motif-shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motif-duration-normal) var(--motif-easing-standard);
+}
+
+.item[data-dragging] {
+  transform: translateY(-2px);
+  outline: 1px dashed var(--motif-color-accent);
+  background: var(--motif-base);
+}
+
+.item[data-dragging]::after {
+  opacity: 1;
+}
+
+/* The lead column: the handle, or the meter of the current song, or the place of a played one. */
+.lead {
+  display: grid;
+  place-items: center;
+  min-width: var(--lead);
+  min-height: var(--motif-touch-target-min);
+}
+
+.lead > * {
+  grid-area: 1 / 1;
+}
+
+.control {
+  display: inline-flex;
+}
+
+/* The third column stays reserved on rows without a menu. */
+.item > .control {
+  grid-column: 3;
+}
+
+.mark {
+  display: inline-flex;
+}
+
+.meter {
+  font-size: 1.375rem;
+}
+
+.number {
+  font-size: var(--motif-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--motif-color-text-muted);
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemCurrent .name {
+  color: var(--motif-color-accent);
+}
+
+.name {
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* D-207: where the file comes from ("Music / Album"), under the name. */
+.trail {
+  font-size: var(--motif-font-size-xs);
+  color: var(--motif-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.itemCurrent .trail {
+  color: inherit;
+}
+
+/* QU-13: why a file was skipped, icon and text. */
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-1);
+  font-size: var(--motif-font-size-xs);
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-color-danger);
+  overflow-wrap: anywhere;
+}
+
+.error > svg {
+  flex: none;
+}
+
+.itemCurrent .error {
+  color: inherit;
+}
+
+/* The quiet 44 px icon button of the row menu's trigger, here for the drag handle. */
+.iconButton {
+  composes: trigger from './RowMenu.module.css';
+}
+
+.iconButton[slot='drag'] {
+  touch-action: none;
+  cursor: grab;
+}
+
+.dropIndicator {
+  display: block;
+  min-width: 0;
+}
+
+.dropIndicator[data-drop-target] .dropLine {
+  display: block;
+  border-top: 4px solid var(--motif-color-accent);
+  margin-block: var(--motif-space-1);
+}
+
+.dropLine {
+  display: none;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--motif-space-4);
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+  color: var(--motif-color-text);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Beside the player (from 1024 px) the page scrolls as one: only a long list scrolls, past about
+   seven rows, the last visible one cut in half as the scroll cue (FEAT-085, FEAT-114.1, QU-1). The virtualised list keeps its own fixed box (.virtual). The padding
+   keeps the rows' focus rings inside the scroll box, and the end margin lets the scroll bar's gutter
+   stand in the card's padding, so the rows end where the card's heading row ends. */
+@media (min-width: 1024px) {
+  :not([data-virtualized]) > .list {
+    max-height: 29.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--motif-color-border-strong) transparent;
+    margin: calc(-1 * var(--motif-space-1));
+    margin-inline-end: calc(-1 * var(--motif-space-1) - 8px);
+    padding: var(--motif-space-1);
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (forced-colors: active) {
+  .itemCurrent {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

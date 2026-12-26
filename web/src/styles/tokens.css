@@ -1,0 +1,175 @@
+/*
+ * The names the pages use (ADR 0139). Colours point to the recipe of glass.css; nothing here
+ * chooses a colour of its own. They are set again on [data-lit], so a page inside a playing surface follows it.
+ */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+/* Metrics-matched local fallback: no layout jump while the WOFF2 loads or if it fails. */
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial");
+  size-adjust: 101%;
+  ascent-override: 96%;
+  descent-override: 24.8%;
+  line-gap-override: 0%;
+}
+
+:root {
+  /* ---------- Typography ---------- */
+  --motif-font-sans: "Instrument Sans", "Instrument Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --motif-font-display: var(--motif-font-sans);
+  --motif-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --motif-font-size-xs: 0.75rem;
+  --motif-font-size-sm: 0.9375rem;
+  --motif-font-size-md: 1rem;
+  --motif-font-size-lg: 1.125rem;
+  --motif-font-size-xl: 1.375rem;
+  --motif-font-size-2xl: 1.75rem;
+  --motif-font-size-3xl: 2.25rem;
+  --motif-font-size-display-2: clamp(1.75rem, 1.35rem + 1.6vw, 2.75rem);
+  --motif-font-size-display-1: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
+  --motif-font-size-numeral: clamp(2.75rem, 2rem + 3vw, 4.75rem);
+  --motif-tracking-display: -0.03em;
+  --motif-tracking-kicker: 0.14em;
+  --motif-line-height-tight: 1.2;
+  --motif-line-height-snug: 1.35;
+  --motif-line-height-normal: 1.5;
+  --motif-line-height-display: 1.02;
+  --motif-font-weight-regular: 500;
+  --motif-font-weight-medium: 560;
+  --motif-font-weight-semibold: 620;
+  --motif-font-weight-bold: 680;
+
+  /* ---------- Spacing ---------- */
+  --motif-space-1: 0.25rem;
+  --motif-space-2: 0.5rem;
+  --motif-space-3: 0.75rem;
+  --motif-space-4: 1rem;
+  --motif-space-5: 1.25rem;
+  --motif-space-6: 1.5rem;
+  --motif-space-8: 2rem;
+  --motif-space-10: 2.5rem;
+  --motif-space-12: 3rem;
+
+  /* ---------- Radii ---------- */
+  --motif-radius-sm: 8px;
+  --motif-radius-md: 14px;
+  --motif-radius-lg: 20px;
+  --motif-radius-xl: 24px;
+  --motif-radius-pane: 28px;
+  --motif-radius-glass: 26px;
+  --motif-radius-full: 9999px;
+
+  /* ---------- Focus ring: outline in ring color, halo fills the offset gap ---------- */
+  --motif-focus-ring-width: 3px;
+  --motif-focus-ring-offset: 2px;
+
+  /* ---------- Sizing ---------- */
+  --motif-touch-target-min: 44px;
+  --motif-control-size: 2.875rem;  /* 46 px: controls clear 44 px with margin for sub-pixel layout */
+  --motif-content-max-width-text: 40rem;
+  --motif-content-max-width-page: 80rem;
+  --motif-content-max-width-wide: 100rem;
+
+  /* ---------- Z-index layers ---------- */
+  --motif-z-dropdown: 200;
+  --motif-z-modal: 400;
+  --motif-z-toast: 500;
+
+  /* ---------- Motion: only transform and opacity move ---------- */
+  --motif-duration-fast: 120ms;
+  --motif-duration-normal: 220ms;
+  --motif-duration-slow: 360ms;
+  --motif-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motif-easing-enter: cubic-bezier(0.16, 0.84, 0.24, 1);
+  --motif-easing-exit: cubic-bezier(0.3, 0, 1, 1);
+  --motif-easing-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
+:root,
+[data-lit] {
+  /* ---------- Surfaces and text ---------- */
+  --motif-color-surface: var(--motif-sheet);
+  --motif-color-surface-sunken: var(--motif-fill);
+  --motif-management-surface: var(--motif-sheet);
+  --motif-field-surface: var(--motif-well);
+  --motif-control-surface: var(--motif-fill-2);
+  /* Opaque: the dialogs, menus and messages have no blur of their own yet. */
+  --motif-dialog-surface: var(--motif-float);
+  --motif-color-text: var(--motif-ink);
+  --motif-color-text-muted: var(--motif-soft);
+  --motif-color-border: var(--motif-line);
+  --motif-color-border-strong: var(--motif-edge);
+
+  /* ---------- Accent ---------- */
+  --motif-color-accent: var(--motif-accent);
+  --motif-color-accent-hover: color-mix(in oklab, var(--motif-accent) 84%, var(--motif-wall));
+  --motif-color-accent-text: var(--motif-on-accent);
+  --motif-color-accent-subtle: var(--motif-fill-2);
+  --motif-color-accent-subtle-text: var(--motif-ink);
+  --motif-color-link: var(--motif-accent);
+  --motif-color-focus-ring: var(--motif-ink);
+  --motif-color-focus-halo: var(--motif-wall);
+
+  /* ---------- States ---------- */
+  --motif-color-success: var(--motif-ok);
+  --motif-color-success-bg: var(--motif-ok-mist);
+  --motif-color-success-text: var(--motif-ink);
+  --motif-color-warning: var(--motif-warn);
+  --motif-color-warning-bg: var(--motif-warn-mist);
+  --motif-color-warning-text: var(--motif-ink);
+  --motif-color-danger: var(--motif-bad);
+  --motif-color-danger-bg: var(--motif-bad-mist);
+  --motif-color-danger-text: var(--motif-ink);
+  --motif-color-danger-on: var(--motif-on-bad);
+  --motif-color-info: var(--motif-soft);
+  --motif-color-info-bg: var(--motif-fill-2);
+  --motif-color-info-text: var(--motif-ink);
+  --motif-color-speaker-offline: var(--motif-soft);
+  /* The lamps of a live state (ADR 0119): the lit glyph itself. */
+  /* A little brighter than the text of a state: a lamp needs 3:1. */
+  --motif-signal-on: oklch(from var(--motif-ok) max(l, 0.49) calc(c * 1.2) h);
+  --motif-signal-wait: var(--motif-accent);
+  --motif-signal-warn: var(--motif-warn);
+  --motif-signal-fault: var(--motif-bad);
+
+  /* ---------- Depth ---------- */
+  --motif-shadow-1: 0 3px 8px -6px var(--motif-shade);
+  --motif-shadow-2: var(--motif-fall);
+  --motif-shadow-3: 0 0 0 1px var(--motif-line), 0 34px 60px -26px var(--motif-shade), 0 14px 30px -18px var(--motif-shade);
+  --motif-management-shadow: var(--motif-fall);
+}
+
+:root {
+  --motif-page-title-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+}
+
+@media (forced-colors: active) {
+  :root:root:root {
+    --motif-dialog-surface: Canvas;
+  }
+}
+
+/* ---------- Reduced motion: durations collapse ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root {
+    --motif-duration-fast: 0.01ms;
+    --motif-duration-normal: 0.01ms;
+    --motif-duration-slow: 0.01ms;
+  }
+}
+
+:root[data-motion="reduce"]:root:root {
+  --motif-duration-fast: 0.01ms;
+  --motif-duration-normal: 0.01ms;
+  --motif-duration-slow: 0.01ms;
+}

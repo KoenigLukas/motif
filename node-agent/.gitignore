@@ -1,0 +1,2 @@
+# The root .gitignore ignores dist/ (build output) already; keep it explicit.
+/dist/

@@ -1,0 +1,53 @@
+/* The five notes of a place that plays, lit one after another. It shows a live state, so it may loop (ADR 0119);
+   it moves only `opacity`, and the global reduced-motion rule (styles/base.css) ends every animation. */
+.bars {
+  flex: none;
+  width: 1.3125rem;
+  height: 1.125rem;
+  fill: currentColor;
+}
+
+.bars > rect {
+  opacity: 0.34;
+}
+
+.bars > :nth-child(3) {
+  opacity: 1;
+}
+
+/* Negative delays: the figure is under way from the first frame. */
+.bars[data-active] > rect {
+  animation: note 3s linear -3s infinite;
+}
+
+.bars[data-active] > :nth-child(2) {
+  animation-delay: -2.4s;
+}
+
+.bars[data-active] > :nth-child(3) {
+  animation-delay: -1.8s;
+}
+
+.bars[data-active] > :nth-child(4) {
+  animation-delay: -1.2s;
+}
+
+.bars[data-active] > :nth-child(5) {
+  animation-delay: -0.6s;
+}
+
+@keyframes note {
+  0% {
+    opacity: 0.34;
+  }
+
+  3%,
+  17% {
+    opacity: 1;
+  }
+
+  24%,
+  100% {
+    opacity: 0.34;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "relied": {
+    "client_id_is_host_id": true,
+    "client_version": "0.31.0",
+    "default_volume_percent": 100,
+    "first_group_stream": "lobby"
+  },
+  "info": {
+    "seconds_to_connect": 1
+  }
+}

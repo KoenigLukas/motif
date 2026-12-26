@@ -1,0 +1,94 @@
+/* Page header (CD-V): the h1 in Display 1 on the field; it rises on mount of a screen. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-2) var(--motif-space-4);
+  animation: rise var(--motif-duration-slow) var(--motif-easing-enter) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A line of its own above the heading. */
+.back {
+  flex: 1 0 100%;
+  display: grid;
+  min-width: 0;
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0;
+  font-size: var(--motif-font-size-xs);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--motif-color-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--motif-font-display);
+  font-size: var(--motif-page-title-size, clamp(var(--motif-font-size-2xl), 4vw, var(--motif-font-size-display-1)));
+  line-height: var(--motif-line-height-display);
+  letter-spacing: var(--motif-tracking-display);
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-color-text);
+  overflow-wrap: anywhere;
+  border-radius: var(--motif-radius-sm);
+}
+
+/* The smallest phones: a long German word stays whole. */
+@media (max-width: 339.98px) {
+  .title {
+    font-size: 1.5rem;
+  }
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header {
+    animation: none;
+  }
+}
+
+:global(html[data-motion='reduce']) .header {
+  animation: none;
+}
+
+/* As on the card: about 0.7 of the title's size, centred on its capitals. */
+.symbol > svg {
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-end: 0.2em;
+  vertical-align: -0.02em;
+}

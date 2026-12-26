@@ -1,0 +1,188 @@
+/*
+ * A library shows the covers of its newest albums, and until then a cabinet with the household's records in it
+ * (ADR 0119), each in a colour of its own (ADR 0142). Both fill the same box, so nothing around the tile moves.
+ */
+.tile {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* Keeps the covers' z-index inside the tile, below the bars. */
+  isolation: isolate;
+}
+
+.records {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 4px 4px 0;
+  border-radius: var(--motif-radius-md);
+  overflow: hidden;
+  background-color: var(--motif-sheet);
+  background-image: var(--motif-pane-low);
+  color: var(--motif-ink);
+  box-shadow: var(--motif-fall);
+  transition:
+    opacity var(--motif-duration-normal),
+    visibility var(--motif-duration-normal);
+}
+
+.tile[data-covered] .records {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The fade belongs to the box, so it runs once, when covers replace the records, and not for a new list. */
+.tile[data-covered] .covers {
+  animation: arrive var(--motif-duration-normal) ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.covers {
+  position: absolute;
+  inset: 0;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+/*
+ * The arrangement: the newest in front, up to two older sleeves behind it, stepping up and to the right and a
+ * little darker. The sizes are those of the 58 px tile of the design lab, so they scale with the box.
+ */
+.cover {
+  position: absolute;
+  inset-inline-start: calc(var(--place) * var(--step));
+  inset-block-end: calc(var(--place) * var(--step));
+  z-index: calc(3 - var(--place));
+  box-sizing: border-box;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 5px;
+  object-fit: cover;
+  box-shadow: 0 1px 4px var(--motif-shade);
+}
+
+.covers[data-count='1'] {
+  --size: 100%;
+  --step: 0%;
+}
+
+.covers[data-count='2'] {
+  --size: calc(100% * 50 / 58);
+  --step: calc(100% * 8 / 58);
+}
+
+.covers[data-count='3'] {
+  --size: calc(100% * 46 / 58);
+  --step: calc(100% * 6 / 58);
+}
+
+.cover[data-place='1'] {
+  filter: brightness(0.82);
+}
+
+.cover[data-place='2'] {
+  filter: brightness(0.66);
+}
+
+.shelf {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  /* The niche behind the records, darker at the top. */
+  background: linear-gradient(180deg, var(--motif-hole), transparent);
+  border-radius: var(--motif-radius-sm) var(--motif-radius-sm) 0 0;
+  padding-inline: 2px;
+  padding-block-end: 4px;
+  pointer-events: none;
+}
+
+/* The board the records stand on. */
+.shelf::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 4px;
+  background: var(--motif-base);
+}
+
+.spine {
+  --spine: oklch(var(--spine-l, 0.72) 0.095 var(--spine-hue));
+  --sun: oklch(0.94 0.03 var(--spine-hue));
+  position: relative;
+  flex: 1 1 0;
+  width: var(--spine-width);
+  height: var(--spine-height);
+  border-radius: 1.5px 1.5px 0 0;
+  background: var(--spine);
+  box-shadow:
+    inset 1px 0 oklch(from var(--spine) calc(l + 0.12) c h / 0.6),
+    inset -2px 0 4px oklch(from var(--spine) calc(l - 0.2) c h / 0.6);
+}
+
+/* Dark and light ones beside each other, so two of one hue are still two records. */
+.spine:nth-child(5n + 2) {
+  --spine-l: 0.5;
+}
+
+.spine:nth-child(5n + 3) {
+  --spine-l: 0.62;
+}
+
+.spine:nth-child(5n + 4) {
+  --spine-l: 0.42;
+}
+
+.spine:nth-child(5n) {
+  --spine-l: 0.78;
+}
+
+/* The label on the spine. */
+.spine::after {
+  content: '';
+  position: absolute;
+  inset-inline: 2px;
+  inset-block: 14% auto;
+  height: 20%;
+  border-radius: 1px;
+  background: var(--sun);
+  opacity: 0.6;
+}
+
+.spine[data-band='1']::after {
+  inset-block: auto 12%;
+  height: 9%;
+}
+
+.spine[data-band='2']::after {
+  height: 48%;
+  inset-inline: 42%;
+}
+
+@media (forced-colors: active) {
+  .records,
+  .cover {
+    border: 1px solid CanvasText;
+  }
+
+  .shelf {
+    display: none;
+  }
+}

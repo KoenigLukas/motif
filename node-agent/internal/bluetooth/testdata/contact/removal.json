@@ -1,0 +1,18 @@
+{
+  "relied": {
+    "closed_readback": {
+      "Discoverable": false,
+      "Pairable": false
+    },
+    "device_object_removed": true,
+    "powered_after": false,
+    "remove_device_error": "none",
+    "rfkill_block_by": "sudo_rfkill",
+    "rfkill_blocked_after": true,
+    "transport_removed": true,
+    "unregister_agent_error": "none"
+  },
+  "info": {
+    "strays_removed": 0
+  }
+}

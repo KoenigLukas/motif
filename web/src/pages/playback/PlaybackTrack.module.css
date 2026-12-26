@@ -1,0 +1,10 @@
+/* The song on a card, a banner or a speaker row: one line in the ink of the surface, cut with an ellipsis. */
+.track {
+  max-inline-size: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-weight: var(--motif-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

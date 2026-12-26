@@ -1,0 +1,11 @@
+# The checks of the Home Assistant integration (check.sh): the release of Home Assistant that the
+# integration is tested with, and the test tools. Nothing here is shipped.
+FROM homeassistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
+
+COPY requirements-dev.txt /tmp/
+# The versions of what Home Assistant itself brings stay as they are.
+RUN PIP_EXTRA_INDEX_URL= pip install --no-cache-dir --no-deps -r /tmp/requirements-dev.txt
+
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /repo/home-assistant
+ENTRYPOINT []

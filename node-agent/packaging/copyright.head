@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: motif
+
+Files: *
+Copyright: 2026 motif project
+License: Apache-2.0
+Comment:
+ Libraries linked into /usr/bin/motif-node and the programs this package runs
+ are listed with their licenses in THIRD_PARTY_NOTICES, next to this file.
+ The license text below is also in /usr/share/common-licenses/Apache-2.0.
+
+License: Apache-2.0

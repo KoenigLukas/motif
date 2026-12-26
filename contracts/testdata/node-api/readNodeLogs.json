@@ -1,0 +1,109 @@
+{
+  "operationId": "readNodeLogs",
+  "method": "GET",
+  "path": "/logs",
+  "cases": [
+    {
+      "name": "no limit",
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "limit 1",
+      "query": {
+        "limit": "1"
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "limit 1000",
+      "query": {
+        "limit": "1000"
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "limit 0",
+      "query": {
+        "limit": "0"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "limit",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "limit 1001",
+      "query": {
+        "limit": "1001"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "limit",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "limit negative",
+      "query": {
+        "limit": "-1"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "limit",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "limit not a number",
+      "query": {
+        "limit": "ten"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "limit not an integer",
+      "query": {
+        "limit": "1.5"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "limit empty",
+      "query": {
+        "limit": ""
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    }
+  ]
+}

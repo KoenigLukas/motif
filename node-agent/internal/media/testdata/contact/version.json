@@ -1,0 +1,43 @@
+{
+  "relied": {
+    "help_lists --host": true,
+    "help_lists --hostID": true,
+    "help_lists --logsink": true,
+    "help_lists --mixer": true,
+    "help_lists --player": true,
+    "help_lists --port": true,
+    "help_lists --soundcard": true,
+    "package_version": "0.31.0-1",
+    "snapserver_version": "0.31.0",
+    "version": "0.31.0"
+  },
+  "info": {
+    "help": [
+      "Allowed options:",
+      "--help                          produce help message",
+      "-v, --version                   show version number",
+      "-h, --host arg                  server hostname or ip address",
+      "-p, --port arg (=1704)          server port",
+      "-i, --instance arg (=1)         instance id when running multiple instances on the same host",
+      "--hostID arg                    unique host id, default is MAC address",
+      "-l, --list                      list PCM devices",
+      "-s, --soundcard arg (=default)  index or name of the pcm device",
+      "--latency arg (=0)              latency of the PCM device",
+      "--sampleformat arg              resample audio stream to <rate>:<bits>:<channels>",
+      "--player arg (=alsa)            alsa|pulse|file[:<options>|?]",
+      "--mixer arg (=software)         software|hardware|script|none|?[:<options>]",
+      "-d, --daemon [=arg(=-3)]        daemonize, optional process priority [-20..19]",
+      "--user arg                      the user[:group] to run snapclient as when daemonized",
+      "--logsink arg                   log sink [null,system,stdout,stderr,file:<filename>]",
+      "--logfilter arg (=*:info)       log filter <tag>:<level>[,<tag>:<level>]* with tag = * or <log tag> and level = [trace,debug,info,notice,warning,error,fatal]"
+    ],
+    "version_output": [
+      "snapclient v0.31.0",
+      "Copyright (C) 2014-2025 BadAix (snapcast@badaix.de).",
+      "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>.",
+      "This is free software: you are free to change and redistribute it.",
+      "There is NO WARRANTY, to the extent permitted by law.",
+      "Written by Johannes M. Pohl and contributors <https://github.com/badaix/snapcast/graphs/contributors>."
+    ]
+  }
+}

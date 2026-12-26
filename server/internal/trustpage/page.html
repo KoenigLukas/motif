@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<main>
+<header>
+<p class="brand">motif</p>
+<a href="?lang={{.OtherLang}}" hreflang="{{.OtherLang}}" lang="{{.OtherLang}}">{{.OtherName}}</a>
+</header>
+<h1>{{.Title}}</h1>
+<p>{{.Why}}</p>
+<p>{{.Limits}}</p>
+<section>
+<a class="button" href="{{.CertificatePath}}">{{.Download}}</a>
+<p class="quiet">{{.Called}} <b>{{.Name}}</b></p>
+</section>
+<section>
+<h2>{{.CheckTitle}}</h2>
+<p>{{.Check}}</p>
+<pre><code>sudo docker compose -p motif exec server /motif-server fingerprint</code></pre>
+<p>{{.CheckWhy}}</p>
+</section>
+<h2>{{.DevicesTitle}}</h2>
+{{range .Devices}}<details id="{{.ID}}"{{if eq .ID $.Open}} open{{end}}>
+<summary>{{.Name}}</summary>
+<ol>
+{{range .Steps}}<li>{{.Text}}{{with .Code}}<pre><code>{{.}}</code></pre>{{end}}</li>
+{{end}}</ol>
+<p class="quiet"><b>{{$.Remove}}</b> {{.Remove}}</p>
+</details>
+{{end}}<section>
+<h2>{{.DoneTitle}}</h2>
+<p>{{.Done}}</p>
+<a class="button" href="{{.Origin}}">{{.OpenMotif}}</a>
+</section>
+</main>
+</body>
+</html>

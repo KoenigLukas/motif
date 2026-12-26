@@ -1,0 +1,33 @@
+{
+  "relied": {
+    "alerts": [
+      "<time> [Error] (Snapclient) PCM device \"plughw:CARD=NoSuchCard,DEV=0\" not found",
+      "<time> [Notice] (Connection) Connected to 127.0.0.1",
+      "<time> [Error] (Alsa) Exception: Can't open plughw:CARD=NoSuchCard,DEV=0, error: No such device, code: -19",
+      "<time> [Fatal] (Snapclient) Exception: Can't open plughw:CARD=NoSuchCard,DEV=0, error: No such device",
+      "<time> [Notice] (Snapclient) Snapclient terminated."
+    ],
+    "exit_code": 1,
+    "exits_on_its_own": true
+  },
+  "info": {
+    "stderr": [
+      "<time> [Error] (Snapclient) PCM device \"plughw:CARD=NoSuchCard,DEV=0\" not found",
+      "<time> [Info] (Snapclient) Version 0.31.0",
+      "<time> [Info] (Connection) Resolving host IP for: 127.0.0.1",
+      "<time> [Info] (Connection) Connecting to 127.0.0.1:1714",
+      "<time> [Notice] (Connection) Connected to 127.0.0.1",
+      "<time> [Info] (Connection) My MAC: \"<mac>\", socket: 8",
+      "<time> [Info] (Controller) ServerSettings - buffer: 1000, latency: 0, volume: 100, muted: 0",
+      "<time> [Info] (Controller) Codec: flac, sampleformat: 48000:16:2",
+      "<time> [Info] (Player) Player name: alsa, device: plughw:CARD=NoSuchCard,DEV=0, description: <none>, idx: -1, sharing mode: unspecified, parameters: <none>",
+      "<time> [Info] (Player) Mixer mode: software, parameters: poly:2",
+      "<time> [Info] (Player) Sampleformat: 48000:16:2, stream: 48000:16:2",
+      "<time> [Info] (Alsa) Using default buffer_time: 80 ms, default fragments: 4",
+      "ALSA lib confmisc.c:165:(snd_config_get_card) Cannot get card index for NoSuchCard",
+      "<time> [Error] (Alsa) Exception: Can't open plughw:CARD=NoSuchCard,DEV=0, error: No such device, code: -19",
+      "<time> [Fatal] (Snapclient) Exception: Can't open plughw:CARD=NoSuchCard,DEV=0, error: No such device",
+      "<time> [Notice] (Snapclient) Snapclient terminated."
+    ]
+  }
+}

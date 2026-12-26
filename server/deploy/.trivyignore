@@ -1,0 +1,25 @@
+# Accepted critical findings of the Trivy image scans (ADR 0018, NFR-SEC-005).
+# Both Trivy steps of .github/workflows/server.yml read this file.
+#
+# Rule: a critical finding is accepted only through an entry here. Each entry
+# is one line "<advisory ID> exp:<YYYY-MM-DD>", directly below a comment line
+# that gives the reason (for example "not reachable: <why>"). The expiry is at
+# most 90 days after the entry is added; Trivy reports the finding again once it
+# has passed. Changes to this file need the owner's approval (ADR 0018).
+# deploy/pins_test.go checks the format and the 90-day limit.
+#
+# Example (not an entry):
+#   # not reachable: the server never parses X.509 names with this function
+#   CVE-2099-0001 exp:2099-01-31
+
+# motif-audio image (FEAT-040.4, ADR 0073). Debian's fix for the FFmpeg advisory is
+# deferred. Not reachable: it needs the deband filter's runtime command interface;
+# motif-decoder runs ffmpeg with fixed arguments, no filter graph and no commands.
+CVE-2026-135736 exp:2027-02-20
+
+# motif-audio image (FEAT-040.4, ADR 0073). Debian has no fix for the libxml2
+# use-after-free yet (only a denial of service). Mitigated: FFmpeg parses XML only
+# for a few manifest formats, and the decoder service has no network, no
+# capability, a read-only root and no library mount (FR-AUDIO-015), so an
+# exploit is confined to that container.
+CVE-2026-6653 exp:2027-02-20

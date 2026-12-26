@@ -1,0 +1,264 @@
+/* The speaker list (style lab "glass", screen speakers): the house as panes of its rooms. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-3) var(--motif-space-5);
+}
+
+.toolbar {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--motif-space-2);
+  max-inline-size: 30rem;
+}
+
+/* Search and switch share one line, also on a phone. */
+.search {
+  flex: 1 1 9rem;
+}
+
+/* How many are shown is for a screen reader: the panes say it to the eye. */
+.search [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.found.found {
+  margin-block-start: var(--motif-space-4);
+  border-radius: var(--motif-radius-xl);
+}
+
+.foundLink {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-4);
+  min-block-size: 68px;
+  padding-inline: var(--motif-space-5);
+  border-radius: inherit;
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+  text-decoration: none;
+}
+
+.foundLink[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.foundText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Columns, so panes of different height leave no holes between them. Safari cuts a column off at its end: the
+   space below a pane holds its whole shadow (--motif-fall reaches 20 px down). */
+.grid {
+  columns: 17.5rem 2;
+  column-gap: var(--motif-space-5);
+  margin: var(--motif-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid:has(> li:only-child) {
+  columns: 1;
+  max-inline-size: 38rem;
+}
+
+.cell {
+  display: block;
+  break-inside: avoid;
+  margin-block-end: var(--motif-space-5);
+}
+
+/* A long room name wraps beside the mark and the arrow, which stay on its line. */
+.room h2 {
+  max-inline-size: calc(100% - 1.75rem);
+}
+
+.room h2:has(+ [data-icon='playing']) {
+  max-inline-size: calc(100% - 3.75rem);
+}
+
+/* The hills of the room on their own colour; its symbol stands after them, beside the name. */
+.roomTile {
+  display: block;
+  inline-size: 36px;
+  block-size: 36px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--motif-fill);
+}
+
+.roomTile + svg {
+  align-self: center;
+  margin-inline-start: 6px;
+}
+
+/* What the room plays, in full, on its own ground so it reads as no speaker; it opens the playback. */
+.song {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+  min-block-size: var(--motif-touch-target-min);
+  margin-inline: -6px;
+  padding: 6px;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+  color: var(--motif-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.song[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.songArrow {
+  flex: none;
+  color: var(--motif-soft);
+}
+
+.songWords {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.songTitle {
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.songLine {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+}
+
+.cover {
+  --cover-size: 44px;
+  --cover-radius: var(--motif-radius-md);
+  flex: none;
+}
+
+/* The name link covers the whole row; what stands at its end lies above it. */
+.row {
+  position: relative;
+  isolation: isolate;
+}
+
+.row .rowLink,
+.row .rowLink[data-hovered] {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 2px -10px;
+  border-radius: var(--motif-radius-md);
+}
+
+/* The speaker beside the list: a soft ground, as the current entry of the navigation. */
+.row:has(.rowLink[aria-current])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px -10px;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill-2);
+}
+
+@media (prefers-contrast: more) {
+  .row:has(.rowLink[aria-current])::before {
+    box-shadow: inset 0 0 0 2px var(--motif-edge);
+  }
+}
+
+@media (forced-colors: active) {
+  .row:has(.rowLink[aria-current])::before {
+    border: 2px solid Highlight;
+  }
+}
+
+/* The touched ground lies under the words. */
+.row:has(.rowLink[data-hovered]:not([aria-current]))::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px -10px;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill);
+}
+
+.row .rowLink[data-focus-visible] {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.rowLink[data-focus-visible]::after {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 0;
+}
+
+/* Above the link that covers the row. */
+.rowSong {
+  color: var(--motif-soft);
+}
+
+.coverLink,
+.play,
+.sounding {
+  position: relative;
+  z-index: 1;
+}
+
+.coverLink {
+  display: inline-flex;
+  border-radius: var(--motif-radius-md);
+}
+
+.coverLink:is(:focus-visible, [data-focus-visible]),
+.song:is(:focus-visible, [data-focus-visible]),
+.foundLink:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.play.play {
+  inline-size: var(--motif-touch-target-min);
+  block-size: var(--motif-touch-target-min);
+  border-radius: 50%;
+}
+
+.sounding {
+  display: grid;
+  place-items: center;
+  inline-size: var(--motif-touch-target-min);
+  color: var(--motif-accent);
+  font-size: 1.125rem;
+}
+
+.cabinet {
+  display: inline-flex;
+}
+
+/* Switched off: the cones are dark. The words say it too. */
+.cabinet[data-off] [data-speaker-cabinet] {
+  opacity: 0.7;
+}
+
+.cabinet[data-off] [data-speaker-cabinet]::before,
+.cabinet[data-off] [data-speaker-cabinet]::after {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--motif-soft);
+}

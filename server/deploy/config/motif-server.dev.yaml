@@ -1,0 +1,35 @@
+# Configuration of `task dev` (ADR 0021): the server runs natively with
+# `go run -tags dev`, PostgreSQL runs in Compose and is published on
+# 127.0.0.1:15432. File paths resolve against this file's directory, so the
+# secrets are the ones `task dev:init` wrote into .dev/.
+mode: development
+public_origin: https://localhost:18443
+listen:
+  https: 127.0.0.1:18443
+  http: 127.0.0.1:18080
+  client_api: 127.0.0.1:19443
+keys:
+  browser_cert_file: ../../.dev/browser.crt
+  browser_key_file: ../../.dev/browser.key
+  control_cert_file: ../../.dev/control.crt
+  control_key_file: ../../.dev/control.key
+  hmac_key_file: ../../.dev/hmac.key
+database:
+  host: 127.0.0.1
+  port: 15432
+  name: motif
+  user: motif
+  password_file: ../../.dev/db-password
+  sslmode: disable
+  connect_retry: 60s
+log:
+  level: debug
+library:
+  check_timeout: 5s # bound of every library check, listing and open (ADR 0054), 100ms to 1m
+  check_interval: 60s # background availability check, 10s to 24h, longer than check_timeout
+  data_root: /var/lib/motif/library-data # the library-data volume (ADR 0063)
+  upload_max_file_bytes: 1073741824 # 1 MiB to 1 TiB
+  upload_min_free_bytes: 1073741824 # 0 to 1 TiB
+  upload_max_concurrent: 4 # 1 to 64
+discovery:
+  enabled: false # no LAN multicast from a development host

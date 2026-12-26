@@ -1,0 +1,74 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
+	"github.com/KoenigLukas/motif/server/internal/playback"
+)
+
+// The natural end of a file (FR-AUDIO-017, ADR 0073 point 5): the engine
+// reports each item's end (playback.ItemEnd), the item-end job
+// (playback.ItemEnds, run by internal/server) calls endItem, and endItem
+// advances by ADR 0066's rules or fails the source.
+
+const opNaturalEnd = "naturalEnd"
+
+// endItem is the playback.ItemEndFunc. A clean end advances the session
+// with runAdvance (TriggerNaturalEnd, no caller), bound to the end's token:
+// an end of an item that is no longer current (a control replaced or paused
+// it, the session ended) is dropped. An end with an error fails the source
+// (failSource).
+func (s *appServer) endItem(ctx context.Context, e playback.ItemEnd, retry bool) error {
+	if retry {
+		ctx = context.WithValue(ctx, advanceRetryKey{}, true)
+	}
+	if e.Err != nil {
+		return s.failSource(ctx, e)
+	}
+	return itemEndRefusal(s.runAdvance(ctx, pgtype.UUID{Bytes: e.SessionID, Valid: true},
+		advanceRequest{op: opNaturalEnd, trigger: playback.TriggerNaturalEnd, incarnation: anyIncarnation, token: e.Token}))
+}
+
+// itemEndRefusal maps a transport answer to endItem's result: nil when it
+// advanced or ended; ErrItemEndDropped when the item is no longer current
+// or the session is gone; otherwise an error whose text is the code (the job
+// tries again). stale_incarnation is retried too: the natural end is bound
+// to the item's token, not to an incarnation, so this answer only means the
+// session changed while the advance ran (runAdvance gave up because the
+// queue kept changing, or a repeat change came before the end). Item ends
+// are one-shot, so dropping it would leave the session connected and silent
+// for good (FR-AUDIO-017); the retry checks the token again and drops the
+// end only when another item plays (D-9 of FEAT-040.9).
+func itemEndRefusal(answer transportAnswer) error {
+	switch a := answer.(type) {
+	case jsonOK:
+		return nil
+	case staleIncarnation:
+		return errors.New(string(errcode.StaleIncarnation))
+	case apiError:
+		switch a.code {
+		case errcode.NotFound, errcode.SessionNotActive, errcode.WrongSource:
+			return playback.ErrItemEndDropped
+		}
+		return errors.New(string(a.code))
+	}
+	return errors.New("unexpected answer")
+}
+
+// advanceRetryKey marks the context of an advance the item-end job tries
+// again.
+type advanceRetryKey struct{}
+
+// retryLevel is level, or Debug for a retried advance, whose failure was
+// logged the first time.
+func retryLevel(ctx context.Context, level slog.Level) slog.Level {
+	if ctx.Value(advanceRetryKey{}) != nil {
+		return slog.LevelDebug
+	}
+	return level
+}

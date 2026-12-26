@@ -1,0 +1,94 @@
+/*
+ * Library administration list: the lines and alerts inside the `SettingRow`s of /admin/libraries.
+ * Semantic --motif-* tokens only.
+ */
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+/* The tile, larger than the component's own size: the row has three lines. */
+.tile.tile,
+.brokenTile {
+  width: 3.625rem;
+  height: 3.625rem;
+}
+
+.brokenTile {
+  display: grid;
+  place-items: center;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill);
+  color: var(--motif-bad);
+}
+
+/* One line for the state; the folder follows. */
+.state {
+  display: block;
+}
+
+.state[data-bad] {
+  color: var(--motif-bad);
+}
+
+.pathLine {
+  position: relative;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: var(--motif-font-weight-regular);
+  color: var(--motif-soft);
+}
+
+/*
+ * Shortened in the middle: the start gives way with an ellipsis, the last folder stays whole. The
+ * start may break anywhere (its spaces are no-break spaces) and shows only its first line, so its
+ * narrowest width is one character while its widest is the whole line.
+ */
+.pathShown {
+  display: flex;
+  min-width: 0;
+}
+
+.pathStart {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.pathEnd {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pathLine code {
+  font-family: var(--motif-font-mono);
+}
+
+.rowAlert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+/* The blocking sessions of a library_in_use refusal (E5, D-207), one link per line. */
+.sessionLinks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-1);
+}
+
+/* The switch, with the live status that only screen readers hear. */
+.enabledCell {
+  display: inline-flex;
+  align-items: center;
+}

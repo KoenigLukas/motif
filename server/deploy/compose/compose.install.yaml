@@ -1,0 +1,103 @@
+# An installed server (FEAT-004, ADR 0122): the override of compose.yaml that
+# server/install.sh copies to /etc/motif/compose/ and starts as the project
+# `motif`. Staging and the test stacks do not use it.
+#
+# Variables beside those of compose.yaml (install.sh writes them to
+# /etc/motif/env):
+#   MOTIF_LAN_ADDRESS   the machine's LAN IPv4 address: where speakers fetch the
+#                      audio stream.
+#   MOTIF_INSTALL_DIR   folder of db-owner.sql; the default is its place in the
+#                      repository.
+#   MOTIF_CERTIFICATE_SUM  checksum of browser.crt. A container keeps the file it
+#                      was created with when that is replaced; the changed label
+#                      makes Compose recreate it.
+# With a music folder install.sh adds compose.music.yaml (deploy/install/).
+
+x-logging: &logging
+  # Bounded container logs: at most 30 MB per service.
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  db:
+    # Pulled by install.sh; a start never pulls (CON-OPS-001).
+    pull_policy: never
+    logging: *logging
+    environment:
+      # The image makes POSTGRES_USER a superuser. The server's role `motif` is
+      # created by db-owner.sql as the plain owner of the database instead
+      # (FR-OPS-002). Both only take effect on an empty volume.
+      POSTGRES_USER: motif_bootstrap
+    volumes:
+      - type: bind
+        source: ${MOTIF_INSTALL_DIR:-../install}/db-owner.sql
+        target: /docker-entrypoint-initdb.d/10-db-owner.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      # The server's role signs in with the password file, over TCP and the
+      # container's own address: pg_hba.conf trusts the socket and 127.0.0.1
+      # without a password. pg_isready would call a database healthy whose first
+      # start was interrupted before db-owner.sql. The password is only in the
+      # environment of psql, which never prints it.
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$(cat /run/secrets/db-password)" PGCONNECT_TIMEOUT=3
+          psql --host="$$(hostname)" --username=motif --dbname=motif --no-password --no-psqlrc
+          --quiet --command='SELECT 1' >/dev/null
+      # The first start creates the database, slowly on an SD card.
+      start_period: 180s
+
+  audio:
+    logging: *logging
+    # IPv4 only, like the announcement and the certificate.
+    ports: !override
+      - "0.0.0.0:${MOTIF_AUDIO_PORT:-1704}:1704"
+
+  decoder:
+    logging: *logging
+
+  server:
+    logging: *logging
+    labels: &certificate
+      io.motif.certificate: ${MOTIF_CERTIFICATE_SUM:-}
+    environment:
+      # The announcer below does it: multicast does not leave the bridge network.
+      MOTIF_DISCOVERY_ENABLED: "false"
+      MOTIF_AUDIO_MEDIA_HOST: ${MOTIF_LAN_ADDRESS:?set by server/install.sh}
+      MOTIF_AUDIO_MEDIA_PORT: ${MOTIF_AUDIO_PORT:-1704}
+    ports: !override
+      - "0.0.0.0:${MOTIF_HTTPS_PORT:-443}:8443"
+      - "0.0.0.0:${MOTIF_HTTP_PORT:-80}:8080"
+      - "0.0.0.0:${MOTIF_CLIENT_PORT:-9443}:9443"
+
+  # Announces the Client API to speakers over DNS-SD while the server is ready
+  # (FR-DISC-006, ADR 0122). It shares UDP 5353 with the host's Avahi.
+  announcer:
+    image: ${MOTIF_SERVER_IMAGE:-motif-server:unreleased}
+    labels: *certificate
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_started # it polls the server's readiness itself
+    command:
+      - announce
+      - --server
+      - 127.0.0.1:${MOTIF_HTTPS_PORT:-443}
+      - --cert
+      - /run/secrets/browser.crt
+      - --port
+      - "${MOTIF_CLIENT_PORT:-9443}"
+    network_mode: host
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets:
+      - {source: browser_cert, target: browser.crt}
+    logging: *logging

@@ -1,0 +1,39 @@
+.art {
+  flex: none;
+  display: block;
+  inline-size: var(--cover-size, 6rem);
+  block-size: var(--cover-size, 6rem);
+}
+
+.art > .cover {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: var(--cover-radius, calc(var(--cover-size, 6rem) * 0.16));
+  background: var(--motif-color-surface-sunken);
+  box-shadow: var(--motif-shadow-1);
+}
+
+/* Without a cover: a tile with the hills of the place, or a symbol where there is none; gray until the colour of the place is known. */
+.art > .cover[data-cover='placeholder'] {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--motif-fill-2), var(--motif-fill));
+  color: var(--motif-accent);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.art[data-hue] > .cover[data-cover='placeholder'] {
+  background: var(--motif-tile);
+  box-shadow: none;
+}
+
+.symbol,
+.symbol > svg {
+  display: block;
+  inline-size: calc(var(--cover-size, 6rem) * 0.44);
+  block-size: calc(var(--cover-size, 6rem) * 0.44);
+}

@@ -1,0 +1,9 @@
+# Build context of deploy/receiver.Dockerfile is server/. Only the module files,
+# the receiver program and the generated Node API package it takes its field
+# rules from (with the common package that one imports) belong in it.
+*
+!go.mod
+!go.sum
+!deploy/receiver/
+!internal/contract/common/
+!internal/contract/nodeapi/

@@ -1,0 +1,116 @@
+{
+  "id": 1,
+  "jsonrpc": "2.0",
+  "result": {
+    "server": {
+      "groups": [
+        {
+          "clients": [
+            {
+              "config": {
+                "instance": 1,
+                "latency": 0,
+                "name": "",
+                "volume": {
+                  "muted": false,
+                  "percent": 100
+                }
+              },
+              "connected": true,
+              "host": {
+                "arch": "x86_64",
+                "ip": "192.168.80.3",
+                "mac": "02:00:00:00:00:01",
+                "name": "0a1bf6ac8d3b",
+                "os": "Debian GNU/Linux 13 (trixie)"
+              },
+              "id": "c8475162fa32ba8b71ff5a8be003d8e0",
+              "lastSeen": {
+                "sec": 1795848487,
+                "usec": 107977
+              },
+              "snapclient": {
+                "name": "Snapclient",
+                "protocolVersion": 2,
+                "version": "0.31.0"
+              }
+            }
+          ],
+          "id": "103d54c6-b73e-d527-5758-edd10ca2e7c5",
+          "muted": false,
+          "name": "",
+          "stream_id": "session-01a220e8-fa1a-7224-949e-102046ae0ebc"
+        }
+      ],
+      "server": {
+        "host": {
+          "arch": "x86_64",
+          "ip": "",
+          "mac": "",
+          "name": "5bd25c8844a4",
+          "os": "Debian GNU/Linux 13 (trixie)"
+        },
+        "snapserver": {
+          "controlProtocolVersion": 1,
+          "name": "Snapserver",
+          "protocolVersion": 1,
+          "version": "0.31.0"
+        }
+      },
+      "streams": [
+        {
+          "id": "lobby",
+          "properties": {
+            "canControl": false,
+            "canGoNext": false,
+            "canGoPrevious": false,
+            "canPause": false,
+            "canPlay": false,
+            "canSeek": false
+          },
+          "status": "idle",
+          "uri": {
+            "fragment": "",
+            "host": "",
+            "path": "/run/motif-audio/lobby",
+            "query": {
+              "chunk_ms": "20",
+              "codec": "flac",
+              "mode": "create",
+              "name": "lobby",
+              "sampleformat": "48000:16:2"
+            },
+            "raw": "pipe:///run/motif-audio/lobby?chunk_ms=20&codec=flac&mode=create&name=lobby&sampleformat=48000:16:2",
+            "scheme": "pipe"
+          }
+        },
+        {
+          "id": "session-01a220e8-fa1a-7224-949e-102046ae0ebc",
+          "properties": {
+            "canControl": false,
+            "canGoNext": false,
+            "canGoPrevious": false,
+            "canPause": false,
+            "canPlay": false,
+            "canSeek": false
+          },
+          "status": "playing",
+          "uri": {
+            "fragment": "",
+            "host": "",
+            "path": "/run/motif-audio/session-01a220e8-fa1a-7224-949e-102046ae0ebc",
+            "query": {
+              "chunk_ms": "20",
+              "codec": "flac",
+              "mode": "create",
+              "name": "session-01a220e8-fa1a-7224-949e-102046ae0ebc",
+              "sampleformat": "48000:16:2"
+            },
+            "raw": "pipe:///run/motif-audio/session-01a220e8-fa1a-7224-949e-102046ae0ebc?chunk_ms=20&codec=flac&mode=create&name=session-01a220e8-fa1a-7224-949e-102046ae0ebc&sampleformat=48000:16:2",
+            "scheme": "pipe"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,125 @@
+# Local staging override (ADR 0025). Use it together with compose.yaml; the
+# `staging:*` tasks do, with project name motif-staging.
+#
+# A permanently running stack in release mode (no development mode, no
+# development secrets) built from the working tree by `task staging:up`. Its
+# secrets are in the git-ignored .staging/ folder (`task staging:init`).
+#
+# Fixed host ports, different from the development ones (18443, 18080, 19443,
+# 15432), so staging and a development loop can run together:
+#   https://localhost:28443   browser listener (MOTIF_PUBLIC_ORIGIN)
+#   http://localhost:28080    redirects to the origin
+#   localhost:29443           Client API
+# They are bound to 127.0.0.1. Set MOTIF_STAGING_BIND=0.0.0.0 in .staging/env to
+# publish them on the LAN (and MOTIF_PUBLIC_ORIGIN to match).
+#
+# The `sim` profile (always started by `task staging:up`) runs node-sim with three
+# pending simulated nodes (deploy/node-sim/staging.yaml). Its control interface
+# (no authentication) is published on 127.0.0.1:29090 only, whatever
+# MOTIF_STAGING_BIND says. The nodes persist in the named volume node-sim-state
+# (-state-dir /var/lib/node-sim): they survive a restart of node-sim and
+# `task staging:up`; `task staging:reset` wipes them with the database. The
+# scenario only seeds an empty state directory. Each pairing code is printed to
+# the process log: `docker compose -p motif-staging logs node-sim`. node-sim is
+# test infrastructure (ADR 0027). `task staging:up` then seeds test data once
+# (deploy/stackseed, ADR 0060), adopting some nodes and adding more pending ones.
+
+name: motif-staging
+
+services:
+  db:
+    restart: unless-stopped
+
+  server:
+    image: motif-server:staging
+    restart: unless-stopped
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+      args:
+        # The binary with the real web bundle embedded (`task build:bundled`).
+        BINARY_DIR: dist/bundled
+        VERSION: ${BUILD_VERSION:-dev}
+        BRANCH: ${BUILD_BRANCH:-unknown}
+        REVISION: ${BUILD_REVISION:-unknown}
+        DIRTY: ${BUILD_DIRTY:-unknown}
+        CREATED: ${BUILD_CREATED:-unknown}
+    environment:
+      MOTIF_PUBLIC_ORIGIN: ${MOTIF_PUBLIC_ORIGIN:-https://localhost:28443}
+      MOTIF_DISCOVERY_ENABLED: "false" # bridged network, no LAN multicast (ADR 0042)
+      # The media address the server tells a node (audio.media_host and
+      # audio.media_port). An empty host means the host of the public origin. A
+      # real node on the LAN needs the host's LAN address and the published media
+      # port (21704); set both in .staging/env.
+      MOTIF_AUDIO_MEDIA_HOST: ${MOTIF_AUDIO_MEDIA_HOST:-}
+      MOTIF_AUDIO_MEDIA_PORT: ${MOTIF_AUDIO_MEDIA_PORT:-1704}
+      # Playback timings (FEAT-062): the production defaults unless .staging/env
+      # sets shorter ones (the Bluetooth hardware check does). A renew-within of
+      # 0s means a third of the validity, as in the image configuration.
+      MOTIF_PLAYBACK_AUTHORITY_VALIDITY: ${MOTIF_PLAYBACK_AUTHORITY_VALIDITY:-30s}
+      MOTIF_PLAYBACK_AUTHORITY_RENEW_WITHIN: ${MOTIF_PLAYBACK_AUTHORITY_RENEW_WITHIN:-0s}
+      MOTIF_PLAYBACK_SOURCE_WAIT: ${MOTIF_PLAYBACK_SOURCE_WAIT:-2m}
+      MOTIF_PLAYBACK_RECONNECT_GRACE: ${MOTIF_PLAYBACK_RECONNECT_GRACE:-60s}
+    volumes:
+      # Fixture audio library to try the library and file playback (A6.9):
+      # tiny generated files, read-only. In createLibrary use kind
+      # server_folder and rootPath /srv/motif-library (an Album folder with
+      # three songs, a text file and a nested folder).
+      - ../library-fixture/music:/srv/motif-library:ro
+    ports: !override
+      - "${MOTIF_STAGING_BIND:-127.0.0.1}:28443:8443"
+      - "${MOTIF_STAGING_BIND:-127.0.0.1}:28080:8080"
+      - "${MOTIF_STAGING_BIND:-127.0.0.1}:29443:9443"
+
+  # The audio pipeline (ADR 0069, ADR 0073), image motif-audio:local from
+  # `task image:audio`. The media port is published like the other staging
+  # ports, so a lab Pi reaches it through the relay; 1780 is never published.
+  audio:
+    restart: unless-stopped
+    ports: !override
+      - "${MOTIF_STAGING_BIND:-127.0.0.1}:21704:1704"
+
+  decoder:
+    restart: unless-stopped
+
+  node-sim:
+    profiles: [sim]
+    image: ${MOTIF_NODE_SIM_IMAGE:-motif-node-sim:local}
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    command:
+      - -server=https://server:9443
+      - -control=:9090
+      - -node-api-bind=0.0.0.0
+      - -scenario=/etc/node-sim/staging.yaml
+      - -state-dir=/var/lib/node-sim
+    volumes:
+      - node-sim-state:/var/lib/node-sim
+    ports:
+      - "127.0.0.1:29090:9090"
+    networks: [default] # never the database network
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+# Fixed subnets (TI-039, FEAT-031): Docker Desktop picks pool addresses that can
+# collide with the LAN, and a LAN client of a published port is seen as the
+# network's gateway, which the server records as the node's address. The lab
+# relay (compose.lab.yaml) binds exactly 10.250.28.1.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.28.0/24
+          gateway: 10.250.28.1
+  database:
+    ipam:
+      config:
+        - subnet: 10.250.29.0/24
+          gateway: 10.250.29.1
+
+volumes:
+  node-sim-state:

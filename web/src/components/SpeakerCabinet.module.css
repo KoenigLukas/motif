@@ -1,0 +1,69 @@
+/* The drawn speaker cabinet (FEAT-111, rule R2): an upright box with a small and a large cone. */
+.cabinet {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  aspect-ratio: 0.72;
+  vertical-align: middle;
+  border: 0;
+  border-radius: var(--motif-radius-sm);
+  background: linear-gradient(150deg, var(--motif-fill-2), var(--motif-fill));
+  box-shadow: inset 0 0 0 1px var(--motif-edge), var(--motif-shadow-1);
+}
+
+/* In the colour of its place; a surface that plays has the colour of its music. */
+.cabinet[data-hue]:not([data-lit] *) {
+  background: var(--motif-tile);
+  box-shadow: inset 0 0 0 1px oklch(from var(--motif-symbol) l c h / 0.6);
+}
+
+.sm {
+  inline-size: 1rem;
+}
+
+.md {
+  inline-size: 1.4rem;
+}
+
+.lg {
+  inline-size: 2rem;
+}
+
+.cabinet::before,
+.cabinet::after {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  margin-inline: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-image: var(--motif-cone-face);
+  content: '';
+}
+
+/* The small cone at the top. */
+.cabinet::before {
+  inset-block-start: 10%;
+  inline-size: 40%;
+}
+
+/* The large cone at the bottom. */
+.cabinet::after {
+  inset-block-end: 9%;
+  inline-size: 68%;
+}
+
+@media (forced-colors: active) {
+  .cabinet {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .cabinet::before,
+  .cabinet::after {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}

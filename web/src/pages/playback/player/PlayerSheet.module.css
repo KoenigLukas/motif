@@ -1,0 +1,97 @@
+/* A sheet of the phone player (style lab "glass", .sheet): frosted glass in the light of the playback. */
+.overlay {
+  composes: overlay from '../../../components/Overlay.module.css';
+}
+
+.beside {
+  position: absolute;
+  inset: 0;
+}
+
+.surface {
+  composes: modal from '../../../components/Overlay.module.css';
+}
+
+.surface.surface {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 76dvh;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 32px 32px 0 0;
+}
+
+.surface[data-pulled] {
+  animation: none;
+}
+
+.light {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--motif-ink);
+}
+
+.light[data-lit] {
+  background: var(--motif-pane-low);
+}
+
+/* The whole strip takes the pull; the bar in it is the button. */
+.head {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  touch-action: none;
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.grip::before {
+  content: '';
+  width: 44px;
+  height: 5px;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-soft);
+}
+
+.grip[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: -4px;
+}
+
+.body {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-line) transparent;
+  padding: 0 20px max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+@media (forced-colors: active) {
+  .surface.surface {
+    border: 1px solid CanvasText;
+  }
+
+  .grip::before {
+    background: ButtonText;
+  }
+}

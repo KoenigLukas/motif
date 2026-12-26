@@ -1,0 +1,16 @@
+# decoder frozen 2026-11-28T06:47:18.012721711Z, resumed 2026-11-28T06:47:21.095148336Z (UTC), 3082 ms
+# decoder frozen 2026-11-28T06:47:33.163795038Z, resumed 2026-11-28T06:47:41.292112893Z (UTC), 8128 ms
+# left out: snapserver's ControlServer and ControlSessionHTTP lines (one pair per JSON-RPC call: the server's reconcile polls and this test's probes) and the server's request lines of sendHeartbeat and getReadiness
+2026-11-28T06:47:19.970670685Z 2026-11-28 06-47-19.970 [Info] (Stream) Exception: Not enough frames available, requested frames: 2400, available: 1658
+2026-11-28T06:47:20.070564771Z 2026-11-28 06-47-20.070 [Info] (Stream) No chunks available
+2026-11-28T06:47:21.020192469Z 2026-11-28 06-47-21.019 [Info] (Stream) No chunks available
+2026-11-28T06:47:35.220340203Z 2026-11-28 06-47-35.220 [Info] (Stream) Exception: Not enough frames available, requested frames: 2400, available: 655
+2026-11-28T06:47:36.020168627Z 2026-11-28 06-47-36.019 [Info] (Stream) No chunks available
+2026-11-28T06:47:37.020137456Z 2026-11-28 06-47-37.019 [Info] (Stream) No chunks available
+2026-11-28T06:47:38.020378747Z 2026-11-28 06-47-38.020 [Info] (Stream) No chunks available
+2026-11-28T06:47:38.996172431Z 2026-11-28 06-47-38.995 [Info] (FilePlayer) Stop
+2026-11-28T06:47:38.996181027Z 2026-11-28 06-47-38.996 [Info] (Controller) Codec: flac, sampleformat: 48000:16:2
+2026-11-28T06:47:38.996187455Z 2026-11-28 06-47-38.996 [Info] (Player) Player name: file, device: /captures/a0b5e81c72ef5c37898b7cb4aa2542ac.pcm, description: Raw PCM file output, idx: 0, sharing mode: unspecified, parameters: filename=/captures/a0b5e81c72ef5c37898b7cb4aa2542ac.pcm,mode=a
+2026-11-28T06:47:38.996190194Z 2026-11-28 06-47-38.996 [Info] (Player) Mixer mode: software, parameters: poly:2
+2026-11-28T06:47:38.996194482Z 2026-11-28 06-47-38.996 [Info] (Player) Sampleformat: 48000:16:2, stream: 48000:16:2
+2026-11-28T06:47:39.002624368Z 2026/11/28 06:47:39 INFO snapclient exited hostId=a0b5e81c72ef5c37898b7cb4aa2542ac err="signal: killed"

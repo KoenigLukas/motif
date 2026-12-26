@@ -1,0 +1,6 @@
+# Each release artifact carries the full license text (NFR-SEC-006).
+motif-node: copyright-file-contains-full-apache-2-license
+# The agent is static and cgo-free on purpose (ADR 0067).
+motif-node: statically-linked-binary [usr/bin/motif-node]
+# The maintainer scripts call deb-systemd-helper and deb-systemd-invoke.
+motif-node: depends-on-essential-package-without-using-version Depends: init-system-helpers

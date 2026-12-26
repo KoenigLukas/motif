@@ -1,0 +1,172 @@
+.transport {
+  /* The row follows its own width, not the window's (a narrow column beside the queue). */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+/* One centered row of five slots: 4 x 44 px and a 56 px disc are 232 px; the gaps take what is left. */
+.row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0px, calc((100cqi - 232px) / 4), var(--motif-space-2));
+  min-width: 0;
+}
+
+.slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* A plain icon control: 44 px target, in the ink of the pane, so contrast never depends on the hue. */
+.control.control {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: transparent;
+  color: var(--motif-ink, var(--motif-color-text));
+}
+
+.control.control[data-hovered]:not([data-pending], [aria-disabled='true']) {
+  background: var(--motif-fill-2);
+}
+
+.control.control[data-pressed]:not([data-pending], [aria-disabled='true']) {
+  background: var(--motif-fill-2);
+  transform: scale(0.94);
+}
+
+/* The quiet button's hover plate must not show on a disabled control. */
+.control.control[aria-disabled='true']:is([data-hovered], [data-pressed]) {
+  background: transparent;
+}
+
+/* On state of Repeat: the vivid icon color with a dot under the icon (never color alone), no plate. */
+.control.control[aria-pressed='true'] {
+  color: var(--motif-accent, var(--motif-color-accent));
+}
+
+.control.control[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--motif-radius-full);
+  background: currentColor;
+}
+
+/* The one main action of the player. */
+.disc.disc {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+}
+
+@container (min-width: 300px) {
+  .row {
+    gap: var(--motif-space-3);
+  }
+
+  .disc.disc {
+    width: 72px;
+    height: 72px;
+    min-width: 72px;
+    min-height: 72px;
+  }
+}
+
+.disc.disc[data-hovered]:not([data-pending], [aria-disabled='true']) {
+  background: var(--motif-color-accent-hover);
+}
+
+.disc.disc[data-pressed]:not([data-pending], [aria-disabled='true']) {
+  background: var(--motif-gem);
+  transform: scale(0.94);
+}
+
+.disc svg {
+  fill: currentColor;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.control[aria-disabled='true'],
+.disc[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.control[aria-disabled='true']:not([data-pending]) {
+  opacity: 0.55;
+}
+
+.disc.disc[aria-disabled='true']:not([data-pending]) {
+  background: var(--motif-fill);
+  color: var(--motif-color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--motif-color-border);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  /* The controls sit on the stage pane (the session view); muted text there is the pane's own. */
+  color: var(--motif-soft, var(--motif-color-text-muted));
+  text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+@media (forced-colors: active) {
+  .disc.disc {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .control.control {
+    color: ButtonText;
+  }
+
+  .control.control[aria-pressed='true'] {
+    color: ButtonText;
+    background: ButtonFace;
+    border: 2px solid Highlight;
+  }
+
+  .disc.disc:is([data-hovered], [data-pressed]):not([data-pending], [aria-disabled='true']) {
+    background: ButtonFace;
+  }
+
+  .control.control[aria-pressed='true']::after {
+    background: Highlight;
+  }
+
+  .control[aria-disabled='true']:not([data-pending]),
+  .disc[aria-disabled='true']:not([data-pending]) {
+    color: GrayText;
+    opacity: 1;
+  }
+}

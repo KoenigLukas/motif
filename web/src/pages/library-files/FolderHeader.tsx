@@ -1,0 +1,77 @@
+import type { ReactNode, Ref } from 'react';
+import { Heading } from 'react-aria-components';
+import { useIntl } from 'react-intl';
+import { CoverImage, Link } from '../../components';
+import vhStyles from '../../components/visuallyHidden.module.css';
+import { BackIcon } from '../../icons';
+import styles from './FolderHeader.module.css';
+
+/** A level above the open folder. */
+export interface UpperLevel {
+  readonly name: string;
+  readonly href: string;
+  /** Instead of "Up to" and the name, for a level that is no folder. */
+  readonly label?: string;
+}
+
+export interface FolderHeaderProps {
+  /** The open folder; at the top of a library: "Library". */
+  readonly title: string;
+  /** Said with the title, not drawn: the name of the library at its top. */
+  readonly spoken?: string;
+  readonly headingRef?: Ref<HTMLHeadingElement>;
+  /** The levels above, the library first; none at the top of a library. */
+  readonly above?: readonly UpperLevel[];
+  /** The folder's own cover, when it has one. */
+  readonly cover?: { readonly libraryId: string; readonly itemId: string } | null;
+  /** A state of the library, drawn after the title. */
+  readonly mark?: ReactNode;
+  /** What those who manage the library can do here. */
+  readonly tools?: ReactNode;
+  /** Play and "Add to queue". */
+  readonly actions?: ReactNode;
+}
+
+/**
+ * The head of the Library: the way back up, the name of the open folder as the `h1`, and its Play. The
+ * heading stays in the page from folder to folder, so it can hold the focus while the next one loads.
+ */
+export function FolderHeader({ title, spoken, headingRef, above = [], cover = null, mark, tools, actions }: FolderHeaderProps) {
+  const intl = useIntl();
+  const parent = above[above.length - 1];
+  return (
+    <header className={styles.header}>
+      {parent ? (
+        <Link href={parent.href} className={styles.back} aria-label={parent.label ?? intl.formatMessage({ id: 'components.library.upTo' }, { name: parent.name })}>
+          <BackIcon size="sm" />
+          <span>{parent.name}</span>
+        </Link>
+      ) : null}
+      <div className={styles.row}>
+        {cover ? <CoverImage libraryId={cover.libraryId} itemId={cover.itemId} size="large" className={styles.cover} /> : null}
+        <div className={styles.words}>
+          <Heading ref={headingRef} level={1} tabIndex={-1} className={styles.title}>
+            {title}
+            {spoken ? <span className={vhStyles.visuallyHidden}>: {spoken}</span> : null}
+            {mark}
+          </Heading>
+          {/* One level down the way back already says where this is. */}
+          {above.length > 1 ? (
+            <nav className={styles.path} aria-label={intl.formatMessage({ id: 'components.library.path' })}>
+              {above.map(({ name, href }, index) => (
+                <span key={href} className={styles.level}>
+                  {index > 0 ? <span aria-hidden="true">/</span> : null}
+                  <Link href={href} className={styles.levelLink}>
+                    {name}
+                  </Link>
+                </span>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+        {tools}
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
+      </div>
+    </header>
+  );
+}

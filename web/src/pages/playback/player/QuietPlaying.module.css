@@ -1,0 +1,144 @@
+/* Nothing plays: a large gray cover in the middle of the page. */
+.quiet {
+  --cover-size: clamp(9rem, 100dvh - 24rem, 18rem);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.875rem, 3dvh, 1.75rem);
+  min-block-size: calc(100dvh - var(--motif-shell-bars, 0px) - 4rem);
+  color: var(--motif-ink);
+}
+
+.quiet[data-lasts] {
+  --cover-size: clamp(6rem, 100dvh - 34rem, 16rem);
+}
+
+.cover {
+  --cover-radius: calc(var(--cover-size) * 0.13);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-display);
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lasts {
+  list-style: none;
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--motif-space-4);
+}
+
+.last {
+  flex: 0 1 18.5rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 14px 12px;
+  padding: 16px;
+  border-radius: var(--motif-radius-glass);
+}
+
+.symbol {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px;
+  background: var(--motif-fill);
+  color: var(--motif-accent);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+}
+
+.symbol > svg {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.symbol > [data-speaker-cabinet] {
+  inline-size: 17px;
+}
+
+.words {
+  min-inline-size: 0;
+}
+
+.words > * {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.place {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.name {
+  font-size: 1.0625rem;
+  font-weight: var(--motif-font-weight-bold);
+  line-height: 1.25;
+}
+
+.again {
+  grid-column: 1 / -1;
+}
+
+.again svg {
+  fill: currentColor;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--motif-space-3);
+}
+
+/* Phone: one slim pane for each place, its button the disc of the cards on Home. */
+@media (max-width: 767.98px) {
+  .quiet {
+    min-block-size: calc(100dvh - var(--motif-shell-bars, 0px) - 2rem);
+  }
+
+  .lasts {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .last {
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    padding: 9px 12px;
+  }
+
+  .last .again {
+    grid-column: auto;
+    inline-size: 48px;
+    block-size: 48px;
+    min-inline-size: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .againText {
+    display: none;
+  }
+}

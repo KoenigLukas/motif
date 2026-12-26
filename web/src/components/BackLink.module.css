@@ -1,0 +1,28 @@
+/* The way back (style lab "glass", .back): a quiet pill on the page that lights up when touched. Its text
+   lines up with the page, and it takes less room than its 44 px target. */
+.back {
+  align-self: start;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% + var(--motif-space-2));
+  min-height: var(--motif-touch-target-min);
+  margin: calc(-1 * var(--motif-space-2)) 0 calc(-1 * var(--motif-space-2)) calc(-1 * var(--motif-space-2));
+  padding: 0 14px 0 var(--motif-space-2);
+  border-radius: var(--motif-radius-full);
+  color: var(--motif-soft);
+  font-weight: var(--motif-font-weight-semibold);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.back[data-hovered] {
+  background: var(--motif-fill);
+  color: var(--motif-ink);
+}
+
+.back > svg {
+  flex: none;
+}

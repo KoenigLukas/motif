@@ -1,0 +1,790 @@
+{
+  "operationId": "controlBluetoothPlayback",
+  "method": "POST",
+  "path": "/sessions/{sessionId}/bluetooth-control",
+  "cases": [
+    {
+      "name": "no session held",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "next with no session held",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "next"
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "held session is an output session",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 404,
+        "code": "not_found"
+      }
+    },
+    {
+      "name": "another sessionId than the held one",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "path sessionId differs from the held binding",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "another runtimeId than the held one",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0011",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 409,
+        "code": "session_not_active"
+      }
+    },
+    {
+      "name": "higher incarnation, held session is an output session",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 4
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 404,
+        "code": "not_found"
+      }
+    },
+    {
+      "name": "lower incarnation than the held one",
+      "setup": "session_prepared",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 2
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 409,
+        "code": "stale_incarnation"
+      }
+    },
+    {
+      "name": "sessionId not a UUID",
+      "pathParams": {
+        "sessionId": "not-a-uuid"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "empty object",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {},
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "required"
+          },
+          {
+            "field": "/session",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action null",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action a number",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": 1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action not known",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "seek"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action empty",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": ""
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action in another case",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "Pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/action",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "session missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown member",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "extra": 1,
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member name in another case",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "Action": "pause",
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/Action",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId not a UUID",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "not-a-uuid",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId wrong type",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": 7,
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId not a UUID",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010"
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation below 0",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": -1
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation a string",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": "3"
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation not an integer",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 1.5
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding unknown member",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3,
+          "extra": 1
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding not an object",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": "binding",
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding null",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "body": {
+        "session": null,
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty body",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "malformed JSON",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "{\"a\":",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "trailing data after the object",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "{\"session\": {\"sessionId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001\", \"runtimeId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010\", \"incarnation\": 3}, \"action\": \"pause\"} {}",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is null",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "null",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is an array",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "[]",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is a string",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "rawBody": "\"x\"",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "content type text/plain",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "contentType": "text/plain",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "content type missing",
+      "pathParams": {
+        "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001"
+      },
+      "contentType": "",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "action": "pause"
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+/* Label above; the track and the readout share a row; the reason spans below. */
+.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--motif-space-1) var(--motif-space-4);
+  min-width: 0;
+}
+
+.head {
+  display: contents;
+}
+
+.label {
+  grid-column: 1 / -1;
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-color-text);
+}
+
+/* An icon that stands for the label. */
+.labelIcon {
+  position: relative;
+  display: grid;
+}
+
+.readout {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--motif-font-weight-semibold);
+  text-align: end;
+}
+
+/* "Setting to 45..." while the request is in flight: out of the flow, under the value and the end of the
+   bar, so it changes neither the track's width nor the row's height (BUG-069). */
+.status {
+  position: absolute;
+  top: calc(100% - 4px);
+  inset-inline-end: 0;
+  font-size: var(--motif-font-size-xs);
+  line-height: 1;
+  font-weight: var(--motif-font-weight-regular);
+  color: var(--motif-color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.track {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: var(--motif-control-size);
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-hole);
+  box-shadow: inset 0 1px 2px var(--motif-hole);
+}
+
+/* Loudness wears the light of the cover. */
+.fill {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: var(--motif-radius-full);
+  background: linear-gradient(90deg, oklab(from var(--motif-lit) calc(l - 0.13) a b), var(--motif-lit));
+}
+
+/* The element keeps 28 px (its hit area and focus ring); the knob drawn in it is the lab's small pill. */
+.thumb {
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--motif-radius-full);
+  cursor: pointer;
+}
+
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 5px 2px;
+  border-radius: var(--motif-radius-full);
+  background: linear-gradient(
+    oklab(from var(--motif-lit) 0.985 a b),
+    oklab(from var(--motif-lit) 0.9 a b)
+  );
+  box-shadow:
+    0 0 0 1px var(--motif-color-border-strong),
+    var(--motif-shadow-1);
+  transition: scale var(--motif-duration-fast) var(--motif-easing-standard);
+}
+
+/* 44 px hit area around the 28 px thumb. */
+.thumb::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: var(--motif-radius-full);
+}
+
+.thumb[data-hovered]::after {
+  scale: 1.12;
+}
+
+.thumb[data-dragging]::after {
+  scale: 1.25 1.15;
+}
+
+.thumb[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.slider[data-disabled] .thumb,
+.softDisabled .thumb {
+  cursor: not-allowed;
+}
+
+.slider[data-disabled] .thumb::after,
+.softDisabled .thumb::after {
+  background: var(--motif-base);
+  box-shadow: 0 0 0 1px var(--motif-color-border-strong);
+  scale: none;
+}
+
+.slider[data-disabled] .fill,
+.softDisabled .fill {
+  background: color-mix(in srgb, var(--motif-color-text-muted) 40%, transparent);
+}
+
+.slider[data-disabled] .label,
+.slider[data-disabled] .readout,
+.softDisabled .label,
+.softDisabled .readout {
+  color: var(--motif-color-text-muted);
+}
+
+.reason {
+  /* Always under the track, also where the label is hidden and row 1 is free. */
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+@media (prefers-contrast: more) {
+  .track::before {
+    box-shadow: inset 0 0 0 1px var(--motif-color-border-strong);
+  }
+}
+
+/* Forced colours drop fills and shadows: the track, the fill and the knob are drawn in system colours. */
+@media (forced-colors: active) {
+  .track::before {
+    box-sizing: border-box;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .fill {
+    background: Highlight;
+  }
+
+  .thumb::after {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .slider[data-disabled] .fill,
+  .softDisabled .fill {
+    background: GrayText;
+  }
+
+  .slider[data-disabled] .thumb::after,
+  .softDisabled .thumb::after {
+    border-color: GrayText;
+  }
+}

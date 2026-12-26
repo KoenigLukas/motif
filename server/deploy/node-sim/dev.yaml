@@ -1,0 +1,7 @@
+# Scenario of the `sim` profile of the development stack (`task dev:sim`):
+# three pending nodes to adopt by hand. Format: node-sim/README.md, "Running".
+nodes:
+  - {} # Analog jack and HDMI
+  - outputs: [{id: analog, name: Analog jack}, {id: hdmi, name: HDMI}, {id: usb, name: USB DAC}]
+  - outputs: [{id: analog, name: Analog jack}]
+    bluetooth: true

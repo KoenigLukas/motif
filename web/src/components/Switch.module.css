@@ -1,0 +1,139 @@
+/* 72 px row: text on the left, the On/Off word and the track on the right (CD-V, profile). */
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-1) var(--motif-space-4);
+  min-height: 4.5rem;
+  min-width: 0;
+  padding-block: var(--motif-space-3);
+  color: var(--motif-color-text);
+  cursor: pointer;
+  border-radius: var(--motif-radius-lg);
+}
+
+/* The track alone (hideLabel): no 72 px row, the label is visually hidden. */
+.compact {
+  position: relative;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: var(--motif-touch-target-min);
+  padding-block: 0;
+}
+
+.compact .text {
+  flex: none;
+}
+
+.switch:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.label {
+  font-weight: var(--motif-font-weight-semibold);
+  font-size: var(--motif-font-size-lg);
+}
+
+.description {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+  flex: none;
+  min-height: var(--motif-touch-target-min);
+  min-width: var(--motif-touch-target-min);
+}
+
+.track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  border-radius: var(--motif-radius-full);
+  border: 1.5px solid var(--motif-color-border-strong);
+  background: var(--motif-well);
+  box-shadow: inset 0 1px 3px var(--motif-hole);
+}
+
+/* The thumb moves by transform only (V11). */
+.thumb {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-color-text-muted);
+  box-shadow: var(--motif-shadow-1);
+  transition: transform var(--motif-duration-normal) var(--motif-easing-spring);
+}
+
+.switch[data-selected] .track {
+  border-color: transparent;
+  background: var(--motif-gem) border-box;
+  box-shadow: none;
+}
+
+.switch[data-selected] .thumb {
+  background: var(--motif-on-accent);
+  transform: translateX(1.375rem);
+}
+
+.switch[data-hovered]:not([data-disabled], [data-selected]) .track {
+  border-color: var(--motif-ink);
+}
+
+.switch[data-hovered][data-selected]:not([data-disabled]) .track {
+  background: var(--motif-color-accent-hover) border-box;
+}
+
+.switch[data-disabled] {
+  cursor: not-allowed;
+  color: var(--motif-color-text-muted);
+}
+
+.switch[data-disabled] .track {
+  border-color: var(--motif-color-border-strong);
+  border-style: dashed;
+  background: var(--motif-fill);
+  box-shadow: none;
+}
+
+.switch[data-disabled] .thumb {
+  background: var(--motif-color-text-muted);
+}
+
+@media (forced-colors: active) {
+  .track {
+    border-color: ButtonText;
+    background: Canvas;
+  }
+
+  .thumb {
+    background: ButtonText;
+  }
+
+  .switch[data-selected] .track {
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .switch[data-selected] .thumb {
+    background: HighlightText;
+  }
+}

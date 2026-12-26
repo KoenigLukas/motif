@@ -1,0 +1,76 @@
+# Go toolchain container of the node agent (ADR 0027, ADR 0036). Start it
+# through node-agent/toolchain.sh (Git Bash, Linux, macOS) or
+# node-agent/toolchain.ps1 (PowerShell); they set the MOTIF_* variables below.
+#
+# No hardcoded `name:` so parallel git worktrees keep distinct Compose
+# projects. The cache volumes are the server toolchain's, shared across
+# worktrees and folders, and created by the wrappers.
+services:
+  go:
+    # Built by the wrappers from toolchain/Dockerfile.
+    image: motif-node-toolchain:local
+    pull_policy: never
+    # The host's network namespace (the Docker Desktop VM on Windows), so the
+    # lab Pi and the local staging stack are reachable as from the host.
+    network_mode: host
+    # The checkout is mounted under the path the Docker Engine knows it by;
+    # /repo links to it. No Docker socket.
+    working_dir: ${MOTIF_REPO:?run the toolchain through node-agent/toolchain.sh or node-agent/toolchain.ps1}/node-agent
+    volumes:
+      - ../..:${MOTIF_REPO:?run the toolchain through node-agent/toolchain.sh or node-agent/toolchain.ps1}
+      - go-tmp:${MOTIF_TMP:?run the toolchain through node-agent/toolchain.sh or node-agent/toolchain.ps1}
+      # The git directory of the checkout, read-only. A worktree's .git file
+      # names a host path that the container cannot follow.
+      - type: bind
+        source: ${MOTIF_GIT_COMMON_DIR:?run the toolchain through node-agent/toolchain.sh or node-agent/toolchain.ps1}
+        target: /git
+        read_only: true
+      - go-mod:/go/pkg/mod
+      - go-cache:/root/.cache
+    environment:
+      MOTIF_REPO: ${MOTIF_REPO}
+      MOTIF_GIT_DIR_REL: ${MOTIF_GIT_DIR_REL:-.}
+      TMPDIR: ${MOTIF_TMP}
+      # Every worktree is mounted under its own path, and without -trimpath Go puts that path into
+      # the build cache's keys, so each worktree filled the shared motif-go-cache with its own copy
+      # of every package (ADR 0106). Trimmed, worktrees share the entries of unchanged packages.
+      GOFLAGS: -trimpath
+      # Lab overrides (FEAT-031, FEAT-035); empty means their defaults.
+      MOTIF_LAB_GATEWAY: ${MOTIF_LAB_GATEWAY:-}
+      MOTIF_LAB_NODE1_ADDR: ${MOTIF_LAB_NODE1_ADDR:-}
+      MOTIF_LAB_NODE1_PORT: ${MOTIF_LAB_NODE1_PORT:-}
+      # The staging stack the hardware checks reach (FEAT-035); a relative
+      # CA path is relative to node-agent/.
+      MOTIF_LAB_STAGING_URL: ${MOTIF_LAB_STAGING_URL:-}
+      MOTIF_LAB_STAGING_CA: ${MOTIF_LAB_STAGING_CA:-}
+      MOTIF_LAB_STAGING_PASSWORD_FILE: ${MOTIF_LAB_STAGING_PASSWORD_FILE:-}
+      MOTIF_LAB_SERVER_URL: ${MOTIF_LAB_SERVER_URL:-}
+      MOTIF_LAB_MEDIA_HOST: ${MOTIF_LAB_MEDIA_HOST:-}
+      MOTIF_LAB_SIM_SPEAKER: ${MOTIF_LAB_SIM_SPEAKER:-}
+      # MOTIF_CONTACT_RECORD=1 writes the contact tests' golden transcripts
+      # instead of comparing with them (FEAT-057), like -args -contact-record.
+      MOTIF_CONTACT_RECORD: ${MOTIF_CONTACT_RECORD:-}
+      # The Bluetooth hardware checks: MOTIF_BT_PHONE=1 runs the check a person
+      # does with a phone (FEAT-151); the others are in hardware/laptop/README.md.
+      MOTIF_BT_PHONE: ${MOTIF_BT_PHONE:-}
+      MOTIF_BT_OTHER_USER: ${MOTIF_BT_OTHER_USER:-}
+      MOTIF_BT_PI_ADDR: ${MOTIF_BT_PI_ADDR:-}
+      MOTIF_BT_CHECKS_SYNC_DIR: ${MOTIF_BT_CHECKS_SYNC_DIR:-}
+      # Set by toolchain.sh on a native Linux engine: files written into the
+      # checkout as root go back to this user when the command ends (TI-057).
+      MOTIF_HOST_UID: ${MOTIF_HOST_UID:-}
+      MOTIF_HOST_GID: ${MOTIF_HOST_GID:-}
+    # The wrappers add the lab Pi's key and known_hosts, read-only, at
+    # /run/motif-ssh/ when the host has them (~/.ssh/motif_pi_ed25519 and
+    # ~/.ssh/known_hosts only, never the whole ~/.ssh).
+
+volumes:
+  go-tmp:
+    name: motif-go-tmp
+    external: true
+  go-mod:
+    name: motif-go-mod
+    external: true
+  go-cache:
+    name: motif-go-cache
+    external: true

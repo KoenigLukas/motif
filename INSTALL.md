@@ -1,0 +1,158 @@
+# Install the motif server
+
+For the person who runs motif at home. One script installs the server on a Linux machine with Docker; a Raspberry Pi 4 that is also a speaker is fine.
+
+## 1. Prepare the machine
+
+- A 64-bit Linux: Raspberry Pi OS Lite (64-bit), Debian or Ubuntu.
+- A **fixed address**: give the machine a fixed IP address in your router. Speakers remember this address.
+- **Docker Engine**, by the official steps for your system: <https://docs.docker.com/engine/install/>. Docker Desktop does not work.
+- **git:** `sudo apt install git`
+- **Your music**, if it is on this machine or a NAS: a folder that everybody on the machine may read. Mount a NAS share first, so that it is mounted again after a restart (`/etc/fstab`).
+
+## 2. Install
+
+```sh
+git clone https://github.com/KoenigLukas/motif.git
+cd motif
+sudo server/install.sh --music /path/to/your/music
+```
+
+Leave `--music` out if you want to upload music in the browser only. `sudo server/install.sh --help` lists the other options.
+
+Don't interrupt the first run. If the power fails or your SSH connection drops during it, run the script again before you use motif: it goes on or says what to do.
+
+The script checks the machine first. If something is missing, it says what and changes nothing. Then it gets motif, creates the keys and passwords, and starts it. For a published version it downloads the finished images, which takes some minutes and needs 3 GB of free disk. Your own changes to the code are built on the machine: more than half an hour on a Raspberry Pi, with 8 GB of free disk and 2 GB of free memory. To build a published version yourself, add `--build`.
+
+At the end it prints the web address, the setup page for your devices, the certificate's fingerprint and one command. **Run that command** to create your administrator:
+
+```sh
+sudo docker compose -p motif exec server /motif-server setup-admin
+```
+
+## 3. Open motif
+
+1. On each phone and computer, once: open the printed setup page, `http://<address>/trust`, and follow the steps for your device. Afterwards its browser no longer warns about motif. It takes a few minutes and works without internet.
+2. During these steps the device shows the certificate's fingerprint. Go on only if it is the printed one. To print it again: `sudo docker compose -p motif exec server /motif-server fingerprint`, line "home certificate authority".
+3. Open the web address and sign in with your administrator.
+
+You can skip the setup page: the browser then warns, and again about once a year, when the certificate is renewed. The certificate counts only for home addresses (a private IP address, or a name such as `motif.local` or `music.home.arpa`). At any other name the warning stays.
+
+Always use the printed address. With another one, `https://motif.local` included, the page may open, but signing in fails. To use that name instead, run the script again with `--address motif.local`; not every phone finds such names.
+
+## 4. Add your music
+
+The script prints what to enter under "Your music". Create a library in the administration, under libraries, with exactly these values:
+
+- **Type:** "Folder on the server", or "NAS share mounted on the server" for a NAS.
+- **Path:** your folder as the server sees it, for example `/srv/motif-music` or `/srv/motif-music/usb/Music`.
+- **Expected mount source:** only for a NAS, and only when the script prints one.
+
+A library without a path is stored by motif itself, and you upload to it in the browser.
+
+**Music on a USB disk or NAS:**
+
+- Mount it below `/mnt`, for example at `/mnt/usb`, and name a folder on it: `--music /mnt/usb/Music`. If the disk is missing at the start, the server runs without it and finds the music once the disk is there.
+- Mount it read-only (option `ro` in `/etc/fstab`), so that nothing can change your files.
+- Other disks below `/mnt` are visible to the server too, as far as everybody may read them.
+
+## 5. Add speakers
+
+A speaker is a Raspberry Pi with Raspberry Pi OS Lite (64-bit, Trixie); the server's own Pi can be one too. Download `motif-node_<version>_arm64.deb` from the [latest release](https://github.com/KoenigLukas/motif/releases/latest) to it and run there:
+
+```sh
+sudo apt install ./motif-node_<version>_arm64.deb
+sudo motif-node-setup
+```
+
+The speaker looks for the server and appears in the administration, where you accept it with the code it prints. If it finds none, give it the address: `sudo motif-node-setup -server https://<the server's IP address>:9443`. A Bluetooth keyboard or mouse stops working on a speaker and loses its pairing; the installation warns when one is paired. Use a USB one or SSH.
+
+To update a speaker, install the newer package the same way; it keeps its settings. To build the package yourself, run `./toolchain.sh go tool task package` in `node-agent/` on a machine with Docker. To remove the software: `sudo apt remove motif-node`, or `sudo apt purge motif-node` to delete its settings and its pairing too.
+
+## Install with an AI agent
+
+If you use a coding agent that can run commands on your machine, or reach it over SSH, give it this text. It uses the same steps as above, so you can take over at any point.
+
+```text
+Install motif on this machine by following INSTALL.md in
+https://github.com/KoenigLukas/motif. Read it completely first.
+
+- Ask me for: my music folder, whether this machine is also a speaker, and
+  whether its IP address is fixed in the router.
+- Show me what you will install before you change anything.
+- Run server/install.sh as the guide says. If it lists problems, explain them
+  and ask before you fix them. Do not edit the script or skip its checks.
+- Leave to me: creating the administrator (setup-admin), so that you never see
+  the password, setting up my phones and computers on the printed setup page
+  and comparing the fingerprint there, and accepting the speaker with its code.
+- Do not open or forward ports, and do not delete data or Docker volumes.
+- At the end, check with "sudo docker compose -p motif ps" that every service
+  is healthy, and tell me the web address, the setup page and the fingerprint.
+```
+
+## Update
+
+```sh
+cd motif
+git pull
+sudo server/install.sh
+```
+
+Keys, accounts, music and settings stay. `--address` and `--music` are remembered.
+
+The script asks first. Then it saves accounts, speakers, settings and keys in `/var/backups/motif` and keeps the three newest of these files. If the new version does not start, the script brings the previous one back with the saved data and says so. The messages of the failed version are in `/var/backups/motif/last-rollback.log`.
+
+## Back up and restore
+
+An update saves the data by itself, but on the same disk. For the day that disk dies, make a backup on another one now and then, for example a USB disk or a NAS:
+
+```sh
+sudo server/backup.sh create --to /mnt/usb
+```
+
+It prints the new file's path. motif keeps playing. Music uploaded in the browser is included only with `--with-music`; the file is then as large as all of it, so the disk needs that much space. Your own music folder is never included.
+
+**The file holds passwords and keys.** Keep it where nobody else can read it.
+
+To go back to a backup:
+
+```sh
+sudo server/backup.sh list
+sudo server/backup.sh restore /var/backups/motif/<file>
+```
+
+It asks first, saves the present data and then replaces it. No music file is deleted.
+
+**On a new machine or SD card:** install motif as in steps 1 and 2, with the same address and music folder as before, then restore the backup. You need no new administrator. Speakers and browsers know the server again, because its keys are in the backup.
+
+A backup from a newer version is refused: update motif first.
+
+## Stop, start, remove
+
+```sh
+sudo docker compose -p motif stop
+sudo docker compose -p motif start
+```
+
+motif starts with the machine unless you stopped it.
+
+To remove it and keep the data: `sudo docker compose -p motif down`. To erase everything, accounts and uploaded music included, use `down --volumes` and delete `/etc/motif/compose`, `/etc/motif/secrets`, `/etc/motif/env` and `/etc/motif/release`. Leave other files in `/etc/motif` alone: they belong to the speaker software.
+
+## When something is wrong
+
+| What you see | What to do |
+|---|---|
+| The script stops before it installs | It lists what is missing. Fix that and run it again |
+| Downloading an image fails | Run the script again; it goes on where it stopped. With `--build` it builds the images itself |
+| An update ends with "Going back failed too" | Read the last lines it printed, fix the cause (often a full disk) and run the script again. The data is in the named file |
+| The data cannot be saved before an update | The script says why and changes nothing. If the database is broken for good, `--no-backup` updates without a way back |
+| The browser still warns after the setup | Restart the browser. On an iPhone, check the last step: the switch under Certificate Trust Settings. The address must be the printed one |
+| motif does not start after a power cut during an update | Run the script again: it repairs what was cut off |
+| The page does not open | `sudo docker compose -p motif ps` should show every service as running. Otherwise: `sudo docker compose -p motif logs --tail 50` |
+| Signing in is refused at once | Use exactly the printed web address |
+| A speaker does not find the server | Both must be in the same network; guest networks and some mesh systems block the search. Give the speaker the address by hand (step 5) |
+| A speaker shows as playing but is silent | The machine's address changed. Give it its old address back in the router |
+| The music library is unavailable or empty | Is the disk or share mounted? May everybody read it? If the script warned about your folder, also run `sudo docker compose -p motif restart server` |
+| The machine has a new address for good | Run the script again; it names the command if the old address was set with `--address`. Speakers find the server again by themselves within about two minutes. One that does not (another network, no DNS-SD) must be set up again: `sudo motif-node-setup -force -server https://<the server's IP address>:9443` |
+
+**Network.** motif needs TCP 80, 443, 9443 and 1704 and UDP 5353 from your own network. The script changes no firewall, and a `ufw` rule does not close ports that Docker opened. **Never forward these ports in your router**: motif is made for the home network only.

@@ -1,0 +1,132 @@
+/* The head of the Library (style lab "glass", .page-head of a folder): on the page, without a surface. */
+.header {
+  display: grid;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  scroll-margin-block: 6rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  justify-self: start;
+  max-width: 100%;
+  min-height: var(--motif-touch-target-min);
+  margin-inline-start: calc(-1 * var(--motif-space-2));
+  padding-inline: var(--motif-space-2) var(--motif-space-3);
+  border-radius: var(--motif-radius-full);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.back[data-hovered] {
+  background: var(--motif-fill);
+  color: var(--motif-ink);
+}
+
+.back > svg {
+  flex: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-3) var(--motif-space-5);
+}
+
+.row > .cover {
+  inline-size: clamp(4.5rem, 12vw, 7.5rem);
+  border-radius: 18px;
+  box-shadow: 0 16px 30px -14px var(--motif-hole), var(--motif-shadow-1);
+}
+
+.words {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-family: var(--motif-font-display);
+  font-size: clamp(1.625rem, 3.2vw, 2.125rem);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-display);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.title:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--motif-space-1);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.levelLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding-inline: 2px;
+  border-radius: var(--motif-radius-sm);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.levelLink[data-hovered] {
+  color: var(--motif-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-3);
+}
+
+.actions svg {
+  flex: none;
+  fill: currentColor;
+}
+
+/* On a phone two buttons share one line below the name; a single one stays beside it. */
+@media (max-width: 700px) {
+  .row {
+    column-gap: var(--motif-space-3);
+  }
+
+  /* The tools stay beside the name. */
+  .words {
+    flex-basis: 7rem;
+  }
+
+  .actions:has(> :nth-child(2)) {
+    flex: 1 0 100%;
+  }
+
+  .actions:has(> :nth-child(2)) > * {
+    flex: 1 1 auto;
+  }
+}

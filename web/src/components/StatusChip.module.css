@@ -1,0 +1,179 @@
+/*
+ * The one status chip (rule R1, FEAT-110). The anatomy is written in :where() so it has no
+ * specificity: a badge's own variant class (Offline's dashed border, a role's colours) always wins,
+ * whatever order the stylesheets load in.
+ */
+:where(.chip) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--motif-space-1);
+  box-sizing: border-box;
+  /* No visible edge: the soft fill is the chip. Forced colours drop fills and draw this one. */
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: var(--motif-line-height-snug);
+  white-space: nowrap;
+}
+
+:where(.md) {
+  min-height: 1.5rem;
+  padding: 0.0625rem 0.625rem 0.0625rem var(--motif-space-2);
+  font-size: 0.8125rem;
+}
+
+:where(.sm) {
+  min-height: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: var(--motif-font-size-xs);
+}
+
+.icon {
+  display: inline-flex;
+}
+
+/* The soft label: a role, a right, a publication state. A live state is a signal (below). */
+.playing,
+.success {
+  background: var(--motif-color-success-bg);
+  color: var(--motif-color-success-text);
+}
+
+/* Starting, waiting, connecting. */
+.info {
+  background: var(--motif-color-info-bg);
+  color: var(--motif-color-info-text);
+}
+
+/* Paused, stopping, in use, unknown. */
+.neutral {
+  color: var(--motif-color-text);
+}
+
+.warning {
+  background: var(--motif-color-warning-bg);
+  color: var(--motif-color-warning-text);
+}
+
+/* Source failed, output fault, stop unconfirmed, rejected. */
+.danger {
+  background: var(--motif-color-danger-bg);
+  color: var(--motif-color-danger-text);
+}
+
+/* The signal (ADR 0119): what a speaker, a source or a playback does right now. No box and no disc: the
+   glyph itself is lit, then the word in the ink of the surface where one is
+   shown. A surface with a light of its own (a card, a pane, the playback bar) sets --signal-* and so lights the
+   lamp in its own colours. */
+.signal.signal {
+  position: relative; /* holds the hidden word of a quiet signal */
+  gap: 0.4375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--motif-font-size-sm);
+  color: var(--signal-text, var(--motif-color-text));
+  --signal-lamp: var(--signal-on, var(--motif-color-text-muted));
+}
+
+.signal .icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  color: var(--signal-lamp);
+}
+
+.signal.signal.sm {
+  font-size: inherit;
+}
+
+.signal.sm .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.signal .icon > svg {
+  width: 82%;
+  height: 82%;
+}
+
+.signal.signal:is(.playing, .success),
+.signal.signal[data-lamp='on'] {
+  --signal-lamp: var(--signal-on, var(--motif-signal-on));
+}
+
+.signal.signal.info {
+  --signal-lamp: var(--signal-on, var(--motif-signal-wait));
+}
+
+.signal.signal.warning {
+  --signal-lamp: var(--signal-warn, var(--motif-signal-warn));
+}
+
+.signal.signal.danger {
+  --signal-lamp: var(--signal-fault, var(--motif-signal-fault));
+}
+
+/* Online, ready: a steady light in its own glow. */
+.signal[data-lamp='on'] .icon {
+  background: color-mix(in srgb, var(--signal-lamp) 16%, transparent);
+}
+
+/* In motion or awaited: a ring leaves the lamp. */
+.signal.info .icon {
+  position: relative;
+}
+
+.signal.info .icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--signal-lamp);
+  border-radius: 50%;
+  animation: call 1.6s var(--motif-easing-enter) infinite;
+}
+
+@keyframes call {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* Nobody is there: the lamp is out, only its glyph is left. */
+.signal[data-lamp='off'] {
+  color: var(--signal-text-off, var(--motif-color-text-muted));
+}
+
+.signal[data-lamp='off'] .icon {
+  background: none;
+  color: inherit;
+}
+
+.signal[data-lamp='off'] .icon > svg {
+  width: 88%;
+  height: 88%;
+}
+
+@media (forced-colors: active) {
+  .chip {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .signal .icon {
+    background: none;
+    color: CanvasText;
+  }
+}

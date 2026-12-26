@@ -1,0 +1,9 @@
+# Scenario of the lab Pi ("Lab Pi", FEAT-031): one Bluetooth-capable node whose
+# Node API listens on port 18000, the port the lab relay (compose.lab.yaml)
+# forwards. node-sim runs natively on the Pi: node-sim/README.md, "Running on a
+# real board (lab)". A scenario node has no name field; the pairing code printed
+# in the log identifies it.
+nodes:
+  - outputs: [{id: analog, name: Analog jack}, {id: hdmi, name: HDMI}]
+    bluetooth: true
+    nodeApiPort: 18000

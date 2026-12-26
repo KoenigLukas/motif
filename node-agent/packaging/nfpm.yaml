@@ -1,0 +1,78 @@
+# nfpm configuration of the node package (ADR 0018, ADR 0121). Built by
+# build.sh, which stages the generated files and sets ARCH, VERSION and STAGE.
+name: motif-node
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: none
+section: sound
+priority: optional
+maintainer: motif project <noreply@localhost.invalid>
+description: |-
+  motif speaker node agent
+  Plays the audio of a motif server on this device's sound outputs and takes a
+  phone's audio over Bluetooth. Pair the node with "sudo motif-node-setup".
+license: Apache-2.0
+depends:
+  - systemd (>= 254)
+  - init-system-helpers
+  - bluez (>= 5.82)
+  - bluez-alsa-utils (>= 4.3.1)
+  - bluez-alsa-utils (<< 4.4~)
+  - snapclient (>= 0.31.0)
+  - snapclient (<< 0.31.1~)
+scripts:
+  postinstall: packaging/scripts/postinst
+  preremove: packaging/scripts/prerm
+  postremove: packaging/scripts/postrm
+contents:
+  - src: ${STAGE}/motif-node
+    dst: /usr/bin/motif-node
+    expand: true
+    file_info: {mode: 0755, owner: root, group: root}
+  - src: packaging/motif-node-setup
+    dst: /usr/sbin/motif-node-setup
+    file_info: {mode: 0755, owner: root, group: root}
+  - src: packaging/motif-node.yaml
+    dst: /etc/motif/motif-node.yaml
+    type: config
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/motif-node.service
+    dst: /usr/lib/systemd/system/motif-node.service
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/dropins/bluetooth.conf
+    dst: /usr/lib/systemd/system/bluetooth.service.d/50-motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/dropins/bluealsa.conf
+    dst: /usr/lib/systemd/system/bluealsa.service.d/50-motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/dropins/bluealsa-aplay.conf
+    dst: /usr/lib/systemd/system/bluealsa-aplay.service.d/50-motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/dropins/snapclient.conf
+    dst: /usr/lib/systemd/system/snapclient.service.d/50-motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/bluetooth-main.conf
+    dst: /usr/share/motif-node/bluetooth-main.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/sysusers.conf
+    dst: /usr/lib/sysusers.d/motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/tmpfiles.conf
+    dst: /usr/lib/tmpfiles.d/motif-node.conf
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: ${STAGE}/copyright
+    dst: /usr/share/doc/motif-node/copyright
+    expand: true
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: ${STAGE}/THIRD_PARTY_NOTICES
+    dst: /usr/share/doc/motif-node/THIRD_PARTY_NOTICES
+    expand: true
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: ${STAGE}/changelog.gz
+    dst: /usr/share/doc/motif-node/changelog.gz
+    expand: true
+    file_info: {mode: 0644, owner: root, group: root}
+  - src: packaging/lintian-overrides
+    dst: /usr/share/lintian/overrides/motif-node
+    file_info: {mode: 0644, owner: root, group: root}

@@ -1,0 +1,12 @@
+{
+  "relied": {
+    "connect_error": "org.bluez.Error.InProgress",
+    "skipped": false
+  },
+  "info": {
+    "connect_bucket": "\u003c1",
+    "connect_seconds": 0,
+    "laptop_reported_radio_off": true,
+    "link_dropped_by_radio_off": true
+  }
+}

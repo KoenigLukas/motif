@@ -1,0 +1,67 @@
+# Go toolchain container of milestone A (ADR 0036, ADR 0040). Start it through
+# server/toolchain.sh (Git Bash, Linux, macOS) or server/toolchain.ps1
+# (PowerShell); they set the MOTIF_* variables below.
+#
+# No hardcoded `name:` so parallel git worktrees keep distinct Compose
+# projects. The volumes are named, shared across worktrees and created by the
+# wrappers (which read the mount point of motif-go-tmp).
+services:
+  go:
+    # Built by the wrappers from toolchain/Dockerfile.
+    image: motif-go-toolchain:local
+    pull_policy: never
+    # The host's Docker network namespace (the Docker Desktop VM on Windows and
+    # macOS): ports that the dev, staging and end-to-end stacks publish on
+    # 127.0.0.1 are reachable here as they are on the host.
+    network_mode: host
+    # The checkout and the scratch volume are mounted under the paths the
+    # Docker Engine knows them by (on Docker Desktop for Windows
+    # /run/desktop/mnt/host/c/... and /var/lib/docker/volumes/...), so the
+    # absolute paths that Compose and testcontainers-go pass to the engine
+    # resolve: bind-mounted secrets of .dev/ and .staging/, and the secrets the
+    # end-to-end tests write to their temporary folders. /repo links to the
+    # checkout.
+    working_dir: ${MOTIF_REPO:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}/server
+    volumes:
+      - ../..:${MOTIF_REPO:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
+      - go-tmp:${MOTIF_TMP:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
+      # The git directory of the checkout, read-only. A worktree's .git file
+      # names a host path that the container cannot follow.
+      - type: bind
+        source: ${MOTIF_GIT_COMMON_DIR:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
+        target: /git
+        read_only: true
+      - go-mod:/go/pkg/mod
+      - go-cache:/root/.cache
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      MOTIF_REPO: ${MOTIF_REPO}
+      MOTIF_GIT_DIR_REL: ${MOTIF_GIT_DIR_REL:-.}
+      TMPDIR: ${MOTIF_TMP}
+      # Every worktree is mounted under its own path, and without -trimpath Go puts that path into
+      # the build cache's keys, so each worktree filled the shared motif-go-cache with its own copy
+      # of every package (ADR 0106). Trimmed, worktrees share the entries of unchanged packages.
+      GOFLAGS: -trimpath
+      # Lab relay overrides (FEAT-031, compose.lab.yaml); empty means its defaults.
+      MOTIF_LAB_GATEWAY: ${MOTIF_LAB_GATEWAY:-}
+      MOTIF_LAB_NODE1_ADDR: ${MOTIF_LAB_NODE1_ADDR:-}
+      MOTIF_LAB_NODE1_PORT: ${MOTIF_LAB_NODE1_PORT:-}
+      # Containers that testcontainers-go starts publish their ports on the
+      # host; reach them through Docker Desktop's host name, or on localhost
+      # with a native Linux engine (toolchain.sh sets it there, TI-057).
+      TESTCONTAINERS_HOST_OVERRIDE: ${MOTIF_TESTCONTAINERS_HOST:-host.docker.internal}
+      # Set by toolchain.sh on a native Linux engine: files written into the
+      # checkout as root go back to this user when the command ends.
+      MOTIF_HOST_UID: ${MOTIF_HOST_UID:-}
+      MOTIF_HOST_GID: ${MOTIF_HOST_GID:-}
+
+volumes:
+  go-tmp:
+    name: motif-go-tmp
+    external: true
+  go-mod:
+    name: motif-go-mod
+    external: true
+  go-cache:
+    name: motif-go-cache
+    external: true

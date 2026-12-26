@@ -1,0 +1,1 @@
+export { SpeakerGroupDetailPage } from './SpeakerGroupDetailPage';

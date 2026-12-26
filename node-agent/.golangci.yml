@@ -1,0 +1,45 @@
+# golangci-lint configuration of the node agent (ADR 0018 lint check, ADR 0027).
+# Run inside node-agent/ with `go tool task lint`.
+version: "2"
+
+run:
+  timeout: 15m
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - revive
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        # internal/lab (SSH and staging helpers for hardware checks, FEAT-035.3)
+        # never reaches the agent itself.
+        agent-program:
+          files: ["**/node-agent/cmd/**", "**/node-agent/internal/**", "!**/node-agent/internal/lab/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/node-agent/internal/lab
+              desc: internal/lab is for hardware checks only (ADR 0027, FEAT-035)
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: ^tools/
+        linters: [gosec]
+        text: "G(204|304|703)"
+      - path: _test\.go$
+        linters: [gosec]
+        text: "G(204|304|703)"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/KoenigLukas/motif/node-agent

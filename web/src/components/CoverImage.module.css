@@ -1,0 +1,26 @@
+.cover {
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-color-surface-sunken);
+  object-fit: cover;
+  box-shadow: var(--motif-shadow-1);
+}
+
+.placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--motif-color-text-muted);
+  box-shadow: inset 0 0 0 1px var(--motif-color-border);
+}
+
+/* The playback page's cover: as wide as the column up to 20 rem, always square. */
+.large {
+  flex: none;
+  width: min(100%, 20rem);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--motif-radius-lg, var(--motif-radius-md));
+}

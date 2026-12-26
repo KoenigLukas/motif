@@ -1,0 +1,11 @@
+# Input: contracts/openapi/client-api.yaml. Run from node-agent/ with
+# `go tool task generate`. The node calls this API, so there is a client and no
+# server. The shared types of common.yaml come from package common
+# (import-mapping), so the documents are used as they are, without bundling.
+package: clientapi
+output: internal/contract/clientapi/clientapi.gen.go
+generate:
+  client: true
+  models: true
+import-mapping:
+  ./common.yaml: github.com/KoenigLukas/motif/node-agent/internal/contract/common

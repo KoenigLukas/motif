@@ -1,0 +1,128 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+}
+
+.status {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name actions'
+    'size actions'
+    'state state';
+  gap: var(--motif-space-1) var(--motif-space-3);
+  align-items: center;
+  padding: var(--motif-space-2) var(--motif-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+  min-width: 0;
+}
+
+.row:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.rowError {
+  border-color: var(--motif-color-danger);
+}
+
+.name {
+  grid-area: name;
+  font-weight: var(--motif-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.size {
+  grid-area: size;
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-sm);
+}
+
+.state {
+  grid-area: state;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  gap: var(--motif-space-2);
+}
+
+.progress {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  max-width: 16rem;
+  height: 0.5rem;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-hole);
+  accent-color: var(--motif-color-accent);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--motif-hole);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-gem);
+}
+
+.progress::-moz-progress-bar {
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-gem);
+}
+
+@media (forced-colors: active) {
+  .progress {
+    appearance: auto;
+  }
+}
+
+.error {
+  color: var(--motif-color-danger-text);
+}

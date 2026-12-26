@@ -1,0 +1,66 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  padding: var(--motif-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+}
+
+.ok {
+  border-color: color-mix(in srgb, var(--motif-color-success) 40%, transparent);
+  background: var(--motif-color-success-bg);
+  color: var(--motif-color-success-text);
+}
+
+.partial {
+  border-color: color-mix(in srgb, var(--motif-color-warning) 40%, transparent);
+  background: var(--motif-color-warning-bg);
+  color: var(--motif-color-warning-text);
+}
+
+.failed {
+  border-color: color-mix(in srgb, var(--motif-color-danger) 40%, transparent);
+  background: var(--motif-color-danger-bg);
+  color: var(--motif-color-danger-text);
+}
+
+.heading {
+  margin: 0;
+}
+
+.body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 0.125rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}

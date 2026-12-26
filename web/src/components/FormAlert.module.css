@@ -1,0 +1,9 @@
+.wrapper {
+  width: 100%;
+  border-radius: var(--motif-radius-md);
+}
+
+.wrapper:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}

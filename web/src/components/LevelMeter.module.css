@@ -1,0 +1,67 @@
+/* A small level meter. It shows a live state, so it may loop (ADR 0119); it moves only `transform`, and the
+   global reduced-motion rule (styles/base.css) ends every animation. */
+.meter {
+  flex: none;
+  width: 0.95em;
+  height: 0.85em;
+  fill: currentColor;
+}
+
+.meter > rect {
+  transform: scaleY(var(--level));
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.meter > :nth-child(1) {
+  --level: 0.55;
+}
+
+.meter > :nth-child(2) {
+  --level: 1;
+}
+
+.meter > :nth-child(3) {
+  --level: 0.7;
+}
+
+.meter > :nth-child(4) {
+  --level: 0.4;
+}
+
+.meter[data-active] > rect {
+  animation: meter 1.1s var(--motif-easing-standard) infinite alternate;
+}
+
+.meter[data-active] > :nth-child(2) {
+  animation-duration: 0.8s;
+  animation-delay: -0.5s;
+}
+
+.meter[data-active] > :nth-child(3) {
+  animation-duration: 0.95s;
+  animation-delay: -0.2s;
+}
+
+.meter[data-active] > :nth-child(4) {
+  animation-duration: 0.7s;
+  animation-delay: -0.35s;
+}
+
+@keyframes meter {
+  0% {
+    transform: scaleY(0.25);
+  }
+
+  40% {
+    transform: scaleY(0.85);
+  }
+
+  70% {
+    transform: scaleY(0.45);
+  }
+
+  100% {
+    transform: scaleY(1);
+  }
+}

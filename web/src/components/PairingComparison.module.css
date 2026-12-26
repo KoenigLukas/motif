@@ -1,0 +1,60 @@
+.pairing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  padding: var(--motif-space-4);
+  /* Info plate: the info fill with a dashed info edge (shape cue kept). */
+  border: 1px dashed var(--motif-color-info);
+  border-radius: var(--motif-radius-xl);
+  background: var(--motif-color-info-bg);
+  color: var(--motif-color-info-text);
+}
+
+.pairing p {
+  margin: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--motif-font-size-lg);
+}
+
+.code {
+  /* Numeral style: Sora, tabular. */
+  font-family: var(--motif-font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  font-size: var(--motif-font-size-3xl);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: 0.08em;
+  line-height: var(--motif-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.expired {
+  color: var(--motif-color-info-text);
+  text-decoration: line-through;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+}
+
+.note {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-info-text);
+}
+
+@media (min-width: 768px) {
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+.question {
+  font-weight: var(--motif-font-weight-medium);
+}

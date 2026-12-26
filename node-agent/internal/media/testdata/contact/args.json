@@ -1,0 +1,23 @@
+{
+  "relied": {
+    "args": [
+      "--hostID",
+      "<host-id>",
+      "-h",
+      "<host>",
+      "-p",
+      "<port>",
+      "-s",
+      "<device>",
+      "--player",
+      "alsa",
+      "--mixer",
+      "software:poly:2",
+      "--logsink",
+      "stderr"
+    ]
+  },
+  "info": {
+    "note": "The arguments the agent passes; every later phase of the contact test starts snapclient with them."
+  }
+}

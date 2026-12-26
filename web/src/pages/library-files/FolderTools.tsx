@@ -1,0 +1,86 @@
+import { useEffect, useRef } from 'react';
+import { useIntl } from 'react-intl';
+import { Button, RowMenu, UploadDropZone, type RowMenuItem, type UploadDropZoneProps } from '../../components';
+import { joinClasses } from '../../components/classNames';
+import { useFocusHelpers } from '../../hooks/useFocusHelpers';
+import styles from './FolderTools.module.css';
+import { useFileDrag } from './useFileDrag';
+
+/** What this user may do in the open folder; an absent tool is not offered. */
+export interface FolderToolsProps {
+  readonly upload?: UploadDropZoneProps | undefined;
+  readonly onNewFolder?: (() => void) | undefined;
+  readonly arrange?: { readonly isOn: boolean; readonly onChange: (isOn: boolean) => void } | undefined;
+  readonly reset?: { readonly isDisabled: boolean; readonly onPress: () => void } | undefined;
+  readonly onRemoveCover?: (() => void) | undefined;
+  /** Nothing is in the folder yet: Upload has its word on a phone too. */
+  readonly isEmpty?: boolean;
+}
+
+/** The menu button of the tools, which takes the focus back when one of their dialogs closes. */
+export const toolsMenuButton = () => document.querySelector<HTMLElement>('[data-folder-menu]');
+
+/**
+ * The tools of those who manage the library, in the row of the heading: Upload, and a menu with the rest;
+ * while the folder is arranged, "Done" stands in place of the menu. The drop zone of LF-6 is the Upload
+ * button at rest; while files are dragged over the window it covers the page.
+ */
+export function FolderTools({ upload, onNewFolder, arrange, reset, onRemoveCover, isEmpty = false }: FolderToolsProps) {
+  const intl = useIntl();
+  const isDragging = useFileDrag(upload !== undefined);
+  const { focusAfterDialog } = useFocusHelpers();
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const isArranging = arrange?.isOn ?? false;
+
+  // "Arrange" may first have to read the saved order: the focus follows once the button is another one.
+  const followsTo = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (followsTo.current !== isArranging) return;
+    followsTo.current = null;
+    focusAfterDialog(() => (isArranging ? doneRef.current : toolsMenuButton()));
+  }, [isArranging, focusAfterDialog]);
+  const setArranging = (isOn: boolean) => {
+    followsTo.current = isOn;
+    arrange?.onChange(isOn);
+  };
+
+  const tools: RowMenuItem[] = [];
+  if (onNewFolder) tools.push({ id: 'newFolder', label: intl.formatMessage({ id: 'libraries.files.newFolder' }) });
+  if (arrange) tools.push({ id: 'arrange', label: intl.formatMessage({ id: 'libraries.files.arrange' }) });
+  if (reset) {
+    tools.push({ id: 'reset', label: intl.formatMessage({ id: 'libraries.files.resetOrder' }), isDisabled: reset.isDisabled });
+  }
+  if (onRemoveCover) {
+    tools.push({ id: 'removeCover', label: intl.formatMessage({ id: 'libraries.files.removeCover' }), separatorBefore: true, destructive: true });
+  }
+  const run = (id: string) => {
+    if (id === 'newFolder') onNewFolder?.();
+    else if (id === 'arrange') setArranging(true);
+    else if (id === 'reset') reset?.onPress();
+    else onRemoveCover?.();
+  };
+
+  return (
+    <div className={styles.tools}>
+      {upload ? (
+        <div className={joinClasses(styles.upload, isDragging && styles.dropping, isEmpty && styles.worded)}>
+          <UploadDropZone {...upload} />
+        </div>
+      ) : null}
+      {isArranging ? (
+        <Button ref={doneRef} variant="primary" onPress={() => setArranging(false)}>
+          {intl.formatMessage({ id: 'common.action.done' })}
+        </Button>
+      ) : tools.length > 0 ? (
+        <span className={styles.menu}>
+          <RowMenu
+            label={intl.formatMessage({ id: 'libraries.files.tools' })}
+            items={tools}
+            onAction={run}
+            triggerProps={{ 'data-folder-menu': '' }}
+          />
+        </span>
+      ) : null}
+    </div>
+  );
+}

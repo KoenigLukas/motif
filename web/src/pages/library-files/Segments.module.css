@@ -1,0 +1,10 @@
+.lock {
+  display: inline-flex;
+  margin-inline-start: 0.4em;
+  vertical-align: middle;
+}
+
+.lock > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}

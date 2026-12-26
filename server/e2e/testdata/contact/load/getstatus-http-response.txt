@@ -1,0 +1,10 @@
+HTTP/1.0 200 OK
+Server: Snapcast
+Content-Type: application/json
+Content-Length: 1891
+
+<body>
+HTTP/1.0 200 OK
+Server: Snapcast
+Content-Type: application/json
+Content-Length: 0

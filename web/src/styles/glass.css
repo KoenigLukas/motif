@@ -1,0 +1,356 @@
+/*
+ * Calm gray, tinted where music plays (ADR 0139), with small pictures in colours of their own (ADR 0142). The page, its cards and its controls are gray and never
+ * change. A surface that plays carries the attribute data-lit and one value inline, --motif-ground: the
+ * large colour of its cover. Its background takes a share of that colour, --motif-tint; writing, controls
+ * and the accent stay as they are. Lightness is fixed by the formulas here and the chroma of the ground is
+ * bounded in src/theme/bounds.ts, so text is readable on any cover, which src/theme/contrast.test.ts
+ * proves from this file.
+ *
+ * The picture of a place, a drawn speaker or a folder without a cover carries data-hue and --motif-hue, and
+ * wears --motif-tile with --motif-symbol or --motif-hill on it: the same lightness for every hue, so none stands out.
+ *
+ * To change the look, change --motif-wall, --motif-card, --motif-accent, --motif-tint and --motif-glow.
+ * The lightness of a playing surface is fixed in the [data-lit] blocks, near that of --motif-card.
+ *
+ * Light and dark: light by default; dark with the system unless html[data-theme="light"], always with
+ * html[data-theme="dark"]. The dark blocks stand twice and are the same (checked by the test).
+ */
+
+/* Registered, so the tint of a surface can fade. A gray: what is not lit has no colour. */
+@property --motif-ground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: oklch(0.5 0 0);
+}
+
+/* The hue of an element with data-hue, set inline. */
+@property --motif-hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  /* 1: the bars and the buttons on covers are opaque (reduced transparency, more contrast, forced colours, no blur). */
+  --motif-opaque: 0;
+  /* The blur behind the bars, sheets and dialogs. */
+  --motif-frost: blur(24px);
+  /* A song change moves the light, not the page. */
+  --motif-duration-light: 1.1s;
+}
+
+[data-lit] {
+  transition: --motif-ground var(--motif-duration-light) ease;
+}
+
+/* ---------- Light ---------- */
+:root,
+[data-lit] {
+  color-scheme: light;
+
+  /* The page, a card on it, the accent and its label. What is lighter or darker than one of them is made in
+     oklab(): Chromium drops the hue of a colour this close to gray in oklch(), which turns it brown. */
+  --motif-wall: #dcdddf;
+  --motif-card: #f2f2f2;
+  --motif-accent: #2b2c2f;
+  --motif-on-accent: #ffffff;
+  /* The share of a cover's colour a playing surface takes, and how much lighter the page is at the top. */
+  --motif-tint: 0.5;
+  --motif-glow: 0.02;
+
+  /* Text, quiet text. */
+  --motif-ink: #17181a;
+  --motif-soft: #47484c;
+
+  /* Cards, and what lies on other content: the bars, then menus and dialogs, then a button on a cover. */
+  --motif-dense: oklab(from var(--motif-card) calc(l + 0.015) a b / max(0.94, var(--motif-opaque)));
+  --motif-dense-lit: oklab(from var(--motif-card) calc(l + 0.02) a b / max(0.94, var(--motif-opaque)));
+  --motif-float: oklab(from var(--motif-card) calc(l + 0.03) a b);
+  --motif-disc: oklab(from var(--motif-card) l a b / max(0.88, var(--motif-opaque)));
+
+  /* Marks on a surface: a touched or quiet control, a chosen or raised one,
+     a raised one touched, a groove, a text field. */
+  --motif-fill: rgb(0 0 0 / 0.035);
+  --motif-fill-2: rgb(0 0 0 / 0.08);
+  --motif-fill-3: rgb(0 0 0 / 0.11);
+  --motif-hole: rgb(0 0 0 / 0.16);
+  --motif-well: var(--motif-card);
+  /* A hairline between things, and the edge of a control (3:1). */
+  --motif-line: rgb(0 0 0 / 0.13);
+  --motif-edge: #68696d;
+  /* The filled part of a volume slider. */
+  --motif-lit: #45464a;
+
+  /* Depth: the shade under a card. */
+  --motif-shade: rgb(0 0 0 / 0.28);
+  --motif-scrim: rgb(0 0 0 / 0.38);
+
+  /* What a state says: fine, take care, broken. The solid one carries --motif-on-bad. */
+  --motif-ok: oklch(0.4 0.1 155);
+  --motif-warn: oklch(0.415 0.1 70);
+  --motif-bad: oklch(0.43 0.16 27);
+  --motif-on-bad: oklch(0.98 0.012 27);
+  /* The ground of a notice in the colour of its state. */
+  --motif-ok-mist: oklch(from var(--motif-ok) 0.91 0.045 h);
+  --motif-warn-mist: oklch(from var(--motif-warn) 0.91 0.05 h);
+  --motif-bad-mist: oklch(from var(--motif-bad) 0.91 0.04 h);
+
+  /* The cone of a speaker: its cloth and its frame. */
+  --motif-cone: oklch(from var(--motif-ground) 0.75 calc(c * 0.5) h);
+  --motif-cone-rim: oklch(from var(--motif-ground) 0.68 calc(c * 0.6) h);
+
+  /* The lightness of the four shades of a built-in avatar (ADR 0140): its ground, and what is drawn on it. */
+  --motif-face-ground: 0.85;
+  --motif-face-deep: 0.4;
+  --motif-face-mid: 0.63;
+  --motif-face-pale: 0.975;
+
+  /* The lightness and chroma of what has a hue of its own (ADR 0142): its tile, and the symbol on it. */
+  --motif-tile-l: 0.835;
+  --motif-tile-c: 0.068;
+  --motif-symbol-l: 0.36;
+  --motif-symbol-c: 0.08;
+  /* The hills in the picture of a place (ADR 0144). */
+  --motif-hill-l: 0.47;
+  --motif-hill-c: 0.095;
+}
+
+/* What plays: its light falls in from the corner (lamp), through pane to deep; then the bars. */
+[data-lit] {
+  --motif-lamp: oklch(from var(--motif-ground) 0.871 calc(c * var(--motif-tint)) h);
+  --motif-pane: oklch(from var(--motif-ground) 0.901 calc(c * var(--motif-tint) * 0.8) h);
+  --motif-deep: oklch(from var(--motif-ground) 0.916 calc(c * var(--motif-tint) * 0.6) h);
+  --motif-dense: oklch(from var(--motif-ground) 0.901 calc(c * var(--motif-tint) * 0.5) h);
+  --motif-dense-lit: oklch(from var(--motif-ground) 0.881 calc(c * var(--motif-tint) * 0.8) h);
+  /* The hills of a place stand out a little more beside a tint. */
+  --motif-hill-l: 0.44;
+}
+
+/* ---------- Dark: follows the system unless light is chosen ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']),
+  :root:not([data-theme='light']) [data-lit] {
+    color-scheme: dark;
+    --motif-wall: #17181a;
+    --motif-card: #28292b;
+    --motif-accent: #eceef0;
+    --motif-on-accent: #141414;
+    --motif-tint: 0.65;
+    --motif-glow: 0.02;
+    --motif-ink: #fafafa;
+    --motif-soft: #d6d7d9;
+    --motif-fill: rgb(255 255 255 / 0.05);
+    --motif-fill-2: rgb(255 255 255 / 0.1);
+    --motif-fill-3: rgb(255 255 255 / 0.14);
+    --motif-hole: rgb(0 0 0 / 0.3);
+    --motif-well: rgb(0 0 0 / 0.24);
+    --motif-line: rgb(255 255 255 / 0.15);
+    --motif-edge: #c4c5c8;
+    --motif-lit: #dcdde0;
+    --motif-shade: rgb(0 0 0 / 0.5);
+    --motif-scrim: rgb(0 0 0 / 0.55);
+    --motif-ok: oklch(0.83 0.15 155);
+    --motif-warn: oklch(0.85 0.12 80);
+    --motif-bad: oklch(0.855 0.088 26);
+    --motif-on-bad: oklch(0.2 0.05 28);
+    --motif-ok-mist: oklch(from var(--motif-ok) 0.33 0.05 h);
+    --motif-warn-mist: oklch(from var(--motif-warn) 0.33 0.05 h);
+    --motif-bad-mist: oklch(from var(--motif-bad) 0.33 0.07 h);
+    --motif-cone: oklch(from var(--motif-ground) 0.2 calc(c * 0.5) h);
+    --motif-cone-rim: oklch(from var(--motif-ground) 0.26 calc(c * 0.6) h);
+    --motif-face-ground: 0.76;
+    --motif-face-deep: 0.33;
+    --motif-face-mid: 0.56;
+    --motif-face-pale: 0.94;
+    --motif-tile-l: 0.375;
+    --motif-tile-c: 0.055;
+    --motif-symbol-l: 0.91;
+    --motif-symbol-c: 0.05;
+    --motif-hill-l: 0.7;
+    --motif-hill-c: 0.085;
+  }
+
+  :root:not([data-theme='light']) [data-lit] {
+    --motif-lamp: oklch(from var(--motif-ground) 0.32 calc(c * var(--motif-tint)) h);
+    --motif-pane: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.8) h);
+    --motif-deep: oklch(from var(--motif-ground) 0.27 calc(c * var(--motif-tint) * 0.6) h);
+    --motif-dense: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.5) h);
+    --motif-dense-lit: oklch(from var(--motif-ground) 0.3 calc(c * var(--motif-tint) * 0.8) h);
+    --motif-hill-l: 0.72;
+    --motif-hill-c: 0.09;
+  }
+}
+
+/* ---------- Dark: chosen (the same as the block above) ---------- */
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-lit] {
+  color-scheme: dark;
+  --motif-wall: #17181a;
+  --motif-card: #28292b;
+  --motif-accent: #eceef0;
+  --motif-on-accent: #141414;
+  --motif-tint: 0.65;
+  --motif-glow: 0.02;
+  --motif-ink: #fafafa;
+  --motif-soft: #d6d7d9;
+  --motif-fill: rgb(255 255 255 / 0.05);
+  --motif-fill-2: rgb(255 255 255 / 0.1);
+  --motif-fill-3: rgb(255 255 255 / 0.14);
+  --motif-hole: rgb(0 0 0 / 0.3);
+  --motif-well: rgb(0 0 0 / 0.24);
+  --motif-line: rgb(255 255 255 / 0.15);
+  --motif-edge: #c4c5c8;
+  --motif-lit: #dcdde0;
+  --motif-shade: rgb(0 0 0 / 0.5);
+  --motif-scrim: rgb(0 0 0 / 0.55);
+  --motif-ok: oklch(0.83 0.15 155);
+  --motif-warn: oklch(0.85 0.12 80);
+  --motif-bad: oklch(0.855 0.088 26);
+  --motif-on-bad: oklch(0.2 0.05 28);
+  --motif-ok-mist: oklch(from var(--motif-ok) 0.33 0.05 h);
+  --motif-warn-mist: oklch(from var(--motif-warn) 0.33 0.05 h);
+  --motif-bad-mist: oklch(from var(--motif-bad) 0.33 0.07 h);
+  --motif-cone: oklch(from var(--motif-ground) 0.2 calc(c * 0.5) h);
+  --motif-cone-rim: oklch(from var(--motif-ground) 0.26 calc(c * 0.6) h);
+  --motif-face-ground: 0.76;
+  --motif-face-deep: 0.33;
+  --motif-face-mid: 0.56;
+  --motif-face-pale: 0.94;
+  --motif-tile-l: 0.375;
+  --motif-tile-c: 0.055;
+  --motif-symbol-l: 0.91;
+  --motif-symbol-c: 0.05;
+  --motif-hill-l: 0.7;
+  --motif-hill-c: 0.085;
+}
+
+:root[data-theme='dark'] [data-lit] {
+  --motif-lamp: oklch(from var(--motif-ground) 0.32 calc(c * var(--motif-tint)) h);
+  --motif-pane: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.8) h);
+  --motif-deep: oklch(from var(--motif-ground) 0.27 calc(c * var(--motif-tint) * 0.6) h);
+  --motif-dense: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.5) h);
+  --motif-dense-lit: oklch(from var(--motif-ground) 0.3 calc(c * var(--motif-tint) * 0.8) h);
+  --motif-hill-l: 0.72;
+  --motif-hill-c: 0.09;
+}
+
+/* ---------- Surfaces composed from the recipe, the same in light and dark ---------- */
+:root {
+  /* Not lit: one gray for every pane. */
+  --motif-lamp: var(--motif-card);
+  --motif-pane: var(--motif-card);
+  --motif-deep: var(--motif-card);
+  --motif-field: radial-gradient(ellipse 95vmax 75vmax at 72% -16%,
+    oklab(from var(--motif-wall) calc(l + var(--motif-glow)) a b),
+    transparent 78%);
+}
+
+:root,
+[data-lit] {
+  /* A surface without music, and the same for what lies on other content. */
+  --motif-sheet: var(--motif-card);
+  --motif-base: var(--motif-card);
+  /* What is chosen, and the main action and a song's progress; loudness wears --motif-lit. */
+  --motif-chosen: var(--motif-accent);
+  --motif-gem-top: oklab(from var(--motif-accent) calc(l + 0.02) a b);
+  --motif-gem-end: oklab(from var(--motif-accent) calc(l + -0.03) a b);
+  --motif-gem: linear-gradient(165deg, var(--motif-gem-top), var(--motif-gem-end));
+  /* A card has no edge: a soft shade lifts it from the page. */
+  --motif-fall: 0 12px 26px -18px var(--motif-shade);
+  /* A place that plays, the same place paused, and the player bar over the page. */
+  --motif-pane-lit: radial-gradient(150% 210% at 0 0, var(--motif-lamp), var(--motif-pane) 62%, var(--motif-deep));
+  --motif-pane-low: radial-gradient(150% 210% at 0 0, var(--motif-pane), var(--motif-deep) 70%);
+  --motif-bar: linear-gradient(100deg, var(--motif-dense-lit), var(--motif-dense) 46%);
+  /* The cone of a speaker, seen from the front. */
+  --motif-cone-face: radial-gradient(circle closest-side,
+    var(--motif-accent) 0 18%,
+    var(--motif-cone) 22% 62%,
+    var(--motif-line) 66% 70%,
+    var(--motif-cone-rim) 73%);
+}
+
+/* What has a hue of its own, --motif-hue: a place, a folder without a cover (ADR 0142). */
+[data-hue] {
+  --motif-tile: oklch(var(--motif-tile-l) var(--motif-tile-c) var(--motif-hue));
+  --motif-symbol: oklch(var(--motif-symbol-l) var(--motif-symbol-c) var(--motif-hue));
+  --motif-hill: oklch(var(--motif-hill-l) var(--motif-hill-c) var(--motif-hue));
+  --motif-hill-ball: oklch(0.98 0.02 var(--motif-hue));
+}
+
+/* ---------- Solid forms: no blur, and bars nobody can see through ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root {
+    --motif-opaque: 1;
+    --motif-frost: none;
+  }
+}
+
+:root[data-transparency='reduce']:root:root {
+  --motif-opaque: 1;
+  --motif-frost: none;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root:root {
+    --motif-opaque: 1;
+    --motif-frost: none;
+  }
+}
+
+/* More contrast: solid, quiet text as strong as text, every line an edge. */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --motif-opaque: 1;
+    --motif-frost: none;
+  }
+
+  :root:root:root,
+  :root:root:root [data-lit] {
+    --motif-soft: var(--motif-ink);
+    --motif-line: var(--motif-edge);
+    /* Here a card, a menu and a dialog have an edge. */
+    --motif-fall: 0 0 0 1px var(--motif-edge);
+    --motif-shadow-3: 0 0 0 1px var(--motif-edge);
+    --motif-field: none;
+    --motif-pane-lit: linear-gradient(var(--motif-base), var(--motif-base));
+    --motif-pane-low: linear-gradient(var(--motif-base), var(--motif-base));
+    --motif-bar: linear-gradient(var(--motif-base), var(--motif-base));
+  }
+}
+
+@media (forced-colors: active) {
+  :root:root:root {
+    --motif-opaque: 1;
+    --motif-frost: none;
+  }
+
+  :root:root:root,
+  :root:root:root [data-lit] {
+    --motif-ink: CanvasText;
+    --motif-soft: CanvasText;
+    --motif-line: CanvasText;
+    --motif-edge: CanvasText;
+    --motif-wall: Canvas;
+    --motif-card: Canvas;
+    --motif-dense: Canvas;
+    --motif-dense-lit: Canvas;
+    --motif-float: Canvas;
+    --motif-disc: Canvas;
+    --motif-field: none;
+    --motif-pane-lit: linear-gradient(var(--motif-base), var(--motif-base));
+    --motif-pane-low: linear-gradient(var(--motif-base), var(--motif-base));
+    --motif-bar: linear-gradient(var(--motif-base), var(--motif-base));
+    --motif-cone-face: none;
+  }
+}
+
+/* ---------- Reduced motion: the light changes at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root {
+    --motif-duration-light: 0.01ms;
+  }
+}
+
+:root[data-motion='reduce']:root:root {
+  --motif-duration-light: 0.01ms;
+}

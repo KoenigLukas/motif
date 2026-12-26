@@ -1,0 +1,117 @@
+/* An empty, missing or waiting page (style lab "glass", .state and .ghosts): it stands free on the page. */
+.scene {
+  --scene-title: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--motif-space-4);
+  min-width: 0;
+  min-height: var(--motif-scene-height, min(28rem, 52dvh));
+  padding: var(--motif-space-6) var(--motif-space-4);
+  text-align: center;
+}
+
+.scene[data-size='pane'] {
+  --scene-title: var(--motif-font-size-lg);
+  gap: var(--motif-space-2);
+  min-height: 0;
+}
+
+.scene > button,
+.scene > a {
+  margin-block-start: var(--motif-space-1);
+}
+
+.title {
+  margin: 0;
+  max-width: 100%;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-ink);
+  font-size: min(var(--scene-title), var(--motif-scene-title, 10rem));
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-display);
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.scene[data-size='pane'] .title {
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+.text {
+  margin: 0;
+  max-width: 30rem;
+  color: var(--motif-soft);
+  text-wrap: balance;
+}
+
+.orb {
+  margin-block-end: var(--motif-space-4);
+}
+
+.scene[data-size='pane'] .orb {
+  display: none;
+}
+
+/* Three tiles of glass, the outer ones tilted, the middle one in front. Inside a pane there is no room for them. */
+.tiles {
+  display: var(--motif-scene-tiles, flex);
+  margin-block-end: var(--motif-space-6);
+}
+
+.tiles > span {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-pane);
+  color: var(--motif-accent);
+  background: linear-gradient(150deg, var(--motif-fill-2), var(--motif-fill));
+  box-shadow: var(--motif-fall);
+}
+
+.tiles > :first-child {
+  transform: translate(18px, 12px) rotate(-9deg);
+}
+
+/* Opaque below its glass, for it lies on the two others. */
+.tiles > :nth-child(2) {
+  z-index: 1;
+  transform: scale(1.14);
+  background: linear-gradient(150deg, var(--motif-fill-2), var(--motif-fill)), var(--motif-base);
+}
+
+.tiles > :last-child {
+  transform: translate(-18px, 12px) rotate(9deg);
+}
+
+.tiles svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.7;
+}
+
+.tiles [data-speaker-cabinet] {
+  inline-size: 34px;
+}
+
+@media (max-width: 767.98px) {
+  .tiles > span {
+    width: 92px;
+    height: 92px;
+  }
+
+  .tiles svg {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (forced-colors: active) {
+  .tiles > span {
+    border-color: CanvasText;
+  }
+}

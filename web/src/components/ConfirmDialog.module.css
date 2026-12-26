@@ -1,0 +1,21 @@
+/* Glass dialog surface, scrim, title and motion come from Overlay.module.css (DialogSurface). */
+.description {
+  color: var(--motif-color-text);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  min-width: 0;
+}
+
+/* A form can do without a sentence. */
+.description:empty {
+  display: none;
+}
+
+/* For dialogs with a foot of their own; new code takes DialogFoot. */
+.actions {
+  composes: foot from './Overlay.module.css';
+}

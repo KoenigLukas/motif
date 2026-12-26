@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit motif verbinden",
+        "description": "Lege für Home Assistant einen eigenen motif-Benutzer an, ohne Administratorrechte und mit Zugriff auf die Räume, die es steuern soll. Home Assistant speichert das Passwort.",
+        "data": {
+          "url": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "url": "Die Adresse, mit der du motif im Browser öffnest, zum Beispiel https://motif.local"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung zu motif ändern",
+        "data": {
+          "url": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "url": "Die Adresse, mit der du motif im Browser öffnest"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neu bei motif anmelden",
+        "description": "motif nimmt das gespeicherte Passwort nicht mehr an, oder sein Zertifikat hat sich geändert.",
+        "data": {
+          "url": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "certificate": {
+        "title": "Ist das dein motif-Server?",
+        "description": "Home Assistant kann das Zertifikat von {url} nicht selbst prüfen. Dein Passwort wurde noch nicht gesendet.\n\nSHA-256-Fingerabdruck:\n\n`{fingerprint}`\n\nVergleiche ihn mit dem, den dein motif-Server nach diesem Befehl in der Zeile „{line}“ ausgibt:\n\n`sudo docker compose -p motif exec server /motif-server fingerprint`\n\nFahre nur fort, wenn beide gleich sind."
+      }
+    },
+    "error": {
+      "cannot_connect": "motif antwortet unter dieser Adresse nicht.",
+      "certificate_changed": "Das ist nicht das Zertifikat, das du zuvor bestätigt hast. Fahre nur fort, wenn du den Grund kennst, zum Beispiel eine Neuinstallation von motif.",
+      "invalid_auth": "Benutzername oder Passwort ist falsch.",
+      "invalid_url": "Gib eine Adresse ein, die mit https:// beginnt.",
+      "throttled": "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal.",
+      "wrong_address": "motif ist für eine andere Adresse eingerichtet. Gib genau die ein, die du im Browser verwendest."
+    },
+    "abort": {
+      "already_configured": "Dieser motif-Server ist schon eingerichtet.",
+      "reauth_successful": "Wieder bei motif angemeldet.",
+      "reconfigure_successful": "Die Verbindung zu motif wurde geändert."
+    }
+  },
+  "exceptions": {
+    "announce_not_supported": {
+      "message": "motif kann noch keine Durchsagen abspielen."
+    },
+    "library_missing": {
+      "message": "Diese Bibliothek gibt es in motif nicht mehr, oder sie ist für diesen Benutzer nicht freigegeben."
+    },
+    "library_not_queueable": {
+      "message": "motif kann nur Lieder und Ordner an die Warteschlange anhängen, keine ganze Bibliothek."
+    },
+    "media_not_supported": {
+      "message": "motif spielt nur Musik aus seinen eigenen Bibliotheken."
+    },
+    "no_queue": {
+      "message": "Nur Musik aus einer Bibliothek hat eine Warteschlange."
+    },
+    "not_a_room": {
+      "message": "Nur Räume desselben motif-Servers können zusammen spielen."
+    },
+    "nothing_plays": {
+      "message": "In diesem Raum spielt gerade nichts."
+    },
+    "request_failed": {
+      "message": "motif: {error}"
+    },
+    "room_offline": {
+      "message": "Kein Lautsprecher dieses Raums ist erreichbar."
+    },
+    "too_many_for_next": {
+      "message": "Dieser Ordner hat zu viele Lieder, um sie als Nächstes zu spielen. Sie stehen jetzt am Ende der Warteschlange."
+    }
+  }
+}

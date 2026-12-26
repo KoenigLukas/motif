@@ -1,0 +1,102 @@
+/* The symbol picker of the room and speaker-group dialogs (ADR 0118, web/design/components.md "Entity icons"). */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+.label {
+  font-weight: var(--motif-font-weight-medium);
+}
+
+/* 44 px targets; as many columns as fit (eight on a desktop dialog, six at 390 px). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--motif-touch-target-min), 1fr));
+  gap: var(--motif-space-1);
+  min-width: 0;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--motif-touch-target-min);
+  min-height: var(--motif-touch-target-min);
+  border: 1px solid transparent;
+  border-radius: var(--motif-radius-md);
+  background-color: var(--motif-fill);
+  color: var(--motif-color-text);
+  cursor: pointer;
+}
+
+.tile[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+/* The name's suggestion while nothing is chosen: a dashed ring, so it reads as proposed, not chosen. */
+.tile[data-suggested] {
+  border: 2px dashed var(--motif-color-accent);
+}
+
+.tile[data-selected] {
+  border-color: var(--motif-accent);
+  box-shadow: 0 0 0 1px var(--motif-accent);
+  background: var(--motif-fill-2);
+  color: var(--motif-accent);
+}
+
+.tile[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.tile[data-disabled] {
+  cursor: wait;
+  color: var(--motif-color-text-muted);
+}
+
+.glyph {
+  display: inline-flex;
+}
+
+.status {
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-text-muted);
+}
+
+@media (forced-colors: active) {
+  .tile[data-selected] {
+    border-color: Highlight;
+    box-shadow: 0 0 0 1px Highlight;
+  }
+
+  .tile[data-suggested] {
+    border-color: CanvasText;
+  }
+}
+
+/* The server's refusal of the chosen symbol, as a text field's error. */
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-1);
+  font-size: var(--motif-font-size-sm);
+  color: var(--motif-color-danger-text);
+  min-width: 0;
+}
+
+.errorIcon {
+  flex: none;
+  margin-top: 0.125rem;
+}

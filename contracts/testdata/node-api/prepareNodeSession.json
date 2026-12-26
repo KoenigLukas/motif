@@ -1,0 +1,5204 @@
+{
+  "operationId": "prepareNodeSession",
+  "method": "POST",
+  "path": "/sessions",
+  "cases": [
+    {
+      "name": "output session",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "source kind spotify",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "spotify",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "volume 0",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 0,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "volume 100",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 100,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "port 1",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "port 65535",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 65535,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "host a DNS name",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "media.example.lan",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "host of 253 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "output not offered",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "no-such-output",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "output_unknown"
+      }
+    },
+    {
+      "name": "empty object",
+      "body": {},
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "required"
+          },
+          {
+            "field": "/role",
+            "problem": "required"
+          },
+          {
+            "field": "/session",
+            "problem": "required"
+          },
+          {
+            "field": "/sourceKind",
+            "problem": "required"
+          },
+          {
+            "field": "/transport",
+            "problem": "required"
+          },
+          {
+            "field": "/volume",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "session missing",
+      "body": {
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/role",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sourceKind missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/sourceKind",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role not in the enum",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "input",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/role",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": 1,
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/role",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": null,
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/role",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sourceKind not in the enum",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "radio",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/sourceKind",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sourceKind wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": true,
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/sourceKind",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": 5,
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId empty",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId over 64 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId with a slash",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "a/b",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": "30",
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30.5,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume below 0",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": -1,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume above 100",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 101,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "extra": 1
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member name in another case",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "Volume": 30
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/Volume",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport not an object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": "snapcast"
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engine missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engine",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engineVersion missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engineVersion",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport session missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          },
+          "extra": 1
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engine not in the enum",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "pulseaudio",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engine",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engine wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": 1,
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engine",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engineVersion not in the enum",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.30.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engineVersion",
+            "problem": "invalid_value"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engineVersion wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": 0.31,
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engineVersion",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": 10,
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host empty",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host over 253 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host with a slash",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2/24",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host with a space",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "media host",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host an IPv6 address",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "fe80::1",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host the IPv6 loopback",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "::1",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host starting with a hyphen",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "-media",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host starting with a dot",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": ".media",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "unsupported_host"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port 0",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 0,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port 65536",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 65536,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": "1704",
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704.5,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId upper case",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789ABCDEF0123456789ABCDEF",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId 31 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcde",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": 1,
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport session another sessionId",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "session_mismatch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport session another incarnation",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 4
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "session_mismatch"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture with role output",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture",
+            "problem": "not_allowed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role capture without capture",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture not an object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": 5
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "extra": 1
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture deviceName missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs below 1000",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 999,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs above 600000",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 600001,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": "1000",
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs below 1000",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 999,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs above 600000",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 600001,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": "1000",
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture deviceName empty",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": ""
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture deviceName over 64 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture deviceName wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": 1
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "same binding again",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "same session with a higher incarnation",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 4
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 4
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "same session with a lower incarnation",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 2
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 2
+          }
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "stale_incarnation"
+      }
+    },
+    {
+      "name": "another session while one is held",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "speaker_busy"
+      }
+    },
+    {
+      "name": "invalid transport is checked before the held session",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 0,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0002",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role capture on a node without an adapter",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "role_unsupported"
+      }
+    },
+    {
+      "name": "source kind bluetooth with role output",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 200
+      }
+    },
+    {
+      "name": "sourceKind null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": null,
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/sourceKind",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outputId null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": null,
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/outputId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": null,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/volume",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture null with role output",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture",
+            "problem": "not_allowed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture null with role capture",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": null
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport empty object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {}
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engine",
+            "problem": "required"
+          },
+          {
+            "field": "/transport/engineVersion",
+            "problem": "required"
+          },
+          {
+            "field": "/transport/host",
+            "problem": "required"
+          },
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "required"
+          },
+          {
+            "field": "/transport/port",
+            "problem": "required"
+          },
+          {
+            "field": "/transport/session",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture empty object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {}
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "required"
+          },
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "required"
+          },
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId 33 characters",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef0",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId empty",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "same sessionId with another runtimeId while it is held",
+      "setup": "session_prepared",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0011",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0011",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 409,
+        "code": "speaker_busy"
+      }
+    },
+    {
+      "name": "transport engine null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": null,
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engine",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport engineVersion null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": null,
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/engineVersion",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport host null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": null,
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/host",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport port null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": null,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/port",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport mediaClientId null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": null,
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/mediaClientId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport session null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": null
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": null,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": null,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture deviceName null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": null
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/deviceName",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture sourceWaitMs not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 1000.5,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/sourceWaitMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture reconnectGraceMs not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 1000.5,
+          "deviceName": "Kitchen"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/reconnectGraceMs",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId missing",
+      "body": {
+        "session": {
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId not a UUID",
+      "body": {
+        "session": {
+          "sessionId": "not-a-uuid",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding sessionId wrong type",
+      "body": {
+        "session": {
+          "sessionId": 7,
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/sessionId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding runtimeId not a UUID",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/runtimeId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010"
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation below 0",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": -1
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": "3"
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding incarnation not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 1.5
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3,
+          "extra": 1
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding not an object",
+      "body": {
+        "session": "binding",
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "binding null",
+      "body": {
+        "session": null,
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding sessionId missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/sessionId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding sessionId not a UUID",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "not-a-uuid",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/sessionId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding sessionId wrong type",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": 7,
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/sessionId",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding runtimeId missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/runtimeId",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding runtimeId not a UUID",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/runtimeId",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding incarnation missing",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010"
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/incarnation",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding incarnation below 0",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": -1
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/incarnation",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding incarnation a string",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": "3"
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding incarnation not an integer",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 1.5
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/incarnation",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3,
+            "extra": 1
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding not an object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": "binding"
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transport binding null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": null
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/transport/session",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty body",
+      "rawBody": "",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "malformed JSON",
+      "rawBody": "{\"a\":",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "trailing data after the object",
+      "rawBody": "{\"session\": {\"sessionId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001\", \"runtimeId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010\", \"incarnation\": 3}, \"role\": \"output\", \"sourceKind\": \"file\", \"outputId\": \"{{offeredOutputId}}\", \"volume\": 30, \"transport\": {\"engine\": \"snapcast\", \"engineVersion\": \"0.31.0\", \"host\": \"10.0.0.2\", \"port\": 1704, \"mediaClientId\": \"0123456789abcdef0123456789abcdef\", \"session\": {\"sessionId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001\", \"runtimeId\": \"0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010\", \"incarnation\": 3}}} {}",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is null",
+      "rawBody": "null",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is an array",
+      "rawBody": "[]",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "body is a string",
+      "rawBody": "\"x\"",
+      "want": {
+        "status": 400,
+        "code": "invalid_request"
+      }
+    },
+    {
+      "name": "content type text/plain",
+      "contentType": "text/plain",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "content type missing",
+      "contentType": "",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "output",
+        "sourceKind": "file",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "invalid_content_type"
+      }
+    },
+    {
+      "name": "capture phones null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": null
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones empty object",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {}
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/known",
+            "problem": "required"
+          },
+          {
+            "field": "/capture/phones/starter",
+            "problem": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones unknown member",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": [],
+            "starter": [],
+            "extra": 1
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/extra",
+            "problem": "unknown_member"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones known not an array",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+            "starter": []
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/known",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones starter null",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": [],
+            "starter": null
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/starter",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones known not a UUID",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": [
+              "not-a-uuid"
+            ],
+            "starter": []
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/known/0",
+            "problem": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones starter item a number",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": [],
+            "starter": [
+              1
+            ]
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/starter/0",
+            "problem": "invalid_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "capture phones known over 100",
+      "body": {
+        "session": {
+          "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+          "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+          "incarnation": 3
+        },
+        "role": "capture",
+        "sourceKind": "bluetooth",
+        "outputId": "{{offeredOutputId}}",
+        "volume": 30,
+        "transport": {
+          "engine": "snapcast",
+          "engineVersion": "0.31.0",
+          "host": "10.0.0.2",
+          "port": 1704,
+          "mediaClientId": "0123456789abcdef0123456789abcdef",
+          "session": {
+            "sessionId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0001",
+            "runtimeId": "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0010",
+            "incarnation": 3
+          }
+        },
+        "capture": {
+          "sourceWaitMs": 120000,
+          "reconnectGraceMs": 60000,
+          "deviceName": "Kitchen",
+          "phones": {
+            "known": [
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101",
+              "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f0101"
+            ],
+            "starter": []
+          }
+        }
+      },
+      "want": {
+        "status": 400,
+        "code": "validation_failed",
+        "problems": [
+          {
+            "field": "/capture/phones/known",
+            "problem": "out_of_range"
+          }
+        ]
+      }
+    }
+  ]
+}

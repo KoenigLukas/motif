@@ -1,0 +1,282 @@
+[
+  {
+    "file": "tone-440hz.mp3",
+    "durationMs": 3030,
+    "startMs": 0,
+    "pcmBytes": 581800,
+    "pcmMs": 3030,
+    "end": "eof"
+  },
+  {
+    "file": "tone-440hz.mp3",
+    "durationMs": 3030,
+    "startMs": 1500,
+    "pcmBytes": 293800,
+    "pcmMs": 1530,
+    "end": "eof"
+  },
+  {
+    "file": "tone-440hz.mp3",
+    "durationMs": 3030,
+    "startMs": 2500,
+    "pcmBytes": 101800,
+    "pcmMs": 530,
+    "end": "eof"
+  },
+  {
+    "file": "tone-440hz.mp3",
+    "durationMs": 3030,
+    "startMs": 3000,
+    "pcmBytes": 5800,
+    "pcmMs": 30,
+    "end": "eof"
+  },
+  {
+    "file": "tone-440hz.mp3",
+    "durationMs": 3030,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-523hz.flac",
+    "durationMs": 3000,
+    "startMs": 0,
+    "pcmBytes": 576000,
+    "pcmMs": 3000,
+    "end": "eof"
+  },
+  {
+    "file": "tone-523hz.flac",
+    "durationMs": 3000,
+    "startMs": 1500,
+    "pcmBytes": 288000,
+    "pcmMs": 1500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-523hz.flac",
+    "durationMs": 3000,
+    "startMs": 2500,
+    "pcmBytes": 96000,
+    "pcmMs": 500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-523hz.flac",
+    "durationMs": 3000,
+    "startMs": 3000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-523hz.flac",
+    "durationMs": 3000,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-587hz-16bit.wav",
+    "durationMs": 3000,
+    "startMs": 0,
+    "pcmBytes": 576000,
+    "pcmMs": 3000,
+    "end": "eof"
+  },
+  {
+    "file": "tone-587hz-16bit.wav",
+    "durationMs": 3000,
+    "startMs": 1500,
+    "pcmBytes": 288000,
+    "pcmMs": 1500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-587hz-16bit.wav",
+    "durationMs": 3000,
+    "startMs": 2500,
+    "pcmBytes": 96000,
+    "pcmMs": 500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-587hz-16bit.wav",
+    "durationMs": 3000,
+    "startMs": 3000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-587hz-16bit.wav",
+    "durationMs": 3000,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-659hz-24bit.wav",
+    "durationMs": 3000,
+    "startMs": 0,
+    "pcmBytes": 576000,
+    "pcmMs": 3000,
+    "end": "eof"
+  },
+  {
+    "file": "tone-659hz-24bit.wav",
+    "durationMs": 3000,
+    "startMs": 1500,
+    "pcmBytes": 288000,
+    "pcmMs": 1500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-659hz-24bit.wav",
+    "durationMs": 3000,
+    "startMs": 2500,
+    "pcmBytes": 96000,
+    "pcmMs": 500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-659hz-24bit.wav",
+    "durationMs": 3000,
+    "startMs": 3000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-659hz-24bit.wav",
+    "durationMs": 3000,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-698hz.m4a",
+    "durationMs": 3000,
+    "startMs": 0,
+    "pcmBytes": 579572,
+    "pcmMs": 3018,
+    "end": "eof"
+  },
+  {
+    "file": "tone-698hz.m4a",
+    "durationMs": 3000,
+    "startMs": 1500,
+    "pcmBytes": 291572,
+    "pcmMs": 1518,
+    "end": "eof"
+  },
+  {
+    "file": "tone-698hz.m4a",
+    "durationMs": 3000,
+    "startMs": 2500,
+    "pcmBytes": 99572,
+    "pcmMs": 518,
+    "end": "eof"
+  },
+  {
+    "file": "tone-698hz.m4a",
+    "durationMs": 3000,
+    "startMs": 3000,
+    "pcmBytes": 3572,
+    "pcmMs": 18,
+    "end": "eof"
+  },
+  {
+    "file": "tone-698hz.m4a",
+    "durationMs": 3000,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-784hz.ogg",
+    "durationMs": 3000,
+    "startMs": 0,
+    "pcmBytes": 576000,
+    "pcmMs": 3000,
+    "end": "eof"
+  },
+  {
+    "file": "tone-784hz.ogg",
+    "durationMs": 3000,
+    "startMs": 1500,
+    "pcmBytes": 288000,
+    "pcmMs": 1500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-784hz.ogg",
+    "durationMs": 3000,
+    "startMs": 2500,
+    "pcmBytes": 96000,
+    "pcmMs": 500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-784hz.ogg",
+    "durationMs": 3000,
+    "startMs": 3000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-784hz.ogg",
+    "durationMs": 3000,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-880hz.opus",
+    "durationMs": 3007,
+    "startMs": 0,
+    "pcmBytes": 576000,
+    "pcmMs": 3000,
+    "end": "eof"
+  },
+  {
+    "file": "tone-880hz.opus",
+    "durationMs": 3007,
+    "startMs": 1500,
+    "pcmBytes": 288000,
+    "pcmMs": 1500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-880hz.opus",
+    "durationMs": 3007,
+    "startMs": 2500,
+    "pcmBytes": 96000,
+    "pcmMs": 500,
+    "end": "eof"
+  },
+  {
+    "file": "tone-880hz.opus",
+    "durationMs": 3007,
+    "startMs": 3000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  },
+  {
+    "file": "tone-880hz.opus",
+    "durationMs": 3007,
+    "startMs": 5000,
+    "pcmBytes": 0,
+    "pcmMs": 0,
+    "end": "eof"
+  }
+]

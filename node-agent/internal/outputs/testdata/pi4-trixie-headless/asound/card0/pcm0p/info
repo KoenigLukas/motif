@@ -1,0 +1,11 @@
+card: 0
+device: 0
+subdevice: 0
+stream: PLAYBACK
+id: bcm2835 Headphones
+name: bcm2835 Headphones
+subname: subdevice #0
+class: 0
+subclass: 0
+subdevices_count: 8
+subdevices_avail: 8

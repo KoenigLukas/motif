@@ -1,0 +1,18 @@
+{
+  "relied": {
+    "device_stays_connected": true,
+    "frames_resume": true,
+    "no_frames_while_idle": true,
+    "objects_stay": true,
+    "read_stays_open": true,
+    "resumes_to_active": true,
+    "state_after_stop_is_idle": true
+  },
+  "info": {
+    "state_sequence": [
+      "idle",
+      "pending",
+      "active"
+    ]
+  }
+}

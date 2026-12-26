@@ -1,0 +1,65 @@
+# Development override (ADR 0021). Use it together with compose.yaml; the tasks
+# do: `task dev` (PostgreSQL only), `task dev:stack` (the `app` profile).
+#
+# Secrets come from the git-ignored .dev/ folder (`task dev:init`); the tasks
+# set MOTIF_SECRETS_DIR to it.
+#
+# Variables: MOTIF_DEV_DB_PORT (default 15432), MOTIF_DEV_HTTPS_PORT (18443),
+# MOTIF_DEV_HTTP_PORT (18080), MOTIF_DEV_CLIENT_PORT (19443), MOTIF_DEV_AUDIO_PORT
+# (11704). They only change
+# published ports; the end-to-end test sets them to avoid a running dev stack.
+# MOTIF_DEV_IMAGE (motif-server:dev) is the tag of the built server image.
+#
+# Simulated speaker nodes: `task dev:sim` adds compose.sim.yaml and its `sim`
+# profile, with three pending nodes (deploy/node-sim/dev.yaml) on the default
+# network.
+
+name: motif-dev
+
+services:
+  db:
+    # PostgreSQL on the loopback interface only, for local tools and for the
+    # server run natively with `go run`. The internal network cannot publish
+    # ports, so the database also joins the default network.
+    ports: !override
+      - "127.0.0.1:${MOTIF_DEV_DB_PORT:-15432}:5432"
+    networks: [default, database]
+
+  server:
+    profiles: [app]
+    # Built from the working tree by `task dev:stack`, which first builds the
+    # development binary into dist/dev (needs the dev tag, ADR 0021).
+    # MOTIF_DEV_IMAGE changes the tag; the end-to-end test sets its own so it
+    # never overwrites a developer's image. MOTIF_DEV_BINARY_DIR names another
+    # build of the binary (the race build of `task images:race`).
+    image: ${MOTIF_DEV_IMAGE:-motif-server:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+      args:
+        BINARY_DIR: ${MOTIF_DEV_BINARY_DIR:-dist/dev}
+    environment:
+      MOTIF_MODE: development
+      MOTIF_PUBLIC_ORIGIN: https://localhost:${MOTIF_DEV_HTTPS_PORT:-18443}
+      MOTIF_LOG_LEVEL: debug
+      MOTIF_DISCOVERY_ENABLED: "false" # a bridged network has no LAN multicast (ADR 0042)
+    secrets:
+      - source: development_only
+        target: DEVELOPMENT-ONLY
+    ports: !override
+      - "127.0.0.1:${MOTIF_DEV_HTTPS_PORT:-18443}:8443"
+      - "127.0.0.1:${MOTIF_DEV_HTTP_PORT:-18080}:8080"
+      - "127.0.0.1:${MOTIF_DEV_CLIENT_PORT:-19443}:9443"
+
+  # The audio pipeline (ADR 0069, ADR 0073): the image motif-audio:local comes from
+  # `task image:audio`. The media port is on the loopback interface only; the
+  # JSON-RPC port is never published. A server run natively (`task dev`) cannot
+  # reach the audio and decoder services' shared volume; the audio engine needs
+  # the `app` profile (`task dev:stack`).
+  audio:
+    ports: !override
+      - "127.0.0.1:${MOTIF_DEV_AUDIO_PORT:-11704}:1704"
+
+secrets:
+  development_only:
+    file: ${MOTIF_SECRETS_DIR:?set MOTIF_SECRETS_DIR to the .dev folder}/DEVELOPMENT-ONLY

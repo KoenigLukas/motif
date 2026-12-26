@@ -1,0 +1,55 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--motif-space-1);
+  min-height: 1.5rem;
+  padding: 0 var(--motif-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--motif-radius-full);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-medium);
+  white-space: normal;
+  max-width: 100%;
+}
+
+.added {
+  background: var(--motif-color-success-bg);
+  color: var(--motif-color-success-text);
+}
+
+.removed {
+  background: var(--motif-color-danger-bg);
+  color: var(--motif-color-danger-text);
+  border-style: dashed;
+}
+
+.unsaved {
+  background: var(--motif-color-warning-bg);
+  color: var(--motif-color-warning-text);
+  border-style: dashed;
+}
+
+/* Row styles: the whole edge in the state's colour, dashed while something is not saved or goes away; the mark's
+   icon and text say it too, so the state is never colour alone. */
+/* The doubled class raises the specificity above the row's own edge, so the row mark wins. */
+.rowAdded.rowAdded {
+  border: 1px solid var(--motif-color-success);
+  background: var(--motif-color-success-bg);
+  color: var(--motif-color-success-text);
+}
+
+.rowRemoved.rowRemoved {
+  border: 1px dashed var(--motif-color-danger);
+  background: var(--motif-color-danger-bg);
+  color: var(--motif-color-danger-text);
+}
+
+.rowRemoved .strike {
+  text-decoration: line-through;
+}
+
+.rowUnsaved.rowUnsaved {
+  border: 1px dashed var(--motif-color-warning);
+  background: var(--motif-color-warning-bg);
+  color: var(--motif-color-warning-text);
+}

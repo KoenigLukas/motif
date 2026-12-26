@@ -1,0 +1,32 @@
+# Checks of this folder; they run in Dockerfile.dev through check.sh.
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "C4", "D", "E", "F", "I", "PL", "PT", "RUF", "S", "SIM", "T20", "UP", "W"]
+ignore = [
+  "D203",    # contradicts D211
+  "D213",    # contradicts D212
+  "E501",    # the formatter's job
+  "PLR0911", # counts, not faults
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+  "PLR0917",
+  "PLR2004",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "D103", "S"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+combine-as-imports = true
+
+[tool.pytest]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["tests", "."]
+addopts = ["-ra", "-p", "no:cacheprovider"]

@@ -1,0 +1,10 @@
+{
+  "relied": {
+    "completed_as": "user",
+    "dbus_access": "ok",
+    "needs_root": false,
+    "rfkill_sudo_helper": "ok",
+    "rfkill_write": "permission denied"
+  },
+  "info": {}
+}

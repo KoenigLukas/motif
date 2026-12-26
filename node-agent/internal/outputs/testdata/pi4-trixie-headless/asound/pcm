@@ -1,0 +1,3 @@
+00-00: bcm2835 Headphones : bcm2835 Headphones : playback 8
+01-00: MAI PCM i2s-hifi-0 : MAI PCM i2s-hifi-0 : playback 1
+02-00: MAI PCM i2s-hifi-0 : MAI PCM i2s-hifi-0 : playback 1

@@ -1,0 +1,44 @@
+{
+  "relied": {
+    "analog": "plughw:CARD=Headphones,DEV=0",
+    "analog listed by aplay -L": true,
+    "loopback": "plughw:CARD=Loopback,DEV=0",
+    "loopback capture": "hw:CARD=Loopback,DEV=1",
+    "loopback listed by aplay -L": true,
+    "usb": "plughw:CARD=Audio,DEV=0",
+    "usb listed by aplay -L": true
+  },
+  "info": {
+    "cards": [
+      {
+        "id": "Headphones",
+        "driver": "bcm2835_headpho",
+        "name": "bcm2835 Headphones"
+      },
+      {
+        "id": "vc4hdmi0",
+        "driver": "vc4-hdmi",
+        "name": "vc4-hdmi-0"
+      },
+      {
+        "id": "Audio",
+        "driver": "USB-Audio",
+        "name": "DigiHug USB Audio"
+      },
+      {
+        "id": "vc4hdmi1",
+        "driver": "vc4-hdmi",
+        "name": "vc4-hdmi-1"
+      },
+      {
+        "id": "Loopback",
+        "driver": "Loopback",
+        "name": "Loopback"
+      }
+    ],
+    "hdmi": [
+      "hdmi:CARD=vc4hdmi0,DEV=0 sink absent",
+      "hdmi:CARD=vc4hdmi1,DEV=0 sink absent"
+    ]
+  }
+}

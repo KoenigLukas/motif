@@ -1,0 +1,12 @@
+{
+  "relied": {
+    "after_sigkill": "closed",
+    "device": "plughw:CARD=Headphones,DEV=0",
+    "level_percent": 10,
+    "playing": "RUNNING",
+    "present": true
+  },
+  "info": {
+    "sigkill_to_closed_ms": 100
+  }
+}

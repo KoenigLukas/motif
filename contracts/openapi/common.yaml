@@ -1,0 +1,499 @@
+openapi: 3.1.0
+info:
+  title: motif shared API components
+  version: 1.10.0
+  description: |
+    **State:** 1.0.0 Accepted (D-109) together with `app-api.yaml`, under
+    CON-SYS-001. The Client and Node API drafts may add error codes; each
+    addition is a minor version bump accepted with that document.
+
+    **1.1.0 Accepted (D-127)** together with `client-api.yaml` and
+    `node-api.yaml` 1.0.0 and `app-api.yaml` 1.1.0: adds the error codes
+    `speaker_not_adopted`, `credential_already_claimed`,
+    `role_unsupported`, `output_unavailable` and `cleanup_failed`, and the
+    schemas `SessionBinding`, `LogLevel` and `KeyFingerprint`. Nothing in
+    1.0.0 changes.
+
+    **1.2.0 Accepted (D-176)** together with `app-api.yaml` 1.3.0: adds the
+    error codes `library_read_only` and `storage_full` and the response
+    `InsufficientStorage`. Nothing in 1.1.0 changes.
+
+    **1.3.0 Accepted (D-184)** together with `node-api.yaml` and
+    `client-api.yaml` 1.1.0: adds the error code
+    `media_client_version_mismatch`. Nothing in 1.2.0 changes.
+
+    **1.4.0 Accepted (D-194)** together with `app-api.yaml` 1.6.0,
+    `node-api.yaml` 1.2.0 and `client-api.yaml` 1.2.0: adds the error code
+    `pairing_attempt_expired` (FR-AUDIO-002, ADR 0077). Nothing in 1.3.0
+    changes.
+
+    **1.5.0 Accepted (D-202)** together with `app-api.yaml` 1.7.0: adds the
+    error code `audio_engine_unavailable` (503, retryable). Nothing in 1.4.0
+    changes.
+
+    **1.6.0 Accepted (D-224)** together with `app-api.yaml` 1.8.0: adds the
+    error code `speaker_not_in_room` (409) and `ErrorDetails.sessionIds`.
+    Nothing in 1.5.0 changes.
+
+    **1.6.1 Accepted (D-226)** together with `app-api.yaml` 1.9.0: lists the
+    values of `ErrorDetails.fields[].problem` and widens the description of
+    `throttled` to the current-password checks of `changeMyPassword` and
+    `deleteMyAccount` (D-208). No member, code or status changes.
+
+    **1.7.0 Accepted (D-231)** together with `app-api.yaml` 1.13.0: adds the
+    error code `seek_unavailable` (409) for `seekPlayback` on a file whose
+    duration is not known.
+
+    **1.8.0 Accepted (D-243)** together with `app-api.yaml` 1.18.0,
+    `client-api.yaml` 1.4.0 and `node-api.yaml` 1.5.0: adds the error codes
+    `control_unavailable` (409), `stale_track` (409) and `phone_no_response`
+    (504) and the field problem `unsupported_image`. Nothing in 1.7.0
+    changes.
+
+    **1.8.1** (D-202): the description of `audio_engine_unavailable` also names
+    a decoder that gives no audio in time. No member, code or status changes.
+
+    **1.9.0** (D-245): the error code `member_required` (409), and
+    `details.sessionIds` on `speaker_busy` from `addPlaybackTarget`. Nothing in
+    1.8.1 changes.
+
+    **1.10.0** (D-261): the extension `x-motif-status`, renamed with the
+    product's technical names. No shape changes.
+
+    Shared components referenced by `app-api.yaml`, `client-api.yaml` and
+    `node-api.yaml` through `$ref` (ADR 0014). This document defines no paths.
+
+    It holds:
+
+    - the one error envelope used by every motif HTTP API (IR-SEC-001);
+    - the error catalogue: every error code with its meaning and its single
+      HTTP status (IR-SEC-002, IR-SEC-003). The `x-motif-status` value of each
+      code is normative. A CI check derived from this list is planned (IR-SEC-002);
+    - common scalar types (IDs, names, volumes, timestamps).
+
+    Codes are lowercase `snake_case` and stable. Messages are human-readable
+    English and may change; clients must branch on `code` only (NFR-APP-001).
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+paths: {}
+components:
+  schemas:
+    Id:
+      type: string
+      format: uuid
+      description: Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+      examples: [0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b]
+
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339 timestamp in UTC.
+
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: |
+        Display name. The server trims surrounding whitespace before
+        validation and storage; uniqueness is case-insensitive and the stored
+        value keeps its capitalization (DR-ROOM-001, DR-SPKR-001, DR-GRP-001,
+        DR-PERM-003).
+
+    Description:
+      type: [string, 'null']
+      maxLength: 1000
+      description: Optional free-text description. `null` or an empty string clears it in an update.
+
+    Percent:
+      type: integer
+      minimum: 0
+      maximum: 100
+      description: Integer percentage (volumes, DR-AUDIO-001).
+
+    KeyFingerprint:
+      type: string
+      pattern: '^sha256:[0-9a-f]{64}$'
+      description: |
+        `sha256:` plus the lowercase hex SHA-256 of a public key (SPKI).
+        Used for node identities and the server control key (ADR 0015).
+      examples: ['sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08']
+
+    SessionBinding:
+      type: object
+      description: |
+        Binds a server-node call to one playback session of one backend
+        runtime (D-067, NFR-AUDIO-003). Added in 1.1.0; used by the Client
+        and Node APIs.
+      required: [sessionId, runtimeId, incarnation]
+      additionalProperties: false
+      properties:
+        sessionId: {$ref: '#/components/schemas/Id'}
+        runtimeId:
+          $ref: '#/components/schemas/Id'
+          description: The server process incarnation that owns the session. A new value on every server start.
+        incarnation:
+          type: integer
+          minimum: 0
+          description: The session incarnation, increasing on every session state change.
+
+    LogLevel:
+      type: string
+      enum: [debug, info, warning, error]
+      description: Log line level, the same values as the App API log view. Added in 1.1.0.
+
+    ErrorResponse:
+      type: object
+      description: The single error envelope of every motif HTTP API (IR-SEC-001).
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              description: Human-readable English explanation. Never contains secrets, host paths or credentials.
+            details:
+              $ref: '#/components/schemas/ErrorDetails'
+
+    ErrorDetails:
+      type: object
+      description: Optional machine-readable context. Only the members relevant to the code are present.
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          description: Per-field validation problems (`validation_failed`, `password_policy`).
+          items:
+            type: object
+            required: [field, problem]
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+                description: JSON pointer into the request body, for example `/name`.
+              problem:
+                type: string
+                description: |
+                  Short machine-readable problem (1.6.1, D-208). The central server (App and Client API) sends:
+                  `required` (missing or null), `too_short` and `too_long` (a length bound), `contains_space` and
+                  `invalid_characters` (password and username policy), `unknown_member` (not defined by the schema),
+                  `not_allowed` (a body where none is taken, or a value the operation refuses at that place), `empty`
+                  (an object without members where at least one is needed), `unknown_value` (not one of a fixed set
+                  the server defines), `unknown_room`, `unknown_user`, `unknown_item` and `unknown_speaker` (no such
+                  item, or one the caller cannot see), `duplicate` (a repeated item of a unique array),
+                  `out_of_range` (a number outside its range), `invalid_format` (a string that does not match its
+                  pattern), `in_both_lists` (a speaker both added and removed), `credentials_not_allowed` (a library
+                  root or mount source that carries credentials), `unavailable` (a library root that is not readable
+                  now), `inside_data_root` (a library root inside the server's data root), `not_changeable` (the fixed
+                  root of a server-created library), `not_empty` (a folder that still has entries), `not_in_folder`
+                  (an item that is not an entry of the folder), `unsupported_image` (1.8.0: a picture that is neither
+                  JPEG nor PNG by its first bytes).
+                  A speaker node (Node API) sends: `required`, `unknown_member`, `not_allowed`, `out_of_range`,
+                  `invalid_format`, `invalid_type` (the wrong JSON type), `invalid_value` (a value the node does not
+                  accept), `session_mismatch` (a transport naming another session), `unsupported_host` (a media host
+                  the node cannot reach).
+                  A client treats an unknown value as a generic problem of the field.
+        speakerIds:
+          type: array
+          description: |
+            Speakers the error is about: busy speakers (`speaker_busy`), nodes
+            that refused or timed out (`node_refused`, `node_timeout`, IR-PLAY-002).
+          items:
+            $ref: '#/components/schemas/Id'
+        sessionId:
+          description: |
+            The conflicting playback session, present only when the caller has
+            Use on that session's origin (FR-PLAY-007, FR-GRP-004).
+          $ref: '#/components/schemas/Id'
+        sessionIds:
+          type: array
+          description: |
+            1.6.0: every playback session that blocks the change, on
+            `library_in_use` from the administrator-only operations
+            `updateLibrary` and `deleteLibrary` (D-207). 1.9.0: on
+            `speaker_busy` from `addPlaybackTarget`, the playbacks a takeover
+            would take speakers from; present only when the caller may do it
+            (D-245).
+          items:
+            $ref: '#/components/schemas/Id'
+        retryAfterSeconds:
+          type: integer
+          minimum: 1
+          description: For 429 and 503 answers. Mirrors the `Retry-After` header.
+        currentIncarnation:
+          type: integer
+          description: For `stale_incarnation`, the session's current incarnation.
+        currentQueueRevision:
+          type: integer
+          description: For `stale_queue_revision`, the queue's current revision.
+
+    ErrorCode:
+      type: string
+      description: |
+        Error catalogue (IR-SEC-002). Each code maps to exactly one HTTP status
+        (IR-SEC-003), given in `x-motif-status`. Speaker-node specific codes are
+        added for `node-api.yaml` and `client-api.yaml` through this list,
+        starting with version 1.1.0.
+      oneOf:
+        # ---- 400 invalid input ------------------------------------------------
+        - const: invalid_request
+          x-motif-status: 400
+          description: The body is not valid JSON, has the wrong shape, or a path or query parameter is malformed.
+        - const: invalid_content_type
+          x-motif-status: 400
+          description: 'A state-changing request did not use `Content-Type: application/json` (ADR 0011).'
+        - const: validation_failed
+          x-motif-status: 400
+          description: One or more fields violate their constraints. `details.fields` names them.
+        - const: password_policy
+          x-motif-status: 400
+          description: The new password has fewer than eight characters or contains a space (FR-AUTH-010).
+        - const: invitation_invalid
+          x-motif-status: 400
+          description: The signup invitation is unknown, expired, revoked or already used. The cases are not distinguished.
+        - const: recovery_link_invalid
+          x-motif-status: 400
+          description: The recovery link is unknown, expired, revoked or already used. The cases are not distinguished.
+        - const: pairing_code_invalid
+          x-motif-status: 400
+          description: The pairing code is wrong or expired for this pending speaker (FR-DISC-002).
+        - const: source_unsupported
+          x-motif-status: 400
+          description: The start request names no source, an unknown source, or a source that is not enabled (FR-PLAY-009).
+        - const: output_unknown
+          x-motif-status: 400
+          description: The selected output is not one the speaker reports (FR-PLAY-008).
+        - const: item_unsupported
+          x-motif-status: 400
+          description: A library item is not a supported audio file or is not a folder where a folder was required (FR-AUDIO-011, FR-AUDIO-014).
+        - const: role_unsupported
+          x-motif-status: 400
+          description: 'Node API, 1.1.0: the node cannot take the requested session role, for example `capture` without a Bluetooth adapter (FR-PLAY-004).'
+        # ---- 401 missing or invalid credential -------------------------------
+        - const: unauthenticated
+          x-motif-status: 401
+          description: No credential, or a malformed, unknown, revoked or wrong-kind credential (FR-SEC-004, NFR-AUTH-006). The client must send the user to sign-in.
+        - const: access_expired
+          x-motif-status: 401
+          description: The access credential belongs to a live session but has expired. The client refreshes silently (IR-AUTH-002).
+        - const: invalid_credentials
+          x-motif-status: 401
+          description: Generic sign-in or reset-code recovery failure. Identical for an unknown username and a wrong secret (FR-AUTH-003, NFR-SEC-003).
+        # ---- 403 missing right ------------------------------------------------
+        - const: forbidden
+          x-motif-status: 403
+          description: Authenticated, but the caller lacks the right the operation declares (NFR-PERM-001). Not used where FR-PERM-004/005 require a not-found answer.
+        - const: wrong_password
+          x-motif-status: 403
+          description: The current password given for a password change or self-deletion is wrong (IR-AUTH-001).
+        - const: origin_rejected
+          x-motif-status: 403
+          description: A state-changing request had a missing or foreign `Origin` header (ADR 0011, NFR-SEC-002).
+        # ---- 404 absent resource ----------------------------------------------
+        - const: not_found
+          x-motif-status: 404
+          description: The resource does not exist, or the caller has no right to see it. The two cases are indistinguishable (FR-PERM-004, FR-PERM-005).
+        # ---- 409 conflict -----------------------------------------------------
+        - const: username_taken
+          x-motif-status: 409
+          description: The username already exists, compared case-insensitively (FR-AUTH-002).
+        - const: name_taken
+          x-motif-status: 409
+          description: Another item of the same kind already has this name, compared case-insensitively.
+        - const: last_administrator
+          x-motif-status: 409
+          description: The change would leave no administrator account (FR-PERM-012, FR-AUTH-009).
+        - const: default_group_protected
+          x-motif-status: 409
+          description: The default user group cannot be deleted (FR-PERM-009).
+        - const: speaker_busy
+          x-motif-status: 409
+          description: A requested speaker already belongs to an active session. `details.speakerIds` lists them (FR-PLAY-005).
+        - const: member_required
+          x-motif-status: 409
+          description: '1.9.0: the place cannot be taken out of the playback, because no online speaker would remain or it holds the speaker that receives the phone. `details.speakerIds` lists the speakers that must stay (FR-PLAY-013, D-245).'
+        - const: target_playing
+          x-motif-status: 409
+          description: The change is refused while a session targets an affected room or speaker group (FR-GRP-004, FR-SPKR-003, FR-ROOM-008).
+        - const: speaker_not_idle
+          x-motif-status: 409
+          description: The speaker's output can only be changed while it is idle (FR-PLAY-008).
+        - const: group_empty
+          x-motif-status: 409
+          description: Playback was requested on a speaker group with no members (FR-PLAY-006).
+        - const: no_online_member
+          x-motif-status: 409
+          description: The target has no online member speaker (FR-PLAY-006, IR-PLAY-001).
+        - const: speaker_offline
+          x-motif-status: 409
+          description: The individual target speaker is offline (IR-PLAY-001).
+        - const: session_not_active
+          x-motif-status: 409
+          description: The session has ended or is stopping, or the speaker is in no active session, so the control no longer applies (IR-PLAY-001, FR-AUDIO-009, FR-AUDIO-017).
+        - const: stale_incarnation
+          x-motif-status: 409
+          description: 'The request carried a session incarnation that is not the current one. A node''s session event is stale when its incarnation is below the node''s own last grant or above the session''s (IR-AUDIO-003, D-067).'
+        - const: stale_queue_revision
+          x-motif-status: 409
+          description: The request carried an older queue revision than the current one (IR-AUDIO-003).
+        - const: wrong_source
+          x-motif-status: 409
+          description: The control does not apply to the session's source, for example a queue edit on a Bluetooth session.
+        - const: seek_unavailable
+          x-motif-status: 409
+          description: The current file's duration is not known, so the session cannot move within it (FR-AUDIO-017, D-231).
+        - const: control_unavailable
+          x-motif-status: 409
+          description: '1.8.0: the phone of a Bluetooth session does not take this control now: it is not connected, or it offers no player (FR-AUDIO-023, D-243). Nothing was sent to it.'
+        - const: stale_track
+          x-motif-status: 409
+          description: 'Client API, 1.8.0: the cover belongs to a song that is no longer the current one, so it is thrown away (FR-AUDIO-023, D-243).'
+        - const: pairing_attempt_expired
+          x-motif-status: 409
+          description: '1.4.0: the Bluetooth pairing attempt is over: its 30-second limit on the node passed, a newer attempt replaced it, or it was already answered. The phone has to ask again (FR-AUDIO-002, ADR 0077).'
+        - const: library_unavailable
+          x-motif-status: 409
+          description: 'The library''s root or mount is missing or does not answer in time, or the library is disabled or unpublished where the caller may still see it (FR-AUDIO-015). A caller who may not see a disabled or unpublished library gets `404 not_found` instead, so a hidden library is never revealed (FR-AUDIO-013).'
+        - const: library_in_use
+          x-motif-status: 409
+          description: The library cannot be changed or deleted, or the file cannot be removed, while a queued item references it (FR-AUDIO-012, FR-AUDIO-019).
+        - const: library_read_only
+          x-motif-status: 409
+          description: The library accepts no upload, folder or removal because it is a NAS library or its root is not writable (FR-AUDIO-018, FR-AUDIO-015).
+        - const: speaker_not_in_room
+          x-motif-status: 409
+          description: '1.6.0: the speaker is not assigned to the room named in the path, so its position on that room''s plan cannot be set or cleared (FR-SPKR-009, D-206).'
+        - const: speaker_not_pending
+          x-motif-status: 409
+          description: The speaker is no longer pending, for example adopted or rejected by another administrator.
+        - const: administrator_recovery
+          x-motif-status: 409
+          description: Recovery links are only issued for standard accounts.
+        - const: speaker_not_adopted
+          x-motif-status: 409
+          description: 'Client API, 1.1.0: the node is pending or rejected, so the pairing exchange cannot issue a credential (IR-DISC-001).'
+        - const: credential_already_claimed
+          x-motif-status: 409
+          description: 'Client API, 1.1.0: the node credential was already issued and used; the node needs fresh setup (D-028, ADR 0015).'
+        - const: output_unavailable
+          x-motif-status: 409
+          description: 'Node API, 1.1.0: the selected output device is missing or failed, so the node cannot prepare the session (FR-PLAY-008).'
+        - const: media_client_version_mismatch
+          x-motif-status: 409
+          description: 'Node API 1.1.0 (common 1.3.0): the node''s installed media client is not the release `transport.engineVersion` names, so nothing is prepared (CON-AUDIO-001, ADR 0069).'
+        - const: administrator_self_delete
+          x-motif-status: 409
+          description: Administrators cannot delete their own account through self-deletion (FR-AUTH-013).
+        # ---- 413 / 429 exceeded limits ----------------------------------------
+        - const: storage_full
+          x-motif-status: 507
+          description: The upload would leave less than the configured minimum of free space in the library's storage (FR-AUDIO-018).
+        - const: body_too_large
+          x-motif-status: 413
+          description: The request body exceeds the configured limit, default 1 MiB (NFR-SEC-001).
+        - const: rate_limited
+          x-motif-status: 429
+          description: The per-source or per-session request rate was exceeded (NFR-SEC-001).
+        - const: throttled
+          x-motif-status: 429
+          description: Sign-in, reset-code recovery and the current-password checks of `changeMyPassword` and `deleteMyAccount` are paused for this username after repeated failures (NFR-AUTH-005, 1.6.1). Sent for unknown usernames too (sign-in and recovery).
+        - const: too_many_streams
+          x-motif-status: 429
+          description: The session already has the maximum number of open event streams (ADR 0012).
+        # ---- 5xx server faults ------------------------------------------------
+        - const: internal_error
+          x-motif-status: 500
+          description: Unexpected server fault. Logged with the operation and cause (NFR-OPS-004, NFR-SEC-009).
+        - const: cleanup_failed
+          x-motif-status: 500
+          description: 'Node API, 1.1.0: the node could not clear its local session. Its output stays muted and it refuses new sessions until cleanup succeeds (FR-AUDIO-008, FR-PLAY-002).'
+        - const: node_refused
+          x-motif-status: 502
+          description: A speaker node refused the call. `details.speakerIds` names it (IR-PLAY-001, IR-PLAY-002).
+        - const: database_unavailable
+          x-motif-status: 503
+          description: The database is temporarily unreachable (NFR-AUTH-006, FR-OPS-008).
+        - const: audio_engine_unavailable
+          x-motif-status: 503
+          description: '1.5.0: the audio engine is not ready (no `snapserver` of the expected release reachable) or the audio decoder is at its process limit or gives no audio in time (a slow host), so no audio can be handed to it now. Nothing changed; retry after `Retry-After` seconds (CON-AUDIO-001, ADR 0073, D-202).'
+        - const: node_timeout
+          x-motif-status: 504
+          description: A speaker node did not answer within the configured limit, default 5 seconds (NFR-PLAY-002).
+        - const: phone_no_response
+          x-motif-status: 504
+          description: '1.8.0: the speaker node sent the control to the phone, but the phone did not confirm it within 3 seconds (FR-AUDIO-023, D-243). The phone may still react later; the session then follows it.'
+
+  responses:
+    BadRequest:
+      description: 'Invalid input: `invalid_request`, `invalid_content_type`, `validation_failed` or an operation-specific 400 code.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Unauthenticated:
+      description: '`unauthenticated` or `access_expired`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Forbidden:
+      description: '`forbidden` or `origin_rejected`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    NotFound:
+      description: '`not_found`. Also answered for items outside the caller''s rights (FR-PERM-004).'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Conflict:
+      description: A 409 code listed in the operation description.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InsufficientStorage:
+      description: '`storage_full`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    PayloadTooLarge:
+      description: '`body_too_large`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    TooManyRequests:
+      description: '`rate_limited`, `throttled` or `too_many_streams`.'
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+          description: Seconds until a retry can succeed.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InternalError:
+      description: '`internal_error`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    BadGateway:
+      description: '`node_refused`.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    ServiceUnavailable:
+      description: '`database_unavailable` or `audio_engine_unavailable`.'
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    GatewayTimeout:
+      description: '`node_timeout`, or `phone_no_response` for a control of a Bluetooth session.'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}

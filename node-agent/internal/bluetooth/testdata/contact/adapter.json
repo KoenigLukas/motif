@@ -1,0 +1,45 @@
+{
+  "relied": {
+    "address_format_ok": true,
+    "alias_readback": "speaker-pi",
+    "powered_after_unblock": true,
+    "powered_readback": true,
+    "powered_while_blocked_error": "org.bluez.Error.Failed",
+    "property_types": {
+      "Address": "s",
+      "Alias": "s",
+      "Discoverable": "b",
+      "DiscoverableTimeout": "u",
+      "Discovering": "b",
+      "Pairable": "b",
+      "PairableTimeout": "u",
+      "Powered": "b",
+      "UUIDs": "as"
+    },
+    "rfkill_unblock_by": "sudo_rfkill"
+  },
+  "info": {
+    "initially_blocked": true,
+    "power_on_ms": 0,
+    "property_names": [
+      "Address",
+      "AddressType",
+      "Alias",
+      "Class",
+      "Connectable",
+      "Discoverable",
+      "DiscoverableTimeout",
+      "Discovering",
+      "Manufacturer",
+      "Modalias",
+      "Name",
+      "Pairable",
+      "PairableTimeout",
+      "PowerState",
+      "Powered",
+      "Roles",
+      "UUIDs",
+      "Version"
+    ]
+  }
+}

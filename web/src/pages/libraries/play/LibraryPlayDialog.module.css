@@ -1,0 +1,104 @@
+.ending {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-4);
+  padding: var(--motif-space-3);
+  border-radius: var(--motif-radius-xl);
+}
+
+.cover {
+  --cover-size: 5.5rem;
+}
+
+.words {
+  flex: 1 1 0;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.words > p {
+  margin: 0;
+  line-height: var(--motif-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  color: var(--motif-accent);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.where > svg {
+  flex: none;
+}
+
+.where > span {
+  min-width: 0;
+}
+
+.song {
+  font-size: var(--motif-font-size-lg);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.quiet {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.text {
+  margin: 0;
+  color: var(--motif-soft);
+  overflow-wrap: anywhere;
+}
+
+.text:empty {
+  display: none;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+}
+
+.spinner {
+  flex: none;
+  animation: library-play-spin 1s linear infinite;
+}
+
+@keyframes library-play-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.icon {
+  fill: currentColor;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--motif-space-2);
+  margin-top: var(--motif-space-2);
+}
+
+/* On a phone the answers stand one below the other, the main one first. */
+@media (max-width: 479px) {
+  .actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

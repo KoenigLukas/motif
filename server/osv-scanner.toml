@@ -1,0 +1,8 @@
+# Accepted vulnerability findings for OSV-Scanner (ADR 0018, NFR-SEC-005).
+# Every entry names the advisory, the reason and an expiry at most 90 days
+# ahead. Changes need the owner's approval.
+#
+# [[IgnoredVulns]]
+# id = "GO-0000-0000"
+# ignoreUntil = 2027-01-31
+# reason = "Not reachable: govulncheck reports no call path."
