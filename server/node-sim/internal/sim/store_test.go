@@ -105,7 +105,6 @@ func TestStateSurvivesRestart(t *testing.T) {
 		t.Fatalf("no format member: %s", raw)
 	}
 	registers := f.count("registerNode")
-	beats := f.count("sendHeartbeat")
 
 	m2, err := newStoreManager(t, f, dir, log)
 	if err != nil {
@@ -119,14 +118,16 @@ func TestStateSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved := readRec(t, dir, before.SimID)
-	eventually(t, "heartbeats after restore", func() bool { return f.count("sendHeartbeat") >= beats+2 })
+	// The node's own count: the server counts a request when it arrives, so its
+	// count runs ahead and may still take the closed manager's last beat (BUG-081).
+	eventually(t, "heartbeats after restore", func() bool { return n2.State().HeartbeatsSent >= 2 })
 	st := n2.State()
 	if st.Identity != before.Identity || st.SpeakerID != before.SpeakerID || !st.CredentialPresent ||
 		st.AdoptionState != "adopted" || !st.PairingComplete || st.ServerFingerprint != f.fingerprint() ||
 		st.SelectedOutput != "hdmi" || st.NodeAPIPort != before.NodeAPIPort {
 		t.Fatalf("restored state differs:\n got %+v\nwant %+v", st, before)
 	}
-	if st.HeartbeatsSent == 0 || len(st.ReceivedCalls) != 0 || st.PairingCode != nil {
+	if len(st.ReceivedCalls) != 0 || st.PairingCode != nil {
 		t.Fatalf("volatile state not reset: %+v", st)
 	}
 	if got := f.count("registerNode"); got != registers {

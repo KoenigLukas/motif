@@ -115,6 +115,7 @@ func (f *speakerFixture) drain() {
 // only the groups within Use; hidden and missing groups are 404),
 // IR-GRP-002 (400 for a malformed ID, 401 without a session)
 func TestListAndGetSpeakerGroupsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGroupFixture(t)
 	d := f.rdb
 	deck := d.speaker("Deck", "adopted", pgtype.UUID{})
@@ -171,6 +172,7 @@ func TestListAndGetSpeakerGroupsWithPostgreSQL(t *testing.T) {
 // DR-GRP-001 (an optional symbol from the fixed set; omitted or null stores
 // none)
 func TestCreateSpeakerGroupWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGroupFixture(t)
 	d := f.rdb
 	deck := d.speaker("Deck", "adopted", pgtype.UUID{})
@@ -271,6 +273,7 @@ func TestCreateSpeakerGroupWithPostgreSQL(t *testing.T) {
 // by null, an unknown value refused, Manage needed, a symbol-only change
 // re-read like a rename)
 func TestUpdateSpeakerGroupWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGroupFixture(t)
 	d := f.rdb
 	deck := d.speaker("Deck", "adopted", pgtype.UUID{})
@@ -421,6 +424,7 @@ func TestUpdateSpeakerGroupWithPostgreSQL(t *testing.T) {
 // missing group 404), IR-GRP-002, NFR-PERM-001, FR-PERM-007 (inherited Use
 // ends: speaker events reach the former users)
 func TestDeleteSpeakerGroupWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGroupFixture(t)
 	d := f.rdb
 	deck := d.speaker("Deck", "adopted", pgtype.UUID{})

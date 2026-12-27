@@ -1,11 +1,15 @@
+/* The look of a notification (Toast.module.css), flat: it lies on the pane or dialog it is about. The glyph has the colour. */
 .alert {
   display: flex;
   align-items: flex-start;
   gap: var(--motif-space-2);
   padding: var(--motif-space-2) var(--motif-space-3);
   border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill-2);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
   font-size: var(--motif-font-size-sm);
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border: 1px solid transparent;
 }
 
 /* One line of text only: it sits level with Dismiss. */
@@ -36,35 +40,16 @@
 
 .bodyText {
   margin: 0;
+  color: var(--motif-soft);
 }
 
 .dismiss {
   flex: none;
-  color: inherit;
+  color: var(--motif-soft);
 }
 
 .dismiss[data-hovered] {
   background: var(--motif-fill-2);
-}
-
-.danger {
-  background: var(--motif-color-danger-bg);
-  color: var(--motif-color-danger-text);
-}
-
-.warning {
-  background: var(--motif-color-warning-bg);
-  color: var(--motif-color-warning-text);
-}
-
-.info {
-  background: var(--motif-color-info-bg);
-  color: var(--motif-color-info-text);
-}
-
-.success {
-  background: var(--motif-color-success-bg);
-  color: var(--motif-color-success-text);
 }
 
 .danger .icon {
@@ -81,6 +66,12 @@
 
 .success .icon {
   color: var(--motif-color-success);
+}
+
+@media (prefers-contrast: more) {
+  .alert {
+    border-color: var(--motif-edge);
+  }
 }
 
 @media (forced-colors: active) {

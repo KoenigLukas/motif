@@ -29,7 +29,6 @@ export function PlaceChips({ places: { places, chosen, choose }, reason = null, 
   return (
     <div className={styles.block}>
       <RadioGroup
-        ref={row}
         orientation="horizontal"
         className={styles.group}
         value={keyOf(chosen)}
@@ -38,10 +37,12 @@ export function PlaceChips({ places: { places, chosen, choose }, reason = null, 
           if (place) choose(place);
         }}
       >
-        <Label className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'libraryPlay.places.label' })}</Label>
-        {places.map((place) => (
-          <PlaceChip key={keyOf(place)} place={place} isChosen={isSamePlace(place, chosen)} />
-        ))}
+        <Label className={styles.label}>{intl.formatMessage({ id: 'libraryPlay.places.label' })}</Label>
+        <div ref={row} className={styles.row}>
+          {places.map((place) => (
+            <PlaceChip key={keyOf(place)} place={place} isChosen={isSamePlace(place, chosen)} />
+          ))}
+        </div>
       </RadioGroup>
       <p id={reasonId} role="status" className={styles.reason}>
         {reason}
@@ -57,7 +58,7 @@ function PlaceChip({ place, isChosen }: { readonly place: Place; readonly isChos
   const figure = usePlaceFigure(place.id);
   const isPlaying = session !== undefined && playsIn(session, place);
   const isOff = !place.speakers.some(({ online }) => online);
-  const state = isPlaying ? 'playing' : place.isBusy ? 'inUse' : isOff ? 'off' : 'quiet';
+  const state = isPlaying ? (low ? 'paused' : 'playing') : place.isBusy ? 'inUse' : isOff ? 'off' : 'quiet';
   return (
     <Radio
       value={keyOf(place)}
@@ -68,7 +69,8 @@ function PlaceChip({ place, isChosen }: { readonly place: Place; readonly isChos
     >
       <EntityIcon kind={place.kind} section={place.kind === 'speaker'} entity={place.entity} size="sm" />
       <span>{place.name}</span>
-      {isPlaying && figure ? <FigureBars figure={figure} moving={!low} /> : null}
+      {/* The chosen chip is highlighted already. */}
+      {isPlaying && figure && !low && !isChosen ? <FigureBars figure={figure} /> : null}
       {state === 'quiet' ? null : (
         <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'libraryPlay.places.state' }, { state })}</span>
       )}

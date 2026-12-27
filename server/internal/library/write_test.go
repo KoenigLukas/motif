@@ -449,6 +449,24 @@ func TestFindFolderImage(t *testing.T) {
 	if img, _ := find("k"); img.Entry.Name != "cover.png" {
 		t.Errorf("k: %+v, want cover first", img)
 	}
+	// A preferred candidate that cannot be opened (gone since the listing)
+	// says so, with and without another image (ADR 0158).
+	osRoot, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer osRoot.Close()
+	gone := Entry{Name: "cover.jpg", Rel: "gone/cover.jpg", Type: EntryFile}
+	other := Entry{Name: "folder.jpg", Rel: "j/folder.jpg", Type: EntryFile}
+	if img, ok := pickFolderImage(osRoot, []Entry{gone}); ok || !img.Unread {
+		t.Errorf("gone alone: %+v, %v; want none, unread", img, ok)
+	}
+	if img, ok := pickFolderImage(osRoot, []Entry{gone, other}); !ok || !img.Unread || img.Entry.Rel != other.Rel {
+		t.Errorf("gone before folder.jpg: %+v, %v; want folder.jpg, unread", img, ok)
+	}
+	if img, _ := find("j"); img.Unread {
+		t.Errorf("j: content that is no image is not unread: %+v", img)
+	}
 	// A symlink out of the root is not followed.
 	outside := t.TempDir()
 	if err := os.WriteFile(filepath.Join(outside, "cover.jpg"), jpegFile(5), 0o600); err != nil {

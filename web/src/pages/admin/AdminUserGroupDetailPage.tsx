@@ -159,7 +159,7 @@ function UserGroupDetailScreen({ userGroupId }: { readonly userGroupId: string }
       <div className={styles.stack}>
         <PageHeader back={{ to: '/admin/user-groups', label: intl.formatMessage({ id: 'admin.userGroups.title' }) }} title={intl.formatMessage({ id: 'admin.userGroups.detail.title' })} />
         {state.status === 'error' ? (
-          <AdminErrorAlert error={state.error} onRetry={resource.retry} />
+          <AdminErrorAlert error={state.error} onRetry={resource.retry} fills />
         ) : (
           <SkeletonList
             statusText={intl.formatMessage({ id: 'admin.userGroups.detail.loading' })}

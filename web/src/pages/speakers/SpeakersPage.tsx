@@ -170,7 +170,7 @@ export function SpeakersPage({ beside }: { readonly beside?: SpeakerBeside | und
       />
     );
   } else if (state.status === 'error') {
-    body = <ErrorAlert error={state.error} onRetry={speakers.retry} />;
+    body = <ErrorAlert error={state.error} onRetry={speakers.retry} fills />;
   } else if (all.length === 0) {
     body = (
       <StateScene

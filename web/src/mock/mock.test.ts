@@ -369,7 +369,15 @@ describe('MSW App API mock handlers and contract conformance', () => {
     const sessionsUser = await rawApiRequest('/playback/sessions', 'listPlaybackSessions');
     expect(sessionsUser.response.status).toBe(200);
     expect(sessionsUser.body).toEqual({
-      items: [{ ...KITCHEN_PLAYBACK_SESSION, controls: ['pause', 'resume', 'next', 'previous'] }],
+      items: [
+        {
+          ...KITCHEN_PLAYBACK_SESSION,
+          controls: ['pause', 'resume', 'next', 'previous'],
+          // Use on the room is not Use on its speaker (D-268).
+          canControl: true,
+          members: KITCHEN_PLAYBACK_SESSION.members.map((member) => ({ ...member, canSetVolume: false })),
+        },
+      ],
     });
 
     store.reset('waiting-bluetooth');
@@ -733,8 +741,6 @@ describe('createMotifApiClient + createMockServer integration flows', () => {
       ['DELETE', plan],
       ['PUT', `${plan}/positions/${id}`, { x: 1, y: 1 }],
       ['DELETE', `${plan}/positions/${id}`],
-      ['PUT', `/speakers/${id}/position`, { x: 1, y: 1 }],
-      ['DELETE', `/speakers/${id}/position`],
     ];
     const send = (method: string, path: string, body?: object, signal?: AbortSignal) =>
       globalThis.fetch(`http://localhost:3000/api/v1${path}`, {

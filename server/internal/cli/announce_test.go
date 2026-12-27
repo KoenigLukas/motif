@@ -107,6 +107,7 @@ func TestAnnounceExitStatus(t *testing.T) {
 		"no port":               {valid[:5], ExitUsage},
 		"a port out of range":   {append(valid[:6:6], "70000"), ExitUsage},
 		"a server without port": {append(valid[:7:7], "--server", "127.0.0.1"), ExitUsage},
+		"an origin not https":   {append(valid[:7:7], "--origin", "http://motif.local"), ExitUsage},
 		"a name too long":       {append(valid[:7:7], "--name", strings.Repeat("x", 64)), ExitUsage},
 		"an extra argument":     {append(valid[:7:7], "extra"), ExitUsage},
 	} {

@@ -28,6 +28,7 @@ func (p poolPinger) Ping(ctx context.Context) error { return p.Pool.Ping(ctx) }
 // Verifies: FR-OPS-008 (Readiness endpoint: success while the database is
 // reachable, failure when it is stopped, success again when it is back)
 func TestGetReadinessWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	_, dsn := storetest.EmptyDB(t)
 	proxy := storetest.NewProxy(t, dsn, true)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)

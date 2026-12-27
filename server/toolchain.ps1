@@ -41,9 +41,13 @@ try {
     # engine's own path for the volume.
     foreach ($v in 'motif-go-mod', 'motif-go-cache', 'motif-go-tmp') { Invoke-Checked docker volume create $v | Out-Null }
     $tmp = Invoke-Checked docker volume inspect -f '{{.Mountpoint}}' motif-go-tmp
+    # The temporary folders of the test tasks, in memory (see toolchain.sh).
+    Invoke-Checked docker volume create -o type=tmpfs -o device=tmpfs -o o=size=3g,mode=1777 motif-test-tmp | Out-Null
+    $testTmp = Invoke-Checked docker volume inspect -f '{{.Mountpoint}}' motif-test-tmp
 
     $env:MOTIF_REPO = $engine
     $env:MOTIF_TMP = $tmp
+    $env:MOTIF_TEST_TMP = $testTmp
     $env:MOTIF_GIT_COMMON_DIR = $common
     $env:MOTIF_GIT_DIR_REL = $rel
     & docker compose -f toolchain/compose.yaml run --rm go @args

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -13,6 +14,7 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/audience"
 	"github.com/KoenigLukas/motif/server/internal/audio"
 	"github.com/KoenigLukas/motif/server/internal/contract/appapi"
+	"github.com/KoenigLukas/motif/server/internal/contract/common"
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/events"
 	"github.com/KoenigLukas/motif/server/internal/playback"
@@ -53,10 +55,14 @@ func (s *appServer) AddPlaybackTarget(ctx context.Context, req appapi.AddPlaybac
 	if e := checkPlace(req.Body.Target); e != nil {
 		return *e, nil
 	}
-	id := pgtype.UUID{Bytes: req.SessionId, Valid: true}
 	takeOver := req.Body.TakeOver != nil && *req.Body.TakeOver
+	confirmed, problems := confirmedSessions(takeOver, req.Body.TakeOverSessionIds)
+	if len(problems) > 0 {
+		return fieldErrors(errcode.ValidationFailed, "The request body breaks field rules.", problems...), nil
+	}
+	id := pgtype.UUID{Bytes: req.SessionId, Valid: true}
 	a, err := changePlaces(req.Body.Target, func(places []appapi.Target) (addedTarget, error) {
-		return s.addTargetOnce(ctx, c, id, req.Body.Target, takeOver, places)
+		return s.addTargetOnce(ctx, c, id, req.Body.Target, takeOver, confirmed, places)
 	})
 	switch {
 	case s.overtaken(ctx, opAddTarget, req.SessionId, err):
@@ -119,9 +125,10 @@ func (s *appServer) placeAdded(ctx context.Context, id pgtype.UUID, a addedTarge
 // (takesPlaces) is 409 session_not_active, a group without members 409 group_empty; a place whose
 // speakers are all members changes nothing; an offline single speaker is 409
 // speaker_offline, a place without an online speaker 409 no_online_member; a
-// speaker in another session is 409 speaker_busy (busyElsewhere); an audio
+// speaker in another session is 409 speaker_busy (busyElsewhere, which also
+// holds a takeover to the confirmed sessions); an audio
 // engine that is not ready is 503 audio_engine_unavailable.
-func (s *appServer) addTargetOnce(ctx context.Context, c Caller, id pgtype.UUID, target appapi.Target, takeOver bool, places []appapi.Target) (addedTarget, error) {
+func (s *appServer) addTargetOnce(ctx context.Context, c Caller, id pgtype.UUID, target appapi.Target, takeOver bool, confirmed []uuid.UUID, places []appapi.Target) (addedTarget, error) {
 	refuse := func(e appapi.AddPlaybackTargetResponseObject) (addedTarget, error) {
 		return addedTarget{refusal: e}, nil
 	}
@@ -202,7 +209,7 @@ func (s *appServer) addTargetOnce(ctx context.Context, c Caller, id pgtype.UUID,
 		v, err := s.buildSession(dctx, q, id)
 		return addedTarget{view: v}, err
 	}
-	taken, busy, err := busyElsewhere(dctx, q, c, id, candidateIDs(joining), takeOver)
+	taken, busy, err := busyElsewhere(dctx, q, c, id, candidateIDs(joining), takeOver, confirmed)
 	switch {
 	case err != nil:
 		return addedTarget{}, err
@@ -288,6 +295,29 @@ func lockSessionsOf(ctx context.Context, q *db.Queries, id pgtype.UUID, rows []d
 	return locked[id], nil
 }
 
+// confirmedSessions checks takeOverSessionIds of the request (D-268): the
+// sessions a takeover may take speakers from, nil for every one the caller
+// may stop (the member omitted).
+func confirmedSessions(takeOver bool, ids *[]common.Id) ([]uuid.UUID, []FieldProblem) {
+	const field = "/takeOverSessionIds"
+	switch {
+	case ids == nil:
+		return nil, nil
+	case !takeOver:
+		return nil, []FieldProblem{{Field: field, Problem: ProblemNotAllowed}}
+	case len(*ids) > appapi.RuleAddPlaybackTargetRequestTakeOverSessionIdsMaxItems:
+		return nil, []FieldProblem{{Field: field, Problem: ProblemOutOfRange}}
+	}
+	out := make([]uuid.UUID, 0, len(*ids))
+	for i, id := range *ids {
+		if slices.Contains(out, id) {
+			return nil, []FieldProblem{{Field: field + "/" + strconv.Itoa(i), Problem: ProblemDuplicate}}
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
 // takenSpeakers are the speakers to take out of one session.
 type takenSpeakers struct {
 	from     db.PlaybackSession
@@ -299,10 +329,12 @@ type takenSpeakers struct {
 // node), and answers whether they can be taken over (FR-PLAY-013,
 // FR-PLAY-005). When every such session is active and the caller has Use on
 // its origin, it returns them per session in ID order; without takeOver they
-// are 409 speaker_busy with the sessions. Otherwise the answer names only the
+// are 409 speaker_busy with the sessions, and so with takeOver when one of
+// them is not in confirmed (nil: every one is; an ID there that holds no
+// speaker is ignored, D-268). Otherwise the answer names only the
 // speakers that cannot be taken, and no session: the caller learns nothing of
 // one it may not see.
-func busyElsewhere(ctx context.Context, q *db.Queries, c Caller, id pgtype.UUID, speakers []pgtype.UUID, takeOver bool) ([]takenSpeakers, *speakersError, error) {
+func busyElsewhere(ctx context.Context, q *db.Queries, c Caller, id pgtype.UUID, speakers []pgtype.UUID, takeOver bool, confirmed []uuid.UUID) ([]takenSpeakers, *speakersError, error) {
 	busy, err := q.BusySessionSpeakers(ctx, speakers)
 	if err != nil {
 		return nil, nil, err
@@ -333,7 +365,8 @@ func busyElsewhere(ctx context.Context, q *db.Queries, c Caller, id pgtype.UUID,
 	switch {
 	case len(blocked) > 0:
 		e.speakers = distinctIDs(blocked)
-	case len(taken) > 0 && !takeOver:
+	case len(taken) > 0 && (!takeOver || confirmed != nil &&
+		slices.ContainsFunc(sessions, func(sid pgtype.UUID) bool { return !slices.Contains(confirmed, store.UUIDOf(sid)) })):
 		e.speakers, e.sessions = distinctIDs(all), sessions
 	default:
 		return taken, nil, nil

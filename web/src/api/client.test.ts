@@ -451,6 +451,7 @@ describe('createMotifApiClient', () => {
     const onDatabaseUnavailable = vi.fn();
     const sampleSession: PlaybackSessionList['items'][number] = {
       id: '0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a10',
+      canControl: true,
       incarnation: 2,
       origin: { kind: 'room', id: '0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a11' },
       originName: 'Kitchen',

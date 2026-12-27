@@ -53,7 +53,7 @@ function SwitchKey({
         <span className={styles.name}>
           {symbol}
           <b>{name}</b>
-          <PlaybackLevelMark session={session} />
+          {isShown ? null : <PlaybackLevelMark session={session} />}
         </span>
         <span className={styles.song}>{words.title}</span>
         {isLarge && words.line ? <span className={styles.line}>{words.line}</span> : null}

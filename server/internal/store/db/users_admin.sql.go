@@ -12,16 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteAllUserSessions = `-- name: DeleteAllUserSessions :many
-DELETE FROM auth_sessions WHERE user_id = $1
-RETURNING id
+const deleteAllUserAccess = `-- name: DeleteAllUserAccess :many
+WITH sessions AS (
+    DELETE FROM auth_sessions s WHERE s.user_id = $1 RETURNING s.id
+), tokens AS (
+    DELETE FROM device_tokens t WHERE t.user_id = $1 RETURNING t.id
+)
+SELECT id FROM sessions
+UNION ALL
+SELECT id FROM tokens
 `
 
-// Ends every session of an account at once: both tokens of each stop
-// working (FR-AUTH-005, ADR 0011). Returns the deleted session IDs, so
-// their open event streams can be ended (CON-APP-002).
-func (q *Queries) DeleteAllUserSessions(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error) {
-	rows, err := q.db.Query(ctx, deleteAllUserSessions, userID)
+// Ends every session and every device token of an account at once: all their
+// tokens stop working (FR-AUTH-005, FR-AUTH-017, ADR 0011, ADR 0161). Returns
+// the deleted IDs of both kinds, so their open event streams can be ended
+// (CON-APP-002).
+func (q *Queries) DeleteAllUserAccess(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, deleteAllUserAccess, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -161,8 +168,8 @@ type ListUserProfilesRow struct {
 
 // User administration and account deletion (FR-AUTH-005, FR-AUTH-008,
 // FR-AUTH-009, FR-AUTH-013, FR-PERM-011, FR-PERM-012). Deleting a users row
-// removes everything the account owns through the foreign keys of
-// migrations/0001_initial.sql: its auth_sessions, recovery_links,
+// removes everything the account owns through the foreign keys of the
+// migrations: its auth_sessions, device_tokens, recovery_links,
 // user_group_members and its permission_sets row with the speaker, room and
 // speaker-group grants cascade away; invitations.created_by,
 // invitations.redeemed_user_id, recovery_links.created_by and

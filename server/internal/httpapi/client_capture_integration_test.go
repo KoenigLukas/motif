@@ -334,6 +334,7 @@ func (f *captureFixture) noEnds() {
 // for a session that is not Bluetooth), NFR-PERM-001 (denials: no
 // credential, a member that is not the capture node)
 func TestUploadCaptureAudioWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newCaptureFixture(t)
 	session, capture, other := f.bluetoothSession()
 	calls := f.media.takeCalls()
@@ -399,6 +400,7 @@ func TestUploadCaptureAudioWithPostgreSQL(t *testing.T) {
 // one, which is closed without an answer; the session never holds more than
 // one raw decode; the new upload's audio is heard next), NFR-AUDIO-006
 func TestUploadCaptureAudioReplacesTheRunningOne(t *testing.T) {
+	t.Parallel()
 	f := newCaptureFixture(t)
 	session, capture, _ := f.bluetoothSession()
 	tap := tapFIFO(t, filepath.Join(f.fifo, session))
@@ -438,6 +440,7 @@ func TestUploadCaptureAudioReplacesTheRunningOne(t *testing.T) {
 // FR-AUDIO-008, FR-PLAY-002 (a stop ends a running upload with 409
 // session_not_active)
 func TestUploadCaptureAudioEndsOnLapseAndStop(t *testing.T) {
+	t.Parallel()
 	f := newCaptureFixture(t)
 	session, capture, _ := f.bluetoothSession()
 	tap := tapFIFO(t, filepath.Join(f.fifo, session))

@@ -13,7 +13,6 @@ export const profile = translation<typeof en>()({
 
   'profile.avatar.title': 'Bild',
   'profile.avatar.loading': 'Avatare werden geladen.',
-  'profile.avatar.saving': 'Bild wird gespeichert.',
   'profile.avatar.saved': 'Bild gespeichert.',
   'profile.avatar.choose': 'Bild auswählen',
 
@@ -48,8 +47,8 @@ export const profile = translation<typeof en>()({
   'profile.sessions.title': 'Angemeldet auf',
   'profile.sessions.loading': 'Anmeldesitzungen werden geladen.',
   'profile.sessions.unknownDevice': 'Unbekanntes Gerät',
-  'profile.sessions.timesCurrent': 'Dieses Gerät · Erstellt {created} · Erneuert {refreshed}',
-  'profile.sessions.times': 'Erstellt {created} · Erneuert {refreshed}',
+  'profile.sessions.timesCurrent': 'Dieses Gerät · Zuletzt benutzt {time}',
+  'profile.sessions.times': 'Zuletzt benutzt {time}',
   'profile.sessions.endSession': 'Abmelden',
   'profile.sessions.endSessionOn': 'Auf {name} abmelden',
   'profile.sessions.allOthers': 'Alle anderen',
@@ -82,6 +81,16 @@ export const profile = translation<typeof en>()({
   'profile.phones.removed': 'Handy entfernt.',
   'profile.phones.alreadyRemoved': 'Dieses Handy wurde bereits entfernt.',
   'profile.phones.empty': 'Ein Handy erscheint hier, nachdem es für eine Bluetooth-Wiedergabe gekoppelt wurde.',
+
+  'profile.programs.title': 'Verbundene Programme',
+  'profile.programs.note': 'Sie steuern Musik mit deinen Rechten. Ein neues Passwort trennt sie nicht.',
+  'profile.programs.times': 'Verbunden {connected} · Zuletzt benutzt {used}',
+  'profile.programs.remove': 'Entfernen',
+  'profile.programs.removeNamed': '{name} entfernen',
+  'profile.programs.removeTitle': '{name} entfernen?',
+  'profile.programs.removeBody': '{name} kann keine Musik mehr steuern, bis du es wieder verbindest. Laufende Musik spielt weiter.',
+  'profile.programs.removed': 'Programm entfernt.',
+  'profile.programs.alreadyRemoved': 'Dieses Programm wurde bereits entfernt.',
 
   'profile.device.title': 'Dieses Gerät',
   'profile.device.warning': 'Warnung im Browser',

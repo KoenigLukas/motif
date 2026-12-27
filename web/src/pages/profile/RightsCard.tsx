@@ -41,7 +41,7 @@ export function RightsCard({ state, isAdmin, onRetry }: RightsCardProps) {
   if (state.status === 'loading') {
     content = <SkeletonList statusText={intl.formatMessage({ id: 'profile.rights.loading' })} rows={2} />;
   } else if (state.status === 'error') {
-    content = <ErrorNotice error={state.error} onRetry={onRetry} />;
+    content = <ErrorNotice error={state.error} onRetry={onRetry} fills />;
   } else if (isAdmin) {
     content = <p className={styles.soft}>{intl.formatMessage({ id: 'profile.rights.adminBody' })}</p>;
   } else {

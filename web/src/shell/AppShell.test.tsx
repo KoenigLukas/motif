@@ -150,7 +150,7 @@ describe('AppShell and PlaybackBar', () => {
     // The dock keeps the same landmark for a file session.
     const fileRegion = screen.getByRole('region', { name: 'Now playing' });
     expect(fileRegion).not.toHaveTextContent('Speaker group');
-    expect(fileRegion).toHaveTextContent('Files');
+    expect(fileRegion).toHaveTextContent('Songs');
     expect(fileRegion).toHaveTextContent('Playing');
 
     // Other lifecycle/source states per ia.md section 5

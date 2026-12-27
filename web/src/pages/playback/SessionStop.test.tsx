@@ -77,7 +77,7 @@ describe('C5.8 Stop on the session view (CD5 stop-playback ST-1 to ST-6, PB-14, 
     expect(screen.getByRole('heading', { level: 1, name: 'Playback on Kitchen' })).toBeInTheDocument();
     controls.setStopFailure(MOCK_IDS.kitchenSpeaker, null);
     await user.click(within(panel).getByRole('button', { name: 'Try stop again' }));
-    await screen.findByText('Playback on Kitchen stopped.', undefined, WAIT);
+    await screen.findByText('Playback was stopped.', undefined, WAIT);
     expect(screen.queryByRole('alert', { name: 'Stop failed' })).not.toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('C5.8 Stop on the session view (CD5 stop-playback ST-1 to ST-6, PB-14, 
     });
     const again = await screen.findByRole('button', { name: 'Stop again, playback on Kitchen' }, WAIT);
     await user.click(again);
-    await screen.findByText('Playback on Kitchen stopped.', undefined, WAIT);
+    await screen.findByText('Playback was stopped.', undefined, WAIT);
   });
 
   // stop-playback E7 (FR-APP-006: nothing claimed without an answer).
@@ -111,7 +111,7 @@ describe('C5.8 Stop on the session view (CD5 stop-playback ST-1 to ST-6, PB-14, 
     const again = await stopButton();
     expect(again).not.toHaveAttribute('aria-disabled', 'true');
     await user.click(again);
-    await screen.findByText('Playback on Kitchen stopped.', undefined, WAIT);
+    await screen.findByText('Playback was stopped.', undefined, WAIT);
   });
 
   // stop-playback E2 (FR-PERM-004: gone and withdrawn Use look the same).

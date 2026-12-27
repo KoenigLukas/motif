@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sys/unix"
 )
 
 // itemWritten is the bytes the current item of a session has written.
@@ -26,6 +27,31 @@ func itemWritten(e *Engine, id uuid.UUID) int64 {
 		return 0
 	}
 	return ss.cur.written
+}
+
+// limitedPipe is the size Linux gives a new pipe in place of FIFOPipeSize, two
+// pages, while the pipes of one user hold more than fs.pipe-user-pages-soft.
+// Every container of root counts together, so a full gate reaches that limit;
+// the engine cannot raise the size then and works with what it got (BUG-117).
+const limitedPipe = 8 << 10
+
+// pipeSize is the size of the FIFO's pipe, once the engine writes to it.
+func pipeSize(t *testing.T, e *Engine, id uuid.UUID, path string) int64 {
+	t.Helper()
+	waitFor(t, "the first write", func() bool { return itemWritten(e, id) > 0 })
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	n, err := unix.FcntlInt(f.Fd(), unix.F_GETPIPE_SZ, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != FIFOPipeSize && n != limitedPipe {
+		t.Fatalf("the pipe holds %d bytes, want %d, or %d at the kernel's limit", n, FIFOPipeSize, limitedPipe)
+	}
+	return int64(n)
 }
 
 // Verifies: IR-PLAY-003, FR-AUDIO-017 (a real FIFO: the writer fills the pipe
@@ -55,12 +81,13 @@ func TestEngineRealFIFO(t *testing.T) {
 		t.Errorf("PositionMs without a reader = %d, want 0", p)
 	}
 
+	size := pipeSize(t, e, id, path)
 	r1, err := os.OpenFile(path, os.O_RDONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The pipe fills and the writer waits: all it wrote is backlog.
-	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= size })
 	if p, _ := e.PositionMs(id); p != 0 {
 		t.Errorf("PositionMs with a full pipe = %d, want 0", p)
 	}
@@ -179,23 +206,25 @@ func TestEngineSwitchDropsTheOldBacklog(t *testing.T) {
 	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	size := pipeSize(t, e, id, path)
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= size })
 	const second = 1 << 20
-	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(second, 32<<10), 4096, nil), 5000); err != nil {
+	half := int(size / 2) // of a 64 KiB pipe 32 KiB, which is 170 ms
+	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(second, half), 4096, nil), 5000); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "the new item written", func() bool { return itemWritten(e, id) == 32<<10 })
+	waitFor(t, "the new item written", func() bool { return itemWritten(e, id) == int64(half) })
 	if p, _ := e.PositionMs(id); p != 5000 {
 		t.Errorf("PositionMs = %d, want 5000 (nothing of the new item read yet)", p)
 	}
 	r := openReader(t, path)
-	if n, _ := fifoBacklog(r); n != 32<<10 {
-		t.Errorf("backlog = %d, want only the new item's %d bytes", n, 32<<10)
+	if n, _ := fifoBacklog(r); n != half {
+		t.Errorf("backlog = %d, want only the new item's %d bytes", n, half)
 	}
-	readFrames(t, r, 32<<10, second)
-	// 32 KiB is 170 ms, all of it read now.
-	if p, _ := e.PositionMs(id); p != 5170 {
-		t.Errorf("PositionMs after the read = %d, want 5170", p)
+	readFrames(t, r, half, second)
+	want := int64(5000 + half/bytesPerMs)
+	if p, _ := e.PositionMs(id); p != want {
+		t.Errorf("PositionMs after the read = %d, want %d", p, want)
 	}
 }
 
@@ -207,7 +236,8 @@ func TestEnginePauseDropsTheBacklog(t *testing.T) {
 	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= FIFOPipeSize })
+	size := pipeSize(t, e, id, path)
+	waitFor(t, "a full pipe", func() bool { return itemWritten(e, id) >= size })
 	kept, ok := e.Pause(id)
 	if !ok || kept != 0 {
 		t.Fatalf("Pause = %d, %v, want 0 (nothing read)", kept, ok)
@@ -228,17 +258,18 @@ func TestEnginePauseDropsTheBacklog(t *testing.T) {
 // the item ends with an error, which the caller reports as source_error)
 func TestEngineStalledFIFOEndsTheItem(t *testing.T) {
 	rec := newEndRecorder()
-	e, _ := fifoEngine(t, EngineOptions{OnEnd: rec.onEnd, StallTimeout: 300 * time.Millisecond})
+	e, path := fifoEngine(t, EngineOptions{OnEnd: rec.onEnd, StallTimeout: 300 * time.Millisecond})
 	id := uuid.New()
 	tok, err := e.Play(id, 1, newFakeStream(pcmFrom(0, 128<<10), 4096, io.EOF), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
+	size := pipeSize(t, e, id, path)
 	end := rec.wait(t, 30*time.Second)
 	if end.Token != tok || end.Err == nil {
 		t.Fatalf("end = %+v, want an error end of token %d", end, tok)
 	}
-	if w := itemWritten(e, id); w < FIFOPipeSize {
+	if w := itemWritten(e, id); w < size {
 		t.Errorf("written = %d, want a full pipe first", w)
 	}
 }

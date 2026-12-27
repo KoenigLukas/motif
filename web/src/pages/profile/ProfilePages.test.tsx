@@ -111,7 +111,8 @@ describe('C1.4 /profile against the MSW App API mock', { timeout: 20_000 }, () =
       const held = new Promise<void>((resolve) => (answer = resolve));
       server.use(http.patch('*/api/v1/me', () => held, { once: true }));
       fireEvent.click(rabbit);
-      expect(await screen.findByText('Saving picture.')).toBeInTheDocument();
+      await waitFor(() => expect(rabbit).toHaveAttribute('aria-pressed', 'true'));
+      expect(screen.queryByText(/Saving/)).not.toBeInTheDocument();
       await act(async () => {
         // Nothing renders inside act: the page still says "saving" long after the answer.
         answer();
@@ -121,7 +122,6 @@ describe('C1.4 /profile against the MSW App API mock', { timeout: 20_000 }, () =
       });
       await waitFor(() => expect(avatar()).toBeNull());
       await waitFor(() => expect(none).toHaveAttribute('aria-pressed', 'true'));
-      await waitFor(() => expect(screen.queryByText('Saving picture.')).not.toBeInTheDocument());
     });
 
     // Verifies: FR-APP-006 (the last of several quick taps is the picture)

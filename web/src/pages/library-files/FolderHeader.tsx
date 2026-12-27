@@ -69,7 +69,7 @@ export function FolderHeader({ title, spoken, headingRef, above = [], cover = nu
             </nav>
           ) : null}
         </div>
-        {tools}
+        {tools ? <div className={styles.tools}>{tools}</div> : null}
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
     </header>

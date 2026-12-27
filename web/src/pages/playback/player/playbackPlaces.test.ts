@@ -6,12 +6,14 @@ import { playbackPlaces, takenPlaybacks, type PlaceRow } from './playbackPlaces'
 const ref = (id: string, online = true): SpeakerRef => ({ id, name: id, online });
 const member = (id: string, status: SessionMember['status'] = 'playing', online = true): SessionMember => ({
   speaker: ref(id, online),
+  canSetVolume: true,
   status,
   individualVolume: 50,
   outputVolume: 50,
 });
 const playback = (id: string, members: SessionMember[], more: Partial<PlaybackSession> = {}): PlaybackSession => ({
   id,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'room', id: 'kitchen' },
   originName: 'Kitchen',

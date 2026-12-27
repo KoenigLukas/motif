@@ -9,20 +9,18 @@ export interface StopKeyProps {
   readonly kind: 'stop' | 'stopping' | 'again';
   /** The place whose playback ends, for the accessible name. */
   readonly originName?: string | null;
-  /** Writes "Stop" beside the symbol where the window is wide (from 1181 px). */
-  readonly hasWord?: boolean;
   readonly onPress: () => void;
   readonly className?: string;
 }
 
-/** The one look of Stop in the bar, on the cards and in the player: a filled square on a raised key, calmer than Play. */
-export function StopKey({ kind, originName, hasWord = false, onPress, className }: StopKeyProps) {
+/** The one look of Stop in the bar, on the cards and in the player: a filled square, plain like Previous and Next. */
+export function StopKey({ kind, originName, onPress, className }: StopKeyProps) {
   const intl = useIntl();
   const label = intl.formatMessage({ id: `shell.stop.label.${kind}` });
   return (
     <IconButton
-      variant="secondary"
-      className={joinClasses(styles.key, hasWord && styles.withWord, className)}
+      variant="quiet"
+      className={joinClasses(styles.key, className)}
       aria-label={intl.formatMessage(
         { id: `shell.stop.name.${kind}` },
         { hasOrigin: String(Boolean(originName)), origin: originName ?? '' },
@@ -32,7 +30,6 @@ export function StopKey({ kind, originName, hasWord = false, onPress, className 
       onPress={onPress}
     >
       <StopIcon />
-      {hasWord ? <span className={styles.word}>{label}</span> : null}
     </IconButton>
   );
 }

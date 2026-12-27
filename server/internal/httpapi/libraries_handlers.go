@@ -121,6 +121,7 @@ func libraryView(l db.AudioLibrary, admin bool) appapi.Library {
 	v := appapi.Library{
 		Id:           openapi_types.UUID(l.ID.Bytes),
 		Name:         l.Name,
+		Symbol:       entitySymbol(l.Symbol),
 		Published:    l.Published,
 		Availability: appapi.LibraryAvailability(l.Availability),
 		CanUpload:    admin && canUploadTo(l),
@@ -353,6 +354,8 @@ func (s *appServer) CreateLibrary(ctx context.Context, req appapi.CreateLibraryR
 		problems = append(problems, FieldProblem{Field: "/kind", Problem: ProblemUnknownValue})
 	}
 	source := trimmedSource(b.ExpectedMountSource)
+	symbol, symbolProblems := validateSymbol(b.Symbol)
+	problems = append(problems, symbolProblems...)
 	// rootPath is optional for a server_folder (D-176, ADR 0063 point 2): the
 	// server then creates the folder in its data root. A nas_mount needs one.
 	serverCreated := b.RootPath == nil && kind == string(library.KindServerFolder)
@@ -435,7 +438,7 @@ func (s *appServer) CreateLibrary(ctx context.Context, req appapi.CreateLibraryR
 	l, err := s.queries.InsertLibrary(dctx, db.InsertLibraryParams{
 		ID: id, Name: name, Kind: kind, RootPath: rootPath, ExpectedMountSource: source,
 		Enabled: enabled, Availability: string(appapi.LibraryAvailabilityAvailable), AvailabilityCheckedAt: &now,
-		ServerCreated: serverCreated, Writable: writable, Now: now,
+		ServerCreated: serverCreated, Writable: writable, Now: now, Symbol: symbol,
 	})
 	switch {
 	case store.IsUniqueViolation(err, "audio_libraries_name_lower_key"):

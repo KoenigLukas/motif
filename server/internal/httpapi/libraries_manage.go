@@ -84,7 +84,7 @@ func (s *appServer) UpdateLibrary(ctx context.Context, req appapi.UpdateLibraryR
 		return errUnauthenticated, nil
 	}
 	b := req.Body
-	if b == nil || (b.Name == nil && b.RootPath == nil && !bodyHas(ctx, "expectedMountSource") && b.Enabled == nil && b.Published == nil) {
+	if b == nil || (b.Name == nil && b.RootPath == nil && !bodyHas(ctx, "expectedMountSource") && b.Enabled == nil && b.Published == nil && !bodyHas(ctx, "symbol")) {
 		return fieldErrors(errcode.ValidationFailed, "The request body needs at least one member to change.", FieldProblem{Field: "/name", Problem: ProblemRequired}), nil
 	}
 	var problems []FieldProblem
@@ -96,6 +96,8 @@ func (s *appServer) UpdateLibrary(ctx context.Context, req appapi.UpdateLibraryR
 	if b.Published != nil && *b.Published {
 		problems = append(problems, FieldProblem{Field: "/published", Problem: ProblemUnknownValue})
 	}
+	symbol, symbolProblems := validateSymbol(b.Symbol)
+	problems = append(problems, symbolProblems...)
 	if len(problems) > 0 {
 		return fieldErrors(errcode.ValidationFailed, "The request body breaks field rules.", problems...), nil
 	}
@@ -125,6 +127,9 @@ func (s *appServer) UpdateLibrary(ctx context.Context, req appapi.UpdateLibraryR
 	}
 	if b.Published != nil {
 		next.Published = false
+	}
+	if bodyHas(ctx, "symbol") {
+		next.Symbol = symbol // null clears the choice
 	}
 	source := old.ExpectedMountSource
 	if bodyHas(ctx, "expectedMountSource") {
@@ -188,7 +193,7 @@ func (s *appServer) UpdateLibrary(ctx context.Context, req appapi.UpdateLibraryR
 	row, err := q.UpdateLibrary(dctx, db.UpdateLibraryParams{
 		ID: id, Name: next.Name, RootPath: next.RootPath, ExpectedMountSource: next.ExpectedMountSource,
 		Enabled: next.Enabled, Published: next.Published, Availability: next.Availability,
-		AvailabilityCheckedAt: next.AvailabilityCheckedAt, Writable: next.Writable, Now: now,
+		AvailabilityCheckedAt: next.AvailabilityCheckedAt, Writable: next.Writable, Symbol: next.Symbol, Now: now,
 	})
 	switch {
 	case store.IsUniqueViolation(err, "audio_libraries_name_lower_key"):

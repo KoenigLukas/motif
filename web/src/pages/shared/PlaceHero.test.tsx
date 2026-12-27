@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlaybackSession, PlaybackSummary } from '../../api';
 import { MOCK_IDS } from '../../mock/scenarios';
-import { mockServerLifecycle, renderMotifApp, WAIT } from '../../test/mockApp';
+import { findFailure, mockServerLifecycle, renderMotifApp, WAIT } from '../../test/mockApp';
 import { rememberPlay } from '../playback/playMemory';
 
 vi.mock('../../theme/light/readCover', () => ({ readCoverPixels: () => Promise.resolve([200, 30, 30, 255]) }));
@@ -63,7 +63,7 @@ describe('PlaceHero', { timeout: 20_000 }, () => {
     expect(within(patio).getByRole('link', { name: 'Open playback on Patio' })).toBeInTheDocument();
     expect(within(patio).getByRole('slider', { name: /^Position in/ })).toBeInTheDocument();
 
-    await user.click(within(patio).getByRole('button', { name: 'Play next file on Patio' }));
+    await user.click(within(patio).getByRole('button', { name: 'Play next song on Patio' }));
     await waitFor(() => expect(calls('nextQueueItem')).toHaveLength(1));
     await user.click(within(patio).getByRole('button', { name: 'Stop playback on Patio' }));
     await waitFor(() => expect(patio).toHaveAttribute('data-place-hero', 'quiet'), WAIT);
@@ -184,7 +184,7 @@ describe('PlaceHero', { timeout: 20_000 }, () => {
   });
 
   // Verifies: FR-AUDIO-009 (one speaker's level from its row)
-  it("sets one speaker's level from its row and tells a failure there", async () => {
+  it("sets one speaker's level from its row and tells a failure", async () => {
     store.reset('playback');
     renderMotifApp(`/rooms/${KITCHEN.id}`);
     const slider = await screen.findByRole('slider', { name: /^Session volume of Kitchen/ }, WAIT);
@@ -195,6 +195,6 @@ describe('PlaceHero', { timeout: 20_000 }, () => {
     await waitFor(() => expect(calls('setSpeakerSessionVolume').length).toBe(before + 1), WAIT);
     server.use(http.put('*/api/v1/speakers/:speakerId/session-volume', () => HttpResponse.json({ error: { code: 'node_timeout', message: 'x', details: {} } }, { status: 504 })));
     await user.keyboard('{ArrowUp}');
-    expect(await within(slider.closest('li')!).findByRole('alert', undefined, WAIT)).toHaveTextContent('Kitchen');
+    expect(await findFailure()).toHaveTextContent('Kitchen');
   });
 });

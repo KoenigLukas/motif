@@ -9,5 +9,6 @@
   "issue_tracker": "https://github.com/KoenigLukas/motif/issues",
   "loggers": ["custom_components.motif"],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0",
+  "zeroconf": ["_motif-app._tcp.local."]
 }

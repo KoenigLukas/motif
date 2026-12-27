@@ -2,6 +2,7 @@ import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../../api';
 import { sessionTrack } from '../sessionText';
 import { playbackWords } from './PlaybackBarSong';
+import type { AttachPlace } from './usePlayerPlaces';
 import vhStyles from '../../../components/visuallyHidden.module.css';
 import styles from './PlayerWords.module.css';
 
@@ -11,7 +12,14 @@ function titleStep(title: string): 'short' | 'long' | 'longest' {
 }
 
 /** The song of a playback on Playing: the whole title, the artist, and a state that nothing else shows. */
-export function PlayerWords({ session }: { readonly session: PlaybackSession }) {
+export function PlayerWords({
+  session,
+  attachStop,
+}: {
+  readonly session: PlaybackSession;
+  /** Phone: Stop stands beside the words. */
+  readonly attachStop?: AttachPlace | undefined;
+}) {
   const intl = useIntl();
   const words = playbackWords(intl, session);
   const track = sessionTrack(session);
@@ -30,6 +38,7 @@ export function PlayerWords({ session }: { readonly session: PlaybackSession }) 
         </p>
       ))}
       {saysState ? null : <p className={vhStyles.visuallyHidden}>{words.state}</p>}
+      {attachStop ? <div ref={attachStop} className={styles.stop} /> : null}
     </div>
   );
 }

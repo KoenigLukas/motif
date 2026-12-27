@@ -67,6 +67,7 @@ func itemIDsOf(rels ...string) []string {
 // folder image before an embedded picture, the root too, at most four, albums
 // without a cover passed over)
 func TestFindNewestCovers(t *testing.T) {
+	t.Parallel()
 	jpeg, song := covJPEG(100), covFLAC("image/jpeg", covJPEG(100))
 	files := map[string][]byte{
 		"root.flac": song,
@@ -101,6 +102,7 @@ func TestFindNewestCovers(t *testing.T) {
 // Verifies: FR-AUDIO-021 (a share that fails or hangs during a look: the
 // deadline gives the covers of what was seen, everything else is an error)
 func TestFindNewestCoversOnFailingShare(t *testing.T) {
+	t.Parallel()
 	// The share is opened for the root, a and b, then for the image of b,
 	// the newer album, and of a.
 	dead := errors.New("host is down")
@@ -204,6 +206,7 @@ func answeredNewest(t *testing.T, resp *http.Response, status int) []string {
 // folders and removals start a new look; an unavailable library, and one
 // pointed elsewhere, shows none)
 func TestNewestCoversWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newUploadFixture(t)
 	n := f.newestCovers()
 	looks := func(step string, want int) {
@@ -349,6 +352,7 @@ func TestNewestCoversWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-021 (The list does not wait for a slow share: it is
 // answered while a look at a NAS hangs)
 func TestListLibrariesDuringHangingLook(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	share := musicDir(t)
 	newestTree(t, share, map[string][]byte{"cover.jpg": covJPEG(100)})

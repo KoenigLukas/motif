@@ -9,13 +9,16 @@ FROM docker:29.10.1-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588
 FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 # install.sh needs git, iproute2 and util-linux; the daemon iptables and kmod;
-# the test curl, jq and openssl.
+# the test curl, jq and openssl. sudo skips the account check: the AppArmor profile
+# unix-chkpwd of an Ubuntu host blocks its helper in a privileged container (TI-071).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git iproute2 iptables jq kmod openssl procps sudo util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash pi \
-    && echo 'pi ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/pi
+    && echo 'pi ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/pi \
+    && sed -i 's/^@include common-account$/account required pam_permit.so/' /etc/pam.d/sudo \
+    && grep -q '^account required pam_permit.so$' /etc/pam.d/sudo
 
 COPY --from=engine /usr/local/bin/ /usr/local/bin/
 COPY --from=engine /usr/local/libexec/docker/ /usr/local/libexec/docker/

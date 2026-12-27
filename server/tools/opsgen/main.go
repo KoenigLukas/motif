@@ -6,9 +6,10 @@
 //
 // For each of the App, Client and Node API it writes the base path and, per
 // operation, the operationId, the method name in the generated server
-// interfaces, the HTTP method, the path template and the x-motif-authorization
+// interfaces, the HTTP method, the path template, the x-motif-authorization
 // rule (nil when the contract declares none, which the router answers with
-// 403 forbidden). It also writes Unimplemented strict servers for the App and
+// 403 forbidden) and whether its security accepts the access cookie and a
+// device token (ADR 0161). It also writes Unimplemented strict servers for the App and
 // Client API whose every method returns ErrNotImplemented, so the server only
 // implements the operations it serves.
 //
@@ -109,6 +110,10 @@ type operation struct {
 	Method  string // upper case, as net/http names it
 	Path    string
 	Auth    *authorization
+	// AccessCookie and DeviceToken report whether the operation's security,
+	// or the document's where it has none of its own, names the scheme.
+	AccessCookie bool
+	DeviceToken  bool
 }
 
 type authorization struct {
@@ -126,7 +131,8 @@ func parse(a api, data []byte) (document, error) {
 		Servers []struct {
 			URL string `yaml:"url"`
 		} `yaml:"servers"`
-		Paths map[string]map[string]yaml.Node `yaml:"paths"`
+		Security security                        `yaml:"security"`
+		Paths    map[string]map[string]yaml.Node `yaml:"paths"`
 	}
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return document{}, fmt.Errorf("invalid YAML: %w", err)
@@ -144,6 +150,7 @@ func parse(a api, data []byte) (document, error) {
 			var op struct {
 				OperationID string         `yaml:"operationId"`
 				Auth        *authorization `yaml:"x-motif-authorization"`
+				Security    *security      `yaml:"security"`
 			}
 			if err := node.Decode(&op); err != nil {
 				return document{}, fmt.Errorf("%s %s: %w", method, path, err)
@@ -159,8 +166,13 @@ func parse(a api, data []byte) (document, error) {
 			if op.Auth != nil && op.Auth.Kind == "" {
 				op.Auth = nil // a rule without a kind is no rule: deny by default
 			}
+			sec := raw.Security
+			if op.Security != nil {
+				sec = *op.Security
+			}
 			doc.Ops = append(doc.Ops, operation{
 				ID: op.OperationID, Handler: handler, Method: strings.ToUpper(method), Path: path, Auth: op.Auth,
+				AccessCookie: sec.accepts("accessCookie"), DeviceToken: sec.accepts("deviceToken"),
 			})
 		}
 	}
@@ -171,6 +183,20 @@ func parse(a api, data []byte) (document, error) {
 		return doc.Ops[i].Method < doc.Ops[j].Method
 	})
 	return doc, nil
+}
+
+// security is a security requirement list: its entries are alternatives.
+type security []map[string]yaml.Node
+
+// accepts reports whether the scheme alone satisfies the list. An entry that
+// asks for a second scheme as well does not count: the router checks one.
+func (s security) accepts(scheme string) bool {
+	for _, alternative := range s {
+		if _, ok := alternative[scheme]; ok && len(alternative) == 1 {
+			return true
+		}
+	}
+	return false
 }
 
 // UnmarshalYAML reads the kind and the rule and ignores other members.
@@ -232,6 +258,10 @@ type Operation struct {
 	Path string
 	// Authorization is nil when the contract declares no rule.
 	Authorization *Authorization
+	// AccessCookie: the operation accepts the session's access cookie.
+	AccessCookie bool
+	// DeviceToken: the operation accepts a device token (ADR 0161).
+	DeviceToken bool
 }
 
 // Pattern is the net/http ServeMux pattern the generated std-http handler
@@ -275,6 +305,12 @@ func (a API) ByID(id string) (Operation, bool) {
 			auth := "nil"
 			if o.Auth != nil {
 				auth = fmt.Sprintf("&Authorization{Kind: %q, Rule: %q}", o.Auth.Kind, o.Auth.Rule)
+			}
+			if o.AccessCookie {
+				auth += ", AccessCookie: true"
+			}
+			if o.DeviceToken {
+				auth += ", DeviceToken: true"
 			}
 			fmt.Fprintf(&b, "\t\t{ID: %q, Handler: %q, Method: %q, Path: %q, Authorization: %s},\n",
 				o.ID, o.Handler, o.Method, o.Path, auth)

@@ -63,6 +63,7 @@
 }
 
 .name {
+  min-width: 0;
   font-weight: var(--motif-font-weight-semibold);
   overflow-wrap: anywhere;
 }
@@ -77,8 +78,10 @@
   color: inherit;
 }
 
+/* Beside the name; a long name wraps, the badge does not. */
 .badge {
   display: flex;
+  flex: none;
 }
 
 .reason {

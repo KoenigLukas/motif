@@ -132,6 +132,7 @@ var testJPEG = []byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4}
 // with Use and to nobody else, a new song drops it, a late, too large or other
 // picture is refused), FR-PLAY-007, NFR-PERM-001 (denial)
 func TestBluetoothCoverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newCoverFixture(t)
 	png := pngBytes()
 
@@ -265,6 +266,7 @@ func TestBluetoothCoverWithPostgreSQL(t *testing.T) {
 // IR-PLAY-003 (the event is refused without playback and has no effect in
 // another status)
 func TestBluetoothPlaybackStateWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newCoverFixture(t)
 
 	f.phone("paused", "resume") // the source still waits: no effect

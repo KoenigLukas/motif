@@ -52,6 +52,10 @@ type Options struct {
 	// root that the list refuses is unavailable. The zero value refuses the
 	// system folders.
 	Refused RefusedRoots
+	// Probes remembers what ProbeEntries read; nil remembers nothing.
+	Probes *ProbeMemory
+	// Covers remembers what the cover lookups found; nil remembers nothing.
+	Covers *CoverMemory
 }
 
 // Root is one library root. It holds no open handle: every operation opens
@@ -65,6 +69,8 @@ type Root struct {
 	mounts  MountLister
 	log     *slog.Logger
 	refused RefusedRoots
+	probes  *ProbeMemory
+	covers  *CoverMemory
 }
 
 // New describes a library root from the values of an audio_libraries row.
@@ -91,6 +97,8 @@ func New(kind Kind, rootPath, expectedMountSource string, opts Options) (*Root, 
 		mounts:  opts.Mounts,
 		log:     opts.Logger,
 		refused: opts.Refused,
+		probes:  opts.Probes,
+		covers:  opts.Covers,
 	}
 	if r.timeout <= 0 {
 		r.timeout = DefaultCheckTimeout
@@ -166,6 +174,8 @@ type Entry struct {
 	// ModifiedAt is the modification time of the file or folder (the
 	// `newest` sort, FR-AUDIO-020).
 	ModifiedAt time.Time
+	// Size is the size of a file in bytes, for ProbeMemory and CoverMemory.
+	Size int64
 }
 
 // List returns the direct entries of the folder at folderRel ("" for the
@@ -587,8 +597,9 @@ func (r *Root) list(root *os.Root, folderRel string) ([]Entry, error) {
 		rel := path.Join(folderRel, de.Name())
 		mode := de.Type()
 		var mtime time.Time
+		var size int64
 		if info, err := de.Info(); err == nil {
-			mtime = info.ModTime()
+			mtime, size = info.ModTime(), info.Size()
 		}
 		if mode&fs.ModeSymlink != 0 {
 			// Stat through the root: refused when the target leaves it.
@@ -598,7 +609,7 @@ func (r *Root) list(root *os.Root, folderRel string) ([]Entry, error) {
 				continue
 			}
 			mode = target.Mode()
-			mtime = target.ModTime()
+			mtime, size = target.ModTime(), target.Size()
 		}
 		var typ EntryType
 		switch {
@@ -614,7 +625,7 @@ func (r *Root) list(root *os.Root, folderRel string) ([]Entry, error) {
 			r.log.Info("library entry left out: its item ID would exceed the limit", "rel", rel, "maxItemIdLength", MaxItemIDLen)
 			continue
 		}
-		entries = append(entries, Entry{ItemID: id, Name: de.Name(), Type: typ, Rel: rel, ModifiedAt: mtime})
+		entries = append(entries, Entry{ItemID: id, Name: de.Name(), Type: typ, Rel: rel, ModifiedAt: mtime, Size: size})
 	}
 	slices.SortFunc(entries, func(a, b Entry) int { return compareNames(a.Name, b.Name) })
 	return entries, nil

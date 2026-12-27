@@ -3,8 +3,8 @@ import { useParams } from 'react-router';
 import { callApi, callWithApi, type Speaker } from '../../api';
 import { UUID_PATTERN } from '../../api/ids';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Button, PageHeader, SectionPane, Select, SkeletonList } from '../../components';
-import { apiErrorTexts, type NormalizedApiError, isMissingError } from '../../errors';
+import { Button, ErrorAlert, PageHeader, SectionPane, Select, SkeletonList } from '../../components';
+import { type NormalizedApiError, isMissingError } from '../../errors';
 import { useResource } from '../../hooks/useResource';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import styles from './SpeakerDetail.module.css';
@@ -68,19 +68,14 @@ function SpeakerLogs({ speakerId }: { readonly speakerId: string }) {
     label: intl.formatMessage({ id: 'speakers.logs.countOption' }, { count }),
   }));
 
-  function failureAlert(error: NormalizedApiError, onRetry: () => void) {
+  function failureAlert(error: NormalizedApiError, onRetry: () => void, fills = false) {
     const tooMany = error.kind !== 'network' && error.status === 400;
     return (
-      <Alert
-        variant="danger"
-        title={tooMany ? intl.formatMessage({ id: 'speakers.logs.tooMany' }) : apiErrorTexts(intl, error).message}
-        body={tooMany ? undefined : (apiErrorTexts(intl, error).recovery ?? undefined)}
-        details={tooMany ? undefined : (apiErrorTexts(intl, error).detailsText ?? undefined)}
-        action={
-          tooMany
-            ? undefined
-            : { label: intl.formatMessage({ id: 'common.action.retry' }), onPress: onRetry }
-        }
+      <ErrorAlert
+        error={error}
+        title={tooMany ? intl.formatMessage({ id: 'speakers.logs.tooMany' }) : undefined}
+        onRetry={tooMany ? undefined : onRetry}
+        fills={fills}
       />
     );
   }
@@ -96,7 +91,7 @@ function SpeakerLogs({ speakerId }: { readonly speakerId: string }) {
         }
       />
       {headError ? failureAlert(headError, speakerResource.retry) : null}
-      {initialError ? failureAlert(initialError, () => void load(limit, true)) : null}
+      {initialError ? failureAlert(initialError, () => void load(limit, true), true) : null}
       {logs.status === 'loading' ? (
         <SkeletonList
           statusText={intl.formatMessage({ id: 'speakers.logs.loadingStatus' })}

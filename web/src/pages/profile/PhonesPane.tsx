@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, readRememberedPhones, type MotifApiClient, type RememberedPhone } from '../../api';
 import {
@@ -9,18 +8,13 @@ import {
   SettingRow,
   SettingRows,
   SkeletonList,
-  type ConfirmDialogError,
 } from '../../components';
-import type { NormalizedApiError } from '../../errors';
 import { ErrorNotice } from './ErrorNotice';
-import { errorTextFor } from '../shared/errorText';
-import { useLateNotice } from '../shared/useLateNotice';
 import { WHEN } from './profileText';
 import styles from './Profile.module.css';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useResource } from '../../hooks/useResource';
-import { useFocusRequest } from '../../hooks/useFocusRequest';
-import { useFocusHelpers } from '../../hooks/useFocusHelpers';
+import { useRereadOnReturn, useRowRemoval } from './useRowRemoval';
 
 function phoneName(intl: IntlShape, phone: RememberedPhone): string {
   return phone.name ?? intl.formatMessage({ id: 'profile.phones.unnamed' });
@@ -37,9 +31,6 @@ export interface PhonesPaneProps {
  */
 export function PhonesPane({ api, meId }: PhonesPaneProps) {
   const intl = useIntl();
-  const late = useLateNotice();
-  const requestFocus = useFocusRequest();
-  const { focusSoon } = useFocusHelpers();
   const resource = useResource((signal) => readRememberedPhones(api, signal));
   const { refresh } = resource;
   const items = resource.state.status === 'ready' ? resource.state.data : [];
@@ -52,72 +43,14 @@ export function PhonesPane({ api, meId }: PhonesPaneProps) {
         : items.some((phone) => phone.speaker?.id === event.resourceId),
     read: refresh,
   });
-  const [asked, setAsked] = useState<RememberedPhone | null>(null);
-  const [dialogError, setDialogError] = useState<ConfirmDialogError | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [gone, setGone] = useState<NormalizedApiError | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const reread = () => {
-      if (document.visibilityState !== 'hidden') {
-        void refresh();
-      }
-    };
-    window.addEventListener('focus', reread);
-    document.addEventListener('visibilitychange', reread);
-    return () => {
-      window.removeEventListener('focus', reread);
-      document.removeEventListener('visibilitychange', reread);
-    };
-  }, [refresh]);
-
-  const closeDialog = () => {
-    setAsked(null);
-    setDialogError(null);
-  };
-
-  const remove = async () => {
-    if (!asked || isConfirming) {
-      return;
-    }
-    setGone(null);
-    setDialogError(null);
-    setIsConfirming(true);
-    try {
-      const result = await callApi(() =>
-        api.client.DELETE('/me/bluetooth-phones/{phoneId}', { params: { path: { phoneId: asked.id } } }),
-      );
-      if (result.ok) {
-        closeDialog();
-        await refresh();
-        late.tell({ variant: 'success', title: intl.formatMessage({ id: 'profile.phones.removed' }) });
-        // The row with the trigger is gone; focus goes to the heading of the pane.
-        if (late.isHere()) {
-          focusSoon(() => headingRef.current);
-        }
-        return;
-      }
-      void refresh();
-      if (result.error.code === 'not_found') {
-        closeDialog();
-        setGone(result.error);
-        requestFocus(() => noticeRef.current);
-        return;
-      }
-      if (!late.isHere()) {
-        late.tell({ variant: 'danger', title: errorTextFor(intl, result.error) });
-        return;
-      }
-      setDialogError({
-        message: errorTextFor(intl, result.error),
-        details: result.error.detailsText ?? undefined,
-      });
-    } finally {
-      setIsConfirming(false);
-    }
-  };
+  useRereadOnReturn(refresh);
+  const { asked, ask, cancel, confirm, dialogError, isConfirming, gone, headingRef, noticeRef } =
+    useRowRemoval<RememberedPhone>({
+      refresh,
+      send: (phone) =>
+        callApi(() => api.client.DELETE('/me/bluetooth-phones/{phoneId}', { params: { path: { phoneId: phone.id } } })),
+      removedText: intl.formatMessage({ id: 'profile.phones.removed' }),
+    });
 
   const title = intl.formatMessage({ id: 'profile.phones.title' });
 
@@ -125,7 +58,7 @@ export function PhonesPane({ api, meId }: PhonesPaneProps) {
   if (resource.state.status === 'loading') {
     content = <SkeletonList statusText={intl.formatMessage({ id: 'profile.phones.loading' })} rows={2} />;
   } else if (resource.state.status === 'error') {
-    content = <ErrorNotice error={resource.state.error} onRetry={resource.retry} />;
+    content = <ErrorNotice error={resource.state.error} onRetry={resource.retry} fills />;
   } else if (items.length === 0) {
     content = <p className={styles.soft}>{intl.formatMessage({ id: 'profile.phones.empty' })}</p>;
   } else {
@@ -153,7 +86,7 @@ export function PhonesPane({ api, meId }: PhonesPaneProps) {
                       ? intl.formatMessage({ id: 'profile.phones.removeFrom' }, { name, speaker: phone.speaker.name })
                       : intl.formatMessage({ id: 'profile.phones.removeNamed' }, { name })
                   }
-                  onPress={() => setAsked(phone)}
+                  onPress={() => ask(phone)}
                 >
                   {intl.formatMessage({ id: 'profile.phones.remove' })}
                 </Button>
@@ -192,8 +125,8 @@ export function PhonesPane({ api, meId }: PhonesPaneProps) {
         confirmLabel={intl.formatMessage({ id: 'profile.phones.remove' })}
         isConfirming={isConfirming}
         error={dialogError}
-        onConfirm={() => void remove()}
-        onCancel={closeDialog}
+        onConfirm={() => void confirm()}
+        onCancel={cancel}
       />
     </>
   );

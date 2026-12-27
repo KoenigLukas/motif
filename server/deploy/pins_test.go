@@ -503,6 +503,12 @@ func TestAnnouncerIsConfined(t *testing.T) {
 	if len(a.Command) == 0 || a.Command[0] != "announce" || !slices.Contains(a.Command, "127.0.0.1:${MOTIF_HTTPS_PORT:-443}") {
 		t.Errorf("announcer command %q", a.Command)
 	}
+	// The announced origin is the one the server is given (compose.yaml, FR-DISC-008).
+	origin := "${MOTIF_PUBLIC_ORIGIN:-https://motif.local}"
+	if i := slices.Index(a.Command, "--origin"); i < 0 || i+1 >= len(a.Command) || a.Command[i+1] != origin ||
+		!strings.Contains(readFile(t, "compose/compose.yaml"), "MOTIF_PUBLIC_ORIGIN: "+origin) {
+		t.Errorf("announcer command %q does not give the server's origin", a.Command)
+	}
 	for name, s := range services {
 		if name != "announcer" && s.NetworkMode != "" {
 			t.Errorf("%s has network_mode %q", name, s.NetworkMode)

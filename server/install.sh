@@ -10,7 +10,8 @@
 # replaced, except once the browser certificate of an old version (ADR 0149). An
 # update saves the data first
 # (server/backup.sh); when the new version does not start, the previous one
-# comes back with that data (FEAT-005, ADR 0147).
+# comes back with that data (FEAT-005, ADR 0147). A new major version of
+# PostgreSQL gets the data from that backup (FEAT-190, ADR 0162).
 #
 # Exit status: 0 installed, 1 failed on the way, 2 wrong usage or a failed check
 # (nothing was changed).
@@ -63,8 +64,8 @@ Usage: sudo server/install.sh [options]
 
 Installs the motif server from this clone, or updates it to the clone's commit.
 
-  --role server            what to install (default: server; speaker and both
-                           are not available yet)
+  --role server            what to install (default: server, the only choice;
+                           a speaker is the package motif-node)
   --address <name or IP>   the address people open in the browser; signing in
                            works only there (default: this machine's LAN IPv4
                            address)
@@ -112,9 +113,16 @@ stop_on_problems() {
 # finish gives every exit one of the documented statuses, also an unexpected
 # one, and removes what an interrupted run left half written.
 stage=check
+paused=
 finish() {
 	status=$?
 	trap - EXIT
+	# Stopped for a move of the database that did not begin.
+	# shellcheck disable=SC2086 # one ID per service
+	if [ "$stage" = work ] && [ -n "$paused" ] && [ "$status" != 0 ]; then
+		docker start $paused >/dev/null
+		rm -f "$STATE/.paused"
+	fi
 	if [ "$stage" = switch ] && [ "$status" != 0 ]; then
 		go_back
 		status=1
@@ -150,11 +158,17 @@ go_back() {
 		done
 		# A build of the same commit with other local changes took the names.
 		while read -r id name; do docker tag "$id" "$name"; done <"$STATE/previous/images"
+		if [ -n "$move_database" ]; then # its space may be what is missing
+			docker stop "$PROJECT-db-1" || true
+			docker rm "$PROJECT-db-1" || true
+			files=$(database_files)
+			rm -rf "${files:?}/$postgres_new"
+		fi
 		sh "$server_dir/backup.sh" restore --yes "$(cat "$STATE/previous/backup")"
 	) </dev/null >"$log" 2>&1
 	failed=$? # the subshell as a condition would run without its set -e
 	if [ "$failed" = 0 ]; then
-		rm -rf "$STATE/previous"
+		rm -rf "$STATE/previous" "$STATE/.paused"
 		say "The previous version is running again, with the data saved before the update."
 	else
 		tail -n 15 "$log"
@@ -331,7 +345,7 @@ done
 
 case ${role:-server} in
 server) ;;
-speaker | both) usage_error "--role $role is not available yet: this version installs only the server (--role server)" ;;
+speaker | both) usage_error "--role $role is not available: this script installs only the server (--role server). A speaker is the package motif-node; see the install guide" ;;
 *) usage_error "--role must be server, speaker or both, not $role" ;;
 esac
 music_given=$music
@@ -466,12 +480,59 @@ elif [ "$(setting MOTIF_DATABASE_READY)" = no ] && [ ! -e "$STATE/release" ]; th
 	esac
 fi
 
-# A new major version of PostgreSQL would start with an empty database.
+# A new major version of PostgreSQL starts with an empty database in a folder
+# of its own in the same volume and gets the data from the backup (ADR 0162).
 postgres_image=$(sed -n 's/^ *image: *\(postgres:[^ ]*\) *$/\1/p' "$server_dir/deploy/compose/compose.yaml")
 postgres_major() { printf %s "$1" | sed 's/^postgres:\([0-9]*\).*/\1/'; }
+postgres_new=$(postgres_major "$postgres_image")
+
+database_files() { docker volume inspect --format '{{.Mountpoint}}' "$DB_VOLUME" 2>/dev/null; }
+
+# data_major prints the major version whose folder holds the data. env names it;
+# before ADR 0162 the release file named the image, and an installation that
+# never finished has only the folders themselves: several of them are "unclear".
+data_major() {
+	major=$(setting MOTIF_DATABASE_MAJOR)
+	[ -n "$major" ] || major=$(postgres_major "$(released postgres_image)")
+	if [ -z "$major" ] && files=$(database_files); then
+		for folder in "$files"/[0-9]*; do
+			[ -d "$folder" ] || continue
+			if [ -z "$major" ]; then major=${folder##*/}; else major=unclear; fi
+		done
+	fi
+	printf %s "$major"
+}
+
+# drop_databases_but <major version>: removes the folders of the others.
+drop_databases_but() {
+	files=$(database_files) && [ -d "$files/$1" ] || return 0
+	for folder in "$files"/[0-9]*; do
+		[ "$folder" = "$files/$1" ] || rm -rf "$folder" || return 1
+	done
+}
+
 old_postgres=$(released postgres_image)
-if [ -n "$old_postgres" ] && [ "$(postgres_major "$old_postgres")" != "$(postgres_major "$postgres_image")" ]; then
-	problem "This version uses PostgreSQL $(postgres_major "$postgres_image"), the installed one $(postgres_major "$old_postgres"). This script cannot convert the database yet."
+postgres_old=$(data_major)
+recorded_major=$(setting MOTIF_DATABASE_MAJOR)
+move_database=
+database_mb=0
+if [ "$database_ready" = yes ] && [ -n "$postgres_old" ] && [ -n "$postgres_new" ] && [ "$postgres_old" != "$postgres_new" ]; then
+	if [ "$postgres_old" = unclear ]; then
+		problem "The volume $DB_VOLUME holds databases of several PostgreSQL versions, and the installation was never finished, so it is not clear which one has the data. Finish the installation first with the version that began it."
+	elif [ "$postgres_old" -gt "$postgres_new" ]; then
+		problem "The data is in PostgreSQL $postgres_old, and this version of motif has only PostgreSQL $postgres_new. Use a newer version of motif."
+	elif [ ! -f "$STATE/release" ] || [ ! -d "$STATE/compose" ]; then
+		problem "This version brings PostgreSQL $postgres_new, but the installation with PostgreSQL $postgres_old was never finished. Finish it first with the version that began it."
+	elif [ -n "$no_backup" ]; then
+		problem "This version brings PostgreSQL $postgres_new, which gets the data from the backup. Run the script without --no-backup."
+	else
+		move_database=1
+		database_mb=$(du -sm "$(database_files)" 2>/dev/null | cut -f 1)
+		free=$(df -Pk "$root/var" 2>/dev/null | awk 'NR == 2 { print int($(NF - 2) / 1024) }')
+		if [ -n "$free" ] && [ "$free" -lt "${database_mb:-0}" ]; then
+			problem "Only $free MB are free on the disk of /var/backups. The backup of the database needs up to $database_mb MB."
+		fi
+	fi
 fi
 
 # The secrets are complete or absent: they are created in one step. After an
@@ -628,13 +689,14 @@ if [ -n "$docker_ok" ] && [ "$dirty" = no ] && [ -n "$commit" ] && [ "$old_commi
 		if [ -n "$id" ] && [ "$id" = "$(released audio_image)" ]; then fetch=; fi
 	fi
 fi
-if [ -n "$fetch" ]; then
-	need=$MIN_FREE_DISK_MB
-	verb=Building
-	if [ "$fetch" = download ]; then
-		need=$MIN_FREE_DISK_DOWNLOAD_MB
-		verb=Downloading
-	fi
+if [ -n "$fetch$move_database" ]; then
+	need=0
+	verb="Moving the database"
+	case $fetch in
+	build) need=$MIN_FREE_DISK_MB verb=Building ;;
+	download) need=$MIN_FREE_DISK_DOWNLOAD_MB verb=Downloading ;;
+	esac
+	need=$((need + 2 * ${database_mb:-0})) # the backup and the second database
 	free=$(df -Pk "$docker_root" 2>/dev/null | awk 'NR == 2 { print int($(NF - 2) / 1024) }')
 	if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
 		problem "Only $free MB are free on the disk of $docker_root. $verb needs $need MB."
@@ -653,7 +715,7 @@ stop_on_problems
 
 # --- what will happen ------------------------------------------------------
 
-say "motif installer: role server$([ -n "$role" ] || printf ' (the default; speaker and both are not available yet)')"
+say "motif installer: role server$([ -n "$role" ] || printf ' (the default; a speaker is the package motif-node)')"
 say "  Commit:   $short$([ "$dirty" = no ] || printf ' with local changes that are not committed')"
 say "  Address:  $origin"
 say "  Music:    ${music:-no folder (--music adds one)}"
@@ -681,6 +743,8 @@ if [ -n "$update" ]; then
 	else
 		say "Accounts, speakers, settings and keys are saved first in $root/var/backups/motif."
 		say "If the new version does not start, the present one comes back with them."
+		[ -z "$move_database" ] ||
+			say "The data moves from PostgreSQL $postgres_old to $postgres_new. motif is off meanwhile, for some minutes."
 	fi
 	if [ -z "$yes" ]; then
 		if [ ! -t 0 ]; then
@@ -779,10 +843,42 @@ fi
 
 # --- the way back --------------------------------------------------------------
 
+if [ -n "$move_database" ]; then
+	# What people change after the backup would not be in the new database.
+	say "Stopping the server."
+	# After a power cut the ones that ran are known from the run before.
+	[ ! -f "$STATE/.paused" ] || paused=$(cat "$STATE/.paused")
+	for service in announcer server; do
+		id=$(docker ps --quiet --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$service")
+		[ -n "$id" ] || continue
+		paused="$paused $id"
+		printf '%s\n' "$paused" >"$STATE/.paused"
+		sync
+		docker stop "$id" >/dev/null || die "the server could not be stopped. The installation was not changed."
+	done
+fi
 if [ -n "$update" ]; then
 	if [ -n "$no_backup" ]; then
 		rm -rf "$previous"
 	elif [ -f "$previous/backup" ] && [ -f "$(cat "$previous/backup")" ] && [ "$server_state" != "$tried_image healthy" ]; then
+		# People may have used motif since then.
+		db_image=$(docker inspect --format '{{.Config.Image}}' "$PROJECT-db-1" 2>/dev/null) || db_image=
+		if [ -n "$move_database" ] && [ "$(postgres_major "$db_image")" = "$postgres_old" ]; then
+			say "An earlier update did not finish, and the old database is still in use. Saving the data again."
+			backup=$(sh "$server_dir/backup.sh" create --before-update </dev/null) ||
+				die "the data could not be saved (see above). The installation was not changed."
+			printf '%s\n' "$backup" >"$STATE/.new-file"
+			mv -f "$STATE/.new-file" "$previous/backup"
+			sync
+		elif [ -z "$move_database" ] && [ ! -e "$previous/saved-after-move" ] && [ "$(setting MOTIF_DATABASE_MAJOR "$previous/env")" != "$postgres_new" ]; then
+			# Going back ends in the old PostgreSQL, whose database lacks what came later.
+			if backup=$(sh "$server_dir/backup.sh" create --before-update </dev/null); then
+				say "Saved the data of PostgreSQL $postgres_new too: $backup"
+				: >"$previous/saved-after-move"
+			else
+				say "The data of PostgreSQL $postgres_new could not be saved (see above). Its folder stays."
+			fi
+		fi
 		say "An earlier update did not finish. Its backup is the way back: $(cat "$previous/backup")"
 	else
 		say "Saving the data."
@@ -880,9 +976,12 @@ MOTIF_MUSIC_DIR='$music'
 MOTIF_MUSIC_BIND='$music_bind'
 MOTIF_CERTIFICATE_SUM='$certificate_sum'
 MOTIF_DATABASE_READY='$database_ready'
+MOTIF_DATABASE_MAJOR='$database_major'
 ENV
 	sync
 }
+database_major=$postgres_new
+[ -z "$move_database" ] || database_major=$postgres_old
 write_env
 rm -rf "$STATE/.secrets.old" # from here on the backup is the way back
 # Without a database nothing is installed, whatever an older file says.
@@ -943,6 +1042,19 @@ if [ "$database_ready" = no ]; then
 	database_ready=yes
 	write_env
 fi
+# The old database stays as it is until the new version runs. env names the new
+# one only once it is complete, so a run after a power cut starts the move again.
+if [ -n "$move_database" ]; then
+	say "Moving the data to PostgreSQL $postgres_new. This can take some minutes."
+	docker stop "$PROJECT-db-1" >/dev/null 2>&1 || true
+	files=$(database_files) || die "the folder of the database was not found."
+	rm -rf "${files:?}/$postgres_new"
+	compose up --detach --force-recreate --wait --wait-timeout "$START_TIMEOUT_SECONDS" db || die "PostgreSQL $postgres_new did not start."
+	sh "$server_dir/backup.sh" restore --into-new-database "$(cat "$previous/backup")" </dev/null ||
+		die "the data could not be moved to PostgreSQL $postgres_new (see above)."
+	database_major=$postgres_new
+	write_env
+fi
 say "Starting the services."
 compose up --detach --remove-orphans --wait --wait-timeout "$START_TIMEOUT_SECONDS" || start_failed
 
@@ -971,7 +1083,16 @@ case $setup_check in
 esac
 # The new version works: from here on a failure does not take it back.
 stage=work
-rm -rf "$previous"
+paused=
+rm -rf "$previous" "$STATE/.paused"
+# Only a database whose data was moved, by this run or by one that was cut off.
+if [ -n "$move_database" ] || [ "$recorded_major" = "$postgres_new" ]; then
+	drop_databases_but "$postgres_new" || say "The old database could not be removed from the volume $DB_VOLUME. The next run tries again."
+fi
+if [ -n "$old_postgres" ] && [ "$old_postgres" != "$postgres_image" ]; then
+	id=$(image_id "$old_postgres")
+	[ -z "$id" ] || docker image rm "$id" >/dev/null 2>&1 || true # another program may use it
+fi
 administrator=$(compose exec -T db psql --username=motif --dbname=motif --no-align --tuples-only \
 	--command='SELECT EXISTS (SELECT 1 FROM users WHERE is_admin)' 2>/dev/null) || administrator=
 

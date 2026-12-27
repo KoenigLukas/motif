@@ -73,6 +73,7 @@ func newMediaFixture(t *testing.T) (f *startFixture, patio, deck, lamp pgtype.UU
 // (refused before any node call), NFR-PERM-001 (no Use on the target is
 // refused before the decoder)
 func TestFileStartMediaRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, deck, lamp, lib := newMediaFixture(t)
 
 	// Not ready: 503 audio_engine_unavailable with Retry-After (D-202),
@@ -142,6 +143,7 @@ func sortedStrings(s ...string) []string {
 // FR-PLAY-004 (a Bluetooth session registers and releases its media as a
 // file session does, and plays nothing until its capture upload)
 func TestFileSessionMediaLifecycleWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, deck, lamp, lib := newMediaFixture(t)
 	s := decodeStarted(t, f.post(fileStartBody("room", patio, lib, itemIDOf("song.wav")), f.bert))
 	clients := f.mediaClients(s.ID)
@@ -199,6 +201,7 @@ func TestFileSessionMediaLifecycleWithPostgreSQL(t *testing.T) {
 // activation is released, the feed first, before the nodes stop),
 // FR-AUDIO-011 (detection after preparation compensates)
 func TestFileStartMediaCompensationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, deck, lamp, lib := newMediaFixture(t)
 
 	// A failed prepare: the decoded item is closed, no media registered.

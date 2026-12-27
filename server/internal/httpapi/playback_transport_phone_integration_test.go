@@ -122,6 +122,7 @@ var phoneOps = []struct{ op, action string }{
 // answer does not change), IR-AUDIO-003 (Use on the origin suffices, whoever
 // started the session; without it 404 and no node call), NFR-PERM-001
 func TestPhoneControlsReachTheCaptureNodeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhoneFixture(t)
 	f.connect("pause", "resume", "next", "previous")
 	before := f.state(f.session)
@@ -156,6 +157,7 @@ func TestPhoneControlsReachTheCaptureNodeWithPostgreSQL(t *testing.T) {
 // order of the refusals; queueRevision, seek, chosen item and repeat do not
 // apply to a phone), D-050 (no transport for Spotify)
 func TestPhoneControlRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhoneFixture(t)
 	all := func(what string, d device, status int, code errcode.Code) {
 		t.Helper()
@@ -226,6 +228,7 @@ func TestPhoneControlRefusalsWithPostgreSQL(t *testing.T) {
 // IR-AUDIO-003 (a stale incarnation at the node names the server's present one,
 // so the user can retry), NFR-PLAY-002 (a node that does not answer is 504)
 func TestPhoneControlNodeFailuresWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhoneFixture(t)
 	f.connect("pause", "resume", "next", "previous")
 	inc := f.incarnation(f.session)
@@ -278,6 +281,7 @@ func TestPhoneControlNodeFailuresWithPostgreSQL(t *testing.T) {
 // the new incarnation and sends it), FR-AUDIO-023 (the answer shows what the
 // phone reported while the node waited)
 func TestPhoneResumeAfterAPauseOnThePhoneWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhoneFixture(t)
 	f.connect("pause", "resume")
 	old := f.incarnation(f.session)
@@ -306,6 +310,7 @@ func TestPhoneResumeAfterAPauseOnThePhoneWithPostgreSQL(t *testing.T) {
 // Verifies: NFR-PERM-001 (Use revoked while the node is asked: 404 for a
 // success and for every failure, which would name the incarnation or speaker)
 func TestPhoneControlUseRevokedDuringTheCallWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, node string
 		status     int
@@ -333,6 +338,7 @@ func TestPhoneControlUseRevokedDuringTheCallWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PLAY-007 (a phone that connects while the session still starts
 // stays connected: the activation does not set it back to waiting)
 func TestPhoneConnectedWhileStartingWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := &coverFixture{captureFixture: newCaptureFixture(t)}
 	patio := f.rdb.room("Patio")
 	f.capture = f.speaker("Deck", patio)
@@ -361,6 +367,7 @@ func TestPhoneConnectedWhileStartingWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-023 (five quick next with one incarnation all reach the
 // phone; no control waits for another one's phone)
 func TestPhoneQuickSkipsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhoneFixture(t)
 	f.connect("next")
 	inc := f.incarnation(f.session)
@@ -395,6 +402,7 @@ func TestPhoneQuickSkipsWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-023, FR-AUDIO-017 (a stop during a control works at once;
 // the control then answers that the session is over)
 func TestPhoneControlDuringAStopWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, node string
 		nodeStatus int

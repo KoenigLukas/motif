@@ -83,8 +83,11 @@ func sessionTimes(t *testing.T, pool *pgxpool.Pool, session pgtype.UUID) [2]time
 
 // Verifies: CON-APP-002 (Scenario: Stream ends with the session - the
 // keep-alive re-check closes the stream of a deleted or idle-expired
-// session with signed_out; an open stream does not extend the session)
+// session with signed_out; an open stream does not extend the session),
+// FR-AUTH-017 (The user removes a program: its event stream closes; an open
+// stream counts as use of a device token)
 func TestStreamEventsSessionRecheckWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	ticks, _ := fakeKeepAlive(t)
 	f := newStreamDBFixture(t)
 
@@ -110,6 +113,45 @@ func TestStreamEventsSessionRecheckWithPostgreSQL(t *testing.T) {
 		s := f.open("bob-access", "")
 		keepAlive(t, ticks, s)
 		f.exec(`UPDATE auth_sessions SET refresh_idle_expires_at = now() - interval '1 second' WHERE id = $1`, session)
+		tick(t, ticks)
+		s.event(events.TypeSignedOut)
+		s.ends()
+	})
+	t.Run("device token", func(t *testing.T) {
+		f := f.on(t)
+		user, _ := f.signedIn("cara", false, "cara-access")
+		open := func(token string) (pgtype.UUID, *sseStream) {
+			var id pgtype.UUID
+			if err := f.db.pool.QueryRow(t.Context(), `
+				INSERT INTO device_tokens (id, user_id, token_hmac, name, created_at, last_used_at)
+				VALUES (uuidv7(), $1, $2, 'HA', now(), now()) RETURNING id`, user, f.db.keyed.Sum(token)).Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			s := f.openWith(bearer(token))
+			s.cursorFrame()
+			keepAlive(t, ticks, s)
+			return id, s
+		}
+		id, s := open("removed-token")
+		f.exec(`UPDATE device_tokens SET last_used_at = now() - interval '2 hours' WHERE id = $1`, id)
+		keepAlive(t, ticks, s)
+		deadline := time.Now().Add(streamWait)
+		for recent := false; !recent; time.Sleep(5 * time.Millisecond) { // written in the background
+			if err := f.db.pool.QueryRow(t.Context(), `SELECT last_used_at > now() - interval '1 hour' FROM device_tokens WHERE id = $1`, id).Scan(&recent); err != nil {
+				t.Fatal(err)
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the open stream did not count as use")
+			}
+		}
+		checkAnswer(t, do(t, f.c, "DELETE", f.srv.URL+"/api/v1/me/device-tokens/"+id.String(), "", stateChanging(access("cara-access"))), 204, "")
+		s.event(events.TypeSignedOut)
+		s.ends()
+		checkAnswer(t, do(t, f.c, "GET", f.srv.URL+"/api/v1/me", "", cookie(access("cara-access"))), 200, "")
+
+		// Without a signal the re-check finds the token gone.
+		id, s = open("vanished-token")
+		f.exec(`DELETE FROM device_tokens WHERE id = $1`, id)
 		tick(t, ticks)
 		s.event(events.TypeSignedOut)
 		s.ends()

@@ -10,6 +10,9 @@ services:
     # Built by the wrappers from toolchain/Dockerfile.
     image: motif-node-toolchain:local
     pull_policy: never
+    # Under full load a container's part of the processors goes by this number; the gate lowers it
+    # for checks that only compute (ADR 0157).
+    cpu_shares: ${MOTIF_CPU_SHARES:-1024}
     # The host's network namespace (the Docker Desktop VM on Windows), so the
     # lab Pi and the local staging stack are reachable as from the host.
     network_mode: host
@@ -35,6 +38,8 @@ services:
       # the build cache's keys, so each worktree filled the shared motif-go-cache with its own copy
       # of every package (ADR 0106). Trimmed, worktrees share the entries of unchanged packages.
       GOFLAGS: -trimpath
+      # The gate run this belongs to, for the label of the package test's container.
+      MOTIF_RUN_ID: ${MOTIF_RUN_ID:-}
       # Lab overrides (FEAT-031, FEAT-035); empty means their defaults.
       MOTIF_LAB_GATEWAY: ${MOTIF_LAB_GATEWAY:-}
       MOTIF_LAB_NODE1_ADDR: ${MOTIF_LAB_NODE1_ADDR:-}

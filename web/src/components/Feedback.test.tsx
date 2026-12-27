@@ -200,6 +200,49 @@ describe('Feedback, state, and badge components', () => {
   });
 
   // Verifies: NFR-APP-002
+  it('closes a success toast that is only a title after 3 s, and keeps one with a body for 6 s (A24)', () => {
+    vi.useFakeTimers();
+
+    function SuccessHarness() {
+      const { addToast } = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            addToast({ variant: 'success', title: 'Output of Garage set to Analog jack.' });
+            addToast({ variant: 'success', title: 'Album added.', body: 'Only the first files were added.' });
+          }}
+        >
+          Save
+        </button>
+      );
+    }
+
+    render(
+      <ToastProvider>
+        <SuccessHarness />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    act(() => {
+      vi.advanceTimersByTime(2999);
+    });
+    expect(screen.getByText('Output of Garage set to Analog jack.')).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('Output of Garage set to Analog jack.')).not.toBeInTheDocument();
+    expect(screen.getByText('Album added.')).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(screen.queryByText('Album added.')).not.toBeInTheDocument();
+  });
+
+  // Verifies: NFR-APP-002
   it('enforces >= 6000 ms floor on polite toasts, replaces matching toast id, and guards useToast', () => {
     vi.useFakeTimers();
 

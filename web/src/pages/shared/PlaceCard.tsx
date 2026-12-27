@@ -41,7 +41,7 @@ interface FrameProps {
   readonly mark?: ReactNode;
   readonly words?: ReactNode;
   readonly action?: ReactNode;
-  /** The one line at the end of every card: volume and Stop, Play, or why neither is there. */
+  /** The one line at the end of every card: volume, Play, or why neither is there. */
   readonly foot?: ReactNode;
   readonly alerts?: ReactNode;
 }
@@ -131,20 +131,23 @@ function PlayingCard({ session, ...frame }: StateProps & { readonly session: Pla
       light={light}
       low={low}
       isChosen={chosen?.id === session.id}
-      mark={<PlaybackLevelMark session={session} />}
+      // The highlighted card belongs to the player beside it, which says enough.
+      mark={chosen?.id === session.id ? null : <PlaybackLevelMark session={session} />}
       words={<SongWords session={session} />}
-      action={can.toggle ? <PlayPause name={name} toggle={can.toggle} control={file} className={styles.play} /> : null}
-      foot={
-        <>
-          {can.volume ? <div className={styles.volume}><PlaybackBarVolume volume={volume} name={name} /></div> : null}
-          {can.stop ? <StopButton session={session} state={stop} originLabel={name} className={styles.stop} /> : null}
-        </>
+      action={
+        can.stop || can.toggle ? (
+          <div className={styles.keys}>
+            {can.stop ? <StopButton session={session} state={stop} originLabel={name} /> : null}
+            {can.toggle ? <PlayPause name={name} toggle={can.toggle} control={file} className={styles.play} /> : null}
+          </div>
+        ) : null
       }
+      foot={can.volume ? <div className={styles.volume}><PlaybackBarVolume volume={volume} name={name} /></div> : null}
       alerts={
         <>
-          <FileControlAlert session={session} control={file} className={styles.alert} />
-          <StopOutcomeAlert session={session} state={stop} className={styles.alert} showOpenLink={false} />
-          <PlaybackBarVolumeAlert volume={volume} className={styles.alert} />
+          <FileControlAlert session={session} control={file} />
+          <StopOutcomeAlert state={stop} />
+          <PlaybackBarVolumeAlert volume={volume} />
         </>
       }
     />
@@ -152,7 +155,11 @@ function PlayingCard({ session, ...frame }: StateProps & { readonly session: Pla
 }
 
 /** Its speakers play in playbacks started elsewhere: it wears that music only when all of them take part in one. */
-function GuestCard({ state, ...frame }: StateProps & { readonly state: Extract<PlaceState, { readonly kind: 'guest' }> }) {
+function GuestCard({
+  state,
+  onPlay,
+  ...frame
+}: StateProps & { readonly state: Extract<PlaceState, { readonly kind: 'guest' }>; readonly onPlay: PlayHere }) {
   const { place } = frame;
   const { worn } = state;
   const { light, low } = usePlacePlayback(place.id, worn ? { state: 'playing', sessionId: worn.id } : null);
@@ -167,6 +174,8 @@ function GuestCard({ state, ...frame }: StateProps & { readonly state: Extract<P
       foot={
         <div className={styles.guests}>
           <GuestLinks place={place} state={state} className={styles.from} />
+          {/* It does not play as a whole, so it still can. */}
+          {!worn && place.rights.use ? <PlayHereButton place={place} again={null} onPlay={onPlay} className={styles.start} /> : null}
         </div>
       }
     />
@@ -243,7 +252,7 @@ export function PlaceCard({ place, lastPlayed, onPlay, saveMembers, onChanged }:
       {state.kind === 'own' ? (
         <PlayingCard key={state.session.id} {...frame} session={state.session} />
       ) : state.kind === 'guest' ? (
-        <GuestCard key={state.sessions.map(({ id }) => id).join()} {...frame} state={state} />
+        <GuestCard key={state.sessions.map(({ id }) => id).join()} {...frame} state={state} onPlay={onPlay} />
       ) : (
         <QuietCard {...frame} state={state} lastPlayed={lastPlayed} onPlay={onPlay} onAdd={() => setIsAdding(true)} addRef={addRef} />
       )}

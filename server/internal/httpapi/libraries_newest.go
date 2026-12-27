@@ -371,7 +371,7 @@ func findNewestCovers(ctx context.Context, root *library.Root) (covers []string,
 	}
 	c := newCoverFinder(root, newestCoverSteps)
 	for _, a := range albums {
-		id := c.subfolderCover(ctx, a.Rel)
+		id := c.subfolderCover(ctx, a)
 		if c.steps <= 0 { // stopped (newestCoverSteps)
 			switch err := ctx.Err(); {
 			case errors.Is(err, context.DeadlineExceeded) && len(covers) > 0:

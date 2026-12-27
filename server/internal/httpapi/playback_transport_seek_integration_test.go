@@ -5,6 +5,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -65,6 +66,7 @@ func wantOutOfRange(t *testing.T, name, field string, resp *http.Response) {
 // IR-AUDIO-003 (one incarnation step, playbackSession changed), ADR 0103
 // point 2 (no media work while paused)
 func TestSeekWhilePausedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	sid := sessionUUID(t, f.s.ID)
 	f.clock.Advance(time.Second)
@@ -100,6 +102,7 @@ func TestSeekWhilePausedWithPostgreSQL(t *testing.T) {
 // opened again at the offset with a new engine token, the clients given
 // back after the commit)
 func TestSeekWhileConnectedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	sid := sessionUUID(t, f.s.ID)
 	f.clock.Advance(time.Second)
@@ -146,6 +149,7 @@ func TestSeekWhileConnectedWithPostgreSQL(t *testing.T) {
 // clients given back, a session that is not active 409 session_not_active,
 // Bluetooth 409 wrong_source), NFR-PERM-001
 func TestSeekRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, _ := f.fileRoomSession("a.wav", "b.wav")
 	f.rdb.exec(`UPDATE playback_sessions SET media_duration_ms = 5000 WHERE id = $1`, s.ID)
@@ -191,6 +195,7 @@ func TestSeekRefusalsWithPostgreSQL(t *testing.T) {
 // continues as a resume over it: the next item plays from its start, the
 // item is the lastItemError, the clients are given back), FR-AUDIO-013
 func TestSeekOverAFileThatNoLongerOpensWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, dir := f.fileRoomSession("a.wav", "b.wav")
 	f.rdb.exec(`UPDATE playback_sessions SET media_duration_ms = 5000 WHERE id = $1`, s.ID)
@@ -215,6 +220,7 @@ func TestSeekOverAFileThatNoLongerOpensWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-017 (a connected seek whose commit fails answers 500
 // internal_error, the media it started is undone, no client hold is left)
 func TestSeekCommitFailureUndoesMediaWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	f.clock.Advance(time.Second)
 	inc := f.incarnation(f.s.ID)
@@ -243,6 +249,7 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse_seek()`)
 // Verifies: FR-AUDIO-017 (a connected seek over a busy decoder answers 503
 // audio_engine_unavailable and stores nothing, no client hold is left)
 func TestSeekWithABusyDecoderStoresNothingWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	f.clock.Advance(time.Second)
 	inc := f.incarnation(f.s.ID)
@@ -263,6 +270,7 @@ func TestSeekWithABusyDecoderStoresNothingWithPostgreSQL(t *testing.T) {
 // audio_engine_unavailable: nothing is stored, no good file is skipped or
 // marked, no client hold is added), D-202
 func TestSlowDecoderSkipsNoItemWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, status string
 		do           func(f *endsFixture, inc int) *http.Response
@@ -288,5 +296,69 @@ func TestSlowDecoderSkipsNoItemWithPostgreSQL(t *testing.T) {
 				t.Errorf("incarnation %d (was %d), holds %d (were %d), item errors %d", got, inc, n, holds, errs)
 			}
 		})
+	}
+}
+
+// Verifies: FR-AUDIO-017 (BUG-095: on a host too slow to decode, an advance
+// skips one file, refuses at the second in a row, also across its
+// transactions, and ends no playback; nothing is stored)
+func TestSlowDecoderAdvanceWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	slow := &decoder.Error{Kind: decoder.KindUnreadable, Timeout: true}
+	bad := &decoder.Error{Kind: decoder.KindCorrupt}
+	for _, tc := range []struct {
+		name string
+		errs map[string]error
+		want int // the new position, -1: refused
+	}{
+		{"one stuck file", map[string]error{"2.wav": slow}, 2},
+		{"apart", map[string]error{"2.wav": slow, "3.wav": bad, "4.wav": slow}, 4},
+		{"two in a row", map[string]error{"2.wav": slow, "3.wav": slow}, -1},
+		{"two across transactions", map[string]error{"2.wav": bad, "3.wav": bad, "4.wav": slow, "5.wav": slow}, -1},
+		{"slow, then corrupt to the end", map[string]error{"2.wav": slow, "3.wav": bad, "4.wav": bad, "5.wav": bad}, -1},
+		{"the last file", map[string]error{"2.wav": bad, "3.wav": bad, "4.wav": bad, "5.wav": slow}, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newEndsFixture(t, time.Second, time.Second, time.Second, time.Second, time.Second)
+			inc, holds := f.incarnation(f.s.ID), f.heldClients(f.s.ID)
+			f.media.set(func(m *fakeMedia) { m.openErrs = tc.errs })
+			resp := f.transport("next", f.s.ID, inc, f.bert)
+			if tc.want >= 0 {
+				wantPosition(t, "next", decodeTransport(t, resp), "connected", tc.want, strconv.Itoa(tc.want+1)+".wav", 0)
+				return
+			}
+			checkAnswer(t, resp, http.StatusServiceUnavailable, errcode.AudioEngineUnavailable)
+			f.want("after the slow next", "connected", 0, 0)
+			if got, n, errs := f.incarnation(f.s.ID), f.heldClients(f.s.ID), f.itemErrors(f.s.ID); got != inc || n != holds || errs != 0 {
+				t.Errorf("incarnation %d (was %d), holds %d (were %d), item errors %d", got, inc, n, holds, errs)
+			}
+		})
+	}
+}
+
+// Verifies: FR-AUDIO-017 (BUG-095: the end of a file on a slow host is tried
+// again without skipping the queue; files that stay stuck fail the source at
+// the fifth try, so they do not hold the session for ever)
+func TestNaturalEndOnASlowDecoderWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newEndsFixture(t, time.Second, time.Second, time.Second)
+	keepEndReasons(f.startFixture)
+	f.media.set(func(m *fakeMedia) {
+		m.openErr = &decoder.Error{Kind: decoder.KindUnreadable, Timeout: true}
+	})
+	f.job.Ended(f.ended(nil))
+	for try := 1; try < slowEndTries; try++ {
+		f.pass(playback.ItemEndRetryWait, slog.New(slog.DiscardHandler))
+		if f.sessionCount() != 1 || f.read().File.CurrentPosition != 0 || f.itemErrors(f.s.ID) != 0 {
+			t.Fatalf("try %d changed the queue", try)
+		}
+	}
+	f.pass(playback.ItemEndRetryWait, slog.New(slog.DiscardHandler))
+	if n := f.sessionCount(); n != 0 {
+		t.Fatalf("sessions = %d, want the source failed and the session ended", n)
+	}
+	var reason *string
+	if err := f.pool.QueryRow(t.Context(), `SELECT reason FROM ended_reasons`).Scan(&reason); err != nil || reason == nil || *reason != "source_error" {
+		t.Errorf("end reason = %v (%v), want source_error", reason, err)
 	}
 }

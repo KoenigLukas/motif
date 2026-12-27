@@ -28,7 +28,6 @@ API = "/api/v1"
 COVER = b"\x89PNG a picture"
 
 _CONTRACT = Contract()
-_COOKIES = web.RequestKey("cookies", dict)
 
 
 def make_id(name: str) -> str:
@@ -84,6 +83,7 @@ class FakeMotif:
     def __init__(self) -> None:
         """Start with four rooms and silence."""
         self.password = PASSWORD
+        self.host = "localhost"
         # The origin the server is set up for; None: the one it listens on.
         self.public_origin: str | None = None
         self.rooms: dict[str, dict[str, Any]] = {}
@@ -96,20 +96,18 @@ class FakeMotif:
         # Seconds between reading the playbacks and answering with them.
         self.slow_read = 0.0
         self.reading = 0
-        # Whether the connection breaks when the rooms are read.
-        self.broken = False
         # Runs once, before the queue edit with this number is looked at.
         self.before_edit: tuple[int, Callable[[], None]] | None = None
         self.edits = 0
-        self.logins = 0
-        self.refreshes = 0
+        # Whether the server is older than device tokens.
+        self.outdated = False
+        self.sign_ins = 0
         self.passwords_seen: list[str] = []
         self.requests: list[str] = []
         self.violations: list[str] = []
         self.port = 0
-        self._access: set[str] = set()
-        self._refresh: set[str] = set()
-        self._expired: set[str] = set()
+        self.tokens: dict[str, str] = {}
+        self.tokens_seen: set[str] = set()
         self._streams: set[asyncio.Queue[Any]] = set()
         self._runner: web.AppRunner | None = None
         self.new_authority()
@@ -122,7 +120,7 @@ class FakeMotif:
     @property
     def url(self) -> str:
         """The address a browser uses."""
-        return f"https://localhost:{self.port}"
+        return f"https://{self.host}:{self.port}"
 
     async def start(self) -> None:
         """Listen, on the port of before when there was one."""
@@ -130,7 +128,7 @@ class FakeMotif:
         app.router.add_route("*", "/{path:.*}", self._answer)
         self._runner = web.AppRunner(app, shutdown_timeout=0.1)
         await self._runner.setup()
-        site = web.TCPSite(self._runner, "127.0.0.1", self.port, ssl_context=self._ssl)
+        site = web.TCPSite(self._runner, "0.0.0.0", self.port, ssl_context=self._ssl)
         await site.start()
         self.port = self._runner.addresses[0][1]
 
@@ -199,22 +197,10 @@ class FakeMotif:
         del self.rooms[make_id(name)]
         self.publish("room", make_id(name), "resource_deleted")
 
-    def expire_access(self) -> None:
-        """Let every access cookie run out; the refresh cookies still work."""
-        self._expired |= self._access
-        self._access.clear()
-
-    def end_sign_ins(self) -> None:
-        """End every sign-in session, as an administrator can."""
-        self._access.clear()
-        self._refresh.clear()
-        self._expired.clear()
+    def remove_programs(self) -> None:
+        """Remove every connected program, as the user can in the profile."""
+        self.tokens.clear()
         self.close_streams()
-
-    @property
-    def signed_in(self) -> int:
-        """The number of open sign-in sessions."""
-        return len(self._refresh)
 
     def close_streams(self) -> None:
         """End the event streams."""
@@ -299,7 +285,7 @@ class FakeMotif:
         handler: Callable[..., Awaitable[Any]] = getattr(self, f"_{operation}")
         status = _SUCCESS.get(operation, 200)
         try:
-            self._check_access(request, operation)
+            self._check_access(request, operation, template)
             answer = await handler(request, body, *_values(template, path))
         except Refusal as err:
             status = err.status
@@ -313,63 +299,45 @@ class FakeMotif:
             response = web.json_response(answer, status=status)
         else:
             answer = None
-        for name, token in request.get(_COOKIES, {}).items():
-            response.set_cookie(name, token, secure=True, httponly=True)
+        if self.outdated and response.status == 404:
+            return response
         try:
             _CONTRACT.check_answer(request.method, template, response.status, answer)
         except AssertionError as err:
             self.violations.append(str(err))
         return response
 
-    def _check_access(self, request: web.Request, operation: str) -> None:
+    def _check_access(
+        self, request: web.Request, operation: str, template: str
+    ) -> None:
         if request.method != "GET":
             origin = self.public_origin or self.url
             if request.headers.get("Origin") != origin:
                 raise Refusal(403, "origin_rejected")
-        if operation in ("login", "refreshSession", "getReadiness"):
+        if operation in ("createDeviceToken", "getReadiness"):
             return
-        access = request.cookies.get("__Host-motif_access")
-        if access in self._expired:
-            raise Refusal(401, "access_expired")
-        if access not in self._access:
+        if not _CONTRACT.accepts_token(request.method, template):
+            self.violations.append(f"{operation} is closed to device tokens")
+        self.tokens_seen.add(_token(request))
+        if _token(request) not in self.tokens:
             raise Refusal(401, "unauthenticated")
-
-    def _sign_in(self, request: web.Request) -> None:
-        request[_COOKIES] = {}
-        for name, valid in (("access", self._access), ("refresh", self._refresh)):
-            token = uuid.uuid4().hex
-            valid.add(token)
-            request[_COOKIES][f"__Host-motif_{name}"] = token
 
     async def _getReadiness(self, request: web.Request, body: Any) -> Any:
         return {"ready": True, "database": "reachable"}
 
-    async def _login(self, request: web.Request, body: Any) -> Any:
+    async def _createDeviceToken(self, request: web.Request, body: Any) -> Any:
+        if self.outdated:
+            raise Refusal(404, "not_found")
         self.passwords_seen.append(body["password"])
         if (body["username"], body["password"]) != (USERNAME, self.password):
             raise Refusal(401, "invalid_credentials")
-        self.logins += 1
-        self._sign_in(request)
-        return {
-            "id": make_id(USERNAME),
-            "username": USERNAME,
-            "isAdmin": False,
-            "avatar": None,
-            "createdAt": "2026-12-25T20:00:00Z",
-            "sessionCount": len(self._refresh),
-        }
+        self.sign_ins += 1
+        token = uuid.uuid4().hex
+        self.tokens[token] = body["name"]
+        return {"id": str(uuid.uuid4()), "token": token}
 
-    async def _refreshSession(self, request: web.Request, body: Any) -> Any:
-        token = request.cookies.get("__Host-motif_refresh")
-        if token not in self._refresh:
-            raise Refusal(401, "unauthenticated")
-        self._refresh.discard(token)
-        self.refreshes += 1
-        self._sign_in(request)
-
-    async def _logout(self, request: web.Request, body: Any) -> Any:
-        self._access.discard(request.cookies["__Host-motif_access"])
-        self._refresh.discard(request.cookies["__Host-motif_refresh"])
+    async def _revokeCurrentDeviceToken(self, request: web.Request, body: Any) -> Any:
+        del self.tokens[_token(request)]
 
     async def _streamEvents(self, request: web.Request, body: Any) -> Any:
         response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
@@ -390,9 +358,6 @@ class FakeMotif:
     # ---- Rooms and playbacks ----------------------------------------------------------
 
     async def _listRooms(self, request: web.Request, body: Any) -> Any:
-        if self.broken:
-            assert request.transport
-            request.transport.abort()
         return {"items": [self._room(room) for room in self.rooms.values()]}
 
     def _room(self, room: dict[str, Any]) -> dict[str, Any]:
@@ -412,7 +377,8 @@ class FakeMotif:
         self.reading += 1
         await asyncio.sleep(self.slow_read)
         self.reading -= 1
-        self._check_access(request, "listPlaybackSessions")
+        if _token(request) not in self.tokens:
+            raise Refusal(401, "unauthenticated")
         return answer
 
     async def _getPlaybackSession(
@@ -446,6 +412,7 @@ class FakeMotif:
             "sourceStatus": "connected",
             "controls": ["pause", "resume", "next", "previous"],
             "masterVolume": 100,
+            "canControl": True,
             "members": [_member(speaker) for speaker in room["members"]],
             "skippedSpeakerIds": [],
             "startedAt": "2026-12-25T20:00:00Z",
@@ -453,7 +420,10 @@ class FakeMotif:
         return self.sessions[session_id]
 
     async def _startPlayback(self, request: web.Request, body: Any) -> Any:
-        items = _files(body["source"].get("itemId"))
+        source = body["source"]
+        items = _files(source.get("itemId"))
+        if source.get("continueFolder") and len(items) == 1:
+            items = SONGS[SONGS.index(items[0]) :]
         session = self._new_session(self.rooms[body["target"]["id"]], "file")
         self.queues[session["id"]] = [dict(item) for item in items]
         session["file"] = {"queueRevision": 0, "repeatMode": "off", "shuffle": False}
@@ -708,7 +678,11 @@ class FakeMotif:
         return web.Response(body=COVER + b" of the phone", content_type="image/png")
 
 
-_SUCCESS = {"startPlayback": 201}
+_SUCCESS = {"startPlayback": 201, "createDeviceToken": 201}
+
+
+def _token(request: web.Request) -> str:
+    return request.headers.get("Authorization", "").removeprefix("Bearer ")
 
 
 def _member(speaker: dict[str, Any]) -> dict[str, Any]:
@@ -717,6 +691,7 @@ def _member(speaker: dict[str, Any]) -> dict[str, Any]:
         "status": "playing",
         "individualVolume": 100,
         "outputVolume": 100,
+        "canSetVolume": True,
     }
 
 

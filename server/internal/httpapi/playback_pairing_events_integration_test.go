@@ -51,6 +51,7 @@ func (f *authorityFixture) viewStatus(session string) (status, attempt string) {
 // one never reported 404; the status follows the node's outcome events),
 // IR-PLAY-003 (the source connecting ends pairing), D-194
 func TestPairingAttemptsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	s := decodeStarted(t, f.start("speaker", deck, f.admin))
@@ -140,6 +141,7 @@ func TestPairingAttemptsWithPostgreSQL(t *testing.T) {
 // session waits for its phone, for 30 seconds from its detection, and can
 // answer it)
 func TestPairingRequestedWhileStartingWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	node := f.nodes[deck]

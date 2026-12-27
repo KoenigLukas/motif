@@ -4,7 +4,7 @@
  * `userEvent` set-up that each test file used to copy. Files under `src/test/` are exempt from the
  * layer rule of eslint.config.js, so this module may import from every layer.
  */
-import { cleanup, render, type RenderResult } from '@testing-library/react';
+import { cleanup, render, waitFor, type RenderResult } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { useLayoutEffect, type ReactNode } from 'react';
 import { Route, Routes, useLocation, useNavigationType } from 'react-router';
@@ -101,6 +101,23 @@ export interface RenderMotifAppOptions {
   readonly track?: boolean;
   /** Further `MotifApp` props, for example `apiClientOptions`. */
   readonly appProps?: Omit<MotifAppProps, 'readinessPollMs'>;
+}
+
+/** What failed, as the page tells it: in the row of messages of the shell, or in place where there is none (D-277). */
+export const failures = (): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>(
+    '[data-message="danger"], [data-message="warning"], [role="alert"]:not([data-messages] *):not(:empty)',
+  ),
+];
+
+/** The first failure whose words have `text`, once it is told. */
+export async function findFailure(text = ''): Promise<HTMLElement> {
+  let found: HTMLElement | undefined;
+  await waitFor(() => {
+    found = failures().find((each) => (each.textContent ?? '').includes(text));
+    if (!found) throw new Error(`no failure says "${text}", only: ${failures().map((each) => each.textContent).join(' | ')}`);
+  }, WAIT);
+  return found!;
 }
 
 /** `MotifApp` under a memory data router (`TestRouter`) at `path`, on the store of the lifecycle. */

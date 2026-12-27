@@ -41,6 +41,8 @@ export interface SpeakerGroupOfRoom {
   readonly speakers: readonly Speaker[];
 }
 
+const isPaused = (session: PlaybackSession) => sessionWave(session) === 'still';
+
 /**
  * The playback the room itself plays: its own, or one of a group that all its reachable speakers are part of.
  * A speaker's own playback never counts, so it does not light the room.
@@ -121,7 +123,7 @@ function SpeakerRow({
   if (other) {
     action = (
       <>
-        {sounds ? <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'speakers.list.playing' })}</span> : null}
+        {sounds ? <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: isPaused(other) ? 'speakers.list.paused' : 'speakers.list.playing' })}</span> : null}
         <Link
           href={`/playback/${other.id}`}
           className={styles.coverLink}
@@ -134,8 +136,10 @@ function SpeakerRow({
   } else if (state === 'playing') {
     action = (
       <span className={styles.sounding}>
-        {figure ? <FigureBars figure={figure} moving={paneSession !== undefined && sessionWave(paneSession) === 'moving'} /> : null}
-        <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'speakers.list.playing' })}</span>
+        {figure && paneSession !== undefined && sessionWave(paneSession) === 'moving' ? <FigureBars figure={figure} /> : null}
+        <span className={vhStyles.visuallyHidden}>
+          {intl.formatMessage({ id: paneSession && isPaused(paneSession) ? 'speakers.list.paused' : 'speakers.list.playing' })}
+        </span>
       </span>
     );
   } else if (state === 'idle' && speaker.online && speaker.rights.use) {

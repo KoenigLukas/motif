@@ -21,6 +21,7 @@ export {
   catalogueMessage,
   catalogueRecovery,
   errorCodeDetails,
+  networkErrorTitle,
   useErrorText,
   type ErrorTextApi,
   type ErrorTexts,

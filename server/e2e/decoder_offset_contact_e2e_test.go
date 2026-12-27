@@ -71,6 +71,7 @@ func decodeFrom(ctx context.Context, c *decoder.Client, path string, startMs int
 
 // Verifies: FR-AUDIO-017
 func TestDecoderStartOffsetEachFormat(t *testing.T) {
+	t.Parallel()
 	// The folder is under TMPDIR, which the toolchain mounts at the engine's own path.
 	dir, err := os.MkdirTemp("", "decoder-contact-")
 	if err != nil {
@@ -86,7 +87,7 @@ func TestDecoderStartOffsetEachFormat(t *testing.T) {
 		"motif-decoder", "-socket=/run/motif-audio/decoder.sock", "-ffmpeg=/usr/bin/ffmpeg", "-ffprobe=/usr/bin/ffprobe", "-max-procs=4")
 	t.Cleanup(func() {
 		failOnRaces(t, name, name)
-		_ = exec.Command("docker", "rm", "-f", name).Run() // #nosec G204 -- a name of this test; t.Context() has ended here.
+		_ = exec.Command("docker", "rm", "-f", "-v", name).Run() // #nosec G204 -- a name of this test; t.Context() has ended here.
 	})
 	sock := filepath.Join(dir, "decoder.sock")
 	waitFor(t, 20*time.Second, "the decoder socket", func() bool { _, err := os.Stat(sock); return err == nil })

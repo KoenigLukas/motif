@@ -1,0 +1,12 @@
+/* Stop stands right behind the keys. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--motif-space-3);
+  min-width: 0;
+}
+
+.row > :last-child {
+  flex: none;
+}

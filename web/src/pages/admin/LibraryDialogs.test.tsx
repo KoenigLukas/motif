@@ -196,6 +196,23 @@ describe('C6.7 library dialogs (LB-6 to LB-13, BL-14)', { timeout: 30_000 }, () 
       expect(await screen.findByText('Library renamed to Songs.')).toBeInTheDocument();
     });
 
+    // Verifies: DR-AUDIO-002, FR-AUDIO-012 (D-269)
+    it('LB-9 gives a library a symbol and takes it away again', async () => {
+      const user = userEvent.setup();
+      renderList();
+      const drawn = () => row('Music').querySelector('[data-symbol]')?.getAttribute('data-symbol');
+      const save = async (symbol: string) => {
+        const dialog = await openEdit(user, 'Music');
+        await user.click(within(dialog).getByRole(symbol === 'No symbol' ? 'button' : 'radio', { name: symbol }));
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      };
+      await save('Coffee');
+      await waitFor(() => expect(drawn()).toBe('coffee'));
+      await save('No symbol');
+      await waitFor(() => expect(drawn()).toBeUndefined());
+    });
+
     // Verifies: FR-AUDIO-012 (Active queue prevents redirection)
     it('E5 says library_in_use only after the refusal of a path change, and a rename is allowed', async () => {
       const user = userEvent.setup();

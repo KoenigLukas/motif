@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { getResponse, http, type RequestHandler } from 'msw';
 import { TestRouter } from '../../test/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionProvider, useSession } from '../../session/SessionContext';
@@ -115,7 +115,7 @@ describe('LibraryBrowserPane library list and folders', { timeout: 30_000 }, () 
   // Verifies: FR-AUDIO-013, FR-APP-003
   it('opens one usable library at once; a second one adds the way to all of them and moves nobody', async () => {
     renderPane('libraries-user', {}, () => controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary));
-    const files = await grid('Files in Music');
+    const files = await grid('Songs in Music');
     expect(screen.queryByRole('button', { name: 'All libraries' })).toBeNull();
     // The first focus belongs to the source of the sheet.
     expect(document.body).toHaveFocus();
@@ -136,7 +136,7 @@ describe('LibraryBrowserPane library list and folders', { timeout: 30_000 }, () 
     await user.click(within(libraries).getByRole('button', { name: 'Family NAS' }));
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Family NAS' })).toHaveFocus(), WAIT);
     await user.click(await folder('Birthday party'));
-    await grid('Files in Birthday party');
+    await grid('Songs in Birthday party');
     await user.click(screen.getByRole('button', { name: 'Up to Family NAS' }));
     await user.click(await screen.findByRole('button', { name: 'All libraries' }, WAIT));
     const left = await screen.findByRole('button', { name: 'Family NAS' });
@@ -145,7 +145,7 @@ describe('LibraryBrowserPane library list and folders', { timeout: 30_000 }, () 
     expect(onPlaceChange).toHaveBeenLastCalledWith(null, 'default');
     expect(screen.getByText('chosen: Birthday party')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Music' }));
-    await grid('Files in Music');
+    await grid('Songs in Music');
   });
 
   // Verifies: FR-AUDIO-003, FR-AUDIO-014, NFR-APP-002
@@ -154,14 +154,14 @@ describe('LibraryBrowserPane library list and folders', { timeout: 30_000 }, () 
     const onChoose = vi.fn();
     renderPane('libraries-user', { onChoose }, () => controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary));
     await user.click(await folder('Rock'));
-    await grid('Files in Rock');
+    await grid('Songs in Rock');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Rock' })).toHaveFocus());
     expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'folder', name: 'Rock', trail: ['Music', 'Rock'], supportedFileCount: 3 }));
     expect(screen.getByRole('button', { name: 'The whole folder' })).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByText('Night Drive.ogg'));
     expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'file', name: 'Night Drive.ogg', trail: ['Music', 'Rock'] }));
     await user.click(screen.getByRole('button', { name: 'Up to Music' }));
-    await grid('Files in Music');
+    await grid('Songs in Music');
     await waitFor(() => expect(screen.getByRole('row', { name: 'Rock' })).toHaveFocus());
     expect(screen.getByRole('button', { name: 'Open Rock, chosen' })).toBeTruthy();
     expect(screen.getByText('chosen: Night Drive.ogg')).toBeTruthy();
@@ -236,12 +236,12 @@ describe('LibraryBrowserPane with a library that is not published (BL-4a)', { ti
   });
 
   // Verifies: FR-AUDIO-014, FR-AUDIO-012
-  it('Add files publishes it too, and then its song can be added', async () => {
+  it('Add songs publishes it too, and then its song can be added', async () => {
     const user = userEvent.setup();
     const onChoose = vi.fn();
     renderInSession(<LibraryBrowserPane mode="append" onChoose={onChoose} onDone={() => undefined} />, 'libraries');
     await user.click(await screen.findByRole('button', { name: 'Podcasts Unpublished' }, WAIT));
-    const add = screen.getByRole('button', { name: 'Add file' });
+    const add = screen.getByRole('button', { name: 'Add song' });
     expect(add).toBeDisabled();
     await user.click(await screen.findByRole('button', { name: 'Publish library' }));
     await user.click(await screen.findByText('Episode 01.mp3', undefined, WAIT));
@@ -271,7 +271,7 @@ describe('LibraryBrowserPane failures', { timeout: 30_000 }, () => {
     });
     const alert = await screen.findByRole('alert', {}, WAIT);
     await user.click(within(alert).getByRole('button', { name: 'Retry' }));
-    expect(await grid('Files in Music')).toBeTruthy();
+    expect(await grid('Songs in Music')).toBeTruthy();
   });
 
   // Verifies: FR-AUDIO-013, FR-APP-003
@@ -280,7 +280,7 @@ describe('LibraryBrowserPane failures', { timeout: 30_000 }, () => {
     const onLibraryLost = vi.fn();
     renderPane('libraries-user', { onLibraryLost });
     await user.click(await screen.findByRole('button', { name: 'Music' }));
-    await grid('Files in Music');
+    await grid('Songs in Music');
     act(() => controls.deleteLibraryExternally(LIBRARY_IDS.musicLibrary));
     const alert = await screen.findByRole('alert', {}, WAIT);
     expect(alert.textContent).toContain('Music is no longer available.');
@@ -288,7 +288,7 @@ describe('LibraryBrowserPane failures', { timeout: 30_000 }, () => {
     expect(onLibraryLost).toHaveBeenCalledWith(LIBRARY_IDS.musicLibrary, 'Music');
     await user.click(screen.getByRole('button', { name: 'All libraries' }));
     await user.click(await screen.findByRole('button', { name: 'Family NAS' }));
-    expect(await grid('Files in Family NAS')).toBeTruthy();
+    expect(await grid('Songs in Family NAS')).toBeTruthy();
   });
 
   // Verifies: FR-AUDIO-013
@@ -299,7 +299,7 @@ describe('LibraryBrowserPane failures', { timeout: 30_000 }, () => {
     renderPane('libraries-user', {}, () =>
       controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary),
     );
-    await grid('Files in Music');
+    await grid('Songs in Music');
     act(change);
     const alert = await screen.findByRole('alert', {}, WAIT);
     expect(alert.textContent).toContain('Music is no longer available.');
@@ -310,13 +310,13 @@ describe('LibraryBrowserPane failures', { timeout: 30_000 }, () => {
   it('a folder deleted while open goes up with a message', async () => {
     const user = userEvent.setup();
     renderPane('libraries-user', {}, () => controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary));
-    await grid('Files in Music');
+    await grid('Songs in Music');
     const jazzId = rowOf('Jazz').getAttribute('data-key')!;
     await user.click(await folder('Jazz'));
-    await grid('Files in Jazz');
+    await grid('Songs in Jazz');
     act(() => controls.removeLibraryEntry(LIBRARY_IDS.musicLibrary, jazzId));
     expect(await screen.findByText('That folder no longer exists.', {}, WAIT)).toBeTruthy();
-    expect(await grid('Files in Music')).toBeTruthy();
+    expect(await grid('Songs in Music')).toBeTruthy();
   });
 });
 
@@ -325,7 +325,7 @@ describe('LibraryBrowserPane live changes', { timeout: 30_000 }, () => {
   it('re-reads on a library event, says the folder changed, and keeps the selection when the file is still there', async () => {
     const user = userEvent.setup();
     renderPane('libraries-user', {}, () => controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary));
-    const root = await grid('Files in Music');
+    const root = await grid('Songs in Music');
     await user.click(within(root).getByText('Welcome.mp3'));
     expect(screen.getByText('chosen: Welcome.mp3')).toBeTruthy();
     act(() => {
@@ -336,11 +336,43 @@ describe('LibraryBrowserPane live changes', { timeout: 30_000 }, () => {
     expect(screen.getByText('chosen: Welcome.mp3')).toBeTruthy();
   });
 
+  // Verifies: FR-AUDIO-021, FR-APP-003
+  it('keeps the newer listing when a cover read answers after an event read', async () => {
+    const handlers = server.listHandlers() as RequestHandler[];
+    let reads = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let lateAnswered = false;
+    server.use(
+      http.get('*/libraries/:libraryId/items', async ({ request }) => {
+        reads += 1;
+        if (reads !== 2) return undefined;
+        // The cover read: answered with the listing of now, delivered late.
+        const early = await getResponse(handlers, request);
+        await gate;
+        lateAnswered = true;
+        return early;
+      }),
+    );
+    renderPane('libraries-user', {}, () => {
+      controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary);
+      store.libraries.cutFirstCovers(0);
+    });
+    const root = await grid('Songs in Music');
+    await waitFor(() => expect(reads).toBe(2), WAIT);
+    act(() => void controls.addLibraryEntries(LIBRARY_IDS.musicLibrary, null, [{ type: 'file', name: 'Zed.mp3' }]));
+    expect(await within(root).findByText('Zed.mp3', {}, WAIT)).toBeTruthy();
+    release();
+    await waitFor(() => expect(lateAnswered).toBe(true), WAIT);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(within(root).getByText('Zed.mp3')).toBeTruthy();
+  });
+
   // Verifies: FR-APP-003
   it('clears the selection when the selected file is gone', async () => {
     const user = userEvent.setup();
     renderPane('libraries-user', {}, () => controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary));
-    const root = await grid('Files in Music');
+    const root = await grid('Songs in Music');
     const row = rowOf('Welcome.mp3');
     await user.click(within(root).getByText('Welcome.mp3'));
     act(() => controls.removeLibraryEntry(LIBRARY_IDS.musicLibrary, row.getAttribute('data-key')!));
@@ -359,7 +391,7 @@ describe('LibraryBrowserPane modes', { timeout: 30_000 }, () => {
       controls.deleteLibraryExternally(LIBRARY_IDS.musicLibrary),
     );
     await user.click(await folder('Birthday party'));
-    await grid('Files in Birthday party');
+    await grid('Songs in Birthday party');
     expect(onChoose).toHaveBeenLastCalledWith(
       expect.objectContaining({ supportedFileCount: 1, unsupportedFileCount: 1 }),
     );
@@ -382,24 +414,24 @@ describe('LibraryBrowserPane modes', { timeout: 30_000 }, () => {
     store.reset('libraries-user');
     controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary);
     const { rerender } = render(pane(false));
-    await grid('Files in Music');
-    const addFile = screen.getByRole('button', { name: 'Add file' });
+    await grid('Songs in Music');
+    const addFile = screen.getByRole('button', { name: 'Add song' });
     expect(addFile).toBeDisabled();
-    expect(addFile).toHaveAccessibleDescription('Pick a file or open a folder.');
+    expect(addFile).toHaveAccessibleDescription('Pick a song or open a folder.');
     expect(screen.queryByRole('button', { name: /^Add all/ })).toBeNull();
     expect(screen.queryByText('Shuffle here')).toBeNull();
     await user.click(await folder('Rock'));
-    await grid('Files in Rock');
+    await grid('Songs in Rock');
     expect(onChoose).not.toHaveBeenCalled();
     expect(await screen.findByText('Shuffle here')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Add all files in Rock' }));
+    await user.click(screen.getByRole('button', { name: 'Add all songs in Rock' }));
     expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'folder', name: 'Rock' }));
     await user.click(screen.getByText('Night Drive.ogg'));
     expect(screen.queryByText('Shuffle here')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Add file' }));
+    await user.click(screen.getByRole('button', { name: 'Add song' }));
     expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'file', name: 'Night Drive.ogg' }));
     rerender(pane(true));
-    expect(screen.getByRole('button', { name: 'Add all files in Rock' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add all songs in Rock' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(onDone).toHaveBeenCalled();
   });
@@ -413,7 +445,7 @@ describe('LibraryBrowserPane modes', { timeout: 30_000 }, () => {
     else renderInSession(<LibraryBrowserPane mode="append" onChoose={onChoose} onDone={() => undefined} />, 'libraries-user', without);
     await user.click(await folder('Jazz'));
     await grid('Folders in Jazz');
-    if (mode === 'append') await user.click(await screen.findByRole('button', { name: 'Add all files in Jazz' }, WAIT));
+    if (mode === 'append') await user.click(await screen.findByRole('button', { name: 'Add all songs in Jazz' }, WAIT));
     await waitFor(() => expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'folder', name: 'Jazz', hasFolders: true })), WAIT);
   });
 
@@ -426,6 +458,6 @@ describe('LibraryBrowserPane modes', { timeout: 30_000 }, () => {
     );
     await user.click(await folder('All tracks (500 entries)'));
     await user.type(await screen.findByLabelText('Filter this folder', {}, WAIT), 'disc 1');
-    expect(await screen.findByRole('button', { name: 'Add all files in All tracks (500 entries), not only the 10 shown' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Add all songs in All tracks (500 entries), not only the 10 shown' })).toBeTruthy();
   });
 });

@@ -37,6 +37,7 @@ func (f *authorityFixture) lapses(onLapse func(sessionID, speakerID uuid.UUID)) 
 // its next grant); the stale-clear fence of ADR 0078 point 4 is in
 // TestRejoinStaleClearWithPostgreSQL
 func TestAuthorityLapseWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	grill := f.speaker("Grill", pgtype.UUID{})
@@ -133,6 +134,7 @@ func TestAuthorityLapseWithPostgreSQL(t *testing.T) {
 // plays; only the capture node keeps playing),
 // NFR-AUDIO-006 (a stopping session is untouched)
 func TestAuthorityLapseRulesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	grill := f.speaker("Grill", pgtype.UUID{})
@@ -194,6 +196,7 @@ func TestAuthorityLapseRulesWithPostgreSQL(t *testing.T) {
 // does not lapse for its earlier membership, whether that happens between two
 // passes or while one waits for the session)
 func TestAuthorityLapseOfReaddedMemberWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck, grill := f.speaker("Deck", pgtype.UUID{}), f.speaker("Grill", pgtype.UUID{})
 	s := decodeStarted(t, f.start("speakerGroup", f.rdb.speakerGroup("Party", deck, grill), f.admin))

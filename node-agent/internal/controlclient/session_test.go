@@ -156,6 +156,23 @@ func TestRenewAuthority(t *testing.T) {
 	})
 }
 
+// pastDeadline is a context whose deadline has passed while its timer has not
+// fired: what an answer read just after the deadline meets (BUG-080).
+type pastDeadline struct{ context.Context }
+
+func (pastDeadline) Deadline() (time.Time, bool) { return time.Now().Add(-time.Second), true }
+
+// Verifies: NFR-AUDIO-006, NFR-PLAY-002 (BUG-080: an answer read after the
+// call's deadline is a timeout, not a grant)
+func TestAnswerAfterTheDeadlineIsATimeout(t *testing.T) {
+	ts := newServer(t, reply(http.StatusOK, grantBody(30000, 10000)))
+	c := newClient(t, ts, newKey(t), ts.fingerprint(), nil)
+	g, err := c.RenewAuthority(pastDeadline{t.Context()}, credential, binding(t))
+	if !errors.Is(err, context.DeadlineExceeded) || g != (AuthorityGrant{}) {
+		t.Fatalf("grant %+v, err = %v", g, err)
+	}
+}
+
 // Verifies: IR-PLAY-003, FR-PLAY-011, NFR-PLAY-002, NFR-AUDIO-006
 // (reportSessionEvent sends the contract's fields; 409 is typed; every other
 // failure is non-authoritative)

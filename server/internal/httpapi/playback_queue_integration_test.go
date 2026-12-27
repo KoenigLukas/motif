@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"math/rand/v2"
 	"net/http"
@@ -19,6 +20,8 @@ import (
 
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/events"
+	"github.com/KoenigLukas/motif/server/internal/store"
+	"github.com/KoenigLukas/motif/server/internal/store/db"
 )
 
 // getQueue and editQueue (A6.8) against real PostgreSQL and the fake nodes
@@ -129,6 +132,7 @@ func (f *startFixture) queueRevisionOf(sessionID string) int {
 // without a session), event audiences, D-207 (library and folder names only
 // with Use on the library; the counts only in an append's answer)
 func TestQueueReadAndEditWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -377,6 +381,7 @@ func sortedCopy(s []string) []string { return slices.Sorted(slices.Values(s)) }
 // revision; an edit still bound to the old revision is stale; the refusals of
 // every edit), DR-AUDIO-003, NFR-PERM-001 (Use on the origin), event audiences
 func TestQueueShuffleWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	f.seedShuffle(7)
 	patio := f.rdb.room("Patio")
@@ -513,4 +518,78 @@ func TestQueueShuffleWithPostgreSQL(t *testing.T) {
 		t.Errorf("revision after refused shuffles = %d, want %d", r, rev)
 	}
 	decodeQueue(t, f.editQueue(s.ID, s.Incarnation, rev, shuffle, f.admin), 200)
+}
+
+// Verifies: FR-AUDIO-014 (an edit of a very long queue is stored within the
+// time of one step, with every item at its place and none of its details
+// lost), DR-AUDIO-003
+func TestVeryLongQueueIsStoredInOneStep(t *testing.T) {
+	f := newStartFixture(t)
+	patio := f.rdb.room("Patio")
+	f.speaker("Deck", patio, true)
+	f.rdb.roomGrant(f.bertID, patio, false)
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.wav"), minimalWAV())
+	lib := f.fileLibrary("Music", dir)
+	libs := []pgtype.UUID{libraryID(t, lib), libraryID(t, f.fileLibrary("Other", t.TempDir()))}
+	s := decodeFileSession(t, f.post(fileStartBody("room", patio, lib, itemIDOf("a.wav")), f.bert), 201)
+	id := pgtype.UUID{}
+	if err := id.Scan(s.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// Every third item lacks a detail, each time another one.
+	const n = 60_000
+	rows := make([]queueRow, n)
+	for i := range rows {
+		no := strconv.Itoa(i)
+		r := queueRow{libraryID: libs[i%2], itemRef: "item-" + no, fileName: no + " song.flac", title: "Title " + no, artist: "Artist " + no, coverRef: "cover-" + no, itemError: "corrupt", original: int32(n - i)}
+		switch i % 12 {
+		case 0:
+			r.title = ""
+		case 3:
+			r.artist = ""
+		case 6:
+			r.coverRef = ""
+		case 9:
+			r.itemError = ""
+		}
+		rows[i] = r
+	}
+	steps := map[string]func(context.Context) error{
+		"edit": func(ctx context.Context) error { return writeQueueRows(ctx, f.app.queries, id, 0, rows) },
+		"start": func(ctx context.Context) error {
+			p := db.InsertQueueItemsParams{SessionID: id, LibraryID: libs[0]}
+			for i := range rows {
+				r := &rows[i]
+				r.libraryID, r.itemError = libs[0], "" // a start is one library, and nothing was skipped yet
+				p.ItemRefs, p.FileNames = append(p.ItemRefs, r.itemRef), append(p.FileNames, r.fileName)
+				p.Titles, p.Artists = append(p.Titles, r.title), append(p.Artists, r.artist)
+				p.CoverRefs, p.OriginalPositions = append(p.CoverRefs, r.coverRef), append(p.OriginalPositions, r.original)
+			}
+			_, err := f.app.queries.InsertQueueItems(ctx, p)
+			return err
+		},
+	}
+	for _, name := range []string{"edit", "start"} {
+		f.rdb.exec(`DELETE FROM queue_items WHERE session_id = $1`, s.ID)
+		ctx, cancel := context.WithTimeout(t.Context(), store.QueryTimeout)
+		err := steps[name](ctx)
+		cancel()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		got, err := loadQueueRows(t.Context(), f.app.queries, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != n {
+			t.Fatalf("%s: %d items, want %d", name, len(got), n)
+		}
+		for i := range got {
+			if got[i] != rows[i] {
+				t.Fatalf("%s: item %d = %+v, want %+v", name, i, got[i], rows[i])
+			}
+		}
+	}
 }

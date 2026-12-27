@@ -52,6 +52,11 @@ class Contract:
                 return operation_id, template
         raise AssertionError(f"{method} {path} is not in the App API")
 
+    def accepts_token(self, method: str, template: str) -> bool:
+        """Tell whether an operation is open to a device token (ADR 0161)."""
+        pointer = f"{_pointer(template)}/{method.lower()}/security"
+        return any("deviceToken" in scheme for scheme in self._lookup(pointer) or [])
+
     def check_request(self, method: str, template: str, body: Any) -> None:
         """Check a request's JSON body."""
         pointer = f"{_pointer(template)}/{method.lower()}/requestBody"

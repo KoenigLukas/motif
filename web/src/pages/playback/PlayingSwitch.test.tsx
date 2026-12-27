@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_IDS } from '../../mock/scenarios';
-import { mockServerLifecycle, renderMotifApp, setupUser, WAIT } from '../../test/mockApp';
+import { failures, findFailure, mockServerLifecycle, renderMotifApp, setupUser, WAIT } from '../../test/mockApp';
 
 const { server, store, controls } = mockServerLifecycle('queue', { afterEach: () => vi.unstubAllGlobals() });
 
@@ -61,7 +61,7 @@ interface Case {
 }
 const CASES: readonly Case[] = [
   { what: 'Stop', place: 'Kitchen', path: `/playback/sessions/${KITCHEN}/stop`, act: (user) => pressKey(user, 'Stop playback on Kitchen') },
-  { what: 'the Master', place: 'Kitchen', path: `/playback/sessions/${KITCHEN}/master-volume`, act: (user) => step(user, /^Master/) },
+  { what: 'the Master', place: 'Kitchen', path: `/playback/sessions/${KITCHEN}/master-volume`, act: (user) => step(user, /^All speakers/) },
   { what: 'the level of a speaker', place: 'Kitchen', path: '/session-volume', act: (user) => step(user, /Kitchen/) },
   { what: 'Pause of a phone', place: 'Kitchen', path: `/playback/sessions/${KITCHEN}/pause`, act: (user) => pressKey(user, 'Pause playback on Kitchen') },
   { what: 'Pause of a file', place: 'Patio', path: `/playback/sessions/${PATIO}/pause`, act: (user) => pressKey(user, /^Pause/) },
@@ -94,11 +94,13 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
   });
 
   // Verifies: FR-APP-006
-  it.each(CASES)('shows it in place and nowhere else without a switch: $what', async (each) => {
+  it.each(CASES)('tells it once, without the place, when the user stays: $what', async (each) => {
     const { request } = await start(each);
     await request.letGo();
-    await waitFor(() => expect(main().querySelector('[role="alert"]:not(:empty), [data-stop-notice]')).not.toBeNull(), WAIT);
+    // A stop that a speaker refuses lists the speakers on the page.
+    await waitFor(() => expect(failures().length + main().querySelectorAll('[data-stop-notice]:not(:empty)').length).toBe(1), WAIT);
     await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(failures().length).toBeLessThan(2);
     expect(toastsOf(each.place)).toEqual([]);
   });
 
@@ -133,30 +135,30 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
   });
 
   // Verifies: FR-AUDIO-020, FR-APP-017
-  it('says in Add files that only the first 5,000 files were taken', async () => {
+  it('says in Add songs that only the first 5,000 files were taken', async () => {
     const user = setupUser();
     renderMotifApp('/playback', { scenario: 'queue' });
     await turnTo(user, 'Patio');
     store.libraries.queueLimit = 2;
-    await user.click(await within(main()).findByRole('button', { name: 'Add files to the queue' }, WAIT));
-    const dialog = await screen.findByRole('dialog', { name: 'Add files to the queue in Patio' }, WAIT);
+    await user.click(await within(main()).findByRole('button', { name: 'Add songs to the queue' }, WAIT));
+    const dialog = await screen.findByRole('dialog', { name: 'Add songs to the queue in Patio' }, WAIT);
     await user.click(await within(dialog).findByRole('button', { name: 'Music' }, WAIT));
     await user.click(await within(dialog).findByRole('button', { name: 'Open Rock' }, WAIT));
-    await user.click(await within(dialog).findByRole('button', { name: 'Add all files in Rock' }, WAIT));
-    expect(await within(dialog).findByText('Added 2 files to the end of the queue. Only the first 5,000 files are in the queue.', {}, WAIT)).toBeInTheDocument();
+    await user.click(await within(dialog).findByRole('button', { name: 'Add all songs in Rock' }, WAIT));
+    expect(await within(dialog).findByText('Added 2 songs to the end of the queue. Only the first 5,000 songs are in the queue.', {}, WAIT)).toBeInTheDocument();
   });
 
-  /** Opens Add files of Patio at the folder Rock of Music. */
+  /** Opens Add songs of Patio at the folder Rock of Music. */
   async function openAddFilesAtRock(user: User) {
-    await user.click(await within(main()).findByRole('button', { name: 'Add files to the queue' }, WAIT));
-    const dialog = await screen.findByRole('dialog', { name: 'Add files to the queue in Patio' }, WAIT);
+    await user.click(await within(main()).findByRole('button', { name: 'Add songs to the queue' }, WAIT));
+    const dialog = await screen.findByRole('dialog', { name: 'Add songs to the queue in Patio' }, WAIT);
     await user.click(await within(dialog).findByRole('button', { name: 'Music' }, WAIT));
     await user.click(await within(dialog).findByRole('button', { name: 'Open Rock' }, WAIT));
     return dialog;
   }
 
   // Verifies: FR-AUDIO-014, FR-APP-017
-  it('says in Add files that a folder without any song has none', async () => {
+  it('says in Add songs that a folder without any song has none', async () => {
     const user = setupUser();
     renderMotifApp('/playback', { scenario: 'queue' });
     await turnTo(user, 'Patio');
@@ -166,7 +168,7 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
       ),
     );
     const dialog = await openAddFilesAtRock(user);
-    await user.click(await within(dialog).findByRole('button', { name: 'Add all files in Rock' }, WAIT));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add all songs in Rock' }, WAIT));
     expect(await within(dialog).findByText('No songs in Rock.', {}, WAIT)).toBeInTheDocument();
     expect(within(dialog).queryByText(/not a supported audio file/)).toBeNull();
   });
@@ -193,13 +195,13 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
       }),
     );
     const dialog = await openAddFilesAtRock(user);
-    await user.click(await within(dialog).findByRole('button', { name: 'Add all files in Rock' }, WAIT));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add all songs in Rock' }, WAIT));
     await waitFor(() => expect(sent).toBe(1), WAIT);
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     if (turnsAway) await turnTo(user, 'Kitchen');
     await act(async () => letGo());
-    await waitFor(() => expect(toastsOf('Patio')).toEqual(['Patio: Only the first 5,000 files are in the queue.']), WAIT);
+    await waitFor(() => expect(toastsOf('Patio')).toEqual(['Patio: Only the first 5,000 songs are in the queue.']), WAIT);
   });
 
   // Verifies: FR-APP-006, FR-AUDIO-014
@@ -210,13 +212,13 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
     const user = setupUser();
     renderMotifApp('/playback', { scenario: 'queue' });
     await turnTo(user, 'Patio');
-    await user.click(await within(main()).findByRole('button', { name: 'Add files to the queue' }, WAIT));
-    const dialog = await screen.findByRole('dialog', { name: 'Add files to the queue in Patio' }, WAIT);
+    await user.click(await within(main()).findByRole('button', { name: 'Add songs to the queue' }, WAIT));
+    const dialog = await screen.findByRole('dialog', { name: 'Add songs to the queue in Patio' }, WAIT);
     await user.click(await within(dialog).findByRole('button', { name: 'Music' }, WAIT));
     await user.click(await within(dialog).findByRole('button', { name: 'Open Rock' }, WAIT));
-    await user.click(await within(await within(dialog).findByRole('grid', { name: 'Files in Rock' }, WAIT)).findByText('Night Drive.ogg', undefined, WAIT));
+    await user.click(await within(await within(dialog).findByRole('grid', { name: 'Songs in Rock' }, WAIT)).findByText('Night Drive.ogg', undefined, WAIT));
     const request = hold(`/playback/sessions/${PATIO}/queue`, 'library_unavailable', 409);
-    await user.click(within(dialog).getByRole('button', { name: 'Add file' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add song' }));
     await request.whenSent();
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
@@ -276,7 +278,8 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
     await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     await request.letGo();
-    expect(await within(main()).findByRole('alert', undefined, WAIT)).not.toBeEmptyDOMElement();
+    await findFailure();
+    expect(failures()).toHaveLength(1);
     expect(toastsOf('Patio')).toEqual([]);
   });
 
@@ -296,7 +299,8 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
     await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
     await request.letGo();
-    expect(await within(main()).findByRole('alert', undefined, WAIT)).not.toBeEmptyDOMElement();
+    await findFailure();
+    expect(failures()).toHaveLength(1);
     expect(toastsOf('Kitchen')).toEqual([]);
   });
 

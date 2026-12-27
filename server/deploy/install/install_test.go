@@ -22,6 +22,8 @@ import (
 // stubs are the host commands the script asks about the machine. They read
 // their answers from files in $STUB.
 var stubs = map[string]string{
+	// The real one waits for everything the whole host still has to write.
+	"sync": "exit 0",
 	"docker": `
 echo "$*" >>"$STUB/docker.log"
 image() { printf '%s/image-%s' "$STUB" "$(printf %s "$1" | tr '/:@' '___')"; }
@@ -55,6 +57,7 @@ case "$*" in
 		esac
 	done
 	;;
+"volume inspect "*_db-data) cat "$STUB/db-files" ;;
 "volume inspect "*) cat "$STUB/music" ;;
 "start "* | "stop "*) ;;
 "ps --quiet --filter "*) echo "id-${last##*=}" ;;
@@ -62,17 +65,24 @@ case "$*" in
 "exec --interactive motif-db-1 pg_dump "*) [ ! -e "$STUB/dump-fails" ] && echo "dump of schema $(cat "$STUB/schema")" ;;
 "exec --interactive motif-db-1 pg_restore --list") grep -q "^dump of" ;;
 "exec --interactive motif-db-1 pg_restore "*) [ ! -e "$STUB/restore-fails" ] && sed 's/dump of/restored:/' >>"$STUB/docker.log" ;;
-"exec --interactive motif-db-1 psql "*to_regclass*) echo t ;;
+"exec --interactive motif-db-1 psql "*to_regclass*) [ ! -e "$STUB/new-database" ] && echo t || echo f ;;
 "exec --interactive motif-db-1 psql "*version_id*) cat "$STUB/schema" ;;
+"exec --interactive motif-db-1 psql "*RENAME*) echo "$*" >>"$STUB/docker.log"; rm -f "$STUB/new-database" ;;
 "exec --interactive motif-db-1 psql "*) ;;
+"inspect --format {{.Config.Image}} motif-db-1") [ -e "$STUB/db-image" ] && cat "$STUB/db-image" ;;
+"rm motif-db-1") ;;
 "inspect --format {{.Config.Image}}"*) [ -e "$STUB/server-state" ] && cat "$STUB/server-state" ;;
 "inspect --format "*) [ -e "$STUB/db-state" ] && cat "$STUB/db-state" ;;
 *" up "*" db")
 	echo motif_db-data >"$STUB/db-volume"
+	sed -n 's/^ *image: \(postgres:.*\)/\1/p' "$MOTIF_INSTALL_TEST_ROOT/etc/motif/compose/compose.yaml" >"$STUB/db-image"
+	major=$(sed -n 's/^ *image: postgres:\([0-9]*\).*/\1/p' "$MOTIF_INSTALL_TEST_ROOT/etc/motif/compose/compose.yaml")
+	files=$(cat "$STUB/db-files")
+	[ -d "$files/$major" ] || { mkdir -p "$files/$major" && touch "$STUB/new-database"; } # as the image does
 	[ ! -e "$STUB/up-fails" ] && echo "running healthy 0" >"$STUB/db-state"
 	;;
 *" up "*)
-	rm -f "$STUB/server-state"
+	rm -f "$STUB/server-state" "$STUB/new-database" # the server sets it up
 	[ ! -e "$STUB/hangup" ] || { rm "$STUB/hangup"; kill -HUP "$PPID"; } # the connection to the machine is lost
 	image=$(sed -n "s/^MOTIF_SERVER_IMAGE='\(.*\)'/\1/p" "$MOTIF_INSTALL_TEST_ROOT/etc/motif/env")
 	[ ! -e "$STUB/up-fails" ] && [ ! -e "$STUB/services-fail" ] && [ "$image" != "$(cat "$STUB/broken")" ] &&
@@ -151,6 +161,7 @@ func newMachine(t *testing.T) *machine {
 	for name, content := range answers {
 		m.set(name, content)
 	}
+	m.set("db-files", filepath.Join(base, "db-files"))
 	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/install/compose.music.yaml", "deploy/install/db-owner.sql"} {
 		m.write(filepath.Join(m.clone, "server", f), read(t, "../../"+f))
 	}
@@ -173,8 +184,12 @@ func read(t *testing.T, path string) string {
 	return string(data)
 }
 
+// write holds the fork lock: a test that starts a program at this moment would
+// hand it the open file, and running a stub then fails with "text file busy".
 func (m *machine) write(path, content string) {
 	m.t.Helper()
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
 	if err := os.WriteFile(path, []byte(content), 0o755); err != nil { // #nosec G306 -- the stubs are run.
 		m.t.Fatal(err)
 	}
@@ -311,6 +326,7 @@ func (m *machine) contains(text string, wants ...string) {
 
 // Verifies: FR-OPS-001, FR-SEC-005, CON-OPS-001 (every failing check is named, exit 2, nothing changed)
 func TestFailedCheckChangesNothing(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct{ stub, answer, want string }{
 		"no root":            {"uid", "1000", "needs root"},
 		"32-bit":             {"machine", "armv7l", "Linux on armv7l"},
@@ -382,6 +398,7 @@ func TestFailedCheckChangesNothing(t *testing.T) {
 
 // Verifies: FR-OPS-001 (one run names every failed check)
 func TestFailedChecksAreReportedTogether(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.set("machine", "armv7l")
 	m.set("no-buildx", "")
@@ -395,13 +412,14 @@ func TestFailedChecksAreReportedTogether(t *testing.T) {
 
 // Verifies: FR-OPS-001 (the role is explicit, an unavailable role or a wrong option changes nothing)
 func TestWrongArgumentsChangeNothing(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	for _, c := range []struct {
 		want string
 		args []string
 	}{
-		{"--role speaker is not available yet", []string{"--role", "speaker"}},
-		{"--role both is not available yet", []string{"--role", "both"}},
+		{"--role speaker is not available: this script installs only the server", []string{"--role", "speaker"}},
+		{"--role both is not available: this script installs only the server", []string{"--role", "both"}},
 		{"--role must be", []string{"--role", "client"}},
 		{"--role needs a value", []string{"--role"}},
 		{"--music needs a value", []string{"--music", ""}},
@@ -426,6 +444,7 @@ func TestWrongArgumentsChangeNothing(t *testing.T) {
 
 // Verifies: FR-OPS-002, FR-SEC-005 (state that lost a part is refused with its cause, never completed)
 func TestHalfStatesAreRefused(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		breakIt func(m *machine)
 		want    string
@@ -461,6 +480,7 @@ func (m *machine) remove(state string) {
 // Verifies: FR-OPS-002, FR-OPS-003, NFR-SEC-008, FR-AUTH-001, FR-SEC-005 (a first installation: owners
 // and modes, the certificate's names, the hand-off, no secret in the output or a command line)
 func TestFirstInstallation(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.write(m.root+"/etc/keep", "")
 	out := m.installed("--address", "Music.Home.arpa")
@@ -518,6 +538,7 @@ func TestFirstInstallation(t *testing.T) {
 // Verifies: FR-OPS-003, FR-AUTH-001 (no hand-off without a working command, none needed with an
 // administrator)
 func TestAdministratorHandOff(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.set("administrator", "t")
 	if out := m.installed(); !strings.Contains(out, "An administrator exists already") || strings.Contains(out, "exec server") {
@@ -533,6 +554,7 @@ func TestAdministratorHandOff(t *testing.T) {
 // Verifies: FR-OPS-002, NFR-SEC-008 (a rerun of the same commit asks and builds nothing, keeps keys and
 // settings, and accepts the ports its own containers hold)
 func TestRerunKeepsKeysAndSettings(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	music := filepath.Join(filepath.Dir(m.root), "My $HOME music # 1")
 	if err := os.Mkdir(music, 0o755); err != nil { // #nosec G301 -- another user must read it.
@@ -569,6 +591,7 @@ func (m *machine) stateFiles() string {
 
 // Verifies: FR-OPS-002 (an update names the backup and asks; without an answer nothing changes)
 func TestUpdateAsksFirst(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.commit()
@@ -598,6 +621,7 @@ func TestUpdateAsksFirst(t *testing.T) {
 // Verifies: CON-OPS-001 (a successful update removes the images of earlier commits, except one that a
 // container uses; a failed one and other images leave them)
 func TestUpdateRemovesEarlierImages(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	images := func() []string {
 		var names []string
@@ -635,6 +659,7 @@ func TestUpdateRemovesEarlierImages(t *testing.T) {
 // Verifies: FR-OPS-002, CON-OPS-001 (a failed step exits 1; a failed build leaves the installation as it
 // was, failed key creation starts nothing)
 func TestFailureOnTheWay(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.set("init-fails", "")
 	if out, code := m.install(); code != 1 || !strings.Contains(out, "No service was started") || strings.Contains(m.log("docker.log"), " up ") {
@@ -691,6 +716,7 @@ func (m *machine) release(digit string) {
 // Verifies: FR-OPS-005, CON-OPS-001 (a published commit downloads its images by digest instead of building
 // them, needs neither Buildx nor the space of a build, and keeps no second name of an image)
 func TestReleaseDownloadsItsImages(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.release("1")
 	m.set("no-buildx", "")
@@ -729,6 +755,7 @@ func TestReleaseDownloadsItsImages(t *testing.T) {
 // Verifies: FR-OPS-005 (everything that is not exactly the published commit is built, and a name without a
 // digest is refused)
 func TestOnlyThePublishedCommitDownloads(t *testing.T) {
+	t.Parallel()
 	builds := func(m *machine, what string, args ...string) {
 		t.Helper()
 		if m.contains(m.installed(append(args, "--yes")...), "Building the images"); strings.Contains(m.log("docker.log"), "pull ghcr") {
@@ -756,6 +783,7 @@ func TestOnlyThePublishedCommitDownloads(t *testing.T) {
 // Verifies: FR-OPS-002 (a half set up database is named with the way out, nothing deletes it, and the
 // advice never appears for a database that worked)
 func TestInterruptedFirstStart(t *testing.T) {
+	t.Parallel()
 	const cause = "only half set up"
 	for name, c := range map[string]struct {
 		state, next string
@@ -840,6 +868,7 @@ func TestInterruptedFirstStart(t *testing.T) {
 // Verifies: FR-DISC-006, FR-OPS-001 (an address that the machine no longer has is a failed check with the
 // command that repairs it)
 func TestAddressTheMachineDoesNotHave(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	music := t.TempDir()
 	if err := os.Chmod(music, 0o755); err != nil { // #nosec G302 -- another user must read it.
@@ -857,6 +886,7 @@ func TestAddressTheMachineDoesNotHave(t *testing.T) {
 
 // Verifies: FR-OPS-001 (local changes are allowed and named)
 func TestUncommittedChangesAreNamed(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.write(m.clone+"/server/extra", "")
 	for range 2 {
@@ -871,6 +901,7 @@ func TestUncommittedChangesAreNamed(t *testing.T) {
 // Verifies: FR-SEC-005 (the music folder must be readable for the server's user; its files are not
 // changed)
 func TestMusicFolderChecks(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	home := filepath.Join(filepath.Dir(m.root), "home")
 	for path, mode := range map[string]fs.FileMode{"open": 0o755, "closed": 0o750, "it's": 0o755, "new\nline": 0o755} {
@@ -896,6 +927,7 @@ func TestMusicFolderChecks(t *testing.T) {
 // Verifies: FR-DISC-006, NFR-SEC-008 (a certificate restored from a backup recreates the containers that
 // mounted the old file, an unchanged one does not)
 func TestReplacedCertificateRecreatesItsUsers(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	env := m.root + "/etc/motif/env"
@@ -913,6 +945,7 @@ func TestReplacedCertificateRecreatesItsUsers(t *testing.T) {
 
 // Verifies: FR-DISC-006 (a machine named motif is installed, with a warning about the shared name)
 func TestMachineNamedLikeTheServerIsWarned(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.write(m.bin+"/uname", "#!/bin/sh\ncase \"$1\" in -m) echo aarch64 ;; -s) echo Linux ;; *) echo motif ;; esac\n")
 	m.contains(m.installed(), "Warning: this machine is named motif")
@@ -920,6 +953,7 @@ func TestMachineNamedLikeTheServerIsWarned(t *testing.T) {
 
 // Verifies: FR-SEC-005 (a public address needs the explicit option)
 func TestPublicAddressNeedsTheOption(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.set("route", "default via 203.0.113.1 dev eth0 src 203.0.113.9")
 	m.contains(m.installed("--allow-public-address"), "https://203.0.113.9\n")
@@ -927,6 +961,7 @@ func TestPublicAddressNeedsTheOption(t *testing.T) {
 
 // Verifies: FR-DISC-006 (without a source address in the route the interface's address counts)
 func TestAddressOfTheDefaultInterface(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.set("route", "default via 192.168.1.1 dev eth0")
 	m.contains(m.installed(), "https://192.168.1.77\n")
@@ -935,6 +970,7 @@ func TestAddressOfTheDefaultInterface(t *testing.T) {
 // Verifies: CON-OPS-007 (a toolchain run as root hands its files to the owner of the checkout, or to a
 // preset user)
 func TestToolchainRunAsRootKeepsTheOwner(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.write(m.bin+"/docker", `#!/bin/sh
 case "$1" in
@@ -1031,6 +1067,7 @@ type composeMount struct {
 // its mount point, so that a missing disk cannot keep the server from starting; system folders never
 // are; the output names the path and source to type)
 func TestMusicOnAnotherMount(t *testing.T) {
+	t.Parallel()
 	const restart = "docker compose -p motif restart server"
 	for name, c := range map[string]struct {
 		parent string

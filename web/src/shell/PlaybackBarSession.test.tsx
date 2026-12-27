@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { MOCK_IDS, type MockScenarioName } from '../mock/scenarios';
-import { mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
+import { failures, findFailure, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
 
 const { server, store, controls } = mockServerLifecycle('queue', {
   afterEach: () => {
@@ -13,7 +13,7 @@ const { server, store, controls } = mockServerLifecycle('queue', {
 
 const PBAR = { name: 'Now playing' } as const;
 const PATIO = MOCK_IDS.patioFileSession;
-const NEXT = { name: 'Play next file on Patio' } as const;
+const NEXT = { name: 'Play next song on Patio' } as const;
 
 function renderApp(scenario: MockScenarioName) {
   store.reset(scenario);
@@ -49,13 +49,13 @@ async function setRepeat(mode: 'off' | 'all' | 'one') {
 
 describe('The transport of the player bar', { timeout: 20_000 }, () => {
 
-  // Verifies: FR-PLAY-010 (the last file with repeat off)
-  it('disables Next on the last file with a description, and sends nothing when pressed', async () => {
+  // Verifies: FR-PLAY-010 (the last song with repeat off)
+  it('disables Next on the last song with a description, and sends nothing when pressed', async () => {
     renderApp('queue-last-item');
     const region = await bar();
     const next = within(region).getByRole('button', NEXT);
     expect(next).toHaveAttribute('aria-disabled', 'true');
-    expect(next).toHaveAccessibleDescription('This is the last file');
+    expect(next).toHaveAccessibleDescription('This is the last song');
     controls.clearRequestLog();
     await userEvent.click(next);
     await delay(100);
@@ -76,7 +76,7 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     await userEvent.click(within(region).getByRole('button', NEXT));
     await within(region).findByText('A Night in Tunisia.flac', undefined, WAIT);
     expect(calls).toBe(2);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-PLAY-010 (no second skip when someone else already moved on)
@@ -94,14 +94,14 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     await userEvent.click(within(region).getByRole('button', NEXT));
     await within(region).findByText('A Night in Tunisia.flac', undefined, WAIT);
     expect(calls).toBe(1);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-PLAY-010, IR-AUDIO-003 (a restart keeps the position number; a mis-tap never ends playback)
-  it.each(['a restart', 'another itemCount', 'repeat switched off at the last file'])(
+  it.each(['a restart', 'another itemCount', 'repeat switched off at the last song'])(
     'sends no second Next when the re-read shows %s',
     async (change) => {
-      const last = change === 'repeat switched off at the last file';
+      const last = change === 'repeat switched off at the last song';
       renderApp(last ? 'queue-last-item' : 'queue-paused');
       const region = await bar();
       if (last) {
@@ -139,16 +139,16 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     const region = await bar();
     expect(within(region).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Shuffle is off on Patio. Switch it on',
-      'Previous file on Patio',
+      'Previous song on Patio',
       'Pause playback on Patio',
-      'Play next file on Patio',
+      'Play next song on Patio',
       'Repeat is off on Patio. Switch to repeat all',
       'Stop playback on Patio',
     ]);
     controls.clearRequestLog();
-    await userEvent.click(within(region).getByRole('button', { name: 'Previous file on Patio' }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Previous song on Patio' }));
     await waitFor(() => expect(operations()).toContain('previousQueueItem'), WAIT);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-016, FR-APP-006 (QU-15: Repeat shows at once, goes back when refused, and lets Next go on)
@@ -168,7 +168,7 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
       ),
     );
     await userEvent.click(repeat());
-    await within(region).findByRole('alert', {}, WAIT);
+    await findFailure();
     expect(repeat()).toHaveAccessibleName(/^Repeat all is on/);
   });
 
@@ -225,7 +225,7 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     await delay(200);
     expect(calls).toBe(isSwitched ? 1 : 2);
     expect(shuffle).toHaveAttribute('aria-pressed', 'true');
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-006 (QU-15: a refused Shuffle goes back with the reason)
@@ -239,7 +239,7 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     );
     const shuffle = within(region).getByRole('button', { name: /^Shuffle/ });
     await userEvent.click(shuffle);
-    await within(region).findByRole('alert', {}, WAIT);
+    await findFailure();
     expect(shuffle).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -253,7 +253,7 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
       ),
     );
     await userEvent.click(within(region).getByRole('button', NEXT));
-    const alert = await within(region).findByRole('alert', {}, WAIT);
+    const alert = await findFailure();
     expect(alert).toHaveTextContent('This playback has ended or is no longer available to you.');
     await waitFor(() => expect(within(region).queryByRole('button', NEXT)).not.toBeInTheDocument());
     expect(within(region).queryByRole('button', { name: /^(Pause|Resume) playback/ })).not.toBeInTheDocument();

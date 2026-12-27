@@ -6,13 +6,16 @@ import {
   Alert,
   Button,
   CoverSkeleton,
+  ErrorAlert,
   LibraryBreadcrumbs,
   LibraryBrowser,
-  SkeletonList,
   type LibraryEntryItem,
+  SkeletonList,
 } from '../../components';
-import { apiErrorTexts, type NormalizedApiError } from '../../errors';
+import { normalizeNetworkError, type NormalizedApiError } from '../../errors';
 import { joinClasses } from '../../components/classNames';
+import type { RefreshResult } from '../../hooks/useResource';
+import { bringsCovers, useCoverReread } from '../../hooks/useCoverReread';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { LibraryList } from './LibraryList';
 import { UnpublishedLibrary } from './UnpublishedLibrary';
@@ -136,8 +139,11 @@ function levelKey(level: FolderLevel, attempt: number, sort: LibrarySort): strin
   return `${level.libraryId}|${level.folderId ?? ''}|${attempt}|${sort}`;
 }
 
-function signature(entries: LibraryFolder['entries']): string {
-  return JSON.stringify(entries.map((e) => [e.itemId, e.name, e.type, e.supported ?? null, e.coverItemId ?? null, e.title ?? null, e.artist ?? null]));
+/** What a change of the folder is announced for. `detailed`: false while covers and tags are still being looked up. */
+function signature(entries: LibraryFolder['entries'], detailed: boolean): string {
+  return JSON.stringify(
+    entries.map((e) => [e.itemId, e.name, e.type, e.supported ?? null, ...(detailed ? [e.coverItemId ?? null, e.title ?? null, e.artist ?? null] : [])]),
+  );
 }
 
 function isSupported(entry: LibraryFolder['entries'][number]): boolean {
@@ -334,6 +340,8 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
   const choose = start?.onChoose;
   const latest = useRef({ api, level, key, selectedId, levels, rootLevel, onRightsLost, sort, chosen, choose, isMarked });
   const loadedRef = useRef<Loaded | null>(null);
+  // The first load, event reads and cover reads share this: only the newest one's answer counts.
+  const reads = useRef({ newest: 0, running: 0 });
   useEffect(() => {
     latest.current = { api, level, key, selectedId, levels, rootLevel, onRightsLost, sort, chosen, choose, isMarked };
   });
@@ -346,18 +354,23 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
       }
       // `sort` is omitted for Default (the contract's default), so the listing is the saved order.
       const sortNow = latest.current.sort;
-      return callApi(() =>
-        client.client.GET('/libraries/{libraryId}/items', {
-          params: {
-            path: { libraryId: target.libraryId },
-            query: {
-              ...(target.folderId === null ? {} : { folderId: target.folderId }),
-              ...(sortNow === 'default' ? {} : { sort: sortNow }),
+      reads.current.running += 1;
+      try {
+        return await callApi(() =>
+          client.client.GET('/libraries/{libraryId}/items', {
+            params: {
+              path: { libraryId: target.libraryId },
+              query: {
+                ...(target.folderId === null ? {} : { folderId: target.folderId }),
+                ...(sortNow === 'default' ? {} : { sort: sortNow }),
+              },
             },
-          },
-          signal,
-        }),
-      );
+            signal,
+          }),
+        );
+      } finally {
+        reads.current.running -= 1;
+      }
     },
     [],
   );
@@ -376,7 +389,9 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
     loadedRef.current = next;
     setLoaded(next);
     const now = latest.current;
-    const isChanged = silent && previous?.key === forKey && signature(previous.folder.entries) !== signature(folder.entries);
+    const detailed = previous?.folder.coversIncomplete !== true;
+    const isChanged =
+      silent && previous?.key === forKey && signature(previous.folder.entries, detailed) !== signature(folder.entries, detailed);
     const selectedGone =
       now.selectedId !== null &&
       (now.chosen === null || isSamePath(now.chosen.folderPath, now.levels)) &&
@@ -457,8 +472,9 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
       return;
     }
     const controller = new AbortController();
+    const mine = (reads.current.newest += 1);
     void fetchFolder(level, controller.signal).then(async (result) => {
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted || reads.current.newest !== mine) {
         return;
       }
       if (result.ok) {
@@ -472,22 +488,50 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // Missing covers appear by themselves; a failed read says nothing.
+  const restartCovers = useCoverReread(key, loaded?.key === key && loaded?.folder.coversIncomplete === true, async () => {
+    const { level: target, key: forKey } = latest.current;
+    if (!target || forKey === null) return 'done';
+    if (reads.current.running > 0) return 'busy';
+    const mine = (reads.current.newest += 1);
+    const result = await fetchFolder(target);
+    if (latest.current.key !== forKey) return 'done';
+    if (reads.current.newest !== mine) return 'busy';
+    if (!result.ok) return 'failed';
+    const isNew = bringsCovers(loadedRef.current?.folder, result.data);
+    applyLoaded(forKey, result.data, true);
+    if (result.data.coversIncomplete !== true) return 'done';
+    return isNew ? 'covers' : 'none';
+  });
+
   // Events and resync: the open folder is read again silently (E11, N1).
-  const silentRead = useCallback(async (): Promise<ApiResult<unknown>> => {
+  const silentRead = useCallback(async (): Promise<RefreshResult<unknown>> => {
     const { level: target, key: forKey } = latest.current;
     if (!target || forKey === null) {
       return OK;
     }
+    const mine = (reads.current.newest += 1);
     const result = await fetchFolder(target);
     if (latest.current.key !== forKey) {
       return OK;
     }
+    if (reads.current.newest !== mine) {
+      return { ...result, superseded: true };
+    }
     if (result.ok) {
       applyLoaded(forKey, result.data, true);
+      if (result.data.coversIncomplete === true) restartCovers();
       return OK;
     }
-    return (await handleError(result.error, forKey)) ? OK : result;
-  }, [applyLoaded, fetchFolder, handleError]);
+    if (await handleError(result.error, forKey)) {
+      return OK;
+    }
+    // This read took over from a first load that never showed anything: the failure is that one's.
+    if (loadedRef.current?.key !== forKey) {
+      setFailed({ key: forKey, error: result.error });
+    }
+    return result;
+  }, [applyLoaded, fetchFolder, handleError, restartCovers]);
   const live = useLiveRead({ resourceTypes: ['library', 'rights'], read: silentRead });
 
   // Rights lost on the list (E3): the host closes the pane.
@@ -664,6 +708,9 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
     setNotice('');
     if (start) {
       if (level) start.onPlaceChange?.({ libraryId: level.libraryId, path: levelPath(levels) }, next);
+      // The songs after a chosen song follow in the order on screen (FR-AUDIO-014).
+      // A song chosen in another folder keeps the order it was chosen in.
+      if (chosen?.kind === 'file' && isSamePath(chosen.folderPath, levels)) start.onChoose({ ...chosen, sort: next });
       setChangeMessage(next === 'default' ? '' : intl.formatMessage({ id: 'playback.files.sortedBy' }, { sort: next }));
       return;
     }
@@ -699,11 +746,11 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
     );
   } else if (libs.status === 'failed') {
     body = (
-      <Alert
-        variant="danger"
-        title={intl.formatMessage({ id: 'libraries.pane.loadFailed' })}
-        body={libs.error ? apiErrorTexts(intl, libs.error).message : undefined}
-        action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: libs.retry }}
+      <ErrorAlert
+        error={libs.error ?? normalizeNetworkError()}
+        missing={intl.formatMessage({ id: 'libraries.pane.loadFailed' })}
+        onRetry={libs.retry}
+        fills
       />
     );
   } else if (isChoosing) {
@@ -736,17 +783,8 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
   } else if (unpublished) {
     body = <UnpublishedLibrary key={unpublished.id} library={unpublished} onAnswer={publishAnswered} />;
   } else if (failed !== null && failed.key === key) {
-    const failedTexts = apiErrorTexts(intl, failed.error);
-    body = (
-      <Alert
-        variant="danger"
-        title={failedTexts.message}
-        body={failedTexts.recovery ?? undefined}
-        action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: retry }}
-      />
-    );
+    body = <ErrorAlert error={failed.error} onRetry={retry} fills />;
   } else {
-    const liveTexts = live.failure ? apiErrorTexts(intl, live.failure) : null;
     body = (
       <>
         {fixedLibrary && !fixedLibrary.published ? (
@@ -756,14 +794,7 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
           />
         ) : null}
         {notice ? <p role="status" className={styles.note}>{notice}</p> : null}
-        {liveTexts ? (
-          <Alert
-            variant="danger"
-            title={liveTexts.message}
-            body={liveTexts.recovery ?? undefined}
-            action={live.retry ? { label: intl.formatMessage({ id: 'common.action.retry' }), onPress: live.retry } : undefined}
-          />
-        ) : null}
+        {live.failure ? <ErrorAlert error={live.failure} onRetry={live.retry} /> : null}
         <LibraryBrowser
           mode={mode}
           libraryId={level.libraryId}

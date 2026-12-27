@@ -109,7 +109,8 @@ describe('C1 routing and the session-end API', { timeout: 20_000 }, () => {
   it.each([
     ['/profile', 'user', 'Profile', 'Profile - motif'],
     ['/profile/sessions', 'user', 'Profile', 'Sign-in sessions - motif'],
-    ['/admin', 'admin', 'Administration', 'Users - motif'],
+    ['/admin', 'admin', 'Administration', 'New speakers - motif'],
+    ['/admin', 'admin-empty', 'Administration', 'Users - motif'],
     ['/admin/users', 'admin', 'Administration', 'Users - motif'],
     [`/admin/users/${MOCK_IDS.annaUser}`, 'admin', 'User', 'User - motif'],
     ['/admin/invitations', 'admin', 'Administration', 'Invitations - motif'],

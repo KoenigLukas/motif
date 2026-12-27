@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useParams } from 'react-router';
 import { type ApiResult, callApi, noClient, type Room, type RoomPlan, type Speaker, type SpeakerRef } from '../../api';
@@ -15,7 +15,7 @@ import {
   useToast,
   type SettingRowProps,
 } from '../../components';
-import { apiErrorTexts, type NormalizedApiError, isMissingError } from '../../errors';
+import { type NormalizedApiError, isMissingError } from '../../errors';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { usePlacePlayback } from '../shared/usePlacePlayback';
 import { useResource } from '../../hooks/useResource';
@@ -93,7 +93,6 @@ function MissingPlanRoom() {
 function RoomPlanBody({ roomId }: { readonly roomId: string }) {
   const { api, me } = useSession();
   const intl = useIntl();
-  const retryLabel = intl.formatMessage({ id: 'common.action.retry' });
   const { addToast } = useToast();
   const [isSizing, setIsSizing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -246,9 +245,10 @@ function RoomPlanBody({ roomId }: { readonly roomId: string }) {
     floorRef,
   });
   // The focus was on a chip, a marker or Undo that is gone: it goes to where the speaker is now. One that the
-  // user has moved elsewhere meanwhile stays there.
+  // user has moved elsewhere meanwhile stays there. In the commit that removes the element: a passive effect
+  // comes later, and the focus rescue of a live read finds the body in between and takes it to the heading.
   const { focusRequest, clearFocusRequest } = moves;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusRequest) {
       if (document.activeElement === null || document.activeElement === document.body) {
         markerButtons.current.get(focusRequest.speakerId)?.focus();
@@ -360,7 +360,7 @@ function RoomPlanBody({ roomId }: { readonly roomId: string }) {
       <div className={styles.stack}>
         <PageHeader title={intl.formatMessage({ id: 'rooms.plan.title' })} />
         {state.status === 'error' ? (
-          <ErrorAlert error={state.error} onRetry={resource.retry} />
+          <ErrorAlert error={state.error} onRetry={resource.retry} fills />
         ) : (
           <SkeletonList
             statusText={intl.formatMessage({ id: 'rooms.plan.loading' })}
@@ -460,12 +460,11 @@ function RoomPlanBody({ roomId }: { readonly roomId: string }) {
         ) : null}
 
         {canManage && hasPlan && speakers.state.status === 'error' ? (
-          <Alert
-            variant="danger"
-            title={intl.formatMessage({ id: 'rooms.plan.controlsFailed' })}
-            body={apiErrorTexts(intl, speakers.state.error).message}
-            details={apiErrorTexts(intl, speakers.state.error).detailsText ?? undefined}
-            action={{ label: retryLabel, onPress: speakers.retry }}
+          <ErrorAlert
+            error={speakers.state.error}
+            missing={intl.formatMessage({ id: 'rooms.plan.controlsFailed' })}
+            onRetry={speakers.retry}
+            fills
           />
         ) : null}
         {hasPlan || view.planError ? (
@@ -476,7 +475,7 @@ function RoomPlanBody({ roomId }: { readonly roomId: string }) {
               low={place.low}
             >
               {view.planError ? (
-                <ErrorAlert error={view.planError} onRetry={() => void resource.refresh()} />
+                <ErrorAlert error={view.planError} onRetry={() => void resource.refresh()} fills />
               ) : null}
               {plan ? (
                 <>

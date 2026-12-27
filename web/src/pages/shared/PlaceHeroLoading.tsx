@@ -26,7 +26,7 @@ export function PlaceHeroLoading({
     <div ref={boxRef}>
       <h1 tabIndex={-1} className={vhStyles.visuallyHidden}>{title}</h1>
       {error ? (
-        <ErrorAlert error={error} onRetry={onRetry} />
+        <ErrorAlert error={error} onRetry={onRetry} fills />
       ) : (
         <SkeletonList shape="hero" statusText={statusText} slowMessage={slowMessage} onRetry={onRetry} />
       )}

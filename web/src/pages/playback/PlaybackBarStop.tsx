@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, type PlaybackSession } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Link } from '../../components';
+import { Message } from '../../components';
 import { catalogueMessage } from '../../errors';
+import { placed } from './originNames';
 import { useLateNotice } from '../shared/useLateNotice';
 import { StopKey } from './StopKey';
 
@@ -199,7 +200,6 @@ export interface StopButtonProps {
   readonly state: SessionStopState;
   /** The origin's name for the accessible name; null while the origin read is pending (PB-3). */
   readonly originLabel?: string | null;
-  readonly hasWord?: boolean;
   readonly className?: string;
 }
 
@@ -207,7 +207,7 @@ export interface StopButtonProps {
  * The Stop control of the bar and of a card (`StopKey`); accessible name "Stop playback on
  * <name>" ("Stop playback" until the name is known). Removed after E2 or E3 while the session stays listed.
  */
-export function StopButton({ session, state, originLabel, hasWord, className }: StopButtonProps) {
+export function StopButton({ session, state, originLabel, className }: StopButtonProps) {
   const isStopping = session.lifecycle === 'stopping';
   const elapsed = useStoppingElapsed(isStopping);
   if (removesStop(state.outcome)) {
@@ -215,64 +215,39 @@ export function StopButton({ session, state, originLabel, hasWord, className }: 
   }
   const waiting = state.isPending || (isStopping && !elapsed);
   const kind = waiting ? 'stopping' : isStopping && elapsed ? 'again' : 'stop';
-  return <StopKey kind={kind} originName={originLabel} hasWord={hasWord} onPress={state.stop} className={className} />;
+  return <StopKey kind={kind} originName={originLabel} onPress={state.stop} className={className} />;
 }
 
 export interface StopOutcomeAlertProps {
-  readonly session: Pick<PlaybackSession, 'id'>;
   readonly state: SessionStopState;
-  readonly className?: string;
-  /** False where an "Open playback" link already sits next to the control (rows and headers). */
-  readonly showOpenLink?: boolean;
+  /** Named in front of the words where the playback is not the one on screen. */
+  readonly place?: string | undefined;
+  readonly onDismiss?: () => void;
 }
 
-/** What Stop has to say inside the bar or card (PB-5); once that is gone, `useSessionStop` tells it as a toast. */
-export function StopOutcomeAlert({
-  session,
-  state,
-  className,
-  showOpenLink = true,
-}: StopOutcomeAlertProps) {
+/** What Stop has to say (PB-5); once its bar or card is gone, `useSessionStop` tells it. */
+export function StopOutcomeAlert({ state, place, onDismiss }: StopOutcomeAlertProps) {
   const intl = useIntl();
   const { outcome } = state;
   if (outcome === null) {
     return null;
   }
-  const title = stopOutcomeText(intl, outcome);
-  if (removesStop(outcome)) {
-    return (
-      <div className={className}>
-        <Alert variant={outcome.kind === 'ended' ? 'info' : 'danger'} title={title} />
-      </div>
-    );
-  }
-  if (outcome.kind === 'no_answer') {
-    return (
-      <div className={className}>
-        <Alert
-          variant="danger"
-          title={title}
-          action={{ label: intl.formatMessage({ id: 'shell.stop.label.again' }), onPress: state.stop }}
-        />
-      </div>
-    );
-  }
+  const isRefused = outcome.kind === 'refused';
   return (
-    <div className={className}>
-      <Alert
-        variant="danger"
-        title={title}
-        body={intl.formatMessage({ id: 'shell.stop.refusedBody' })}
-        action={{
-          label: intl.formatMessage({ id: state.isPending ? 'shell.stop.label.stopping' : 'shell.stop.tryAgain' }),
-          onPress: state.stop,
-        }}
-      />
-      {showOpenLink ? (
-        <Link variant="button" href={`/playback/${session.id}`}>
-          {intl.formatMessage({ id: 'shell.playbackBar.openPlayback' })}
-        </Link>
-      ) : null}
-    </div>
+    <Message
+      variant={outcome.kind === 'ended' ? 'info' : 'danger'}
+      title={placed(place, stopOutcomeText(intl, outcome))}
+      body={isRefused ? intl.formatMessage({ id: 'shell.stop.refusedBody' }) : undefined}
+      action={
+        removesStop(outcome)
+          ? undefined
+          : {
+              label: intl.formatMessage({ id: isRefused ? 'shell.stop.tryAgain' : 'shell.stop.label.again' }),
+              isPending: state.isPending,
+              onPress: state.stop,
+            }
+      }
+      onDismiss={onDismiss}
+    />
   );
 }

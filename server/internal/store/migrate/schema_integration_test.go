@@ -14,7 +14,8 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/store/storetest"
 )
 
-// symbolCheck is the CHECK of rooms.symbol and speaker_groups.symbol: the
+// symbolCheck is the CHECK of the symbol of rooms, speaker groups and
+// libraries: the
 // values of EntitySymbol in app-api.yaml, taken from the generated rule, so a
 // symbol added to the contract without a migration, or to a migration
 // without the contract, fails the schema comparison (D-236, ADR 0118).
@@ -118,6 +119,21 @@ var expectedSchema = []tableSpec{
 		indexes: []idx{unique("access_hmac"), unique("refresh_hmac"), unique("previous_refresh_hmac"), index("user_id")},
 	},
 	{
+		name: "device_tokens", // D-272
+		cols: []col{
+			notNull("id", uuidT),
+			notNull("user_id", uuidT),
+			notNull("token_hmac", byteaT),
+			notNull("name", textT),
+			notNull("created_at", tstz),
+			notNull("last_used_at", tstz),
+		},
+		pk:      "id",
+		fks:     []fk{ref("user_id", "users(id)", "CASCADE")},
+		checks:  []string{`length(name) BETWEEN 1 AND 100`},
+		indexes: []idx{unique("token_hmac"), index("user_id")},
+	},
+	{
 		name: "invitations",
 		cols: []col{
 			notNull("id", uuidT),
@@ -128,13 +144,14 @@ var expectedSchema = []tableSpec{
 			null("revoked_at", tstz),
 			null("redeemed_at", tstz),
 			null("redeemed_user_id", uuidT),
+			null("note", textT), // migration 0012 (D-271)
 		},
 		pk: "id",
 		fks: []fk{
 			ref("created_by", "users(id)", "SET NULL"),
 			ref("redeemed_user_id", "users(id)", "SET NULL"),
 		},
-		checks:  []string{`redeemed_at IS NULL OR revoked_at IS NULL`},
+		checks:  []string{`redeemed_at IS NULL OR revoked_at IS NULL`, `length(note) BETWEEN 1 AND 100`},
 		indexes: []idx{unique("token_hmac")},
 	},
 	{
@@ -380,6 +397,7 @@ var expectedSchema = []tableSpec{
 			// follow updated_at here; the model lists them after root_path.
 			notNullDef("server_created", boolT, "false"),
 			notNullDef("writable", boolT, "false"),
+			null("symbol", textT), // migration 0011 (D-269)
 		},
 		pk: "id",
 		checks: []string{
@@ -388,6 +406,7 @@ var expectedSchema = []tableSpec{
 			`availability IN ('unknown','available','unavailable')`,
 			`kind <> 'nas_mount' OR expected_mount_source IS NOT NULL`,
 			`NOT server_created OR kind = 'server_folder'`,
+			symbolCheck,
 		},
 		indexes: []idx{unique("lower(name)")},
 	},
@@ -541,7 +560,7 @@ FROM pg_trigger
 WHERE NOT tgisinternal`
 
 // Verifies: CON-SYS-003 (migrations reproduce the accepted model), DR-SYS-001,
-// DR-ROOM-001 and DR-GRP-001 (the symbol CHECKs hold exactly EntitySymbol)
+// DR-ROOM-001 and DR-GRP-001 (the symbol CHECKs hold exactly EntitySymbol), DR-AUDIO-002
 func TestSchemaMatchesDataModel(t *testing.T) {
 	t.Parallel()
 	db := storetest.MigratedDB(t)

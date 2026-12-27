@@ -72,6 +72,25 @@ func (q *Queries) BusySessionSpeakers(ctx context.Context, ids []pgtype.UUID) ([
 	return items, nil
 }
 
+const clearReleasedCapture = `-- name: ClearReleasedCapture :exec
+UPDATE playback_sessions SET capture_speaker_id = NULL
+WHERE id = $1 AND capture_speaker_id = ANY ($2::uuid[])
+`
+
+type ClearReleasedCaptureParams struct {
+	ID         pgtype.UUID
+	SpeakerIds []pgtype.UUID
+}
+
+// Forgets the capture node of a stopping session when it is among the
+// speakers a refused stop released, so it no longer counts as taking part
+// (BusySessionSpeakers, SpeakerPlaybackRows, SpeakerSessions). The
+// incarnation stays: the stop raised it. Take LockPlaybackSession first.
+func (q *Queries) ClearReleasedCapture(ctx context.Context, arg ClearReleasedCaptureParams) error {
+	_, err := q.db.Exec(ctx, clearReleasedCapture, arg.ID, arg.SpeakerIds)
+	return err
+}
+
 const currentTxID = `-- name: CurrentTxID :one
 SELECT pg_current_xact_id()::text::bigint AS xid
 `

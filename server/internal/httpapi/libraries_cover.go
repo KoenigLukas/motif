@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -33,13 +34,11 @@ func init() {
 
 // Bounds of the cover lookups. A step is one directory read (a folder image
 // lookup or a folder's file list) or one opened audio file (the embedded
-// picture locator reads at most library.MaxPictureScanBytes of it). An
-// entry the steps do not reach has no cover; a later request may reach it.
+// picture locator reads at most library.MaxPictureScanBytes of it). A
+// listing ends its lookups by time only, half the library check timeout
+// (ADR 0158); a queue also by steps. An entry that is not reached has no
+// cover; a later request may reach it.
 const (
-	// listingCoverSteps bounds one browseLibrary or setLibraryFolderOrder
-	// answer: with a folder image the folder's files cost nothing but the
-	// one lookup, so 500 files in a folder with an image are covered.
-	listingCoverSteps = 48
 	// queueCoverSteps bounds the snapshot of one start or append.
 	queueCoverSteps = 100
 	// maxCoverFileTries is how many audio files, in name order, are opened
@@ -53,42 +52,70 @@ const (
 	queueCoverDeadline = library.DefaultCheckTimeout / 2
 )
 
-// coverFinder resolves covers below one root within a step budget, caching
-// what it found so a folder and its files share the work.
+// coverFinder resolves covers below one root within a step budget and a
+// deadline, caching what it found so a folder and its files share the work.
+// What the root remembers (library.CoverMemory) costs neither.
 type coverFinder struct {
 	root  *library.Root
 	steps int
-	// deadline, when not zero, ends the lookups once now() reaches it.
+	// deadline, when not zero, ends the lookups once now() reaches it; cut
+	// then says so.
 	deadline time.Time
 	now      func() time.Time
+	cut      bool
 	imgs     map[string]coverImage
-	pics     map[string]bool
+	pics     map[string]picture
+	// findImage, when set, replaces root.FindFolderImage (tests).
+	findImage func(ctx context.Context, folderRel string) (library.FolderImage, bool, error)
 }
 
+// coverImage is the folder image of a folder; unread as
+// library.FolderImage.Unread.
 type coverImage struct {
-	id string
-	ok bool
+	id         string
+	ok, unread bool
 }
+
+// picture is whether a file has an embedded picture; known is false after an
+// error. kept is true when the root's CoverMemory holds the answer.
+type picture struct{ has, known, kept bool }
 
 func newCoverFinder(root *library.Root, steps int) *coverFinder {
-	return &coverFinder{root: root, steps: steps, imgs: map[string]coverImage{}, pics: map[string]bool{}}
+	return &coverFinder{root: root, steps: steps, imgs: map[string]coverImage{}, pics: map[string]picture{}}
+}
+
+// newListingCoverFinder is the finder of one folder listing: no step budget,
+// and the deadline half the check timeout from now.
+func newListingCoverFinder(root *library.Root, checkTimeout time.Duration, now func() time.Time) *coverFinder {
+	if now == nil {
+		now = time.Now
+	}
+	c := newCoverFinder(root, math.MaxInt)
+	c.now, c.deadline = now, now().Add(checkTimeout/2)
+	return c
 }
 
 func (c *coverFinder) spend() bool {
-	if !c.deadline.IsZero() && !c.now().Before(c.deadline) {
-		c.steps = 0
-	}
 	if c.steps <= 0 {
+		return false
+	}
+	if !c.deadline.IsZero() && !c.now().Before(c.deadline) {
+		c.steps, c.cut = 0, true
 		return false
 	}
 	c.steps--
 	return true
 }
 
-// stop ends the lookups after an error that is no property of one item.
+// stop ends the lookups after an error that is no property of one item. A
+// finder with a deadline counts a look-up that did not answer in time
+// (ErrUnavailable while ctx runs) as cut: a later request may reach it.
 func (c *coverFinder) stop(ctx context.Context, err error) bool {
 	if errors.Is(err, library.ErrUnavailable) || ctx.Err() != nil {
 		c.steps = 0
+		if !c.deadline.IsZero() && ctx.Err() == nil {
+			c.cut = true
+		}
 		return true
 	}
 	return false
@@ -103,51 +130,64 @@ func folderRelOf(rel string) string {
 	return dir
 }
 
-// image is the item ID of the folder image of the folder at folderRel.
-func (c *coverFinder) image(ctx context.Context, folderRel string) (string, bool) {
+// image is the item ID of the folder image of the folder at folderRel (ok).
+// known is false when the lookup was not made, failed or could not read a
+// candidate, so the answer must not be remembered.
+func (c *coverFinder) image(ctx context.Context, folderRel string) (id string, ok, known bool) {
 	if r, done := c.imgs[folderRel]; done {
-		return r.id, r.ok
+		return r.id, r.ok, !r.unread
 	}
 	if !c.spend() {
-		return "", false
+		return "", false, false
 	}
-	img, ok, err := c.root.FindFolderImage(ctx, folderRel)
+	find := c.findImage
+	if find == nil {
+		find = c.root.FindFolderImage
+	}
+	img, ok, err := find(ctx, folderRel)
 	if err != nil {
 		c.stop(ctx, err)
-		return "", false
+		return "", false, false
 	}
-	r := coverImage{ok: ok}
+	r := coverImage{ok: ok, unread: img.Unread}
 	if ok {
 		r.id = img.Entry.ItemID
 	}
 	c.imgs[folderRel] = r
-	return r.id, r.ok
+	return r.id, r.ok, !r.unread
 }
 
-// embedded reports whether the file at rel has an embedded picture.
-func (c *coverFinder) embedded(ctx context.Context, rel string) bool {
-	if v, done := c.pics[rel]; done {
+// embedded tells whether the file e has an embedded picture. An entry with a
+// modification time, one just listed, is remembered.
+func (c *coverFinder) embedded(ctx context.Context, e library.Entry) picture {
+	if v, done := c.pics[e.Rel]; done {
 		return v
 	}
+	if has, known := c.root.RememberedPicture(e); known {
+		return picture{has: has, known: true, kept: true}
+	}
 	if !c.spend() {
-		return false
+		return picture{}
 	}
-	_, ok, err := c.root.EmbeddedPicture(ctx, rel)
-	if err != nil && c.stop(ctx, err) {
-		return false
+	_, ok, err := c.root.EmbeddedPicture(ctx, e.Rel)
+	if err != nil {
+		if !c.stop(ctx, err) {
+			c.pics[e.Rel] = picture{} // not tried again in this request
+		}
+		return picture{}
 	}
-	c.pics[rel] = ok && err == nil
-	return c.pics[rel]
+	c.pics[e.Rel] = picture{has: ok, known: true, kept: c.root.RememberPicture(e, ok)}
+	return c.pics[e.Rel]
 }
 
-// fileCover is the cover of the file at rel: its folder's image, otherwise
-// its own embedded picture (itemID is the file's own item ID); "" for none.
-func (c *coverFinder) fileCover(ctx context.Context, rel, itemID string) string {
-	if id, ok := c.image(ctx, folderRelOf(rel)); ok {
+// fileCover is the cover of the file e: its folder's image, otherwise its own
+// embedded picture; "" for none.
+func (c *coverFinder) fileCover(ctx context.Context, e library.Entry) string {
+	if id, ok, _ := c.image(ctx, folderRelOf(e.Rel)); ok {
 		return id
 	}
-	if c.embedded(ctx, rel) {
-		return itemID
+	if c.embedded(ctx, e).has {
+		return e.ItemID
 	}
 	return ""
 }
@@ -163,9 +203,11 @@ func isAudioName(name string) bool {
 }
 
 // firstEmbedded is the first of the files, in the order given, with an
-// embedded picture, trying at most maxCoverFileTries of them.
-func (c *coverFinder) firstEmbedded(ctx context.Context, files []library.Entry) string {
-	tried := 0
+// embedded picture, trying at most maxCoverFileTries of them. complete is
+// false when a file tried, the answer included, could not be looked at or
+// remembered (changed a moment ago), so the result must not be remembered.
+func (c *coverFinder) firstEmbedded(ctx context.Context, files []library.Entry) (id string, complete bool) {
+	tried, complete := 0, true
 	for _, e := range files {
 		if e.Type != library.EntryFile {
 			continue
@@ -173,50 +215,68 @@ func (c *coverFinder) firstEmbedded(ctx context.Context, files []library.Entry) 
 		if !isAudioName(e.Rel) {
 			continue // scans and booklets do not use up the tries
 		}
-		if tried == maxCoverFileTries || c.steps <= 0 {
+		if tried == maxCoverFileTries {
 			break
 		}
 		tried++
-		if c.embedded(ctx, e.Rel) {
-			return e.ItemID
+		p := c.embedded(ctx, e)
+		complete = complete && p.kept
+		if p.has {
+			return e.ItemID, complete
+		}
+		if !p.known && c.steps <= 0 {
+			break
 		}
 	}
-	return ""
+	return "", complete
 }
 
 // folderCover is the cover of the folder at folderRel whose listed entries
 // are given (any order): its image, otherwise the embedded picture of the
 // first file in name order that has one. kind is image or embedded; "" id
-// for none.
+// for none. The image is always looked up.
 func (c *coverFinder) folderCover(ctx context.Context, folderRel string, entries []library.Entry) (string, appapi.LibraryFolderCoverKind) {
-	if id, ok := c.image(ctx, folderRel); ok {
+	if id, ok, _ := c.image(ctx, folderRel); ok {
 		return id, appapi.Image
 	}
-	if id := c.firstEmbedded(ctx, library.SortEntries(entries, library.SortName, nil)); id != "" {
+	if id, _ := c.firstEmbedded(ctx, library.SortEntries(entries, library.SortName, nil)); id != "" {
 		return id, appapi.Embedded
 	}
 	return "", ""
 }
 
-// subfolderCover is folderCover for a folder that is not listed yet.
-func (c *coverFinder) subfolderCover(ctx context.Context, folderRel string) string {
-	if id, ok := c.image(ctx, folderRel); ok {
+// subfolderCover is folderCover for a folder that is not listed yet, as the
+// entry of its parent's listing. What it finds is remembered, "none" too;
+// a lookup that was cut or failed, or met a file it could not read or
+// remember, is not.
+func (c *coverFinder) subfolderCover(ctx context.Context, folder library.Entry) string {
+	if id, known := c.root.RememberedFolderCover(folder); known {
 		return id
 	}
-	if c.steps <= 0 || !c.spend() {
-		return ""
+	id, ok, known := c.image(ctx, folder.Rel)
+	if !ok {
+		if !c.spend() {
+			return ""
+		}
+		files, err := c.root.ListFolderFiles(ctx, folder.Rel)
+		if err != nil {
+			c.stop(ctx, err)
+			return ""
+		}
+		var complete bool
+		id, complete = c.firstEmbedded(ctx, library.SortEntries(files, library.SortName, nil))
+		known = known && complete
 	}
-	files, err := c.root.ListFolderFiles(ctx, folderRel)
-	if err != nil {
-		c.stop(ctx, err)
-		return ""
+	if known {
+		c.root.RememberFolderCover(folder, id)
 	}
-	return c.firstEmbedded(ctx, library.SortEntries(files, library.SortName, nil))
+	return id
 }
 
 // addCovers sets the cover of the folder and of its entries in the listing
-// (view.Entries is in the order of entries). probed tells for a file
-// whether the probe found it unsupported (such a file has no cover).
+// (view.Entries is in the order of entries), and coversIncomplete when the
+// deadline of c ended the lookups. unsupported tells for a file whether the
+// probe found it unsupported (such a file has no cover).
 func addCovers(ctx context.Context, c *coverFinder, folderRel string, entries []library.Entry, view *appapi.LibraryFolder, unsupported func(library.Entry) bool) {
 	var files []library.Entry
 	for _, e := range entries {
@@ -227,17 +287,33 @@ func addCovers(ctx context.Context, c *coverFinder, folderRel string, entries []
 	if id, kind := c.folderCover(ctx, folderRel, files); id != "" {
 		view.CoverItemId, view.CoverKind = &id, &kind
 	}
-	for i, e := range entries {
+	cover := func(i int) {
 		var id string
-		switch {
+		switch e := entries[i]; {
 		case e.Type == library.EntryFolder:
-			id = c.subfolderCover(ctx, e.Rel)
+			id = c.subfolderCover(ctx, e)
 		case !unsupported(e):
-			id = c.fileCover(ctx, e.Rel, e.ItemID)
+			id = c.fileCover(ctx, e)
 		}
 		if id != "" {
 			view.Entries[i].CoverItemId = &id
 		}
+	}
+	// Folders whose "no cover" has expired come last, so looking at them again
+	// does not keep the time from entries never looked at.
+	var again []int
+	for i, e := range entries {
+		if e.Type == library.EntryFolder && c.root.ExpiredNoCover(e) {
+			again = append(again, i)
+			continue
+		}
+		cover(i)
+	}
+	for _, i := range again {
+		cover(i)
+	}
+	if c.cut {
+		view.CoversIncomplete = &c.cut
 	}
 }
 
@@ -260,7 +336,7 @@ func findCovers(ctx context.Context, c *coverFinder, steps int, items []fileItem
 		if it.covered {
 			continue
 		}
-		it.cover = c.fileCover(ctx, it.rel, it.itemID)
+		it.cover = c.fileCover(ctx, library.Entry{Rel: it.rel, ItemID: it.itemID})
 		// Without steps left an empty answer may only mean "not reached".
 		it.covered = it.cover != "" || c.steps > 0
 	}

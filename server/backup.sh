@@ -201,8 +201,18 @@ add_music() {
 	tar --extract --file "$backup" --numeric-owner --same-permissions -C "$target" --strip-components=1 library-data
 }
 
+# exchange_databases gives the restored database the name motif.
+exchange_databases() {
+	sql postgres 'DROP DATABASE IF EXISTS motif_replaced WITH (FORCE)' \
+		"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = 'motif'" \
+		'BEGIN; ALTER DATABASE motif RENAME TO motif_replaced; ALTER DATABASE motif_restore RENAME TO motif; COMMIT' >/dev/null
+}
+
+# restore <file> <1 = do not ask> <1 = into the empty database of a new
+# PostgreSQL>: the last is for install.sh, which has stopped the server and
+# starts it itself (ADR 0162). Only the database is restored then.
 restore() {
-	backup=$1 yes=$2
+	backup=$1 yes=$2 new_database=$3
 	[ -f "$backup" ] || refuse "There is no file $backup."
 	work_restore=$STATE/.restore
 	rm -rf "$work_restore"
@@ -219,6 +229,13 @@ restore() {
 	known=$(schema_version) || known=0
 	schema=$(info schema)
 	case $schema in '' | *[!0-9]*) refuse "$backup is not a complete motif backup." ;; esac
+	if [ -n "$new_database" ]; then
+		[ "$known" = 0 ] || refuse "The new database holds data already."
+		fill_database || die "the database could not be restored."
+		exchange_databases || die "the restored database could not take the place of the empty one."
+		sql postgres 'DROP DATABASE motif_replaced WITH (FORCE)' || note "The empty database motif_replaced could not be removed."
+		return 0
+	fi
 	# The server has brought its database to the newest version it knows.
 	[ "$known" = 0 ] || [ "$schema" -le "$known" ] ||
 		refuse "$backup comes from a newer version of motif (database $schema, installed $known). Update this server first."
@@ -248,9 +265,7 @@ restore() {
 	note "Restoring the database."
 	# Until the exchange the present database is whole.
 	fill_database || die "the database could not be restored."
-	sql postgres 'DROP DATABASE IF EXISTS motif_replaced WITH (FORCE)' \
-		"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = 'motif'" \
-		'BEGIN; ALTER DATABASE motif RENAME TO motif_replaced; ALTER DATABASE motif_restore RENAME TO motif; COMMIT' >/dev/null ||
+	exchange_databases ||
 		die "the restored database could not take the place of the present one."
 	stage=replaced
 	[ -z "$safety" ] || sql postgres 'DROP DATABASE motif_replaced WITH (FORCE)' || note "The old database motif_replaced could not be removed."
@@ -290,7 +305,7 @@ ${safety:+The data from before is in $safety}"
 
 command=${1:-}
 [ $# = 0 ] || shift
-to=$BACKUPS kind=manual with_music='' yes='' given=''
+to=$BACKUPS kind=manual with_music='' yes='' new_database='' given=''
 case $command in
 create | list | restore) ;;
 --help | -h)
@@ -312,6 +327,7 @@ while [ $# -gt 0 ]; do
 	create/--with-music) with_music=1 ;;
 	create/--before-update) kind=update ;; # install.sh
 	restore/--yes) yes=1 ;;
+	restore/--into-new-database) new_database=1 ;; # install.sh
 	restore/-*) refuse "unknown option $1" ;;
 	restore/*)
 		[ -z "$given" ] || refuse "only one backup can be restored"
@@ -356,7 +372,7 @@ trap finish EXIT
 trap 'exit 1' HUP INT TERM
 
 if [ "$command" = restore ]; then
-	restore "$given" "$yes"
+	restore "$given" "$yes" "$new_database"
 	exit 0
 fi
 [ "$to" = "$BACKUPS" ] || [ -d "$to" ] || refuse "The folder $to does not exist. Is its disk connected?"

@@ -1,5 +1,5 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import type { AuthSession, ErrorResponse, Me, RememberedPhone } from '../../api';
+import type { AuthSession, ErrorResponse, Me, RememberedPhone, Schemas } from '../../api';
 import { toIso } from '../ids';
 import { MOCK_AVATARS } from '../world';
 import {
@@ -23,13 +23,17 @@ interface AuthSessionList {
 interface PhoneList {
   items: RememberedPhone[];
 }
+interface DeviceTokenList {
+  items: Schemas['DeviceToken'][];
+}
 interface AvatarList {
   items: { key: string; label: string }[];
 }
 
 const AVATAR_KEY_PATTERN = /^[a-z0-9-]{1,32}$/;
 
-/** getMe, updateMe, listMySessions, endMySession, endMyOtherSessions, listAvatars, changeMyPassword, deleteMyAccount. */
+/** getMe, updateMe, listMySessions, endMySession, endMyOtherSessions, listMyDeviceTokens, revokeMyDeviceToken,
+ * listAvatars, changeMyPassword, deleteMyAccount. */
 export function createMeRoutes(ctx: RouteContext): HttpHandler[] {
   const { store, endpoint } = ctx;
 
@@ -174,6 +178,47 @@ export function createMeRoutes(ctx: RouteContext): HttpHandler[] {
           return createErrorResponse('not_found');
         }
         world.dropPhones((phone) => phone.id === phoneId);
+        return emptyNoContent();
+      },
+    ),
+
+    http.get<never, never, DeviceTokenList | ErrorResponse>(
+      endpoint('/me/device-tokens'),
+      ({ request }) => {
+        const guarded = guard(ctx, request);
+        if ('response' in guarded) {
+          return guarded.response;
+        }
+        const items = store
+          .getWorld()
+          .deviceTokensOf(guarded.caller.account.id)
+          .map((token): Schemas['DeviceToken'] => ({
+            id: token.id,
+            name: token.name,
+            createdAt: toIso(token.createdAtMs),
+            lastUsedAt: toIso(token.lastUsedAtMs),
+          }));
+        return HttpResponse.json<DeviceTokenList>({ items }, { status: 200 });
+      },
+    ),
+
+    http.delete<{ deviceTokenId: string }, never, null | ErrorResponse>(
+      endpoint('/me/device-tokens/:deviceTokenId'),
+      ({ request, params }) => {
+        const guarded = guard(ctx, request);
+        if ('response' in guarded) {
+          return guarded.response;
+        }
+        const { deviceTokenId } = params;
+        if (!isUuid(deviceTokenId)) {
+          return createErrorResponse('invalid_request');
+        }
+        // A token of another user and an unknown one are indistinguishable (FR-AUTH-017).
+        const world = store.getWorld();
+        if (!world.deviceTokensOf(guarded.caller.account.id).some((token) => token.id === deviceTokenId)) {
+          return createErrorResponse('not_found');
+        }
+        world.dropDeviceTokens((token) => token.id === deviceTokenId);
         return emptyNoContent();
       },
     ),

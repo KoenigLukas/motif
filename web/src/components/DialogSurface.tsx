@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl';
 import { CloseIcon } from '../icons';
 import { joinClasses } from './classNames';
 import { IconButton } from './IconButton';
+import { MessagePlaceProvider } from './Message';
 import styles from './Overlay.module.css';
 
 export interface DialogSurfaceProps {
@@ -51,14 +52,17 @@ export function DialogSurface({
       className={styles.overlay}
     >
       <Modal className={joinClasses(styles.modal, variant === 'sheet' && styles.sheet, surfaceClassName)}>
-        <Dialog
-          role={role}
-          aria-label={ariaLabel}
-          aria-describedby={ariaDescribedBy}
-          className={joinClasses(styles.dialog, className)}
-        >
-          {children}
-        </Dialog>
+        {/* The dialog covers the row of messages, so it says itself what fails in it. */}
+        <MessagePlaceProvider value="place">
+          <Dialog
+            role={role}
+            aria-label={ariaLabel}
+            aria-describedby={ariaDescribedBy}
+            className={joinClasses(styles.dialog, className)}
+          >
+            {children}
+          </Dialog>
+        </MessagePlaceProvider>
       </Modal>
     </ModalOverlay>
   );

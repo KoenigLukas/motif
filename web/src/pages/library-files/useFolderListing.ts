@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { callApi, type LibraryFolder, type LibrarySort, noClient } from '../../api';
 import { useSession } from '../../session/SessionContext';
+import { bringsCovers, useCoverReread } from '../../hooks/useCoverReread';
 import { type NormalizedApiError } from '../../errors';
 import type { RefreshResult } from '../../hooks/useResource';
 
@@ -29,7 +30,8 @@ interface Held {
 /**
  * One folder of a library (`browseLibrary`, `sort` omitted for the default). Opening another folder
  * or library shows the loading state; `refresh` is the silent re-read for events, after a write and
- * after a sort change (the rows shown meanwhile carry their own `sort`, so the page can tell).
+ * after a sort change (the rows shown meanwhile carry their own `sort`, so the page can tell). While
+ * covers are still missing it reads again by itself (`useCoverReread`).
  */
 export function useFolderListing(libraryId: string, folderId: string | null, sort: LibrarySort = 'default'): FolderListing {
   const { api } = useSession();
@@ -38,15 +40,19 @@ export function useFolderListing(libraryId: string, folderId: string | null, sor
   const [readFailure, setReadFailure] = useState<FolderListing['readFailure']>(null);
   const epoch = useRef(0);
   const controller = useRef<AbortController | null>(null);
+  const running = useRef(0);
 
-  const run = useCallback(async (): Promise<RefreshResult<LibraryFolder>> => {
+  /** `isQuiet`: a read for missing covers, whose failure changes nothing. */
+  const run = useCallback(async (isQuiet = false): Promise<RefreshResult<LibraryFolder>> => {
     if (!api) {
       return noClient();
     }
     epoch.current += 1;
-    const mine = epoch.current;    controller.current?.abort();
+    const mine = epoch.current;
+    controller.current?.abort();
     const abort = new AbortController();
     controller.current = abort;
+    running.current += 1;
     const result = await callApi(() =>
       api.client.GET('/libraries/{libraryId}/items', {
         params: {
@@ -55,9 +61,12 @@ export function useFolderListing(libraryId: string, folderId: string | null, sor
         },
         signal: abort.signal,
       }),
-    );
+    ).finally(() => (running.current -= 1));
     if (abort.signal.aborted || epoch.current !== mine) {
       return { ...result, superseded: true };
+    }
+    if (isQuiet && !result.ok) {
+      return result;
     }
     setReadFailure(result.ok ? null : { sort, error: result.error });
     setHeld((previous) => {
@@ -96,5 +105,24 @@ export function useFolderListing(libraryId: string, folderId: string | null, sor
   );
 
   const state: FolderState = held?.key === key ? held.state : { status: 'loading' };
-  return { state, retry, refresh: run, replace, readFailure };
+  // Not while another sort is on its way: its own answer says whether covers are missing.
+  const incomplete = state.status === 'ready' && state.folder.sort === sort && state.folder.coversIncomplete === true;
+  const restartCovers = useCoverReread(`${key}|${sort}`, incomplete, async () => {
+    if (running.current > 0) return 'busy';
+    const before = state.status === 'ready' ? state.folder : undefined;
+    const result = await run(true);
+    // A newer read took over: its answer decides.
+    if (result.superseded) return 'busy';
+    if (!result.ok) return 'failed';
+    if (result.data.coversIncomplete !== true) return 'done';
+    return bringsCovers(before, result.data) ? 'covers' : 'none';
+  });
+
+  const refresh = useCallback(async () => {
+    const result = await run();
+    if (result.ok && !result.superseded && result.data.coversIncomplete === true) restartCovers();
+    return result;
+  }, [run, restartCovers]);
+
+  return { state, retry, refresh, replace, readFailure };
 }

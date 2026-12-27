@@ -32,7 +32,7 @@ function WithoutPlayback({ onChoose }: { readonly onChoose: (sessionId: string) 
       <h1 className={asks ? styles.ask : vhStyles.visuallyHidden} tabIndex={-1}>
         {asks ? intl.formatMessage({ id: 'shell.playbackBar.selectionEnded' }) : title}
       </h1>
-      {sessionsError ? <ErrorAlert error={sessionsError} onRetry={retry} /> : null}
+      {sessionsError ? <ErrorAlert error={sessionsError} onRetry={retry} fills /> : null}
       {asks ? (
         <PlayingSwitcher sessions={[...sortSessionsNewestFirst(sessions)].reverse()} shownId={undefined} large onChoose={onChoose} />
       ) : sessionsError ? null : isSessionsLoading ? (

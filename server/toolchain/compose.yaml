@@ -10,6 +10,9 @@ services:
     # Built by the wrappers from toolchain/Dockerfile.
     image: motif-go-toolchain:local
     pull_policy: never
+    # Under full load a container's part of the processors goes by this number; the gate lowers it
+    # for checks that only compute (ADR 0157).
+    cpu_shares: ${MOTIF_CPU_SHARES:-1024}
     # The host's Docker network namespace (the Docker Desktop VM on Windows and
     # macOS): ports that the dev, staging and end-to-end stacks publish on
     # 127.0.0.1 are reachable here as they are on the host.
@@ -25,6 +28,7 @@ services:
     volumes:
       - ../..:${MOTIF_REPO:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
       - go-tmp:${MOTIF_TMP:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
+      - test-tmp:${MOTIF_TEST_TMP:?run the toolchain through server/toolchain.sh or server/toolchain.ps1}
       # The git directory of the checkout, read-only. A worktree's .git file
       # names a host path that the container cannot follow.
       - type: bind
@@ -38,6 +42,8 @@ services:
       MOTIF_REPO: ${MOTIF_REPO}
       MOTIF_GIT_DIR_REL: ${MOTIF_GIT_DIR_REL:-.}
       TMPDIR: ${MOTIF_TMP}
+      # In memory; the tasks test and test:integration use it as TMPDIR.
+      MOTIF_TEST_TMP: ${MOTIF_TEST_TMP}
       # Every worktree is mounted under its own path, and without -trimpath Go puts that path into
       # the build cache's keys, so each worktree filled the shared motif-go-cache with its own copy
       # of every package (ADR 0106). Trimmed, worktrees share the entries of unchanged packages.
@@ -58,6 +64,9 @@ services:
 volumes:
   go-tmp:
     name: motif-go-tmp
+    external: true
+  test-tmp:
+    name: motif-test-tmp
     external: true
   go-mod:
     name: motif-go-mod

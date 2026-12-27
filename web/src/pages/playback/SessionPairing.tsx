@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, PairingComparison, type PairingComparisonState } from '../../components';
+import { Message, PairingComparison, type PairingComparisonState } from '../../components';
 import { apiErrorTexts } from '../../errors';
 import { useLateNotice } from '../shared/useLateNotice';
 import { formatRemaining } from './sessionText';
@@ -124,7 +124,7 @@ export function SessionPairing({ context }: { readonly context: SessionSlotConte
 
   const shownNotice = notice && (!pairing || pairing.attemptId === notice.attemptId) ? notice : null;
   const noticeAlert = shownNotice ? (
-    <Alert
+    <Message
       variant={shownNotice.variant}
       title={shownNotice.title}
       body={shownNotice.body}

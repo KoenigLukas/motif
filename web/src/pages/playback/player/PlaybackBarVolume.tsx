@@ -1,16 +1,16 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId } from 'react';
 import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../../api';
-import { useSession } from '../../../session/SessionContext';
-import { Alert, VolumeSlider } from '../../../components';
+import { Message, VolumeSlider } from '../../../components';
 import { VolumeIcon } from '../../../icons';
 import {
   useMasterVolume,
   useMemberVolume,
-  type SessionVolumeContext,
   type SessionVolumeControl,
 } from '../SessionVolume';
+import { placed } from '../originNames';
 import { useUnconfirmed } from '../SessionVolumeWarnings';
+import { useAnsweredSession } from '../useAnsweredSession';
 import { offlineAfterMasterText, outputLine } from '../volumeText';
 import noticeStyles from './PlaybackBarNotice.module.css';
 import styles from './PlayerBar.module.css';
@@ -32,20 +32,8 @@ export interface PlaybackVolume {
  */
 export function usePlaybackVolume(session: PlaybackSession): PlaybackVolume {
   const intl = useIntl();
-  const { shellReads } = useSession();
-  // The server's answer shows at once, until the shell's next read brings the session again.
-  const [answer, setAnswer] = useState<{ readonly to: PlaybackSession; readonly session: PlaybackSession } | null>(null);
-  const shown = answer?.to === session ? answer.session : session;
-  const refresh = () => void shellReads.sessions();
-  const context: SessionVolumeContext = {
-    session: shown,
-    setSession: (next) => {
-      setAnswer({ to: session, session: next });
-      refresh();
-    },
-    refresh,
-    markGone: refresh,
-  };
+  const context = useAnsweredSession(session);
+  const { session: shown } = context;
   const [member] = shown.members;
   const master = useMasterVolume(context);
   const level = useMemberVolume(member, context);
@@ -85,8 +73,6 @@ export function PlaybackBarVolume({ volume, name }: { readonly volume: PlaybackV
         onChangeEnd={draft.onChangeEnd}
         isDisabled={disabledReason !== null}
         disabledReason={disabledReason ?? undefined}
-        isSaving={draft.isSaving}
-        savingText={draft.savingText}
         descriptionId={unconfirmedText ? noteId : undefined}
       />
       {unconfirmedText ? (
@@ -99,11 +85,16 @@ export function PlaybackBarVolume({ volume, name }: { readonly volume: PlaybackV
 }
 
 /** What the last volume change of the shown playback had to say. */
-export function PlaybackBarVolumeAlert({ volume, className }: { readonly volume: PlaybackVolume; readonly className?: string }) {
+export function PlaybackBarVolumeAlert({
+  volume,
+  place,
+}: {
+  readonly volume: PlaybackVolume;
+  /** Named in front of the words where the playback is not the one on screen. */
+  readonly place?: string | undefined;
+}) {
   const { problem, dismissProblem } = volume.control;
   return problem ? (
-    <div className={className}>
-      <Alert variant={problem.variant} title={problem.title} onDismiss={dismissProblem} />
-    </div>
+    <Message variant={problem.variant} title={placed(place, problem.title)} onDismiss={dismissProblem} />
   ) : null;
 }

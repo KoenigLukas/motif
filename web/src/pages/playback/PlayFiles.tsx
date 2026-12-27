@@ -72,6 +72,8 @@ export interface PlayFiles {
         readonly itemId?: string;
         readonly sort?: 'name' | 'newest';
         readonly shuffle?: true;
+        /** A song only: the songs after it follow. */
+        readonly continueFolder?: true;
       }
     | null;
   /** BL-12: the alert of a refused file start the Files source owns, or null for the generic path. */
@@ -235,15 +237,16 @@ export function usePlayFiles(target: PlayMemoryTarget): PlayFiles {
         return null;
       }
       // BL-9a: a folder start carries the sort the files were shown in (absent means Default); with
-      // Shuffle it is the original order Shuffle off returns to (FEAT-028). A single file carries neither.
+      // Shuffle it is the original order Shuffle off returns to (FEAT-028). A single file continues with
+      // the files after it in that order (`continueFolder`, D-264).
       // BL-8 (D-207): a whole library is a folder start without `itemId`.
       const many = choice.kind !== 'file';
-      const sort = many && choice.sort !== 'default' ? { sort: choice.sort } : {};
+      const sort = choice.sort !== 'default' ? { sort: choice.sort } : {};
       const item = choice.itemId === undefined ? {} : { itemId: choice.itemId };
       if (many && shuffle) {
         return { kind: 'file', libraryId: choice.libraryId, ...item, ...sort, shuffle: true };
       }
-      return { kind: 'file', libraryId: choice.libraryId, ...item, ...sort };
+      return { kind: 'file', libraryId: choice.libraryId, ...item, ...sort, ...(many ? {} : { continueFolder: true as const }) };
     },
     refused: (error) => {
       if (error.code && ['item_unsupported', 'library_unavailable', 'forbidden'].includes(error.code)) {

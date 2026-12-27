@@ -15,7 +15,7 @@ import (
 const getInvitation = `-- name: GetInvitation :one
 SELECT i.id, i.created_at, i.expires_at, i.revoked_at, i.redeemed_at,
        i.created_by, c.username AS created_by_username,
-       i.redeemed_user_id, r.username AS redeemed_username
+       i.redeemed_user_id, r.username AS redeemed_username, i.note
 FROM invitations i
 LEFT JOIN users c ON c.id = i.created_by
 LEFT JOIN users r ON r.id = i.redeemed_user_id
@@ -32,6 +32,7 @@ type GetInvitationRow struct {
 	CreatedByUsername *string
 	RedeemedUserID    pgtype.UUID
 	RedeemedUsername  *string
+	Note              *string
 }
 
 // One invitation as ListInvitations returns it.
@@ -48,6 +49,7 @@ func (q *Queries) GetInvitation(ctx context.Context, id pgtype.UUID) (GetInvitat
 		&i.CreatedByUsername,
 		&i.RedeemedUserID,
 		&i.RedeemedUsername,
+		&i.Note,
 	)
 	return i, err
 }
@@ -82,8 +84,8 @@ func (q *Queries) GetInvitationByToken(ctx context.Context, tokenHmac []byte) (G
 
 const insertInvitation = `-- name: InsertInvitation :exec
 
-INSERT INTO invitations (id, token_hmac, created_by, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO invitations (id, token_hmac, created_by, created_at, expires_at, note)
+VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertInvitationParams struct {
@@ -92,6 +94,7 @@ type InsertInvitationParams struct {
 	CreatedBy pgtype.UUID
 	CreatedAt time.Time
 	ExpiresAt time.Time
+	Note      *string
 }
 
 // Signup invitations and their redemption (FR-AUTH-011, FR-AUTH-014,
@@ -107,6 +110,7 @@ func (q *Queries) InsertInvitation(ctx context.Context, arg InsertInvitationPara
 		arg.CreatedBy,
 		arg.CreatedAt,
 		arg.ExpiresAt,
+		arg.Note,
 	)
 	return err
 }
@@ -114,7 +118,7 @@ func (q *Queries) InsertInvitation(ctx context.Context, arg InsertInvitationPara
 const listInvitations = `-- name: ListInvitations :many
 SELECT i.id, i.created_at, i.expires_at, i.revoked_at, i.redeemed_at,
        i.created_by, c.username AS created_by_username,
-       i.redeemed_user_id, r.username AS redeemed_username
+       i.redeemed_user_id, r.username AS redeemed_username, i.note
 FROM invitations i
 LEFT JOIN users c ON c.id = i.created_by
 LEFT JOIN users r ON r.id = i.redeemed_user_id
@@ -131,6 +135,7 @@ type ListInvitationsRow struct {
 	CreatedByUsername *string
 	RedeemedUserID    pgtype.UUID
 	RedeemedUsername  *string
+	Note              *string
 }
 
 // Every invitation, newest first, with its issuing administrator and the
@@ -155,6 +160,7 @@ func (q *Queries) ListInvitations(ctx context.Context) ([]ListInvitationsRow, er
 			&i.CreatedByUsername,
 			&i.RedeemedUserID,
 			&i.RedeemedUsername,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}

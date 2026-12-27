@@ -1,6 +1,8 @@
 """Setting motif up, and what happens when the sign-in no longer works."""
 
-from conftest import HomeAssistant, sign_in
+import asyncio
+
+from conftest import HomeAssistant, announced, sign_in
 from fake_motif import ALBUM, LIBRARY, PASSWORD, FakeMotif
 import pytest
 
@@ -32,8 +34,10 @@ async def test_set_up_confirms_the_certificate_before_the_password(
     assert (await empty_ha.submit(flow))["type"] == "create_entry"
     players = await empty_ha.until(lambda players: len(players) == 3)
     assert set(players) == {"living_room", "kitchen", "bedroom"}
-    # The sign-in of the set-up form was given back.
-    assert motif.signed_in == 1
+    # The password was needed once and is stored nowhere.
+    assert motif.passwords_seen == [PASSWORD]
+    assert list(motif.tokens.values()) == ["Home Assistant"]
+    assert PASSWORD not in await empty_ha.stored()
 
 
 @pytest.mark.parametrize(
@@ -113,12 +117,11 @@ async def test_a_renewed_certificate_of_the_same_authority_needs_nobody(
     ha: HomeAssistant, motif: FakeMotif
 ) -> None:
     await motif.stop()
-    motif.end_sign_ins()
     motif.renew_certificate()
     await motif.start()
     await ha.call("play_media", "kitchen", **FOLDER)
     await ha.until(lambda players: players["kitchen"]["state"] == "playing")
-    assert not await ha.command("config_entries/flow/progress")
+    assert not await ha.flows(motif)
 
 
 @pytest.mark.parametrize("chain", ["none", "other name", "forged"])
@@ -143,10 +146,9 @@ async def test_a_certificate_nobody_vouches_for_is_confirmed_itself(
     # Any other one is refused, also from the same authority.
     seen = len(motif.passwords_seen)
     await motif.stop()
-    motif.end_sign_ins()
     motif.renew_certificate("motif.local")
     await motif.start()
-    assert (await empty_ha.open_flow())["step_id"] == "reauth_confirm"
+    assert (await empty_ha.open_flow(motif))["step_id"] == "reauth_confirm"
     assert len(motif.passwords_seen) == seen
 
 
@@ -171,27 +173,77 @@ async def test_the_same_server_is_set_up_once(
     ha: HomeAssistant, motif: FakeMotif
 ) -> None:
     flow = await ha.submit(await ha.start_flow(), **sign_in(motif))
-    flow = await ha.submit(flow)
     assert flow["reason"] == "already_configured"
-    assert motif.signed_in == 1
+    assert motif.sign_ins == 1
 
 
-# Verifies: FR-AUTH-003, FR-AUTH-007
-async def test_a_changed_password_is_asked_for_once(
+# Verifies: FR-AUTH-017
+async def test_a_removed_program_asks_for_a_new_sign_in(
     ha: HomeAssistant, motif: FakeMotif
 ) -> None:
-    motif.password = "another horse"
-    motif.end_sign_ins()
-
-    flow = await ha.open_flow()
+    motif.remove_programs()
+    flow = await ha.open_flow(motif)
     assert flow["step_id"] == "reauth_confirm"
     await ha.until(lambda players: players["kitchen"]["state"] == "unavailable")
-    # After the form and the entry one more try, although several requests failed.
-    assert motif.passwords_seen == [PASSWORD] * 3
+    assert motif.passwords_seen == [PASSWORD]
 
-    flow = await ha.submit(flow, **sign_in(motif, password="another horse"))
+    flow = await ha.submit(flow, **sign_in(motif))
     assert flow["reason"] == "reauth_successful"
     await ha.until(lambda players: players["kitchen"]["state"] == "idle")
+
+
+# Verifies: FR-AUTH-017
+async def test_a_stored_password_is_swapped_for_a_token_once_motif_knows_them(
+    ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    motif.outdated = True
+    motif.tokens.clear()
+    await ha.age_entry(password=PASSWORD)
+    assert (await ha.entries())[0]["state"] == "setup_retry"
+    assert "too old" in (await ha.entries())[0]["reason"]
+
+    motif.outdated = False
+    await ha.reload()
+    await ha.until(lambda players: players["kitchen"]["state"] == "idle")
+    assert len(motif.tokens) == 1
+    assert PASSWORD not in await ha.stored()
+
+
+# Verifies: FR-DISC-008, FR-AUTH-003
+async def test_an_announced_server_is_offered_with_its_address(
+    empty_ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    # A name that only the announcement resolves, as motif.local does.
+    motif.host = "motif-test.local"
+    await motif.stop()
+    motif.renew_certificate(motif.host)
+    await motif.start()
+    async with announced(motif.url):
+        flow = await empty_ha.open_flow(motif)
+        assert flow["step_id"] == "discovery"
+        assert flow["description_placeholders"]["url"] == motif.url
+        values = sign_in(motif)
+        del values["url"]
+        flow = await empty_ha.submit(flow, **values)
+        # An announcement proves nothing: the certificate is still compared.
+        assert flow["step_id"] == "certificate"
+        assert motif.passwords_seen == []
+        assert (await empty_ha.submit(flow))["type"] == "create_entry"
+
+    # Found again, it is not offered again.
+    async with announced(motif.url, name="again"):
+        await asyncio.sleep(2)
+        assert not await empty_ha.flows(motif)
+
+
+# Verifies: FR-DISC-008
+async def test_a_typed_address_works_while_the_offer_is_open(
+    empty_ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    async with announced(motif.url):
+        await empty_ha.open_flow(motif)
+        await empty_ha.set_up(motif)
+        assert not await empty_ha.flows(motif)
 
 
 @pytest.mark.parametrize("change", ["authority", "forged", "other name"])
@@ -201,7 +253,6 @@ async def test_another_certificate_gets_no_password(
 ) -> None:
     seen = len(motif.passwords_seen)
     await motif.stop()
-    motif.end_sign_ins()
     if change == "authority":
         motif.new_authority()
     elif change == "forged":
@@ -210,7 +261,7 @@ async def test_another_certificate_gets_no_password(
         motif.renew_certificate("motif.local")
     await motif.start()
 
-    flow = await ha.open_flow()
+    flow = await ha.open_flow(motif)
     assert flow["step_id"] == "reauth_confirm"
     flow = await ha.submit(flow, **sign_in(motif))
     assert flow["step_id"] == "certificate"
@@ -219,6 +270,35 @@ async def test_another_certificate_gets_no_password(
 
     assert (await ha.submit(flow))["reason"] == "reauth_successful"
     await ha.until(lambda players: players["kitchen"]["state"] == "idle")
+    assert len(motif.tokens) == 1
+
+
+@pytest.mark.parametrize("loaded", [True, False])
+# Verifies: FR-AUTH-017
+async def test_another_server_never_sees_the_former_token(
+    ha: HomeAssistant, motif: FakeMotif, loaded: bool
+) -> None:
+    former = set(motif.tokens)
+    other = FakeMotif()
+    await other.start()
+    try:
+        if not loaded:
+            await motif.stop()
+            await ha.reload()
+            assert (await ha.entries())[0]["state"] == "setup_retry"
+            await motif.start()
+        entry = (await ha.entries())[0]
+        flow = await ha.start_flow(entry_id=entry["entry_id"])
+        flow = await ha.submit(flow, **sign_in(other))
+        assert (await ha.submit(flow))["reason"] == "reconfigure_successful"
+        await ha.until(lambda players: players["kitchen"]["state"] == "idle")
+        assert len(other.tokens) == 1
+        assert not former & other.tokens_seen
+        assert not motif.tokens
+        await ha.clean_up()
+    finally:
+        await other.stop()
+    assert not other.violations
 
 
 # Verifies: FR-AUTH-003
@@ -236,3 +316,5 @@ async def test_the_address_can_be_changed(ha: HomeAssistant, motif: FakeMotif) -
     assert (await ha.submit(flow))["reason"] == "reconfigure_successful"
     await ha.until(lambda players: players["kitchen"]["state"] == "idle")
     assert len(await ha.entries()) == 1
+    # The token that the new one replaced was given back.
+    assert len(motif.tokens) == 1

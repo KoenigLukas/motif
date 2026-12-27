@@ -77,7 +77,7 @@ fi
 
 {
 	printf 'motif-node (%s) unstable; urgency=medium\n\n' "$VERSION"
-	printf '  * Built from commit %s.\n\n' "$(git rev-parse --short=12 HEAD)"
+	printf '  * Built from %s.\n\n' "${BUILD_REVISION:-commit $(git rev-parse --short=12 HEAD)}"
 	printf ' -- motif project <noreply@localhost.invalid>  %s\n' "$(date -u -R -d "@$SOURCE_DATE_EPOCH")"
 } | gzip -9n >"$STAGE/changelog.gz"
 

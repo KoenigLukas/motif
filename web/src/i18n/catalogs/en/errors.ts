@@ -76,7 +76,7 @@ export const errors = {
   'errors.stale_queue_revision.message': 'The queue changed while you were editing it.',
   'errors.stale_queue_revision.recovery': 'The page reloads; try again.',
   'errors.wrong_source.message': 'That control does not apply to this kind of playback.',
-  'errors.seek_unavailable.message': 'This file cannot be moved within, because its length is not known.',
+  'errors.seek_unavailable.message': 'This song cannot be moved within, because its length is not known.',
   'errors.control_unavailable.message': 'The phone does not take this control right now.',
   'errors.control_unavailable.recovery': 'Open the music app on the phone and try again.',
   'errors.stale_track.message': 'The song has already changed.',
@@ -139,19 +139,14 @@ export const errors = {
   'errors.networkError.message': "Can't reach the motif server.",
   'errors.networkError.recovery': 'Retry.',
   'errors.networkError.details': 'No answer from the server (network failure).',
-  'errors.liveUpdatesPaused.message':
-    "Can't reach the motif server. Live updates are paused, so what you see may be out of date.",
-  'errors.liveUpdatesPaused.tooManyTabsMessage':
-    'motif is open in too many tabs. Close one to get live updates in this one. Until then this page may be out of date.',
-  'errors.liveUpdatesPaused.networkDetails': 'No answer from the server (network failure).',
-  'errors.liveUpdatesPaused.watchdogDetails': 'The server stopped sending updates.',
-  'errors.liveUpdatesPaused.offlineDetails': 'This device is offline.',
-  'errors.liveUpdatesPaused.rateLimitedMessage':
-    'The server is busy. Live updates are paused, so what you see may be out of date.',
-  'errors.liveUpdatesPaused.serverErrorMessage':
-    'The server had a problem. Live updates are paused, so what you see may be out of date.',
+  'errors.liveUpdatesPaused.body': 'What you see may be out of date.',
+  'errors.liveUpdatesPaused.tooManyTabsMessage': 'motif is open in too many tabs.',
+  'errors.liveUpdatesPaused.tooManyTabsBody':
+    'Close one to get live updates in this one. Until then this page may be out of date.',
+  'errors.liveUpdatesPaused.offlineBody': 'This device is offline. What you see may be out of date.',
+  'errors.liveUpdatesPaused.rateLimitedMessage': 'The server is busy. Live updates are paused.',
+  'errors.liveUpdatesPaused.serverErrorMessage': 'The server had a problem. Live updates are paused.',
   'errors.liveUpdatesPaused.recoveredMessage': 'Live updates are back.',
-  'errors.liveUpdatesPaused.recovery': 'Retry',
   'errors.serverNotReady.heading': 'Server not ready',
   'errors.renderError.heading': 'Something went wrong',
   'errors.renderError.body': 'This page stopped working because of an error in motif. Reload the page to continue.',

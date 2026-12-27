@@ -35,6 +35,7 @@ import (
 // (secret-looking values are redacted before they are written),
 // NFR-AUTH-003 (no credential in the answer), NFR-SEC-001 (denial cases)
 func TestSpeakerLogsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	dir := filepath.Join(t.TempDir(), "speaker-logs")
 	store, err := speakerlogs.Open(speakerlogs.Options{Directory: dir, MaxFileMiB: 1, KeptFiles: 2})

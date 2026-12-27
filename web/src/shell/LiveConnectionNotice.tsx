@@ -1,29 +1,18 @@
-import { mainHeading } from '../hooks/useFocusHelpers';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  ConnectionNotice,
-  type ConnectionNoticeKind,
-  type ConnectionNoticeState,
-} from '../components';
+import { useIntl, type IntlShape } from 'react-intl';
+import { Message, useToast, type AlertProps } from '../components';
+import { catalogueMessage, errorCodeDetails, networkErrorTitle } from '../errors';
 import type { LiveConnection, LiveStatus } from '../live';
 
-/** How long the "Live updates are back." text stays in the polite region when focus is elsewhere. */
-export const RECOVERED_ANNOUNCE_MS = 5_000;
+/** Why live updates are interrupted (live-updates flow E4, E6, E8 to E10). */
+type InterruptionKind = 'network' | 'watchdog' | 'offline' | 'rateLimited' | 'serverError';
 
-type Recovery = null | 'announce' | 'focused';
-
-export interface LiveConnectionNoticeProps {
-  readonly connection: LiveConnection;
-  readonly className?: string;
-}
-
-interface NoticeView {
-  readonly state: ConnectionNoticeState;
-  readonly kind?: ConnectionNoticeKind;
-}
+type NoticeView =
+  | { readonly state: 'hidden' | 'tooManyTabs' | 'interfaceDefect' }
+  | { readonly state: 'interrupted'; readonly kind: InterruptionKind };
 
 /**
- * Maps the connection status to the notice (CD2 live-updates.md section 7, E3 to E10). Hidden
+ * Maps the connection status to the message (CD2 live-updates.md section 7, E3 to E10). Hidden
  * until the notice flag is set (T6). A 5xx without the internal_error code is E8, not E6.
  * E5 (database_unavailable) is the readiness gate, never this notice.
  */
@@ -61,26 +50,56 @@ export function noticeViewFor(status: LiveStatus): NoticeView {
   }
 }
 
-function focusInsideNotice(): boolean {
-  const region = document.querySelector('[data-connection-notice]');
-  return region !== null && region.contains(document.activeElement);
+/** The words of the message, without its Retry. */
+function wordsFor(intl: IntlShape, view: NoticeView): Pick<AlertProps, 'variant' | 'title' | 'body' | 'details'> | null {
+  switch (view.state) {
+    case 'hidden':
+      return null;
+    case 'tooManyTabs':
+      return {
+        variant: 'warning',
+        title: intl.formatMessage({ id: 'errors.liveUpdatesPaused.tooManyTabsMessage' }),
+        body: intl.formatMessage({ id: 'errors.liveUpdatesPaused.tooManyTabsBody' }),
+        details: errorCodeDetails(intl, 'too_many_streams'),
+      };
+    case 'interfaceDefect':
+      return { variant: 'danger', title: catalogueMessage(intl, 'origin_rejected') };
+    case 'interrupted':
+      return view.kind === 'rateLimited' || view.kind === 'serverError'
+        ? {
+            variant: 'danger',
+            title: intl.formatMessage({
+              id: `errors.liveUpdatesPaused.${view.kind === 'rateLimited' ? 'rateLimitedMessage' : 'serverErrorMessage'}`,
+            }),
+            body: intl.formatMessage({ id: 'errors.liveUpdatesPaused.body' }),
+            details: errorCodeDetails(intl, view.kind === 'rateLimited' ? 'rate_limited' : 'internal_error'),
+          }
+        : {
+            variant: 'danger',
+            title: networkErrorTitle(intl),
+            body: intl.formatMessage({
+              id: view.kind === 'offline' ? 'errors.liveUpdatesPaused.offlineBody' : 'errors.liveUpdatesPaused.body',
+            }),
+          };
+  }
 }
 
 /**
- * The shell's Connection status notice (N2, N6): one polite region before `<main>`. Retry makes
- * one attempt and shows its loading state until the attempt is decided; recovery follows the
- * single rule of section 7 (focus inside: "Live updates are back." with Dismiss; otherwise one
- * announcement and the notice goes).
+ * Tells in the row of messages that live updates are interrupted (CD2 live-updates.md section 7, D-277).
+ * A request that fails meanwhile for want of the server joins this message (`groupToasts`). Retry makes one attempt
+ * and shows that it runs until the attempt is decided; "Live updates are back." follows, also when the message was closed.
  */
-export function LiveConnectionNotice({ connection, className }: LiveConnectionNoticeProps) {
+export function LiveConnectionNotice({ connection }: { readonly connection: LiveConnection }) {
+  const intl = useIntl();
+  const { addToast } = useToast();
   const subscribe = useCallback(
     (onChange: () => void) => connection.subscribe({ onStatus: onChange }),
     [connection],
   );
   const status = useSyncExternalStore(subscribe, connection.getStatus, connection.getStatus);
-  const [recovery, setRecovery] = useState<Recovery>(null);
   const [retrying, setRetrying] = useState(false);
   const previousRef = useRef<LiveStatus>(status);
+  const recoveredText = intl.formatMessage({ id: 'errors.liveUpdatesPaused.recoveredMessage' });
 
   useEffect(
     () =>
@@ -91,44 +110,34 @@ export function LiveConnectionNotice({ connection, className }: LiveConnectionNo
           if (next.state !== 'connecting' && next.state !== 'refreshing') {
             setRetrying(false);
           }
-          if (next.noticeShown || next.state === 'closed') {
-            setRecovery(null);
-            return;
-          }
-          if (previous.noticeShown && next.state === 'open') {
-            setRecovery(focusInsideNotice() ? 'focused' : 'announce');
+          if (previous.noticeShown && !next.noticeShown && next.state === 'open') {
+            addToast({ id: 'live-updates-back', variant: 'success', title: recoveredText });
           }
         },
       }),
-    [connection],
+    [connection, addToast, recoveredText],
   );
 
-  useEffect(() => {
-    if (recovery !== 'announce') {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setRecovery(null), RECOVERED_ANNOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [recovery]);
-
-  const view: NoticeView = recovery !== null ? { state: 'recovered' } : noticeViewFor(status);
-
+  const view = noticeViewFor(status);
+  const words = wordsFor(intl, view);
+  if (words === null) {
+    return null;
+  }
   return (
-    <ConnectionNotice
-      state={view.state}
-      kind={view.kind}
-      retrying={retrying}
-      focusInside={recovery === 'focused'}
-      onRetry={() => {
-        setRetrying(true);
-        connection.retry();
-      }}
-      onDismiss={() => {
-        setRecovery(null);
-        mainHeading()?.focus();
-      }}
-      onFocusLeave={() => setRecovery(null)}
-      className={className}
+    <Message
+      {...words}
+      action={
+        view.state === 'interfaceDefect'
+          ? undefined
+          : {
+              label: intl.formatMessage({ id: 'common.action.retry' }),
+              isPending: retrying,
+              onPress: () => {
+                setRetrying(true);
+                connection.retry();
+              },
+            }
+      }
     />
   );
 }

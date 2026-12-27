@@ -78,4 +78,5 @@ if [ "$lab" = 1 ] && [ -f "$HOME/.ssh/motif_pi_ed25519" ] && [ -f "$HOME/.ssh/kn
 		-v "$ssh/known_hosts:/run/motif-ssh/known_hosts:ro" \
 		go "$@"
 fi
-exec docker compose -f toolchain/compose.yaml run --rm go "$@"
+# A gate run marks its containers, so that it can remove them when it is stopped.
+exec docker compose -f toolchain/compose.yaml run --rm ${MOTIF_RUN_ID:+--label "motif.run=$MOTIF_RUN_ID"} go "$@"

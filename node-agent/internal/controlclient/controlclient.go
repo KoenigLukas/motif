@@ -205,12 +205,37 @@ func New(o Options) (*Client, error) {
 		ForceAttemptHTTP2: false,
 	}
 	base := u.Scheme + "://" + u.Host + BasePath
-	api, err := clientapi.NewClientWithResponses(base, clientapi.WithHTTPClient(&http.Client{Transport: tr}))
+	api, err := clientapi.NewClientWithResponses(base, clientapi.WithHTTPClient(&http.Client{Transport: onTime{tr}}))
 	if err != nil {
 		return nil, fmt.Errorf("controlclient: %w", err)
 	}
 	c.api = api
 	return c, nil
+}
+
+// onTime refuses an answer whose header is read after the request's deadline
+// or cancellation; a body that ends later is not judged here. Go's transport can still hand one over: the node closes the
+// connection at the deadline, and what the server writes into it can be read
+// before the socket is closed (BUG-079, BUG-080). Without this the call ends
+// as an unexpected answer instead of a timeout.
+type onTime struct{ base http.RoundTripper }
+
+func (t onTime) RoundTrip(req *http.Request) (*http.Response, error) {
+	rsp, err := t.base.RoundTrip(req)
+	if err != nil {
+		return rsp, err
+	}
+	ctx := req.Context()
+	late := ctx.Err()
+	// The clock too: the context's timer may not have fired yet.
+	if d, ok := ctx.Deadline(); late == nil && ok && !time.Now().Before(d) {
+		late = context.DeadlineExceeded
+	}
+	if late != nil {
+		_ = rsp.Body.Close()
+		return nil, late
+	}
+	return rsp, nil
 }
 
 // Pin returns the pinned server fingerprint, or "" while trust on first

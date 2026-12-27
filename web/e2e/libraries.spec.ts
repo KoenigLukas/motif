@@ -212,10 +212,10 @@ test.describe('Files source of the play sheet (browse-library)', () => {
     const seeded = await seedLibraries(driver, ['music', 'family', 'podcasts', 'archive', 'radio']);
     const { names } = seeded;
     const sheet = await openPlaySheetFiles(page, driver);
-    const files = sheet.getByRole('radio', { name: /Files from a library/ });
+    const files = sheet.getByRole('radio', { name: /Songs from a library/ });
     // Files is the default source when a library is offered (D-219).
     await expect(files).toBeChecked();
-    await expect(sheet.getByText('Choose a file or a folder to play.')).toBeVisible();
+    await expect(sheet.getByText('Choose a song or a folder to play.')).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
     const list = sheet.getByRole('group', { name: 'Libraries' });
     await expect(list.getByRole('button')).toHaveText(['Family NAS', 'Music']);
@@ -230,7 +230,7 @@ test.describe('Files source of the play sheet (browse-library)', () => {
   test('BL-4a: an administrator publishes a library in the play sheet and plays it', { tag: '@integrated' }, async ({ page, driver }) => {
     const { names } = await seedLibraries(driver, ['podcasts']);
     const sheet = await openPlaySheetFiles(page, driver, 'libraries');
-    await pickOption(sheet, 'Files from a library');
+    await pickOption(sheet, 'Songs from a library');
     const library = sheet.getByRole('group', { name: 'Libraries' }).getByRole('button', { name: names.podcasts });
     const notice = sheet.getByText(`${names.podcasts} is not published yet, so nothing can be played from it.`);
     // A single library is open already.
@@ -258,12 +258,12 @@ test('axe, overflow and targets: /admin/libraries and the covers of the play she
 
   await page.setViewportSize({ width: 1280, height: 800 });
   const sheet = await openPlaySheetFiles(page, driver);
-  await pickOption(sheet, 'Files from a library');
+  await pickOption(sheet, 'Songs from a library');
   await expectScreenPasses(page, 'play sheet, the libraries to choose from');
   await page.setViewportSize({ width: 1280, height: 800 });
   await sheet.getByRole('button', { name: names.music, exact: true }).click();
   // Holds a file that cannot be played beside those that can.
   await sheet.getByRole('button', { name: 'Open Jazz', exact: true }).click();
-  await expect(sheet.getByRole('grid', { name: 'Files in Jazz' })).toBeVisible();
+  await expect(sheet.getByRole('grid', { name: 'Songs in Jazz' })).toBeVisible();
   await expectScreenPasses(page, 'play sheet, an open folder');
 });

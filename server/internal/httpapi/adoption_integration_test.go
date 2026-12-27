@@ -118,6 +118,7 @@ func (f *adoptionFixture) reject(d device, id pgtype.UUID) *http.Response {
 // (server control fingerprint, added in 1.1.0), NFR-PERM-001 (standard
 // user 403, no credential 401)
 func TestListPendingSpeakersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAdoptionFixture(t)
 	newest := f.pending(1, time.Minute, "", 0)
 	oldest := f.pending(2, time.Hour, "7KQ2-M9XD", 5*time.Minute)
@@ -171,6 +172,7 @@ func (f *adoptionFixture) adopted(n int) pgtype.UUID {
 // DR-SPKR-001, IR-DISC-001, FR-APP-009 (events: pendingSpeaker deleted and
 // speaker changed to administrators only), NFR-PERM-001 (denials)
 func TestAdoptSpeakerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAdoptionFixture(t)
 	id := f.pending(1, time.Minute, "7KQ2-M9XD", 5*time.Minute)
 	room := f.room("Kitchen")
@@ -228,6 +230,7 @@ func TestAdoptSpeakerWithPostgreSQL(t *testing.T) {
 // listed; a repeat is 409 speaker_not_pending), FR-APP-009 (pendingSpeaker
 // deleted to administrators), NFR-PERM-001 (denials)
 func TestRejectSpeakerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAdoptionFixture(t)
 	id := f.pending(1, time.Minute, "7KQ2-M9XD", 5*time.Minute)
 	checkAnswer(t, f.reject(f.user, id), 403, errcode.Forbidden)

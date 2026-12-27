@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -108,9 +109,11 @@ type ended struct {
 //  3. one transaction under the session lock: when no member refused, the
 //     session row is deleted (its members cascade), the registry forgets it
 //     and playbackSession deleted is published; otherwise the members that
-//     confirmed or could not be reached are released (D-048) and the ones
-//     that refused stay stop_unconfirmed, and playbackSession changed is
-//     published. A session ended meanwhile by a concurrent end is left alone.
+//     confirmed or could not be reached are released (D-048), a released
+//     capture node is forgotten, the ones that refused stay
+//     stop_unconfirmed, and playbackSession changed is published. Then, for
+//     each released member (but a speaker that stays the session's origin), speaker changed goes to that speaker's
+//     audience. A session ended meanwhile by a concurrent end is left alone.
 //
 // Ending a session that is already stopping retries the cleanup of the
 // members it still holds. The result maps each member's outcome
@@ -307,6 +310,28 @@ func (s *appServer) beginEndIn(dctx context.Context, q *db.Queries, id pgtype.UU
 	return b, nil
 }
 
+// speakerAudiences are the audiences of the speakers ids, read in the
+// transaction that makes them busy or idle, for publishSpeakers.
+func speakerAudiences(ctx context.Context, q *db.Queries, ids []pgtype.UUID) ([]events.Audience, error) {
+	auds := make([]events.Audience, len(ids))
+	for i, id := range ids {
+		var err error
+		if auds[i], err = audience.Speaker(ctx, q, id); err != nil {
+			return nil, err
+		}
+	}
+	return auds, nil
+}
+
+// publishSpeakers publishes speaker changed for each of the speakers ids to
+// its audience (speakerAudiences): everyone with Use on it, or on a place
+// that holds it, whether the playback's own events reach them or not.
+func (s *appServer) publishSpeakers(ctx context.Context, ids []pgtype.UUID, auds []events.Audience) {
+	for i, id := range ids {
+		s.publish(ctx, events.Changed(events.ResourceSpeaker, store.UUIDOf(id)), auds[i])
+	}
+}
+
 // finishEnd is step 3 of endSession. It runs even when the client has gone,
 // since the nodes were already asked to stop.
 func (s *appServer) finishEnd(ctx context.Context, id pgtype.UUID, origin appapi.Target, released, refused []pgtype.UUID) error {
@@ -329,6 +354,18 @@ func (s *appServer) finishEnd(ctx context.Context, id pgtype.UUID, origin appapi
 	if err != nil {
 		return err
 	}
+	// A released speaker is idle for everyone with Use on it, or on a place
+	// that holds it, the users of the origin or not (BUG-112). Not the origin
+	// speaker of a session that stays because another one refused: the
+	// session still names it as its origin, so it stays busy.
+	idle := released
+	if len(refused) > 0 && origin.Kind == appapi.TargetKindSpeaker {
+		idle = slices.DeleteFunc(slices.Clone(released), func(sid pgtype.UUID) bool { return store.UUIDOf(sid) == origin.Id })
+	}
+	freed, err := speakerAudiences(dctx, q, idle)
+	if err != nil {
+		return err
+	}
 	if len(refused) == 0 {
 		if _, err := q.DeletePlaybackSession(dctx, id); err != nil {
 			return err
@@ -338,10 +375,16 @@ func (s *appServer) finishEnd(ctx context.Context, id pgtype.UUID, origin appapi
 		}
 		s.sessions.Forget(store.UUIDOf(id))
 		s.publish(ctx, events.Deleted(events.ResourcePlaybackSession, store.UUIDOf(id)), aud)
+		s.publishSpeakers(ctx, idle, freed)
 		return nil
 	}
 	if len(released) > 0 {
 		if _, err := q.DeleteSessionMembers(dctx, db.DeleteSessionMembersParams{SessionID: id, SpeakerIds: released}); err != nil {
+			return err
+		}
+		// The capture node counts as taking part (BusySessionSpeakers), so
+		// a released one is forgotten with its member row (BUG-097).
+		if err := q.ClearReleasedCapture(dctx, db.ClearReleasedCaptureParams{ID: id, SpeakerIds: released}); err != nil {
 			return err
 		}
 	}
@@ -352,6 +395,7 @@ func (s *appServer) finishEnd(ctx context.Context, id pgtype.UUID, origin appapi
 		return err
 	}
 	s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(id)), aud)
+	s.publishSpeakers(ctx, idle, freed)
 	return nil
 }
 

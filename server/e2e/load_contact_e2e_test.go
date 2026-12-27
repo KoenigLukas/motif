@@ -511,7 +511,7 @@ func mustFile(t *testing.T, factsJSON []byte) map[string]any {
 func (f *playbackFixture) makeFLAC(seconds int) []byte {
 	f.t.Helper()
 	name := "motif-load-contact-" + strconv.FormatInt(time.Now().UnixNano(), 36)
-	f.t.Cleanup(func() { _, _, _ = dockerOut(f.t, "rm", "-f", name) })
+	f.t.Cleanup(func() { _, _, _ = dockerOut(f.t, "rm", "-f", "-v", name) })
 	version := docker(f.t, "run", "--rm", "--network", "none", "--entrypoint", "ffmpeg", audioImage, "-version")
 	f.t.Logf("ffmpeg: %s", strings.SplitN(version, "\n", 2)[0])
 	args := append([]string{"run", "--name", name, "--network", "none", "--entrypoint", "ffmpeg", audioImage}, ffmpegArgs(seconds, "/tmp/tone.flac")...)

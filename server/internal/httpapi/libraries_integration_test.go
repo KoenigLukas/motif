@@ -39,6 +39,7 @@ type libraryJSON struct {
 	CanUpload             bool
 	ServerCreated         *bool
 	Writable              *bool
+	Symbol                *string
 }
 
 // readLibraries reads a listLibraries answer, returning the items decoded
@@ -126,6 +127,7 @@ func deviceOf(t *testing.T, path string) (major, minor int) {
 // mount source and is checked against it), DR-AUDIO-002 (no credentials
 // stored), NFR-PERM-001 (denials)
 func TestCreateLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	room := f.rdb.room("Office")
 	f.rdb.roomGrant(f.bertID, room, true)
@@ -227,6 +229,7 @@ func TestCreateLibraryWithPostgreSQL(t *testing.T) {
 // Eligibility changes: losing the last target grant refuses the next
 // list), D-075, NFR-PERM-001 (denials)
 func TestPublishAndListLibrariesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	room := d.room("Office")

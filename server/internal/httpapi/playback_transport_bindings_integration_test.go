@@ -53,6 +53,7 @@ func wantStaleRevision(t *testing.T, name string, resp *http.Response, current i
 // whose duration cannot be read stays null), FR-AUDIO-017 (resume at the
 // retained position), IR-AUDIO-003 (playbackSession changed)
 func TestResumeReadsAnUnknownDurationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, dir := f.fileRoomSession("a.wav", "b.wav")
 	write(t, filepath.Join(dir, "album", "a.wav"), wavOf(5*time.Second))
@@ -99,6 +100,7 @@ func TestResumeReadsAnUnknownDurationWithPostgreSQL(t *testing.T) {
 // before the caller saw its pending items removed does not end the session;
 // one bound to the current revision does), NFR-PERM-001 (no Use: 404)
 func TestNextBoundToQueueRevisionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, deck, _, _ := f.fileRoomSession("a.wav", "b.wav", "c.wav", "d.wav", "e.wav")
 
@@ -140,6 +142,7 @@ func TestNextBoundToQueueRevisionWithPostgreSQL(t *testing.T) {
 // Next answers stale_queue_revision instead of advancing again over the
 // edited queue), FR-AUDIO-017
 func TestNextBoundAcrossTransactionsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, dir := f.fileRoomSession("a.wav", "b.wav", "c.wav", "d.wav", "e.wav", "f.wav")
 	for _, n := range []string{"b.wav", "c.wav", "d.wav"} { // the first transaction's cap
@@ -175,6 +178,7 @@ func TestNextBoundAcrossTransactionsWithPostgreSQL(t *testing.T) {
 // change is undone and not answered; a commit that stored counts, one still
 // under way is waited for)
 func TestTransportCommitJudgedByOutcomeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, _ := f.fileRoomSession("a.wav", "b.wav")
 	inc := f.incarnation(s.ID)

@@ -23,3 +23,10 @@ CVE-2026-135736 exp:2027-02-20
 # capability, a read-only root and no library mount (FR-AUDIO-015), so an
 # exploit is confined to that container.
 CVE-2026-6653 exp:2027-02-20
+
+# motif-audio image (accepted by the owner, 2026-12-27). Debian has no fix for these
+# two errors in the TLS 1.3 handshake of Mbed TLS yet. Not reachable: the image has only
+# its libmbedcrypto, for librist (RIST streams) under FFmpeg, and not libmbedtls, which
+# holds the handshake; motif opens no RIST stream and the decoder has no network.
+CVE-2026-115490 exp:2027-03-27
+CVE-2026-116375 exp:2027-03-27

@@ -25,8 +25,6 @@ export interface SliderProps {
   isDisabled?: boolean;
   /** Reason shown as text under a disabled slider (SK-13). */
   disabledReason?: string;
-  /** Status text next to the value, for example "Saving...". Announced politely. */
-  statusText?: string;
   className?: string;
 }
 
@@ -42,7 +40,6 @@ export function Slider({
   onChangeEnd,
   isDisabled = false,
   disabledReason,
-  statusText,
   className,
 }: SliderProps) {
   const intl = useIntl();
@@ -70,9 +67,6 @@ export function Slider({
                 ? intl.formatMessage({ id: 'components.slider.muted' })
                 : intl.formatNumber(state.values[0] ?? 0)}
           </SliderOutput>
-          <span role="status" className={styles.status}>
-            {statusText ?? ''}
-          </span>
         </span>
       </div>
       <SliderTrack className={styles.track}>

@@ -4,21 +4,43 @@
 
 .group {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--motif-space-2);
+  align-items: center;
+  gap: var(--motif-space-3);
 }
 
-/* On a phone one row: it runs to the edges of the page (or the dialog) and scrolls. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-width: 0;
+}
+
+/* Without its words the row reads as a filter for what stands below it. */
+.label {
+  flex: none;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+/* On a phone one row: it scrolls beside its words, to the edge of the page (or the dialog). */
 @media (max-width: 700px) {
   .group {
+    gap: 0;
+    margin-inline-end: calc(-1 * var(--motif-space-4));
+  }
+
+  .row {
     flex-wrap: nowrap;
-    margin-inline: calc(-1 * var(--motif-space-4));
-    padding: 6px var(--motif-space-4);
+    padding: 6px var(--motif-space-4) 6px var(--motif-space-3);
     margin-block: -6px;
+    /* Chips fade out before the words instead of being cut. */
+    mask-image: linear-gradient(to right, transparent, #000 var(--motif-space-3));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    scroll-padding-inline: var(--motif-space-4);
+    scroll-padding-inline: var(--motif-space-3) var(--motif-space-4);
   }
 
   .chip {

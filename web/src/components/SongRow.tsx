@@ -22,13 +22,15 @@ export interface SongRowProps {
   /** Buttons at the end of the row (a menu). */
   readonly actions?: ReactNode;
   readonly isCurrent?: boolean;
+  /** The current song is heard now: its mark is drawn. */
+  readonly sounds?: boolean;
   /** The row lies in a grid whose cell plays it too: the button is then no second tab stop. */
   readonly isInGrid?: boolean;
   readonly className?: string;
 }
 
 /** One song: its cover, its title (else the file name) and its artist, both in full. */
-export function SongRow({ libraryId, entry, play, actions, isCurrent = false, isInGrid = false, className }: SongRowProps) {
+export function SongRow({ libraryId, entry, play, actions, isCurrent = false, sounds = false, isInGrid = false, className }: SongRowProps) {
   const intl = useIntl();
   const unsupported = entry.supported === false;
   const title = shownTitle(entry.title, entry.name);
@@ -45,7 +47,7 @@ export function SongRow({ libraryId, entry, play, actions, isCurrent = false, is
         {/* The space keeps the two apart where the row is read as one text; the layout drops it. */}
         {second ? <> <span className={styles.second}>{second}</span></> : null}
       </span>
-      {play?.isPending ? <LoaderIcon size="sm" className={styles.pending} /> : isCurrent ? <LevelMeter className={styles.mark} /> : null}
+      {play?.isPending ? <LoaderIcon size="sm" className={styles.pending} /> : isCurrent && sounds ? <LevelMeter className={styles.mark} /> : null}
     </>
   );
   return (

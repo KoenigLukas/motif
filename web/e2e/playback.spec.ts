@@ -66,9 +66,9 @@ import {
 // Mock: Anna (`playback`) has Use on every speaker, on every room but the Living room, on every speaker
 // group. Stack: each test makes its own speakers, rooms, groups, user and sessions with unique names.
 
-/** The speaker plate's output line: "Volume 40", with " (Master at 50)" while the Master is below 100. */
+/** The speaker plate's output line: "Volume 40", with " (All speakers at 50)" while the Master is below 100. */
 const volumeLine = (output: number, master: number, note = ''): string =>
-  `Volume ${output}${note}${master < 100 ? ` (Master at ${master})` : ''}`;
+  `Volume ${output}${note}${master < 100 ? ` (All speakers at ${master})` : ''}`;
 const INTEGRATED = { tag: '@integrated' };
 
 // A test makes its own nodes (each adopted node needs a pairing code and a heartbeat) and sessions,
@@ -201,14 +201,11 @@ test.describe('Stop playback', () => {
     const { room: kitchen, speaker, user, session } = await kitchenSession(driver);
     await openAs(page, driver, user, sessionPath(session, SESSION_IDS.kitchen), 'playback');
     await headerStop(page, kitchen.name).click();
-    const panel = page.getByRole('status').filter({ hasText: `Playback on ${kitchen.name} stopped.` });
-    await expect(panel).toBeVisible();
-    await expect(panel.getByText(`${speaker.name} stopped.`, { exact: true })).toBeVisible();
-    await expect(page.getByText('Playback was stopped.')).toHaveCount(0);
+    // Every speaker confirmed, so one line says it and no speaker is listed.
+    await expect(page.getByRole('status').filter({ hasText: 'Playback was stopped.' })).toBeVisible();
+    await expect(page.getByText(`${speaker.name} stopped.`, { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Play again' })).toBeVisible();
     await expect(nowPlaying(page)).toHaveCount(0);
-    await panel.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(panel).toHaveCount(0);
     await expect(h1(page)).toBeFocused();
   });
 
@@ -377,11 +374,11 @@ test.describe('The player bar and Playing', () => {
     await rowEntry(page, 'Patio').click();
     await expect(sessionBar(page, 'Kitchen')).toHaveCount(0);
     await release();
-    const failure = page.getByRole('alert').filter({ hasText: "We couldn't confirm that playback stopped." });
+    const failure = page.locator('[data-message="danger"]').filter({ hasText: "We couldn't confirm that playback stopped." });
     await expect(failure).toContainText('Kitchen');
     await callMock(page, 'setFault', `/playback/sessions/${SESSION_IDS.kitchen}/stop`, null);
-    // It stands in the bar with its own buttons until it is dismissed.
-    await bar.getByRole('button', { name: 'Dismiss' }).click();
+    // It stays among the messages until it is closed.
+    await failure.getByRole('button', { name: 'Dismiss notification' }).click();
     await expect(failure).toHaveCount(0);
     await expect(bar.getByRole('slider', { name: 'Volume on Patio' })).toBeVisible();
     await bar.getByRole('button', { name: 'Pause playback on Patio' }).click();
@@ -497,9 +494,9 @@ test.describe('Playing on a phone', () => {
       main.locator('[data-card][data-middle]'),
       main.locator('[data-region="file-now-playing"]').getByText('Stadium Lights.m4a', { exact: true }),
       sheetKey(page, 'Speakers'),
-      main.getByRole('button', { name: 'Previous file on Patio' }),
+      main.getByRole('button', { name: 'Previous song on Patio' }),
       main.getByRole('button', { name: 'Pause playback on Patio' }),
-      main.getByRole('button', { name: 'Play next file on Patio' }),
+      main.getByRole('button', { name: 'Play next song on Patio' }),
       sheetKey(page, 'Queue'),
       main.locator('[data-region="volume"]'),
       headerStop(page, 'Patio'),
@@ -825,7 +822,7 @@ test('the player of a phone shows the cover, obeys its keys and says when the ph
 
   await callMock(page, 'setBluetoothPhone', SESSION_IDS.kitchen, { mode: 'silent', timeoutMs: 200 });
   await key('Pause playback').click();
-  await expect(player.getByText('The phone did not react in time.')).toBeVisible();
+  await expect(page.locator('[data-message="warning"]')).toContainText('The phone did not react in time.');
   await expect(key('Pause playback'), 'the state is still the phone\'s').toBeVisible();
 });
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -177,17 +178,7 @@ func (s *appServer) resolveFileStart(ctx context.Context, c Caller, target appap
 	files, limited, err := s.walkFolder(ctx, l, root, rel, fs.Sort)
 	switch {
 	case errors.Is(err, library.ErrNotFolder):
-		// The check of the file and its duration share one bound.
-		dctx, dcancel := context.WithTimeout(ctx, s.checkTimeout())
-		defer dcancel()
-		item, answer := s.resolveFile(ctx, opStart, root, rel)
-		if answer != nil {
-			return nil, answer
-		}
-		items := []fileItem{item}
-		duration := s.itemDuration(dctx, opStart, root, items[0].rel)
-		queueCovers(ctx, root, items)
-		return &fileQueue{library: l, items: items, durationMs: duration, caller: c}, nil
+		return s.singleFileQueue(ctx, c, l, root, rel, fs.Sort, fs.ContinueFolder != nil && *fs.ContinueFolder)
 	case err != nil:
 		return nil, s.fileReadFailure(ctx, opStart, err)
 	}
@@ -226,11 +217,110 @@ func (s *appServer) walkFolder(ctx context.Context, l db.AudioLibrary, root *lib
 			return nil, false, err
 		}
 	}
-	limit := maxQueueItems
+	return root.WalkFiles(ctx, rel, s.fileLimit(), walkOrder(sort, saved)) //nolint:wrapcheck // callers inspect it with errors.Is
+}
+
+// fileLimit is the file limit of one start or append.
+func (s *appServer) fileLimit() int {
 	if s.queueLimit > 0 {
-		limit = s.queueLimit
+		return s.queueLimit
 	}
-	return root.WalkFiles(ctx, rel, limit, walkOrder(sort, saved)) //nolint:wrapcheck // callers inspect it with errors.Is
+	return maxQueueItems
+}
+
+// singleFileQueue is the queue of a start of the file at rel: the file alone,
+// or with continueFolder (FR-AUDIO-014, D-264) followed by the files after it
+// in its folder, in the order of sortParam. The pressed file is checked first
+// and refused as a file alone is, and its duration is read before the others are
+// looked at. No error of listing or probing the files after it refuses the
+// start (only the end of ctx does): without the listing it starts alone, and
+// files that could not be probed are queued unverified.
+func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, rel string, sortParam *appapi.LibrarySort, continueFolder bool) (*fileQueue, startAnswer) {
+	// The check of the file and its duration share one bound.
+	dctx, dcancel := context.WithTimeout(ctx, s.checkTimeout())
+	defer dcancel()
+	item, answer := s.resolveFile(ctx, opStart, root, rel)
+	if answer != nil {
+		return nil, answer
+	}
+	duration := s.itemDuration(dctx, opStart, root, rel)
+	items := []fileItem{item}
+	limited := false
+	if continueFolder {
+		after, err := s.filesAfter(ctx, l, root, rel, sortParam)
+		if err != nil {
+			s.log.LogAttrs(ctx, slog.LevelInfo, "files after the pressed one not listed",
+				slog.String("operation", opStart), slog.String("reason", err.Error()))
+		}
+		if most := s.fileLimit() - 1; len(after) > most {
+			after, limited = after[:most], true
+		}
+		rels := make([]string, len(after))
+		for i, e := range after {
+			rels[i] = e.Rel
+		}
+		probe := s.probeFollowing
+		if probe == nil {
+			probe = func(ctx context.Context, root *library.Root, rels []string) ([]library.FileProbe, error) {
+				return root.ProbeFiles(ctx, rels)
+			}
+		}
+		var probes []library.FileProbe
+		if len(after) > 0 { // an empty probe would still wait for a storage that hangs
+			probes, err = probe(ctx, root, rels)
+			if err != nil {
+				s.log.LogAttrs(ctx, slog.LevelInfo, "files after the pressed one not probed",
+					slog.String("operation", opStart), slog.String("reason", err.Error()))
+				probes = make([]library.FileProbe, len(after)) // none is Done
+			}
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, s.fileReadFailure(ctx, opStart, err)
+		}
+		rest, skipped := queueableItems(after, probes)
+		s.logLeftOut(ctx, opStart, skipped)
+		items = append(items, rest...)
+	}
+	fq := s.startQueue(ctx, c, l, root, items, nil, duration)
+	fq.limited = limited
+	return fq, nil
+}
+
+// filesAfter are the files that follow the file at rel in its folder, without
+// the subfolders, in the order a viewer sees for sortParam; none when the
+// folder does not list it.
+func (s *appServer) filesAfter(ctx context.Context, l db.AudioLibrary, root *library.Root, rel string, sortParam *appapi.LibrarySort) ([]library.Entry, error) {
+	sort, _, ok := parseSort(sortParam)
+	if !ok {
+		return nil, errors.New("invalid sort") // the request validation refuses it first
+	}
+	folder := folderRelOf(rel)
+	list := s.listFolder
+	if list == nil {
+		list = func(ctx context.Context, root *library.Root, folder string) ([]library.Entry, error) {
+			return root.ListFolderFiles(ctx, folder)
+		}
+	}
+	files, err := list(ctx, root, folder)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the caller maps it
+	}
+	var saved []string
+	if sort == library.SortDefault {
+		ref := ""
+		if folder != "" {
+			ref, _ = library.EncodeItemID(folder) // part of a valid item ID
+		}
+		if saved, err = s.savedOrder(ctx, l.ID, ref); err != nil {
+			return nil, err
+		}
+	}
+	files = library.SortEntries(files, sort, saved)
+	i := slices.IndexFunc(files, func(e library.Entry) bool { return e.Rel == rel })
+	if i < 0 {
+		return nil, nil
+	}
+	return files[i+1:], nil
 }
 
 // walkOrder is the order of a walk in one folder: its files and its
@@ -281,6 +371,13 @@ func (s *appServer) folderQueue(ctx context.Context, c Caller, l db.AudioLibrary
 		return nil, answer
 	}
 	duration := s.itemDuration(dctx, opStart, root, items[0].rel)
+	return s.startQueue(ctx, c, l, root, items, ranks, duration), nil
+}
+
+// startQueue completes the queue of a start from its checked items in play
+// order and the first item's duration: the covers, and each item's place
+// without shuffle (ranks, as folderQueue takes them).
+func (s *appServer) startQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, items []fileItem, ranks map[string]int32, duration *int64) *fileQueue {
 	queueCovers(ctx, root, items)
 	for i := range items {
 		items[i].original = int32(i)
@@ -288,7 +385,7 @@ func (s *appServer) folderQueue(ctx context.Context, c Caller, l db.AudioLibrary
 			items[i].original = ranks[items[i].itemID]
 		}
 	}
-	return &fileQueue{library: l, items: items, durationMs: duration, shuffle: ranks != nil, caller: c}, nil
+	return &fileQueue{library: l, items: items, durationMs: duration, shuffle: ranks != nil, caller: c}
 }
 
 // resolveFile is the decisive check of a single-file start: the file must
@@ -338,10 +435,15 @@ func (s *appServer) resolveFolder(ctx context.Context, op string, root *library.
 		return nil, 0, s.fileReadFailure(ctx, op, err)
 	}
 	items, skipped := queueableItems(files, probes)
+	s.logLeftOut(ctx, op, skipped)
+	return items, skipped, nil
+}
+
+// logLeftOut logs the files of a folder that were not queued.
+func (s *appServer) logLeftOut(ctx context.Context, op string, skipped int) {
 	if skipped > 0 {
 		s.log.LogAttrs(ctx, slog.LevelInfo, "folder left out files", slog.String("operation", op), slog.Int("left_out", skipped))
 	}
-	return items, skipped, nil
 }
 
 // queueableItems are the items of the files that the probe found supported or
@@ -571,15 +673,20 @@ func (s *appServer) fileSessionView(ctx context.Context, q *db.Queries, p db.Pla
 		ms := int(s.mediaPositionMs(p.ID, *p.MediaPositionMs, p.SourceStatus == string(appapi.PlaybackSessionSourceStatusConnected), p.MediaDurationMs))
 		v.MediaPositionMs = &ms
 	}
-	// The cover of the current item, from its snapshot, for a caller with
-	// Use on its library (FR-AUDIO-021); none for a view without a caller.
-	if cur.CoverRef != nil {
-		if c, ok := CallerFrom(ctx); ok {
-			ir, err := RightsOn(q).Library(ctx, c, cur.LibraryID)
-			if err != nil {
-				return nil, err
+	// The library and folder names and the cover of the current item, from
+	// its snapshot, for a caller with Use on its library (QueueItem's rule,
+	// FR-AUDIO-021, D-270); none for a view without a caller.
+	if c, ok := CallerFrom(ctx); ok && cur.LibraryID.Valid {
+		libs, err := queueLibraries(ctx, q, c, []queueRow{{libraryID: cur.LibraryID}})
+		if err != nil {
+			return nil, err
+		}
+		if name, use := libs[cur.LibraryID]; use {
+			v.LibraryName = &name
+			if folders, ok := folderNamesOf(cur.ItemRef); ok {
+				v.FolderNames = &folders
 			}
-			if ir.Use {
+			if cur.CoverRef != nil {
 				v.Cover = &struct {
 					ItemId    appapi.ItemId `json:"itemId"`    //nolint:revive // mirrors the generated anonymous struct
 					LibraryId common.Id     `json:"libraryId"` //nolint:revive // mirrors the generated anonymous struct
@@ -596,17 +703,19 @@ type fileView = struct {
 		ItemId    appapi.ItemId `json:"itemId"`    //nolint:revive // mirrors the generated anonymous struct
 		LibraryId common.Id     `json:"libraryId"` //nolint:revive // mirrors the generated anonymous struct
 	} `json:"cover,omitempty"`
-	CurrentArtist   *string `json:"currentArtist,omitempty"`
-	CurrentFileName string  `json:"currentFileName"`
-	CurrentPosition int     `json:"currentPosition"`
-	CurrentTitle    *string `json:"currentTitle,omitempty"`
-	ItemCount       int     `json:"itemCount"`
+	CurrentArtist   *string   `json:"currentArtist,omitempty"`
+	CurrentFileName string    `json:"currentFileName"`
+	CurrentPosition int       `json:"currentPosition"`
+	CurrentTitle    *string   `json:"currentTitle,omitempty"`
+	FolderNames     *[]string `json:"folderNames,omitempty"`
+	ItemCount       int       `json:"itemCount"`
 	LastItemError   *struct {
 		Code     appapi.PlaybackSessionFileLastItemErrorCode `json:"code"`
 		FileName string                                      `json:"fileName"`
 		Position int                                         `json:"position"`
 		Title    *string                                     `json:"title,omitempty"`
 	} `json:"lastItemError,omitempty"`
+	LibraryName     *string           `json:"libraryName,omitempty"`
 	Limited         *bool             `json:"limited,omitempty"`
 	MediaDurationMs *int              `json:"mediaDurationMs,omitempty"`
 	MediaPositionMs *int              `json:"mediaPositionMs,omitempty"`

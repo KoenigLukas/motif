@@ -135,6 +135,7 @@ func pngBytes() []byte {
 // (the stated exception to the JSON and 1 MiB rules), NFR-PERM-001
 // (denials)
 func TestUploadLibraryFileWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newUploadFixture(t)
 	wav := minimalWAV()
 
@@ -243,6 +244,7 @@ func TestUploadLibraryFileWithPostgreSQL(t *testing.T) {
 // itemId), FR-AUDIO-015 (a NAS library is read-only), FR-PERM-006,
 // NFR-PERM-001 (denials of createLibraryFolder and deleteLibraryItem)
 func TestLibraryFoldersAndRemovalWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newUploadFixture(t)
 	folders := "/libraries/" + f.lib.ID + "/folders"
 

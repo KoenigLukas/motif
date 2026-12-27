@@ -21,11 +21,12 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/store/storetest"
 )
 
-// installedDatabase starts the pinned image as an installation does, with
-// db-owner.sql, and returns the container and its published address.
-func installedDatabase(ctx context.Context, t *testing.T, password string) (*postgres.PostgresContainer, string) {
+// installedDatabase starts an image, for most tests the pinned one, as an
+// installation does, with db-owner.sql, and returns the container and its
+// published address.
+func installedDatabase(ctx context.Context, t *testing.T, image, password string) (*postgres.PostgresContainer, string) {
 	t.Helper()
-	ctr, err := postgres.Run(ctx, storetest.PostgresImage,
+	ctr, err := postgres.Run(ctx, image,
 		postgres.WithDatabase("motif"),
 		postgres.WithUsername("motif_bootstrap"),
 		postgres.WithPassword(password),
@@ -50,11 +51,12 @@ func installedDatabase(ctx context.Context, t *testing.T, password string) (*pos
 // superuser and can run every migration; the superuser cannot sign in over the network; the health check
 // passes only while `motif` can sign in with the password file)
 func TestDatabaseOwnerIsRestricted(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	// Characters that would end a quoted string or start a substitution.
 	const password = `pa'ss"$$ \ |%L` // #nosec G101 -- a test value.
-	ctr, endpoint := installedDatabase(ctx, t, password)
+	ctr, endpoint := installedDatabase(ctx, t, storetest.PostgresImage, password)
 	u := url.URL{Scheme: "postgres", Host: endpoint, Path: "/motif", RawQuery: "sslmode=disable"}
 
 	u.User = url.UserPassword("motif_bootstrap", password)

@@ -1,0 +1,73 @@
+#!/bin/sh
+# Installs the version again that ran before a failed upgrade, with the identity
+# and the settings it had (ADR 0163). postinst starts it as
+# motif-node-go-back.service; as root it can also be run by hand.
+set -eu
+
+SAVED=/var/lib/motif-node-previous
+STATE=/var/lib/motif-node
+CONFIG=/etc/motif/motif-node.yaml
+PRISTINE=/usr/share/motif-node/motif-node.yaml
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+
+if [ "$(id -u)" -ne 0 ]; then
+	echo "motif-node: going back needs root" >&2
+	exit 1
+fi
+if [ ! -d "$SAVED/package" ]; then
+	echo "motif-node: no earlier version is saved on this device" >&2
+	exit 1
+fi
+exec 9>"$SAVED/lock"
+if ! flock -n 9; then
+	echo "motif-node: going back is under way already" >&2
+	exit 1
+fi
+version=$(sed -n 's/^Version: //p' "$SAVED/package/DEBIAN/control")
+echo "motif-node: going back to version $version"
+
+# The package must hold the configuration file as it was shipped. With an edited
+# one dpkg would take the edits for the original and overwrite them at the next
+# upgrade. dpkg recorded the checksum of the shipped one.
+shipped=$(awk -v file="$CONFIG" '$1 == file { print $2 }' "$SAVED/status")
+for file in "$SAVED/package$CONFIG" "$SAVED/package$PRISTINE" "$PRISTINE"; do
+	[ -f "$file" ] || continue
+	[ -f "$SAVED/package$CONFIG" ] || install -D -m 0644 "$file" "$SAVED/package$CONFIG" # deleted on this device
+	if [ "$(md5sum <"$file" | cut -d ' ' -f 1)" = "$shipped" ]; then
+		[ "$file" = "$SAVED/package$CONFIG" ] || install -m 0644 "$file" "$SAVED/package$CONFIG"
+		break
+	fi
+done
+dpkg-deb -Znone --build "$SAVED/package" "$SAVED/motif-node.deb" >/dev/null
+
+# The upgrade that failed may still hold dpkg's lock, and one that was cut off has
+# to be completed first. Nothing is changed before that.
+: >"$SAVED/going-back"
+trap 'rm -f "$SAVED/going-back"' EXIT
+tries=180
+until dpkg --force-confold --configure -a; do
+	tries=$((tries - 1))
+	if [ "$tries" -le 0 ]; then
+		echo "motif-node: dpkg is busy or has a problem (see above). Nothing was changed. Try again: sudo /usr/libexec/motif-node/go-back" >&2
+		exit 1
+	fi
+	sleep 5
+done
+
+systemctl stop motif-node.service
+if [ -d "$SAVED/state" ]; then
+	find "$STATE" -mindepth 1 -delete
+	cp -a "$SAVED/state/." "$STATE/"
+fi
+[ ! -f "$SAVED/config" ] || cp -p "$SAVED/config" "$CONFIG"
+if ! dpkg --force-confold --install "$SAVED/motif-node.deb"; then
+	echo "motif-node: version $version could not be installed; its package is $SAVED/motif-node.deb" >&2
+	exit 1
+fi
+sync # the identity, before its copy goes
+rm -rf "$SAVED"
+if [ -e "$STATE/node.key" ] && [ "$(systemctl is-enabled motif-node.service)" = enabled ] && ! systemctl is-active --quiet motif-node.service; then
+	echo "motif-node: version $version is back, but it does not run either; see journalctl -u motif-node" >&2
+	exit 1
+fi
+echo "motif-node: version $version is back"

@@ -109,6 +109,7 @@ func (f *startFixture) retained(sessionID string) (string, map[string]string) {
 // unknown session is 404), IR-AUDIO-003 (stale incarnation),
 // NFR-PERM-001 (denial)
 func TestStopPlaybackWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	grill := f.speaker("Grill", pgtype.UUID{}, true)
@@ -158,9 +159,10 @@ func TestStopPlaybackWithPostgreSQL(t *testing.T) {
 	}
 	sid := pgtype.UUID{}
 	_ = sid.Scan(s.ID)
-	expect(t, "anna", f.adminSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid))
-	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid))
-	expect(t, "cara", f.caraSub)
+	freedDeck, freedGrill := changed(events.ResourceSpeaker, deck), changed(events.ResourceSpeaker, grill)
+	expect(t, "anna", f.adminSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid), freedDeck, freedGrill)
+	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid), freedDeck, freedGrill)
+	expect(t, "cara", f.caraSub, freedDeck)
 
 	// The session is gone: a second stop is not found; Grill is free.
 	checkAnswer(t, f.stop(s.ID, "", f.bert), 404, errcode.NotFound)
@@ -172,6 +174,7 @@ func TestStopPlaybackWithPostgreSQL(t *testing.T) {
 // member's reservation remain stopping, a later stop completes the end),
 // D-048, NFR-PLAY-002 (the stop answers within the node-call limit)
 func TestStopPlaybackUnreachableAndRefusedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -243,6 +246,7 @@ func TestStopPlaybackUnreachableAndRefusedWithPostgreSQL(t *testing.T) {
 // node prepared undoes the start: nodes stopped, no session or reservation
 // left; A5.5 review D-1)
 func TestStartActivationFailureCompensatesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	f.rdb.exec(`CREATE FUNCTION refuse_active() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -264,6 +268,7 @@ func TestStartActivationFailureCompensatesWithPostgreSQL(t *testing.T) {
 // ("Removing a member ends the group session", "Session cannot be ended"),
 // D-036, D-048, NFR-PERM-001 (denial)
 func TestRemoveSpeakerEndsSessionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	grill := f.speaker("Grill", pgtype.UUID{}, true)
@@ -323,6 +328,7 @@ func TestRemoveSpeakerEndsSessionWithPostgreSQL(t *testing.T) {
 // present origin, when a change of places comes between finding and ending
 // it), NFR-PERM-001 (denial)
 func TestRemovalAfterHandoverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	const handOver = `UPDATE playback_sessions SET origin_room_id = $2 WHERE id = $1`
 	for _, tc := range []struct {
 		name string
@@ -398,5 +404,42 @@ func TestRemovalAfterHandoverWithPostgreSQL(t *testing.T) {
 				t.Errorf("Patio and Deck: %d left, want %d", left, want)
 			}
 		})
+	}
+}
+
+// Verifies: FR-PLAY-002, FR-PLAY-013 (the end of a playback in two rooms
+// tells a user with Use on the added room alone that its speaker is free,
+// BUG-112; a refused stop frees the confirmed speaker that received the
+// phone, BUG-097)
+func TestStopTellsAndFreesReleasedSpeakersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newStartFixture(t)
+	patio, office := f.rdb.room("Patio"), f.rdb.room("Office")
+	deck := f.speaker("Deck", patio, true)
+	grill := f.speaker("Grill", patio, true)
+	desk := f.speaker("Desk", office, true)
+	f.rdb.roomGrant(f.bertID, office, false)
+
+	for _, refusing := range []bool{false, true} {
+		s := decodeStarted(t, f.start("room", patio, f.admin))
+		checkAnswer(t, f.addTarget(s.ID, "room", office, false, f.admin), 200, "")
+		var capture pgtype.UUID
+		if err := f.pool.QueryRow(t.Context(), `SELECT capture_speaker_id FROM playback_sessions WHERE id = $1`, s.ID).Scan(&capture); err != nil {
+			t.Fatal(err)
+		}
+		other := grill
+		if capture == grill {
+			other = deck
+		}
+		if refusing {
+			f.nodes[other].failStop(refuse(500, "cleanup_failed"))
+		}
+		received(f.bertSub)
+		decodeStop(t, f.stop(s.ID, "", f.admin))
+		expect(t, "bert", f.bertSub, changed(events.ResourceSpeaker, desk))
+		if refusing {
+			decodeStarted(t, f.start("speaker", capture, f.admin))
+			checkSpeakersError(t, f.start("speaker", other, f.admin), 409, errcode.SpeakerBusy, other)
+		}
 	}
 }

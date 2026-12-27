@@ -24,9 +24,10 @@ export function filePositionLine(intl: IntlShape, currentPosition: number, lengt
   return intl.formatMessage({ id: 'playback.file.position' }, { position: currentPosition + 1, length });
 }
 
-/** QU-2: "Files · Music". */
-export function sourceLibraryLine(intl: IntlShape, libraryName: string): string {
-  return intl.formatMessage({ id: 'playback.file.sourceLibrary' }, { library: libraryName });
+/** QU-2: "Music · Night drive", the library and the folder of the song; the library alone for a song in its root. */
+export function sourceLibraryLine(intl: IntlShape, libraryName: string, folderNames: readonly string[] = []): string {
+  const folder = folderNames[folderNames.length - 1];
+  return folder === undefined ? libraryName : intl.formatMessage({ id: 'playback.file.sourceFolder' }, { library: libraryName, folder });
 }
 
 /** A media position as m:ss, or h:mm:ss from one hour (QU-3). */

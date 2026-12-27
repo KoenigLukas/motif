@@ -37,6 +37,6 @@ describe('the shared page helpers in German', () => {
     const refused = normalizeHttpError({ status: 409, body: { error: { code: 'target_playing', message: 'x' } } });
     expect(memberFailureText(de, refused, 'Terrasse').body).toBe('Beende zuerst die Wiedergabe.');
     expect(formatIsoDate(de, '2026-03-05T10:00:00Z')).toMatch(/05\.03\.2026/);
-    expect(formatIsoDate(en, '2026-03-05T10:00:00Z')).toBe('Mar 5, 2026');
+    expect(formatIsoDate(en, '2026-03-05T10:00:00Z')).toBe('5 Mar 2026');
   });
 });

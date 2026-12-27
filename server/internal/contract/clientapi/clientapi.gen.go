@@ -829,6 +829,12 @@ type ClientInterface interface {
 	// so its next registration creates a new pending speaker. Its old
 	// credential stays invalid (D-028).
 	//
+	// The server keeps at most 100 pending speakers by default (ADR 0117).
+	// At that limit an unknown identity is answered `429 rate_limited`
+	// with `Retry-After`; a known one never is. A pending speaker whose
+	// last registration is 7 days old is removed; its next call creates
+	// a new one.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /registrations (the `RegisterNode` operationId).
@@ -857,6 +863,12 @@ type ClientInterface interface {
 	// A node removed by an administrator (FR-SPKR-004) has no record left,
 	// so its next registration creates a new pending speaker. Its old
 	// credential stays invalid (D-028).
+	//
+	// The server keeps at most 100 pending speakers by default (ADR 0117).
+	// At that limit an unknown identity is answered `429 rate_limited`
+	// with `Retry-After`; a known one never is. A pending speaker whose
+	// last registration is 7 days old is removed; its next call creates
+	// a new one.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1274,6 +1286,12 @@ func (c *Client) RenewPlaybackAuthority(ctx context.Context, body RenewPlaybackA
 // so its next registration creates a new pending speaker. Its old
 // credential stays invalid (D-028).
 //
+// The server keeps at most 100 pending speakers by default (ADR 0117).
+// At that limit an unknown identity is answered `429 rate_limited`
+// with `Retry-After`; a known one never is. A pending speaker whose
+// last registration is 7 days old is removed; its next call creates
+// a new one.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /registrations (the `RegisterNode` operationId).
@@ -1312,6 +1330,12 @@ func (c *Client) RegisterNodeWithBody(ctx context.Context, contentType string, b
 // A node removed by an administrator (FR-SPKR-004) has no record left,
 // so its next registration creates a new pending speaker. Its old
 // credential stays invalid (D-028).
+//
+// The server keeps at most 100 pending speakers by default (ADR 0117).
+// At that limit an unknown identity is answered `429 rate_limited`
+// with `Retry-After`; a known one never is. A pending speaker whose
+// last registration is 7 days old is removed; its next call creates
+// a new one.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -2112,6 +2136,12 @@ type ClientWithResponsesInterface interface {
 	// so its next registration creates a new pending speaker. Its old
 	// credential stays invalid (D-028).
 	//
+	// The server keeps at most 100 pending speakers by default (ADR 0117).
+	// At that limit an unknown identity is answered `429 rate_limited`
+	// with `Retry-After`; a known one never is. A pending speaker whose
+	// last registration is 7 days old is removed; its next call creates
+	// a new one.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /registrations (the `RegisterNode` operationId).
@@ -2140,6 +2170,12 @@ type ClientWithResponsesInterface interface {
 	// A node removed by an administrator (FR-SPKR-004) has no record left,
 	// so its next registration creates a new pending speaker. Its old
 	// credential stays invalid (D-028).
+	//
+	// The server keeps at most 100 pending speakers by default (ADR 0117).
+	// At that limit an unknown identity is answered `429 rate_limited`
+	// with `Retry-After`; a known one never is. A pending speaker whose
+	// last registration is 7 days old is removed; its next call creates
+	// a new one.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -3100,6 +3136,12 @@ func (c *ClientWithResponses) RenewPlaybackAuthorityWithResponse(ctx context.Con
 // so its next registration creates a new pending speaker. Its old
 // credential stays invalid (D-028).
 //
+// The server keeps at most 100 pending speakers by default (ADR 0117).
+// At that limit an unknown identity is answered `429 rate_limited`
+// with `Retry-After`; a known one never is. A pending speaker whose
+// last registration is 7 days old is removed; its next call creates
+// a new one.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /registrations (the `RegisterNode` operationId).
@@ -3134,6 +3176,12 @@ func (c *ClientWithResponses) RegisterNodeWithBodyWithResponse(ctx context.Conte
 // A node removed by an administrator (FR-SPKR-004) has no record left,
 // so its next registration creates a new pending speaker. Its old
 // credential stays invalid (D-028).
+//
+// The server keeps at most 100 pending speakers by default (ADR 0117).
+// At that limit an unknown identity is answered `429 rate_limited`
+// with `Retry-After`; a known one never is. A pending speaker whose
+// last registration is 7 days old is removed; its next call creates
+// a new one.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

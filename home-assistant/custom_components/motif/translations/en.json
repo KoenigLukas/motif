@@ -1,9 +1,10 @@
 {
   "config": {
+    "flow_title": "{url}",
     "step": {
       "user": {
         "title": "Connect to motif",
-        "description": "Use a motif user of its own for Home Assistant, without administrator rights and with access to the rooms it should control. Home Assistant stores the password.",
+        "description": "Sign in with your motif user. Home Assistant swaps the password for an access token of its own and does not keep the password. The token controls rooms, music and libraries, nothing else, and you can remove it in your motif profile.",
         "data": {
           "url": "Address",
           "username": "Username",
@@ -11,6 +12,14 @@
         },
         "data_description": {
           "url": "The address you open motif with in the browser, for example https://motif.local"
+        }
+      },
+      "discovery": {
+        "title": "Connect to motif",
+        "description": "Home Assistant found motif at {url}. Continue only if this is the address you open motif with in the browser.\n\nHome Assistant swaps the password for an access token of its own and does not keep the password. You can remove the token in your motif profile.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
         }
       },
       "reconfigure": {
@@ -26,7 +35,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in to motif again",
-        "description": "motif no longer accepts the stored password, or its certificate has changed.",
+        "description": "motif no longer accepts the access token of Home Assistant, or its certificate has changed. Sign in once more to get a new token.",
         "data": {
           "url": "Address",
           "username": "Username",
@@ -43,11 +52,13 @@
       "certificate_changed": "This is not the certificate you confirmed before. Continue only if you know why it changed, for example after a new installation of motif.",
       "invalid_auth": "The username or password is wrong.",
       "invalid_url": "Enter an address that starts with https://.",
+      "outdated": "This motif server is too old for Home Assistant. Update motif first.",
       "throttled": "Too many attempts. Wait a few minutes and try again.",
       "wrong_address": "motif is set up for another address. Enter exactly the one you use in the browser."
     },
     "abort": {
       "already_configured": "This motif server is already set up.",
+      "invalid_discovery": "A device announced a motif server without a usable address.",
       "reauth_successful": "Signed in to motif again.",
       "reconfigure_successful": "The connection to motif was changed."
     }

@@ -8,8 +8,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
+
+	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
 
 // ---- fixture builders ----
@@ -117,6 +120,22 @@ func picNone(t *testing.T, file []byte) {
 }
 
 // ---- tests ----
+
+// Verifies: FR-AUDIO-021, ADR 0158 (a read error is no "no picture" to
+// remember; a panic of the parser is)
+func TestPictureError(t *testing.T) {
+	denied := errors.New("permission denied")
+	for _, tc := range []struct{ in, want error }{
+		{denied, denied},
+		{syscall.EIO, ErrUnavailable},
+		{context.Canceled, context.Canceled},
+		{supervise.ErrPanicked, nil},
+	} {
+		if got := pictureError(context.Background(), tc.in); !errors.Is(got, tc.want) {
+			t.Errorf("pictureError(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+}
 
 // Verifies: FR-AUDIO-021, NFR-SEC-001
 func TestPictureMalformed(t *testing.T) {

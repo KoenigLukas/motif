@@ -219,6 +219,7 @@ func wantError(t *testing.T, resp *http.Response, status int, code errcode.Code)
 // D-067, FR-PLAY-012 (the first grant makes a starting member playing),
 // NFR-PERM-001 (denial)
 func TestRenewPlaybackAuthorityWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	grill := f.speaker("Grill", pgtype.UUID{})
@@ -291,6 +292,7 @@ func TestRenewPlaybackAuthorityWithPostgreSQL(t *testing.T) {
 // is shown to everyone with Use while the phone is connected, D-237),
 // NFR-OPS-002 (no title or artist in the log), D-067, NFR-PERM-001 (denial)
 func TestReportSessionEventWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	grill := f.speaker("Grill", pgtype.UUID{})
@@ -514,6 +516,7 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse_loss()`)
 // (grace expiry, counted from detection, initiates normal ending),
 // D-044
 func TestSessionDeadlinesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{})
 	grill := f.speaker("Grill", pgtype.UUID{})

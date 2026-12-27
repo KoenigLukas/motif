@@ -299,6 +299,7 @@ func runsAre(pcm []byte, minWindows int, want ...float64) bool {
 // no other), and so the M4A and MP3 acceptances of FEAT-017
 // Expected run time: about 90 s for the stack and 7 x 15 s for the files.
 func TestFileToneEachFormat(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	sp := f.addSpeaker("Tone speaker")
 	lib := f.newLibrary("Tones")
@@ -322,6 +323,7 @@ func TestFileToneEachFormat(t *testing.T) {
 // session ends normally), and so the natural end of FEAT-026 in server/e2e
 // Expected run time: about 90 s for the stack and 20 s for the two files.
 func TestFileNaturalEndAdvances(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	sp := f.addSpeaker("Natural end speaker")
 	lib := f.newLibrary("Duo library")
@@ -354,6 +356,7 @@ func TestFileNaturalEndAdvances(t *testing.T) {
 // the tone stays above checkTone's absolute loudness floor (level 30, -21 dB, fell below it).
 // Expected run time: about 90 s for the stack, 30 s for the levels, 10 s for the restart and the rejoin.
 func TestRejoinedNodeHearsToneAtSessionLevel(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	sp := f.addSpeaker("Rejoin speaker")
 	lib := f.newLibrary("Rejoin library")
@@ -404,6 +407,7 @@ func TestRejoinedNodeHearsToneAtSessionLevel(t *testing.T) {
 // the member plays and is heard again)
 // Expected run time: about 90 s for the stack, 25 s for the fault and the recovery.
 func TestMediaClientExitIsOutputFault(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	sp := f.addSpeaker("Output fault speaker")
 	lib := f.newLibrary("Output fault library")

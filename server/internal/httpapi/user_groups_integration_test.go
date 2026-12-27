@@ -69,6 +69,7 @@ func memberNames(d appapi.UserGroupDetail) []string {
 // trimming), IR-PERM-001 (rename by path ID, no ID in the body), FR-PERM-009
 // (the default group can be renamed, not deleted), FR-PERM-001 (delete)
 func TestUserGroupCRUDWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	def := f.defaultGroupID()
 
@@ -126,6 +127,7 @@ func TestUserGroupCRUDWithPostgreSQL(t *testing.T) {
 // clears it; unknown users and groups), FR-PERM-009 (a group deletion removes
 // the memberships)
 func TestReplaceUserGroupMembersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	g := f.createGroup(f.anna, "Kids")
 

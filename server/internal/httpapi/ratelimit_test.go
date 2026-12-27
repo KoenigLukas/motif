@@ -100,23 +100,6 @@ func TestRateLimiterMemoryIsBounded(t *testing.T) {
 	}
 }
 
-// Verifies: NFR-SEC-002 (the configured origin is compared in the form
-// browsers send)
-func TestNormalizeOrigin(t *testing.T) {
-	for in, want := range map[string]string{
-		"https://motif.local":        "https://motif.local",
-		"HTTPS://motif.Local:443/":   "https://motif.local",
-		"https://motif.local:8443":   "https://motif.local:8443",
-		"https://[2001:DB8::1]:443":  "https://[2001:db8::1]",
-		"https://192.168.1.10:8443/": "https://192.168.1.10:8443",
-		"":                           "",
-	} {
-		if got := normalizeOrigin(in); got != want {
-			t.Errorf("normalizeOrigin(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 // Verifies: NFR-AUTH-006 (only an unreachable database is temporary
 // unavailability; other failures are 500)
 func TestStoreErrorCode(t *testing.T) {

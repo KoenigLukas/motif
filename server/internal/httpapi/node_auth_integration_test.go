@@ -95,6 +95,7 @@ func drainSpeakerEvents(sub *events.Subscription) []uuid.UUID {
 // adopted speaker is recorded with its time and address, at most once a
 // minute, and announced to administrators only)
 func TestNodeAuthenticationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	pool := storetest.MigratedPool(t)
 	keyed := testKeyed(t)
 	d := speakerDB{t: t, pool: pool, keyed: keyed}
@@ -218,6 +219,7 @@ func TestNodeAuthenticationWithPostgreSQL(t *testing.T) {
 //
 // Verifies: ADR 0015 (re-issue window closed by the first use), NFR-DISC-003
 func TestStampCredentialFirstUseWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	pool := storetest.MigratedPool(t)
 	keyed := testKeyed(t)
 	d := speakerDB{t: t, pool: pool, keyed: keyed}

@@ -154,7 +154,6 @@ export function AdminUserGroupsPage() {
                     <SettingRow
                       key={group.id}
                       to={`/admin/user-groups/${group.id}`}
-                      className={styles.wholeRow}
                       title={
                         <>
                           {group.name}
@@ -171,7 +170,7 @@ export function AdminUserGroupsPage() {
                         </>
                       }
                       note={memberNamesText(intl, members.map((user) => user.username), group.memberCount)}
-                      end={members.length > 0 ? <FacePile users={members} /> : undefined}
+                      glance={members.length > 0 ? <FacePile users={members} /> : undefined}
                     />
                   );
                 })}
@@ -191,7 +190,7 @@ export function AdminUserGroupsPage() {
           onRetry={() => void groups.reload()}
         />
       ) : groups.error ? (
-        <AdminErrorAlert error={groups.error} onRetry={() => void groups.reload()} />
+        <AdminErrorAlert error={groups.error} onRetry={() => void groups.reload()} fills />
       ) : (
         <>
           {live.failure ? <AdminErrorAlert error={live.failure} onRetry={live.retry} /> : null}

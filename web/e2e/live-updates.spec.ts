@@ -5,7 +5,7 @@ import { E2E_TEXT, gotoMocked, submitSignIn } from './helpers';
 import {
   callMock,
   countOperation,
-  noticeRegion,
+  failureMessages,
   observation,
   openLive,
   streamView,
@@ -31,7 +31,7 @@ test.describe('Live updates in the shell (C2.8)', () => {
     const user = await driver.createUser({ role: 'admin' });
     await gotoSignedOut(page, driver, '/signin');
     await expect(h1(page)).toHaveText('Sign in');
-    await expect(noticeRegion(page)).toHaveCount(0);
+    await expect(failureMessages(page)).toHaveCount(0);
     expect(await view.opens()).toHaveLength(0);
 
     await submitSignIn(page, user.username, user.password);
@@ -42,7 +42,7 @@ test.describe('Live updates in the shell (C2.8)', () => {
     expect(opens[0]?.lastEventId).toBeNull();
     const log = await view.operations();
     expect(log.indexOf('login')).toBeLessThan(log.indexOf('streamEvents'));
-    await expect(noticeRegion(page)).toHaveText('');
+    await expect(failureMessages(page)).toHaveCount(0);
 
     // A page that loads a live session opens one stream after getMe, not two.
     await view.reset();
@@ -73,7 +73,7 @@ test.describe('Live updates in the shell (C2.8)', () => {
     await waitForOpenStreams(page, 1);
     const reopened = (await observation(page)).opens[1];
     expect(reopened?.lastEventId, 'Last-Event-ID is sent').toEqual(expect.stringMatching(/.+/));
-    await expect(noticeRegion(page)).toHaveText('');
+    await expect(failureMessages(page)).toHaveCount(0);
     // A short silent reconnect needs no reload (LU-7): the server replays or sends resync.
     expect(await countOperation(page, 'getMe')).toBe(0);
   });

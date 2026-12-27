@@ -84,9 +84,11 @@ func pgID(id string) pgtype.UUID { return pgtype.UUID{Bytes: uuid.MustParse(id),
 
 // Verifies: FR-PLAY-013 ("The song goes on in one more room"), FR-AUDIO-010
 // (the added speaker's level is saved × master), FR-PLAY-012 (it plays with
-// its first grant), NFR-PLAY-001 (the answer waits for no node, and no other
+// its first grant), FR-AUDIO-009 (D-268: a level set before that is kept),
+// NFR-PLAY-001 (the answer waits for no node, and no other
 // member gets a call)
 func TestAddPlaybackTargetJoinsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	var triggered []uuid.UUID
 	f.app.rejoin = func(id uuid.UUID) { triggered = append(triggered, id) }
@@ -114,10 +116,14 @@ func TestAddPlaybackTargetJoinsWithPostgreSQL(t *testing.T) {
 		t.Errorf("rejoins triggered = %v, want Desk", triggered)
 	}
 
+	// A level set before Desk is prepared is stored, and Desk joins at it.
+	v := f.volumeNodes(desk)
+	v.faults[desk] = refuse(409, "session_not_active")
+	checkAnswer(t, f.speakerVolume(desk, 60, f.admin), 200, "")
 	f.attempt(desk)
 	_, prepares, stops, _ := f.node.calls()
-	if len(prepares) != 1 || len(stops) != 0 || prepares[0].Volume != 20 || prepares[0].Transport.MediaClientId != client || prepares[0].Session.Incarnation != before+1 {
-		t.Fatalf("prepares = %+v, stops = %v; want one at 20 with the issued media client", prepares, stops)
+	if len(prepares) != 1 || len(stops) != 0 || prepares[0].Volume != 30 || prepares[0].Transport.MediaClientId != client || prepares[0].Session.Incarnation != before+2 { // the level change is one more
+		t.Fatalf("prepares = %+v, stops = %v; want one at 30 with the issued media client", prepares, stops)
 	}
 	f.granted(f.renew(desk, f.s.ID, f.runtime()))
 	if st := f.member(desk); st != "playing" {
@@ -142,6 +148,7 @@ func TestAddPlaybackTargetJoinsWithPostgreSQL(t *testing.T) {
 // added again), FR-AUDIO-010 (a session on one speaker gets the master volume
 // 100), FR-PLAY-005; a paused file stays paused at its position
 func TestAddPlaybackTargetToPausedSpeakerSessionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, _, deck, _, lib := newMediaFixture(t)
 	office := f.rdb.room("Office")
 	desk := f.speaker("Desk", office, true)
@@ -218,6 +225,7 @@ func TestAddPlaybackTargetToPausedSpeakerSessionWithPostgreSQL(t *testing.T) {
 // one, an empty group), IR-PLAY-001, CON-AUDIO-001 (an engine that is not
 // ready), NFR-PERM-001 (denials); a refusal changes nothing
 func TestAddPlaybackTargetRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio, office, cellar, hall := f.rdb.room("Patio"), f.rdb.room("Office"), f.rdb.room("Cellar"), f.rdb.room("Hall")
 	deck, desk := f.speaker("Deck", patio, true), f.speaker("Desk", office, true)
@@ -301,6 +309,7 @@ func TestAddPlaybackTargetRefusalsWithPostgreSQL(t *testing.T) {
 // right to stop"), FR-PLAY-005; a busy answer names the playbacks only to a
 // caller who may take the speakers over, and never a hidden one
 func TestAddPlaybackTargetBusyWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio, office := f.rdb.room("Patio"), f.rdb.room("Office")
 	f.speaker("Deck", patio, true)
@@ -381,6 +390,7 @@ func TestAddPlaybackTargetBusyWithPostgreSQL(t *testing.T) {
 // speakers left and keeps one that refuses; a failure is retried), NFR-PLAY-002
 // (it does not delay the answer)
 func TestAddPlaybackTargetTakesOverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	const playsOn, ends, deletedAtOnce, refuses = "plays on", "ends", "deleted at once", "refuses"
 	type world struct {
 		f                 *startFixture
@@ -562,6 +572,7 @@ func TestAddPlaybackTargetTakesOverWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PLAY-013 (a speaker taken out and added again at once keeps its
 // new media client, whichever media call comes last), NFR-AUDIO-006
 func TestAddPlaybackTargetMediaOrderWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, during := range []string{"remove-members", "add-members"} {
 		t.Run(during, func(t *testing.T) {
 			f, patio, _, _, lib := newMediaFixture(t)
@@ -603,6 +614,7 @@ func TestAddPlaybackTargetMediaOrderWithPostgreSQL(t *testing.T) {
 // speakers: no deadlock, no server error, each speaker in at most one
 // playback), NFR-PLAY-002 (bounded)
 func TestAddPlaybackTargetRacesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	east, west := f.rdb.room("East"), f.rdb.room("West")
 	e1, e2 := f.speaker("E1", east, true), f.speaker("E2", east, true)
@@ -698,5 +710,56 @@ func TestAddPlaybackTargetRacesWithPostgreSQL(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Verifies: FR-PLAY-013 (D-268: a confirmed takeover takes speakers only from
+// the playbacks it names; another one holding a speaker asks again with all of
+// them, an ID that holds none is ignored, and the list needs takeOver)
+func TestAddPlaybackTargetConfirmedTakeoverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newStartFixture(t)
+	patio, office := f.rdb.room("Patio"), f.rdb.room("Office")
+	f.speaker("Deck", patio, true)
+	desk, shelf := f.speaker("Desk", office, true), f.speaker("Shelf", office, true)
+	s := decodeStarted(t, f.start("room", patio, f.admin))
+	onDesk := decodeStarted(t, f.start("speaker", desk, f.admin))
+	onShelf := decodeStarted(t, f.start("speaker", shelf, f.admin))
+	add := func(takeOver bool, ids ...string) *http.Response {
+		t.Helper()
+		list, err := json.Marshal(ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return do(t, f.c, "POST", f.srv.URL+"/api/v1/playback/sessions/"+s.ID+"/targets",
+			`{"target":{"kind":"room","id":"`+office.String()+`"},"takeOver":`+strconv.FormatBool(takeOver)+`,"takeOverSessionIds":`+string(list)+`}`,
+			stateChanging(access(f.admin.access)))
+	}
+	const unknown = "0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b"
+
+	checkFields(t, add(false, onDesk.ID), []fieldJSON{{"/takeOverSessionIds", ProblemNotAllowed}})
+	both := []string{onDesk.ID, onShelf.ID}
+	slices.Sort(both)
+	for _, confirmed := range [][]string{{onDesk.ID, unknown}, {}} {
+		resp := add(true, confirmed...)
+		var e struct {
+			Error struct {
+				Code    string
+				Details struct{ SpeakerIDs, SessionIDs []string }
+			}
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&e); err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != 409 || e.Error.Code != "speaker_busy" || !slices.Equal(e.Error.Details.SessionIDs, both) || len(e.Error.Details.SpeakerIDs) != 2 {
+			t.Errorf("confirmed %v: answer = %d %+v", confirmed, resp.StatusCode, e.Error)
+		}
+		if f.heldBy(desk) != onDesk.ID || f.heldBy(shelf) != onShelf.ID {
+			t.Fatal("a refused takeover moved a speaker")
+		}
+	}
+	decodeAdded(t, add(true, onShelf.ID, unknown, onDesk.ID))
+	if f.heldBy(desk) != s.ID || f.heldBy(shelf) != s.ID {
+		t.Error("the confirmed takeover left a speaker behind")
 	}
 }

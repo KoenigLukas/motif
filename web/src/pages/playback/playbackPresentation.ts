@@ -6,7 +6,7 @@ export function originNameAfterFailedRead(intl: IntlShape): string {
   return intl.formatMessage({ id: 'shell.playback.originFallback' });
 }
 
-/** The kind of source: "Bluetooth" or "Files". Never `source.displayName`, which the server sets to the target's name. */
+/** The kind of source: "Bluetooth" or "Songs". Never `source.displayName`, which the server sets to the target's name. */
 export function sessionSourceLabel(intl: IntlShape, session: PlaybackSession): string {
   return session.source.kind === 'bluetooth'
     ? intl.formatMessage({ id: 'shell.playback.sourceBluetooth' })

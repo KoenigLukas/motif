@@ -46,6 +46,7 @@ func planTestRows(f *speakerFixture, table string) int { return f.tableCount(tab
 // persists, clearing keeps the member), D-206 (positions under the room,
 // speaker_not_in_room), NFR-PERM-001
 func TestRoomPlanWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	patio := d.room("Patio")
@@ -96,12 +97,12 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 	}
 
 	// Placement (FR-SPKR-009).
-	spath := func(s pgtype.UUID) string { return "/speakers/" + s.String() + "/position" }
+	rpath := func(s pgtype.UUID) string { return path + "/positions/" + s.String() }
 	f.drain()
-	checkAnswer(t, f.send("PUT", spath(deck), planTestPos(400, 0), f.bert), 200, "")
+	checkAnswer(t, f.send("PUT", rpath(deck), planTestPos(400, 0), f.bert), 200, "")
 	expect(t, "cara", f.caraSub, changed(events.ResourceRoomPlan, patio))
-	checkAnswer(t, f.send("PUT", spath(deck), planTestPos(120, 90), f.bert), 200, "") // a move
-	checkAnswer(t, f.send("PUT", spath(grill), planTestPos(10, 20), f.bert), 200, "")
+	checkAnswer(t, f.send("PUT", rpath(deck), planTestPos(120, 90), f.bert), 200, "") // a move
+	checkAnswer(t, f.send("PUT", rpath(grill), planTestPos(10, 20), f.bert), 200, "")
 	if p := planTestDecode(t, f.send("GET", path, "", f.bert)); len(p.Positions) != 2 {
 		t.Errorf("manager sees %+v", p.Positions)
 	}
@@ -111,9 +112,9 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 	}
 
 	// Out of the plan: 400 and the position is kept.
-	checkFields(t, f.send("PUT", spath(deck), planTestPos(401, 5), f.bert), []fieldJSON{{"/x", ProblemOutOfRange}})
-	checkFields(t, f.send("PUT", spath(deck), planTestPos(401, 301), f.bert), []fieldJSON{{"/x", ProblemOutOfRange}, {"/y", ProblemOutOfRange}})
-	checkAnswer(t, f.plain("PUT", spath(deck), `{"x":-1,"y":0}`, f.bert), 400, errcode.ValidationFailed)
+	checkFields(t, f.send("PUT", rpath(deck), planTestPos(401, 5), f.bert), []fieldJSON{{"/x", ProblemOutOfRange}})
+	checkFields(t, f.send("PUT", rpath(deck), planTestPos(401, 301), f.bert), []fieldJSON{{"/x", ProblemOutOfRange}, {"/y", ProblemOutOfRange}})
+	checkAnswer(t, f.plain("PUT", rpath(deck), `{"x":-1,"y":0}`, f.bert), 400, errcode.ValidationFailed)
 
 	// Shrinking drops the positions outside: Deck (120,90) and Grill (10,20) go.
 	f.drain()
@@ -124,7 +125,7 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 		t.Error("positions remain outside the shrunken plan")
 	}
 	expect(t, "cara", f.caraSub, changed(events.ResourceRoomPlan, patio))
-	checkAnswer(t, f.send("PUT", spath(deck), planTestPos(100, 15), f.bert), 200, "")
+	checkAnswer(t, f.send("PUT", rpath(deck), planTestPos(100, 15), f.bert), 200, "")
 	checkAnswer(t, f.send("PUT", path, `{"width":100,"height":20}`, f.bert), 200, "")
 	if planTestRows(f, "speaker_positions") != 1 {
 		t.Error("a position inside the resized plan was dropped")
@@ -132,9 +133,9 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 
 	// Clearing keeps the room membership and is idempotent.
 	f.drain()
-	checkAnswer(t, f.send("DELETE", spath(deck), "", f.bert), 204, "")
+	checkAnswer(t, f.send("DELETE", rpath(deck), "", f.bert), 204, "")
 	expect(t, "cara", f.caraSub, changed(events.ResourceRoomPlan, patio))
-	checkAnswer(t, f.send("DELETE", spath(deck), "", f.bert), 204, "")
+	checkAnswer(t, f.send("DELETE", rpath(deck), "", f.bert), 204, "")
 	expect(t, "cara", f.caraSub)
 	if got := f.roomOf(deck); got == nil || *got != patio.String() {
 		t.Error("clearing the position changed the room membership")
@@ -145,7 +146,6 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 
 	// Under the room (D-206): set and clear; a speaker of another room or of
 	// none is 409, a room without a plan 404; Use only 403, no Use 404.
-	rpath := func(s pgtype.UUID) string { return path + "/positions/" + s.String() }
 	den := d.room("Den")
 	lamp := d.speaker("Lamp", "adopted", den)
 	loose := d.speaker("Loose", "adopted", pgtype.UUID{})
@@ -169,7 +169,7 @@ func TestRoomPlanWithPostgreSQL(t *testing.T) {
 	expect(t, "erin", f.erinSub)
 
 	// Delete removes the plan and its positions; repeating answers 204.
-	checkAnswer(t, f.send("PUT", spath(grill), planTestPos(1, 1), f.bert), 200, "")
+	checkAnswer(t, f.send("PUT", rpath(grill), planTestPos(1, 1), f.bert), 200, "")
 	f.drain()
 	checkAnswer(t, f.send("DELETE", path, "", f.bert), 204, "")
 	expect(t, "cara", f.caraSub, deleted(events.ResourceRoomPlan, patio))

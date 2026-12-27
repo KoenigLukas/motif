@@ -13,19 +13,24 @@ import (
 
 const appendQueueItems = `-- name: AppendQueueItems :execrows
 INSERT INTO queue_items (session_id, position, library_id, item_ref, file_name, title, artist, cover_ref, original_position, item_error)
-SELECT $1::uuid, $2::integer + i - 1,
-       ($3::uuid[])[i], ($4::text[])[i], ($5::text[])[i],
-       NULLIF(($6::text[])[i], ''), NULLIF(($7::text[])[i], ''),
-       NULLIF(($8::text[])[i], ''), ($9::integer[])[i],
-       NULLIF(($10::text[])[i], '')
-FROM generate_subscripts($4::text[], 1) AS i
+SELECT $1::uuid, $2::integer + i.position, i.library_id, i.item_ref, i.file_name,
+       NULLIF(i.title, ''), NULLIF(i.artist, ''), NULLIF(i.cover_ref, ''), i.original_position, NULLIF(i.item_error, '')
+FROM (
+    SELECT generate_series(0, cardinality($3::text[]) - 1)::integer AS position,
+           unnest($4::uuid[]) AS library_id,
+           unnest($3::text[]) AS item_ref, unnest($5::text[]) AS file_name,
+           unnest($6::text[]) AS title, unnest($7::text[]) AS artist,
+           unnest($8::text[]) AS cover_ref,
+           unnest($9::integer[]) AS original_position,
+           unnest($10::text[]) AS item_error
+) AS i
 `
 
 type AppendQueueItemsParams struct {
 	SessionID         pgtype.UUID
 	FirstPosition     int32
-	LibraryIds        []pgtype.UUID
 	ItemRefs          []string
+	LibraryIds        []pgtype.UUID
 	FileNames         []string
 	Titles            []string
 	Artists           []string
@@ -38,13 +43,13 @@ type AppendQueueItemsParams struct {
 // arrays (1-based) at first_position + i - 1. The arrays have the same
 // length. Items may come from different libraries. An empty title, artist
 // or item error is none, so a rewritten item keeps the tags and the error it
-// had.
+// had. Unnested side by side for the reason given at InsertQueueItems.
 func (q *Queries) AppendQueueItems(ctx context.Context, arg AppendQueueItemsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, appendQueueItems,
 		arg.SessionID,
 		arg.FirstPosition,
-		arg.LibraryIds,
 		arg.ItemRefs,
+		arg.LibraryIds,
 		arg.FileNames,
 		arg.Titles,
 		arg.Artists,
@@ -189,11 +194,15 @@ func (q *Queries) GetQueueItem(ctx context.Context, arg GetQueueItemParams) (Get
 
 const insertQueueItems = `-- name: InsertQueueItems :execrows
 INSERT INTO queue_items (session_id, position, library_id, item_ref, file_name, title, artist, cover_ref, original_position)
-SELECT $1::uuid, (i - 1)::integer, $2::uuid,
-       ($3::text[])[i], ($4::text[])[i],
-       NULLIF(($5::text[])[i], ''), NULLIF(($6::text[])[i], ''),
-       NULLIF(($7::text[])[i], ''), ($8::integer[])[i]
-FROM generate_subscripts($3::text[], 1) AS i
+SELECT $1::uuid, i.position, $2::uuid, i.item_ref, i.file_name,
+       NULLIF(i.title, ''), NULLIF(i.artist, ''), NULLIF(i.cover_ref, ''), i.original_position
+FROM (
+    SELECT generate_series(0, cardinality($3::text[]) - 1)::integer AS position,
+           unnest($3::text[]) AS item_ref, unnest($4::text[]) AS file_name,
+           unnest($5::text[]) AS title, unnest($6::text[]) AS artist,
+           unnest($7::text[]) AS cover_ref,
+           unnest($8::integer[]) AS original_position
+) AS i
 `
 
 type InsertQueueItemsParams struct {
@@ -210,7 +219,8 @@ type InsertQueueItemsParams struct {
 // Writes the queue of a file session: item i of the arrays at position i
 // (0-based), all from one library, each with its place in the order without
 // shuffle (FR-AUDIO-014), and its title and artist tags (empty: none,
-// D-228). The arrays have the same length.
+// D-228). The arrays have the same length. They are unnested side by side: a
+// subscript walks its text array from the start, for every row again.
 func (q *Queries) InsertQueueItems(ctx context.Context, arg InsertQueueItemsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertQueueItems,
 		arg.SessionID,

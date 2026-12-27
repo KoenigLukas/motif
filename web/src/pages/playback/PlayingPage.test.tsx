@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlaybackSession } from '../../api';
 import { LENA_ADMIN, MOCK_IDS } from '../../mock/scenarios';
-import { latestLocation, mockServerLifecycle, renderMotifApp, renderPage, setupUser, WAIT } from '../../test/mockApp';
+import { findFailure, latestLocation, mockServerLifecycle, renderMotifApp, renderPage, setupUser, WAIT } from '../../test/mockApp';
 import { PlaybackPage } from '../PlaybackPage';
 import { rememberPlay } from './playMemory';
 import { PLAYER_CHOICE_KEY } from './player/PlaybackBarChoice';
@@ -279,8 +279,7 @@ describe('Playing', { timeout: 30_000 }, () => {
     const user = setupUser();
     await openPhone({ mode: 'silent', timeoutMs: 100 });
     await user.click(within(main()).getByRole('button', { name: 'Pause playback on Kitchen' }));
-    expect(await within(main()).findByText('The phone did not react in time.', undefined, WAIT)).toBeInTheDocument();
-    expect(within(main()).queryByText(/didn't confirm/)).not.toBeInTheDocument();
+    expect(await findFailure('The phone did not react in time.')).not.toHaveTextContent(/didn't confirm/);
     expect(keys()).toContain('Pause playback on Kitchen');
   });
 
@@ -407,7 +406,7 @@ describe('Playing', { timeout: 30_000 }, () => {
     const { answer } = await takeOutHeld((old) => old);
     server.use(http.get('*/playback/sessions/:sessionId', () => HttpResponse.json({ error: { code, message: 'No.' } }, { status })));
     await answer();
-    if (listStays) expect(await within(main()).findByRole('button', { name: 'Retry' }, WAIT)).toBeInTheDocument();
+    if (listStays) expect(await screen.findByRole('button', { name: 'Retry' }, WAIT)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryAllByRole('list', { name: 'Speakers' })).toHaveLength(listStays ? 1 : 0), WAIT);
   });
 });

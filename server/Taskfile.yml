@@ -32,6 +32,12 @@ vars:
   LOCAL_IMAGE: motif-server:local
   # node-sim image (test infrastructure, never shipped; host architecture).
   NODE_SIM_IMAGE: motif-node-sim:local
+  # In front of a command that writes dist/ or the :local images: the gate runs test:e2e,
+  # test:install, build and integration:up side by side, and one builds at a time (ADR 0157).
+  # TMPDIR is the volume that every toolchain container shares.
+  BUILD_LOCK: flock "$TMPDIR/motif-build.lock"
+  # In front of a test run: temporary folders in memory (toolchain.sh), Go's own included.
+  TEST_TMP: TMPDIR="${MOTIF_TEST_TMP:-$TMPDIR}"
   # Audio pipeline image (snapserver and the confined decoder, ADR 0073) and the
   # software receiver (test infrastructure, never shipped); host architecture.
   AUDIO_IMAGE: motif-audio:local
@@ -127,10 +133,10 @@ tasks:
   test:
     desc: Unit tests with the race detector and statement coverage (needs cgo and a C compiler); TEST_FLAGS=-json gives gate.sh the JSON stream (BUG-076)
     cmds:
-      - go test {{.TEST_FLAGS}} -race -count=1 -cover ./...
-      - go test {{.TEST_FLAGS}} -race -count=1 -tags dev ./internal/...
+      - '{{.TEST_TMP}} go test {{.TEST_FLAGS}} -race -count=1 -cover ./...'
+      - '{{.TEST_TMP}} go test {{.TEST_FLAGS}} -race -count=1 -tags dev ./internal/...'
       # Tests that skip as root run as an unprivileged user (FEAT-024).
-      - sh tools/unprivileged-tests.sh
+      - '{{.TEST_TMP}} sh tools/unprivileged-tests.sh'
 
   test:conformance:
     desc: Contract conformance (IR-SYS-001) - the routes of the browser and Client API listeners against app-api.yaml and client-api.yaml in both directions, plus the generated operation tables and a self-check of the contract validator (the contract-validated API tests run in test and test:integration)
@@ -141,12 +147,17 @@ tasks:
     desc: Unit and integration tests against real PostgreSQL through testcontainers-go (needs Docker, cgo and a C compiler). Prints the statement coverage of internal/jobs that all of them reach together (FEAT-136); TEST_FLAGS=-json gives gate.sh the JSON stream
     cmds:
       - mkdir -p dist
-      - go test {{.TEST_FLAGS}} -race -count=1 -timeout 30m -tags integration -coverpkg=./internal/jobs -coverprofile=dist/integration.cover ./...
+      - '{{.TEST_TMP}} go test {{.TEST_FLAGS}} -race -count=1 -timeout 30m -tags integration -coverpkg=./internal/jobs -coverprofile=dist/integration.cover ./...'
       # The profile holds each block once per test binary; cover counts a block that any of them ran.
       - |
         go tool cover -func=dist/integration.cover | awk '/^total:/ { print "coverage merged: server/internal/jobs " $NF }'
       # The development seed exists only in dev-tagged builds (ADR 0021).
-      - go test {{.TEST_FLAGS}} -race -count=1 -tags integration,dev ./internal/cli/
+      - '{{.TEST_TMP}} go test {{.TEST_FLAGS}} -race -count=1 -tags integration,dev ./internal/cli/'
+
+  build:locked:
+    desc: The task build, after the image builds of other checks that run at the same time (scripts/gate.sh server:build)
+    cmds:
+      - '{{.BUILD_LOCK}} go tool task build'
 
   build:
     desc: Build static, cgo-free server binaries for every platform into dist/ and verify them (they embed the placeholder page of internal/web/dist; the image tasks embed the web bundle)
@@ -332,7 +343,7 @@ tasks:
       - docker buildx build --platform linux/{{ARCH}} -f deploy/node-sim.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.NODE_SIM_IMAGE}} .
 
   images:e2e:
-    internal: true
+    desc: Build the images and the development binary of the end-to-end tests
     cmds:
       - task: build:dev
       - task: image:host
@@ -532,15 +543,20 @@ tasks:
     cmds:
       # Fresh every run: the previous stack, its volumes and its folder go first.
       - task: integration:down
+      - '{{.BUILD_LOCK}} go tool task images:integration WEB_DIST="{{.WEB_DIST}}" VERSION="{{.VERSION}}"'
+      - go run ./deploy/stackinit -dir .integration/secrets -kind staging
+      - "{{.INTEGRATION_COMPOSE}} up -d --build --wait --wait-timeout 180"
+      - go run ./deploy/stackadmin -dir .integration -username integration-admin -env-file .integration/playwright.env -origin https://motif-integration-server:8443 -control-url http://motif-integration-control:8080 -sim-url http://motif-integration-sim:9090 -- {{.INTEGRATION_COMPOSE}} exec server /motif-server setup-admin
+      - echo "Integration stack is up. Browsers on the Docker network motif-integration open https://motif-integration-server:8443 (debugging from the host - https://localhost:38443); environment for Playwright in server/.integration/playwright.env"
+
+  images:integration:
+    desc: Build the images and binaries of the integration stack
+    cmds:
       - task: build:bundled
       - task: build:stackcontrol
       - task: image:node-sim
       - task: image:audio
       - task: image:receiver
-      - go run ./deploy/stackinit -dir .integration/secrets -kind staging
-      - "{{.INTEGRATION_COMPOSE}} up -d --build --wait --wait-timeout 180"
-      - go run ./deploy/stackadmin -dir .integration -username integration-admin -env-file .integration/playwright.env -origin https://motif-integration-server:8443 -control-url http://motif-integration-control:8080 -sim-url http://motif-integration-sim:9090 -- {{.INTEGRATION_COMPOSE}} exec server /motif-server setup-admin
-      - echo "Integration stack is up. Browsers on the Docker network motif-integration open https://motif-integration-server:8443 (debugging from the host - https://localhost:38443); environment for Playwright in server/.integration/playwright.env"
 
   integration:down:
     desc: Remove the integration stack - containers, volumes and the network motif-integration - and server/.integration/
@@ -552,14 +568,13 @@ tasks:
       - rm -rf .integration
 
   test:e2e:
-    desc: End-to-end tests through Compose - the development stack with the app profile, the production shape with the release image, and the speaker flows against node-sim (sim profile) (needs Docker). RUN='<regexp>' runs only the matching tests (go test -run); COUNT, TIMEOUT and TEST_FLAGS (-race -json) are for scripts/gate.sh flake= (FEAT-131). RACE=1 runs them against images:race, and a data race one of those programs reports fails the test that ran it (FEAT-139)
+    desc: End-to-end tests through Compose - the development stack with the app profile, the production shape with the release image, and the speaker flows against node-sim (sim profile) (needs Docker). RUN='<regexp>' runs only the matching tests (go test -run); PARALLEL is the number of tests, each with its own stack, that run at once (default half of the processors). COUNT, TIMEOUT and TEST_FLAGS (-race -json) are for scripts/gate.sh flake= (FEAT-131). RACE=1 runs them against images:race, and a data race one of those programs reports fails the test that ran it (FEAT-139)
     env:
       MOTIF_E2E_IMAGE_TAG: '{{if eq .RACE "1"}}race{{else}}local{{end}}'
       MOTIF_DEV_BINARY_DIR: '{{if eq .RACE "1"}}dist/race/dev{{else}}dist/dev{{end}}'
     cmds:
-      - task: '{{if eq .RACE "1"}}images:race{{else}}images:e2e{{end}}'
-      - task: image:receiver
-      - go test -tags e2e -count={{.COUNT | default "1"}} -timeout {{.TIMEOUT | default "20m"}} {{.TEST_FLAGS}} -v {{if .RUN}}-run '{{.RUN}}' {{end}}./e2e/...
+      - '{{.BUILD_LOCK}} go tool task {{if eq .RACE "1"}}images:race{{else}}images:e2e{{end}} image:receiver WEB_DIST="{{.WEB_DIST}}" VERSION="{{.VERSION}}"'
+      - go test -tags e2e -parallel {{.PARALLEL | default "$((($(nproc)+1)/2))"}} -count={{.COUNT | default "1"}} -timeout {{.TIMEOUT | default "20m"}} {{.TEST_FLAGS}} -v {{if .RUN}}-run '{{.RUN}}' {{end}}./e2e/...
 
   test:install:
     desc: The install test (FEAT-004) - the real install.sh on a machine of its own (a privileged container with its own Docker daemon) with the real speaker agent on it and on a second device; nothing is published on this host. The machine gets images built here; FULL=1 builds them on the machine as a user does and prints time, memory and disk. Heavy - run it under scripts/heavy-lock.sh, one at a time (needs Docker)

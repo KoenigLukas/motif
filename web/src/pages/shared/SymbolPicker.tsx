@@ -9,7 +9,7 @@ import type { MessageId } from '../../i18n';
 import styles from './SymbolPicker.module.css';
 
 export interface SymbolPickerProps {
-  readonly kind: SymbolKind;
+  readonly kind: SymbolKind | 'library';
   /** The name as typed: the suggestion follows it live while nothing is chosen. */
   readonly name: string;
   /** The chosen symbol; null while the name's suggestion is shown. */
@@ -54,15 +54,15 @@ function useSymbolName(): (symbol: EntitySymbol) => string {
 }
 
 /**
- * The symbol of a room or speaker group in its create and edit dialogs (ADR 0118): a labelled radio
+ * The symbol of a room, speaker group or library in its create and edit dialogs (ADR 0118): a labelled radio
  * group of the 24 symbols in a grid of 44 px targets (arrow keys move the choice). While nothing is
  * chosen it marks the symbol the name suggests, live as the name is typed, and says so; "Use the
- * suggestion" goes back to it after a choice.
+ * suggestion" goes back to it after a choice. A library has no suggestion: without a symbol it shows its covers.
  */
 export function SymbolPicker({ kind, name, value, onChange, isDisabled = false, error }: SymbolPickerProps) {
   const intl = useIntl();
   const symbolName = useSymbolName();
-  const suggestion = suggestSymbol(name, kind);
+  const suggestion = kind === 'library' ? null : suggestSymbol(name, kind);
   const gridRef = useRef<HTMLDivElement>(null);
   const requestFocus = useFocusRequest();
   // Back to the suggestion: the button goes away, so focus moves to the suggested symbol (else the first).
@@ -120,7 +120,7 @@ export function SymbolPicker({ kind, name, value, onChange, isDisabled = false, 
       {value !== null ? (
         <div>
           <Button type="button" variant="secondary" isDisabled={isDisabled} onPress={backToSuggestion}>
-            {intl.formatMessage({ id: 'common.symbol.useSuggestion' })}
+            {intl.formatMessage({ id: kind === 'library' ? 'common.symbol.none' : 'common.symbol.useSuggestion' })}
           </Button>
         </div>
       ) : null}

@@ -98,7 +98,9 @@ describe('PlaceCard', { timeout: 20_000 }, () => {
     expect(study.querySelector('[data-session-cover] img')).toBeNull();
     await waitFor(() => expect(study.querySelector('[data-session-cover] [data-place-hills]')).toHaveAttribute('data-active'), WAIT);
     expect(mark(study)).toBeNull();
-    expect(mark(kitchen)).toHaveAttribute('data-active');
+    // The place of the player bar is highlighted already; every other one that sounds moves.
+    expect(mark(kitchen)).toBeNull();
+    expect(mark(patio)).toHaveAttribute('data-active');
     // The symbol stands beside the name, of a playing place and of a quiet one.
     for (const item of [kitchen, study, attic]) expect(item.querySelector('h2 a [data-symbol]')).not.toBeNull();
     expect(attic.querySelector('[data-session-cover] [data-symbol]')).toBeNull();
@@ -191,8 +193,9 @@ describe('PlaceCard', { timeout: 20_000 }, () => {
     expect(mark(patio)).toBeNull();
     expect(patio).not.toHaveAttribute('data-lit');
     expect(within(patio).queryByText('Song of Downstairs')).toBeNull();
-    // The buttons are on the card of the playback only.
-    for (const guest of [kitchen, patio]) expect(within(guest).queryByRole('button')).toBeNull();
+    // The buttons of the playback are on its own card; a place that plays only in part can still start one.
+    expect(within(kitchen).queryByRole('button')).toBeNull();
+    expect(within(patio).getAllByRole('button')).toEqual([within(patio).getByRole('button', { name: 'Play here: Patio' })]);
     expect(within(await card('Downstairs')).getByRole('button', { name: 'Stop playback on Downstairs' })).toBeInTheDocument();
   });
 
@@ -218,7 +221,7 @@ describe('PlaceCard', { timeout: 20_000 }, () => {
     expect(within(group).getByRole('link', { name: 'Kitchen: Song of Kitchen' })).toHaveAttribute('href', `/playback/${A}`);
     expect(within(group).getByRole('link', { name: 'Patio: Song of Patio' })).toHaveAttribute('href', `/playback/${B}`);
     expect(group).not.toHaveAttribute('data-lit');
-    expect(within(group).queryByRole('button')).toBeNull();
+    expect(within(group).getAllByRole('button')).toEqual([within(group).getByRole('button', { name: 'Play here: Downstairs' })]);
   });
 
   // Verifies: FR-PLAY-002, FR-APP-003, FR-APP-016

@@ -21,6 +21,7 @@ import (
 // the real node call; a stage's failure is a 200 result), NFR-PERM-001,
 // NFR-AUDIO-003 (the node's refusal of the server key is told apart)
 func TestSpeakerMediaPathWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newOutputsFixture(t) // Deck is offline: no heartbeat yet
 	media := newFakeMedia()
 	media.testStatus = func(string) (audio.TestStatus, error) {

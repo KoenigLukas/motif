@@ -9,7 +9,8 @@
 // parameter or body is parsed. A route whose operation has no rule answers
 // 403 forbidden for every caller; an operation that is not implemented yet
 // is refused as described in authorize. Browser callers are authenticated by
-// their session cookie (sessionAuthenticator, ADR 0011).
+// their session cookie, programs by a device token on the operations that
+// name it (sessionAuthenticator, ADR 0011, ADR 0161).
 //
 // Handlers of App API operations are methods of appServer, one file per
 // topic; each file registers the operations it implements with implementApp
@@ -17,6 +18,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -121,13 +123,13 @@ func (m *Mux) ExtraRoutes() []string {
 }
 
 // Authenticator applies the credential and right part of an operation's
-// x-motif-authorization rule kind. The browser listener uses
+// x-motif-authorization rule kind; op always has a rule. The browser listener uses
 // sessionAuthenticator, the Client API listener nodeAuthenticator.
 type Authenticator interface {
 	// Admit returns the request to continue with when the rule admits it;
 	// its context may carry the caller (CallerFrom, RefreshTokenFrom).
 	// Otherwise it has written the refusal and returns nil.
-	Admit(w http.ResponseWriter, r *http.Request, kind string) *http.Request
+	Admit(w http.ResponseWriter, r *http.Request, op operations.Operation) *http.Request
 }
 
 // authorize enforces deny by default and the request rules of the listener's
@@ -169,7 +171,7 @@ func (m *Mux) authorize(op operations.Operation, next http.Handler) http.Handler
 		if m.client != nil && !m.client.beforeAuth(w, r, op.ID) {
 			return
 		}
-		if r = m.admit(w, r, kind); r == nil {
+		if r = m.admit(w, r, op); r == nil {
 			return
 		}
 		if !m.implemented[op.ID] {
@@ -194,44 +196,47 @@ func (m *Mux) authorize(op operations.Operation, next http.Handler) http.Handler
 // of the public operations, so nothing a cross-site page can make a browser
 // send affects sign-in, refresh or signed-in users (requestRules):
 //
-//   - a request without an access cookie takes a request from the
-//     cookie-less bucket and is answered 429 when it is empty (otherwise the
-//     authenticator answers 401). Cross-site requests carry no cookie
-//     (SameSite=Strict), so they only ever reach this bucket;
-//   - a request with an access cookie is refused with 429 before the
-//     session lookup when the credential-failure bucket is empty, and takes
-//     a request from it only when it is refused with 401 (unknown or expired
-//     token). An admitted session takes nothing from either bucket; it is
-//     limited per session by the authenticator.
+//   - a request without a credential the operation accepts (credentialOf:
+//     the access cookie, or a device token where the contract names it)
+//     takes a request from the cookie-less bucket and is answered 429 when
+//     it is empty (otherwise the authenticator answers 401). Cross-site
+//     requests carry no cookie (SameSite=Strict) and no Authorization
+//     header, so they only ever reach this bucket;
+//   - a request with such a credential is refused with 429 before the
+//     lookup when the credential-failure bucket is empty, and takes a
+//     request from it only when it is refused with 401 (unknown or expired
+//     token). An admitted session or device token takes nothing from either
+//     bucket; it is limited by its own ID by the authenticator.
 //
 // The kind no caller can satisfy yet (manage:sessionOrigin) is answered
 // without a lookup and charged to no bucket.
-func (m *Mux) admit(w http.ResponseWriter, r *http.Request, kind string) *http.Request {
-	if m.rules == nil || !needsSession(kind) {
-		return m.authn.Admit(w, r, kind)
+func (m *Mux) admit(w http.ResponseWriter, r *http.Request, op operations.Operation) *http.Request {
+	if m.rules == nil || !needsSession(op.Authorization.Kind) {
+		return m.authn.Admit(w, r, op)
 	}
 	src := sourceAddress(r)
 	b := m.rules.limiters()
-	if !hasAccessCookie(r) {
+	if _, by := credentialOf(r, op); by == byNothing {
 		if ok, retry := b.cookieless.allow(src); !ok {
 			writeRateLimited(w, retry)
 			return nil
 		}
-		return m.authn.Admit(w, r, kind)
+		return m.authn.Admit(w, r, op)
 	}
 	if ok, retry := b.credentialFailure.check(src); !ok {
 		writeRateLimited(w, retry)
 		return nil
 	}
 	rec := &statusRecorder{ResponseWriter: w}
-	admitted := m.authn.Admit(rec, r, kind)
+	admitted := m.authn.Admit(rec, r, op)
 	if admitted == nil && rec.status == http.StatusUnauthorized {
 		b.credentialFailure.allow(src)
 	}
 	return admitted
 }
 
-// needsSession reports whether rule kind admits callers by their session.
+// needsSession reports whether rule kind admits callers by their session or
+// device token.
 func needsSession(kind string) bool {
 	switch kind {
 	case "authenticated", "custom", "admin", "self_or_admin", "use:sessionOrigin", "library_browse":
@@ -241,11 +246,33 @@ func needsSession(kind string) bool {
 	return ok
 }
 
-// hasAccessCookie reports whether the request carries a non-empty access
-// cookie.
-func hasAccessCookie(r *http.Request) bool {
-	c, err := r.Cookie(auth.AccessCookieName)
-	return err == nil && c.Value != ""
+// credentialKind is what a request to an operation is judged by.
+type credentialKind int
+
+const (
+	byNothing credentialKind = iota
+	bySession
+	byDeviceToken
+)
+
+// credentialOf returns the credential of r that decides about op, and its
+// kind. On the browser listener it is the only place that reads the
+// Authorization header, and only for an operation whose security names
+// deviceToken (ADR 0161), so every other operation answers a device token as a missing credential. A request
+// that carries an access cookie is judged by the cookie alone, except where
+// the operation does not accept it (revokeCurrentDeviceToken).
+func credentialOf(r *http.Request, op operations.Operation) (string, credentialKind) {
+	if op.AccessCookie {
+		if c, err := r.Cookie(auth.AccessCookieName); err == nil && c.Value != "" {
+			return c.Value, bySession
+		}
+	}
+	if op.DeviceToken {
+		if token, ok := bearerToken(r); ok {
+			return token, byDeviceToken
+		}
+	}
+	return "", byNothing
 }
 
 func authMessage(code errcode.Code) string {
@@ -286,6 +313,10 @@ func (s *statusRecorder) Write(b []byte) (int, error) {
 // Unwrap lets http.ResponseController reach the underlying writer.
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
+// statusClientClosed is the status the request log gives a request that the
+// client cancelled before its answer, as nginx does. It is never sent.
+const statusClientClosed = 499
+
 // logRequests logs one record per request with the operationId and the
 // route template. It never logs the raw path, query, headers or cookies, so
 // no user name, credential or secret reaches the log (NFR-OPS-002).
@@ -294,10 +325,16 @@ func logRequests(operationID, route string, log *slog.Logger, next http.Handler)
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w}
 		next.ServeHTTP(rec, r)
+		status := rec.status
+		if status == http.StatusInternalServerError && errors.Is(r.Context().Err(), context.Canceled) {
+			// The client had gone, so the answer of the failed lookup
+			// (storeErrorCode) reached nobody and is no fault of the server.
+			status = statusClientClosed
+		}
 		attrs := []slog.Attr{
 			slog.String("method", r.Method),
 			slog.String("route", route),
-			slog.Int("status", rec.status),
+			slog.Int("status", status),
 			slog.Int64("duration_ms", time.Since(start).Milliseconds()),
 		}
 		if operationID != "" {

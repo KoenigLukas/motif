@@ -38,7 +38,7 @@ describe('TransportControls', () => {
     expect(toggle).not.toHaveTextContent(/\S/); // no visible label, an icon with a tooltip
     await user.click(toggle);
     expect(handlers.onPause).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Play next file on Patio' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play next song on Patio' })).toBeInTheDocument();
     cleanup();
 
     const resumed = renderControls({ mode: 'paused' });
@@ -52,9 +52,9 @@ describe('TransportControls', () => {
     const user = userEvent.setup();
     const handlers = renderControls({ isLastItem: true });
     const next = screen.getByRole('button', {
-      name: 'Finish playback on Patio: there is no next file',
+      name: 'Finish playback on Patio: there is no next song',
     });
-    expect(screen.queryByText(/This is the last file/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/This is the last song/)).not.toBeInTheDocument();
     await user.click(next);
     expect(handlers.onNext).toHaveBeenCalledTimes(1);
   });
@@ -68,7 +68,7 @@ describe('TransportControls', () => {
     expect(toggle).not.toBeDisabled();
     expect(screen.getByText('Available once playback has started.')).toBeInTheDocument();
     await user.click(toggle);
-    await user.click(screen.getByRole('button', { name: 'Play next file on Patio' }));
+    await user.click(screen.getByRole('button', { name: 'Play next song on Patio' }));
     expect(handlers.onPause).not.toHaveBeenCalled();
     expect(handlers.onNext).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe('TransportControls', () => {
   it('shows the pending label on the pressed button and makes the other inert', async () => {
     const user = userEvent.setup();
     const handlers = renderControls({ pending: 'next', isSlow: true });
-    const next = screen.getByRole('button', { name: 'Going to the next file on Patio' });
+    const next = screen.getByRole('button', { name: 'Going to the next song on Patio' });
     expect(next).toHaveAttribute('data-pending', 'true');
     const toggle = screen.getByRole('button', { name: 'Pause playback on Patio' });
     expect(toggle).toHaveAttribute('aria-disabled', 'true');
@@ -115,7 +115,7 @@ describe('TransportControls', () => {
     expect(screen.getByRole('button', { name: /Finish playback on Patio/ })).toBeInTheDocument();
     cleanup();
     renderControls({ isLastItem: true, onRepeat: vi.fn(), repeatMode: 'all' });
-    expect(screen.getByRole('button', { name: 'Play next file on Patio' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play next song on Patio' })).toBeInTheDocument();
   });
 
   // Verifies: FR-APP-006 (pending Previous: it spins, all inert)
@@ -127,7 +127,7 @@ describe('TransportControls', () => {
     const repeat = screen.getByRole('button', { name: 'Repeat is off on Patio. Switch to repeat all' });
     expect(repeat).toHaveAttribute('aria-disabled', 'true');
     expect(repeat).not.toHaveAttribute('data-pending');
-    const previous = screen.getByRole('button', { name: 'Going to the previous file on Patio' });
+    const previous = screen.getByRole('button', { name: 'Going to the previous song on Patio' });
     expect(previous).toHaveAttribute('data-pending', 'true');
     await user.click(previous);
     await user.click(repeat);
@@ -135,7 +135,7 @@ describe('TransportControls', () => {
     expect(onRepeat).not.toHaveBeenCalled();
     cleanup();
     renderControls({ onPrevious, pending: 'previous' });
-    expect(screen.getByRole('button', { name: 'Going to the previous file on Patio' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Going to the previous song on Patio' })).toHaveAttribute(
       'data-pending',
       'true',
     );
@@ -174,8 +174,8 @@ describe('QueueList', () => {
     renderQueue();
     const rows = queueRows();
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
-      'Intro.flac, file 1 of 5',
-      'Now, So What.flac, file 2 of 5',
+      'Intro.flac, song 1 of 5',
+      'Now, So What.flac, song 2 of 5',
       'Up next, Moon.flac, position 1 of 3',
       'Up next, Blue.flac, position 2 of 3',
       'Up next, Moon.flac, position 3 of 3',

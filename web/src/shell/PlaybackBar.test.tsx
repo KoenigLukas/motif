@@ -15,7 +15,7 @@ import {
   type MockScenarioName,
 } from '../mock/scenarios';
 import { clearUnconfirmedMarks } from '../pages/playback/SessionVolumeWarnings';
-import { mockServerLifecycle, renderMotifApp, renderPage, testRouter, WAIT } from '../test/mockApp';
+import { failures, findFailure, mockServerLifecycle, renderMotifApp, renderPage, testRouter, WAIT } from '../test/mockApp';
 import { dragSlider } from '../test/dragSlider';
 import { PlaybackChoiceProvider } from '../pages/playback/player/ChosenPlayback';
 import { PlaybackBar } from './PlaybackBar';
@@ -246,15 +246,21 @@ describe('What a playback offers', { timeout: 20_000 }, () => {
   });
 
   // Verifies: FR-APP-006, FR-APP-003
-  it('takes the volume away when the right to change it is gone', async () => {
+  it('takes the volume away with the right to change it, and brings it back with the right', async () => {
     renderApp('playback');
     const player = await bar();
     store.setFault(`/playback/sessions/${MOCK_IDS.kitchenSession}/master-volume`, { kind: 'error', code: 'forbidden', once: true });
     (await within(player).findByRole('slider', { name: 'Volume on Kitchen' }, WAIT)).focus();
+    let isBack = false;
+    server.use(
+      http.get('*/playback/sessions', () => HttpResponse.json({ items: store.getPlaybackSessions().map((each) => ({ ...each, canControl: isBack })) })),
+    );
     await userEvent.keyboard('{ArrowLeft}');
-    await within(player).findByRole('alert', undefined, WAIT);
-    expect(within(player).queryByRole('slider')).toBeNull();
-    expect(within(player).getByRole('button', { name: 'Stop playback on Kitchen' })).toBeInTheDocument();
+    await findFailure();
+    await waitFor(() => expect(within(player).queryByRole('slider')).toBeNull(), WAIT);
+    isBack = true;
+    controls.bumpIncarnation(MOCK_IDS.kitchenSession);
+    expect(await within(player).findByRole('slider', { name: 'Volume on Kitchen' }, WAIT)).toBeInTheDocument();
   });
 
   // Verifies: FR-PLAY-007 (Song of a phone), FR-APP-016
@@ -285,25 +291,21 @@ describe('Stop in the player bar', { timeout: 20_000 }, () => {
   });
 
   // Verifies: FR-PLAY-002 (Explicit refusal is terminal)
-  it('turns the bar into a Stop failed alert on a refusal, with Try stop again and Open playback', async () => {
+  it('tells a refused stop with Try stop again', async () => {
     const user = userEvent.setup();
     renderApp('playback');
     const region = await bar();
     controls.setStopFailure(MOCK_IDS.kitchenSpeaker, 'refused');
     await user.click(within(region).getByRole('button', { name: 'Stop playback on Kitchen' }));
 
-    const alert = await within(screen.getByRole('region', PBAR)).findByRole('alert', undefined, WAIT);
+    const alert = await findFailure();
     expect(alert).toHaveTextContent('Stop failed: Kitchen refused to stop.');
     expect(alert).toHaveTextContent('The session is kept so nothing starts playing again by itself.');
-    expect(within(screen.getByRole('region', PBAR)).getByRole('link', { name: 'Open playback' })).toHaveAttribute(
-      'href',
-      `/playback/${MOCK_IDS.kitchenSession}`,
-    );
     // No toast says it stopped.
     expect(screen.queryByText('Playback on Kitchen stopped.')).not.toBeInTheDocument();
 
     controls.setStopFailure(MOCK_IDS.kitchenSpeaker, null);
-    await user.click(within(screen.getByRole('region', PBAR)).getByRole('button', { name: 'Try stop again' }));
+    await user.click(within(alert).getByRole('button', { name: 'Try stop again' }));
     expect(await screen.findByText('Playback on Kitchen stopped.', undefined, WAIT)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('region', PBAR)).not.toBeInTheDocument(), WAIT);
   });
@@ -315,10 +317,10 @@ describe('Stop in the player bar', { timeout: 20_000 }, () => {
     const region = await bar();
     store.setFault(`/playback/sessions/${MOCK_IDS.kitchenSession}/stop`, { kind: 'network', once: true });
     await user.click(within(region).getByRole('button', { name: 'Stop playback on Kitchen' }));
-    const alert = await within(screen.getByRole('region', PBAR)).findByRole('alert', undefined, WAIT);
+    const alert = await findFailure();
     expect(alert).toHaveTextContent("We couldn't confirm that playback stopped.");
     expect(screen.queryByText('Playback on Kitchen stopped.')).not.toBeInTheDocument();
-    // The button keeps reading Stop; only the alert offers Stop again.
+    // The button keeps reading Stop; only the message offers Stop again.
     expect(within(screen.getByRole('region', PBAR)).getByRole('button', { name: 'Stop playback on Kitchen' })).toBeEnabled();
     await user.click(within(alert).getByRole('button', { name: 'Stop again' }));
     expect(await screen.findByText('Playback on Kitchen stopped.', undefined, WAIT)).toBeInTheDocument();
@@ -390,15 +392,15 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     await userEvent.click(within(region()).getByRole('button', { name: 'Stop playback on Kitchen' }));
     await userEvent.click(entry('Deck'));
     request.answer(refusal(KITCHEN));
-    const notice = await within(region()).findByRole('alert', undefined, WAIT);
-    expect(notice).toHaveTextContent('Kitchen Stop failed: Kitchen refused to stop.');
+    const notice = await findFailure();
+    expect(notice).toHaveTextContent('Kitchen: Stop failed: Kitchen refused to stop.');
     expect(controlled()).toBe('Playback on Deck');
-    // Putting the notice away keeps the focus in the bar and the answer with its playback.
+    // Putting the message away keeps the answer with its playback.
     await userEvent.click(within(notice).getByRole('button', { name: 'Dismiss alert' }));
-    expect(within(region()).queryByRole('alert')).toBeNull();
-    expect(entry('Deck')).toHaveFocus();
+    expect(failures()).toHaveLength(0);
+    // Closed is closed, also for the playback itself.
     await userEvent.click(entry('Kitchen'));
-    expect(within(region()).getByRole('alert')).toHaveTextContent('Stop failed');
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-PLAY-010, FR-APP-016
@@ -417,7 +419,7 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     act(() => void vi.advanceTimersByTime(300));
     await waitFor(() => expect(request.calls).toBe(1), WAIT);
     request.answer(notConfirmed(MOCK_IDS.kitchenSpeaker), 504);
-    expect(await within(region()).findByRole('alert', undefined, WAIT)).toHaveTextContent("Kitchen Kitchen didn't confirm the new volume.");
+    expect(await findFailure()).toHaveTextContent("Kitchen: Kitchen didn't confirm the new volume.");
   });
 
   // Verifies: FR-PLAY-010, FR-APP-006
@@ -434,6 +436,39 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     list([{ ...KITCHEN }, DECK]);
     expect(volumeOf('Kitchen')).toHaveValue(String(KITCHEN.masterVolume));
     expect(request.calls).toBe(0);
+  });
+
+  // Verifies: FR-APP-006
+  it('keeps the answered volume when a list read before the change comes after it', async () => {
+    store.reset('playback-several');
+    await showBar([KITCHEN]);
+    const request = held('put', `/playback/sessions/${KITCHEN.id}/master-volume`);
+    dragVolume('Kitchen', 90)();
+    await waitFor(() => expect(request.calls).toBe(1), WAIT);
+    request.answer({ ...KITCHEN, incarnation: KITCHEN.incarnation + 1, masterVolume: 90 });
+    await waitFor(() => expect(volumeOf('Kitchen')).toHaveValue('90'), WAIT);
+    list([{ ...KITCHEN }]);
+    expect(volumeOf('Kitchen')).toHaveValue('90');
+    list([{ ...KITCHEN, incarnation: KITCHEN.incarnation + 2, masterVolume: 40 }]);
+    expect(volumeOf('Kitchen')).toHaveValue('40');
+  });
+
+  // Verifies: FR-APP-006, FR-AUDIO-009
+  it('keeps the answered level of a single speaker, whose answer carries no incarnation', async () => {
+    store.reset('playback-several');
+    await showBar([DECK]);
+    const { speaker } = DECK.members[0]!;
+    const request = held('put', `/speakers/${speaker.id}/session-volume`);
+    dragVolume('Deck', 90)();
+    await waitFor(() => expect(request.calls).toBe(1), WAIT);
+    const playback = { state: 'playing', sessionId: DECK.id, sessionVolume: { individualVolume: 90, outputVolume: 90 } };
+    request.answer({ ...store.getSpeakers().find(({ id }) => id === speaker.id), playback });
+    await waitFor(() => expect(volumeOf('Deck')).toHaveValue('90'), WAIT);
+    list([{ ...DECK }]);
+    expect(volumeOf('Deck')).toHaveValue('90');
+    const later = DECK.members.map((each) => ({ ...each, individualVolume: 40, outputVolume: 40 }));
+    list([{ ...DECK, incarnation: DECK.incarnation + 1, members: later }]);
+    expect(volumeOf('Deck')).toHaveValue('40');
   });
 
   // Verifies: FR-PLAY-010, FR-APP-006
@@ -463,14 +498,13 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     await userEvent.click(within(region()).getByRole('button', { name: 'Pause playback on Patio' }));
     await userEvent.click(entry('Kitchen'));
     request.answer({ error: { code: 'internal_error', message: 'x' } }, 500);
-    const notice = await within(region()).findByRole('alert', undefined, WAIT);
-    expect(notice).toHaveTextContent(/^Patio \S/);
+    const notice = await findFailure();
+    expect(notice).toHaveTextContent(/^Patio: \S/);
     expect(controlled()).toBe('Playback on Kitchen');
-    await userEvent.click(within(notice).getByRole('button', { name: 'Dismiss alert' }));
-    expect(within(region()).queryByRole('alert')).toBeNull();
-    // Only the notice was put away.
+    await userEvent.click(within(notice).getByRole('button', { name: 'Dismiss notification' }));
+    expect(failures()).toHaveLength(0);
     await userEvent.click(entry('Patio'));
-    expect(within(region()).getByRole('alert')).toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-006, FR-APP-016, FR-PLAY-010
@@ -485,11 +519,7 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     await act(() => testRouter().navigate('/playback'));
     await waitFor(() => expect(screen.queryByRole('region', PBAR)).toBeNull(), WAIT);
     request.answer(refusal(KITCHEN));
-    expect(await within(await bar()).findByRole('alert', undefined, WAIT)).toHaveTextContent('Kitchen Stop failed: Kitchen refused to stop.');
-    // Only the notice: no row, no controls.
-    expect(entries()).toHaveLength(0);
-    expect(controlled()).toBeNull();
-    await userEvent.click(within(region()).getByRole('button', { name: 'Dismiss alert' }));
+    expect(await findFailure()).toHaveTextContent('Kitchen: Stop failed: Kitchen refused to stop.');
     expect(screen.queryByRole('region', PBAR)).toBeNull();
     // Elsewhere the bar is back with the same choice.
     await act(() => testRouter().navigate('/rooms'));
@@ -507,8 +537,8 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     await waitFor(() => expect(screen.queryByRole('region', PBAR)).toBeNull(), WAIT);
     store.setFault('/playback/sessions', { kind: 'network' });
     request.drop();
-    expect(await within(await bar()).findByRole('alert', undefined, WAIT)).toHaveTextContent("Kitchen We couldn't confirm that playback stopped.");
-    expect(within(region()).getByRole('button', { name: 'Stop again' })).toBeInTheDocument();
+    expect(await findFailure()).toHaveTextContent("Kitchen: We couldn't confirm that playback stopped.");
+    expect(screen.getByRole('button', { name: 'Stop again' })).toBeInTheDocument();
     expect(screen.queryByText('Playback on Kitchen stopped.')).toBeNull();
   });
 
@@ -529,7 +559,7 @@ describe('The answer to what was done on a playback', { timeout: 20_000 }, () =>
     server.use(http.put(`*${path}`, () => HttpResponse.json(notConfirmed(MOCK_IDS.kitchenSpeaker), { status: 504 }), { once: true }));
     volume('Kitchen').focus();
     await userEvent.keyboard('{ArrowLeft}');
-    const alert = await within(region()).findByRole('alert', undefined, WAIT);
+    const alert = await findFailure();
     await userEvent.click(within(alert).getByRole('button', { name: 'Dismiss alert' }));
     await waitFor(() => expect(volume('Kitchen')).toHaveAccessibleDescription('Volume 55, not confirmed'), WAIT);
 

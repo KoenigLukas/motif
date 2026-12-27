@@ -82,6 +82,7 @@ func wantPosition(t *testing.T, name string, s transportJSON, status string, pos
 // skipped), D-243 (no file transport for Bluetooth), NFR-PERM-001 (no Use: 404;
 // no session: 401)
 func TestFileTransportWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	den := f.speaker("Den", pgtype.UUID{}, true)
@@ -209,7 +210,8 @@ func TestFileTransportWithPostgreSQL(t *testing.T) {
 	if c := f.sessionCount(); c != 0 {
 		t.Errorf("sessions after the end = %d", c)
 	}
-	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid))
+	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid),
+		changed(events.ResourceSpeaker, deck))
 	checkAnswer(t, f.transport("next", s.ID, end.Incarnation, f.bert), 404, errcode.NotFound)
 
 	// A Bluetooth session's controls go to its phone (D-243), which is not
@@ -247,6 +249,7 @@ func (f *startFixture) fileRoomSession(files ...string) (s fileSessionJSON, deck
 // change nothing; an end raced by a queue edit advances again, one by an
 // old incarnation is refused)
 func TestFileTransportRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, deck, _, _ := f.fileRoomSession("a.wav", "b.wav")
 	inc := f.incarnation(s.ID)

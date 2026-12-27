@@ -120,8 +120,11 @@ export function SignInPage() {
     }
   };
 
+  // Only a new installation has no account yet, and that shows as a refused sign-in.
+  const hint = submitError?.code === 'invalid_credentials' ? <p className={accountStyles.hint}>{text.firstAdminHint}</p> : undefined;
+
   return (
-    <AccountLayout title={intl.formatMessage({ id: 'account.signIn.title' })} after={<p className={accountStyles.hint}>{text.firstAdminHint}</p>}>
+    <AccountLayout title={intl.formatMessage({ id: 'account.signIn.title' })} after={hint}>
       {signInNotice?.kind === 'session_ended' ? (
         <Alert variant="info" title={text.sessionEnded} />
       ) : null}

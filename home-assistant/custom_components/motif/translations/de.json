@@ -1,9 +1,10 @@
 {
   "config": {
+    "flow_title": "{url}",
     "step": {
       "user": {
         "title": "Mit motif verbinden",
-        "description": "Lege für Home Assistant einen eigenen motif-Benutzer an, ohne Administratorrechte und mit Zugriff auf die Räume, die es steuern soll. Home Assistant speichert das Passwort.",
+        "description": "Melde dich mit deinem motif-Benutzer an. Home Assistant tauscht das Passwort gegen einen eigenen Zugang und behält das Passwort nicht. Der Zugang steuert Räume, Musik und Bibliotheken, sonst nichts, und du kannst ihn in deinem motif-Profil entfernen.",
         "data": {
           "url": "Adresse",
           "username": "Benutzername",
@@ -11,6 +12,14 @@
         },
         "data_description": {
           "url": "Die Adresse, mit der du motif im Browser öffnest, zum Beispiel https://motif.local"
+        }
+      },
+      "discovery": {
+        "title": "Mit motif verbinden",
+        "description": "Home Assistant hat motif unter {url} gefunden. Fahre nur fort, wenn du motif im Browser mit dieser Adresse öffnest.\n\nHome Assistant tauscht das Passwort gegen einen eigenen Zugang und behält das Passwort nicht. Du kannst den Zugang in deinem motif-Profil entfernen.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
         }
       },
       "reconfigure": {
@@ -26,7 +35,7 @@
       },
       "reauth_confirm": {
         "title": "Neu bei motif anmelden",
-        "description": "motif nimmt das gespeicherte Passwort nicht mehr an, oder sein Zertifikat hat sich geändert.",
+        "description": "motif nimmt den Zugang von Home Assistant nicht mehr an, oder sein Zertifikat hat sich geändert. Melde dich noch einmal an, um einen neuen Zugang zu bekommen.",
         "data": {
           "url": "Adresse",
           "username": "Benutzername",
@@ -43,11 +52,13 @@
       "certificate_changed": "Das ist nicht das Zertifikat, das du zuvor bestätigt hast. Fahre nur fort, wenn du den Grund kennst, zum Beispiel eine Neuinstallation von motif.",
       "invalid_auth": "Benutzername oder Passwort ist falsch.",
       "invalid_url": "Gib eine Adresse ein, die mit https:// beginnt.",
+      "outdated": "Dieser motif-Server ist zu alt für Home Assistant. Aktualisiere zuerst motif.",
       "throttled": "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal.",
       "wrong_address": "motif ist für eine andere Adresse eingerichtet. Gib genau die ein, die du im Browser verwendest."
     },
     "abort": {
       "already_configured": "Dieser motif-Server ist schon eingerichtet.",
+      "invalid_discovery": "Ein Gerät hat einen motif-Server ohne brauchbare Adresse angekündigt.",
       "reauth_successful": "Wieder bei motif angemeldet.",
       "reconfigure_successful": "Die Verbindung zu motif wurde geändert."
     }

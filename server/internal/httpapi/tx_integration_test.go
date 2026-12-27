@@ -52,6 +52,7 @@ func backendPID(t *testing.T, pool *pgxpool.Pool) int32 {
 // TestInTxWithPostgreSQL runs the transaction helper against real
 // PostgreSQL (FEAT-069, audit A-05).
 func TestInTxWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	t.Run("commit on success", func(t *testing.T) {
 		s, logs := txTestServer(t)
 		id := mustID(t)

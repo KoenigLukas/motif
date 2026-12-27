@@ -37,6 +37,7 @@ func (f *speakerFixture) count(sql string, args ...any) int {
 // Use 404, event to former rights holders), NFR-PERM-001 (denials change
 // nothing), FR-DISC-004 (heartbeat after removal 404, liveness entry gone)
 func TestRemoveSpeakerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	logs, err := speakerlogs.Open(speakerlogs.Options{Directory: filepath.Join(t.TempDir(), "logs"), MaxFileMiB: 1, KeptFiles: 2})
@@ -157,6 +158,7 @@ func TestRemoveSpeakerWithPostgreSQL(t *testing.T) {
 // session started from the speaker's room is ended first, the unreachable
 // node reported unconfirmed), FR-PLAY-003, D-036, D-048
 func TestRemoveSpeakerInSessionWithUseOnTargetEndsIt(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	room := d.room("Room")

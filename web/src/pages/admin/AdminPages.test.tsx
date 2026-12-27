@@ -219,6 +219,8 @@ describe('C1.5 administration screens against the MSW App API mock', { timeout: 
       renderAt('/admin/invitations', 'admin-empty');
       await heading('Administration');
       await user.click((await main().findAllByRole('button', { name: 'Invite' }))[0]!);
+      await user.type(await screen.findByLabelText('Note (optional)'), 'for Mum');
+      await user.click(screen.getByRole('button', { name: 'Create link' }));
       const token = new URL((await screen.findByTestId('one-time-secret-value')).textContent ?? '').hash;
       // The test page runs on a port of its own, where no setup page answers over plain HTTP.
       expect(screen.getByRole('dialog').textContent).not.toContain('/trust');
@@ -230,7 +232,8 @@ describe('C1.5 administration screens against the MSW App API mock', { timeout: 
       const table = await screen.findByRole('list', { name: 'Invitations' });
       expect(screen.queryByTestId('one-time-secret-value')).not.toBeInTheDocument();
       expect(document.body.textContent).not.toContain(token);
-      expect(within(table).getByText('Expired')).toBeInTheDocument();
+      expect(within(table).getByText('for Mum')).toBeInTheDocument();
+      expect(within(table).getByText(/^Expired/)).toBeInTheDocument();
       expect(within(table).queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument();
     });
 

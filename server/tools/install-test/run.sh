@@ -153,7 +153,8 @@ all_healthy() {
 		printf '%s\n' "$list" | grep -q '^announcer Up'
 }
 
-# events <+|->: how often the server was announced or withdrawn so far.
+# events <+|-|+app|-app>: how often the server, or its App API, was announced or
+# withdrawn so far.
 events() { other grep -c "^$1 motif pi-lounge" /root/watch.log || true; }
 more_events() { [ "$(events "$1")" -gt "$2" ]; }
 
@@ -206,7 +207,8 @@ docker build --quiet -t "$id" "$here" >/dev/null
 rm -f "$out/clone.bundle"
 git bundle create --quiet "$out/clone.bundle" HEAD
 if [ -z "$full" ]; then
-	go tool task image:host image:audio ${WEB_DIST:+WEB_DIST="$WEB_DIST"} >"$out/images.log" 2>&1 ||
+	# One check of a gate run builds the images at a time (BUILD_LOCK in Taskfile.yml).
+	flock "$TMPDIR/motif-build.lock" go tool task image:host image:audio ${WEB_DIST:+WEB_DIST="$WEB_DIST"} >"$out/images.log" 2>&1 ||
 		fail "building the images: $(tail -n 40 "$out/images.log")"
 fi
 commit=$(git rev-parse HEAD)
@@ -301,7 +303,9 @@ must "the server is ready" api GET /health/ready
 must "signed in from the second device" sign_in
 must "created a room" api POST /rooms '{"name": "Lounge"}'
 within 30 "the server is announced" more_events + 0
-same "announced with the LAN address only" "+ motif pi-lounge 9443 [$ip]" "$(other cat /root/watch.log)"
+same "announced with the LAN address only" "+ motif pi-lounge 9443 [$ip]" "$(other grep '^[+-] ' /root/watch.log)"
+within 30 "the App API is announced" more_events +app 0
+same "announced with the public origin" "+app motif pi-lounge 443 [origin=https://$ip path=/api/v1]" "$(other grep '^+app' /root/watch.log)"
 
 step "smoke: a speaker on another device"
 speaker "$device" "$net.30" "Speaker elsewhere"
@@ -361,9 +365,11 @@ within 90 "the speaker beside the server is back without a setup" api GET "/spea
 
 step "a stop, a busy port and a missing password file"
 down=$(events -)
+down_app=$(events -app)
 root docker compose -p motif stop >/dev/null 2>&1
 # A record that only runs out takes 75 s and more.
 within 15 "the stop withdraws the announcement" more_events - "$down"
+within 5 "and that of the App API with it" more_events -app "$down_app"
 docker exec --detach "$machine" perl -MIO::Socket::INET -e \
 	'$s = IO::Socket::INET->new(LocalPort => 443, Listen => 1, ReuseAddr => 1) or die; sleep 600'
 within 10 "another program holds port 443" root sh -c "ss -Hltn | grep -q ':443 '"
@@ -452,6 +458,32 @@ holds "the failed version's messages are kept" "$(root cat /var/backups/motif/la
 pi 'git reset --quiet --hard HEAD~1'
 install 0 "sudo server/install.sh"
 lacks "the old commit is still the installed one" "$output" "This updates"
+
+step "an update to another major version of PostgreSQL"
+# The pinned PostgreSQL under two later numbers, each with the data folder that
+# the number brings (TestMoveToAnotherPostgres has two real versions). The
+# second one does not start.
+db_files() { root sh -c 'cd "$(docker volume inspect --format "{{.Mountpoint}}" motif_db-data)" && echo *'; }
+pinned=$(sed -n 's/^ *image: *\(postgres:[^ ]*\) *$/\1/p' deploy/compose/compose.yaml)
+major=${pinned#postgres:}
+major=${major%%.*}
+next=$((major + 1))
+printf 'FROM %s\nENV PGDATA=/var/lib/postgresql/%s/docker\n' "$pinned" "$next" | root /usr/local/bin/docker build --quiet -t "postgres:$next.0" - >/dev/null
+printf 'FROM %s\nENTRYPOINT ["false"]\n' "$pinned" | root /usr/local/bin/docker build --quiet -t "postgres:$((next + 1)).0" - >/dev/null
+use_postgres() { pi "sed -i 's/^\( *image: \)postgres:.*/\1$1/' server/deploy/compose/compose.yaml && git commit --quiet --all --message 'PostgreSQL $1'"; }
+use_postgres "postgres:$((next + 1)).0"
+install 1 "sudo server/install.sh --yes"
+holds "a PostgreSQL that does not start is taken back" "$output" "The previous version is running again"
+same "only the database of version $major is there" "$major" "$(db_files)"
+still_there "failed move"
+pi 'git reset --quiet --hard HEAD~1'
+use_postgres "postgres:$next.0"
+new=$(pi 'git rev-parse --short=12 HEAD')
+install 0 "sudo server/install.sh --yes"
+holds "it says that the data moves" "$output" "from PostgreSQL $major to $next"
+same "only the database of version $next is left" "$next" "$(db_files)"
+still_there "move"
+all_healthy || fail "the services are not healthy after the move"
 
 step "an update that downloads its images"
 # A registry on the machine itself stands for the public one (ADR 0150).

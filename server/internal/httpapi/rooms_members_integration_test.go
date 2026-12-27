@@ -52,6 +52,7 @@ func memberBody(add, remove []pgtype.UUID) string {
 // view; the updated room is answered), FR-SPKR-003, FR-ROOM-010 (a moved
 // speaker loses its plan position), FR-PERM-007 (events to the audiences)
 func TestChangeRoomMembersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	patio := d.room("Patio")

@@ -37,6 +37,11 @@ export const admin = translation<typeof en>()({
   // Invitations
   'admin.invitations.title': 'Einladungen',
   'admin.invitations.issue': 'Einladen',
+  'admin.invitations.askTitle': 'Jemanden einladen',
+  'admin.invitations.askBody': 'Du bekommst einen Link, den du weitergeben kannst.',
+  'admin.invitations.askConfirm': 'Link erstellen',
+  'admin.invitations.noteLabel': 'Notiz (optional)',
+  'admin.invitations.noteHelp': 'Zum Beispiel „für Mama“. Nur Administratoren sehen sie.',
   'admin.invitations.loading': 'Einladungen werden geladen.',
   'admin.invitations.emptyTitle': 'Noch keine Einladungen.',
   'admin.invitations.emptyBody': 'Lade jemanden ein, damit er ein Konto erstellen kann.',
@@ -52,6 +57,7 @@ export const admin = translation<typeof en>()({
   'admin.invitations.noteRevoked': 'Erstellt {created}, von {by}',
   'admin.invitations.revoke': 'Zurückziehen',
   'admin.invitations.revokeAria': 'Einladung zurückziehen, erstellt am {date}',
+  'admin.invitations.revokeNoted': 'Einladung {note} zurückziehen',
   'admin.invitations.revokedToast': 'Einladung zurückgezogen.',
   'admin.invitations.issuedHeading': 'Einladung ausgestellt',
   'admin.invitations.linkLabel': 'Einladungslink',
@@ -95,7 +101,7 @@ export const admin = translation<typeof en>()({
   'admin.userDetail.demoteConfirm': 'Administratorstatus entfernen',
   'admin.userDetail.endSessionsTitle': '{name} überall abmelden?',
   'admin.userDetail.endSessionsBody':
-    '{name} wird auf allen Geräten abgemeldet.{self, select, yes { Das schließt deine aktuelle Sitzung ein.} other {}}',
+    '{name} wird auf allen Geräten abgemeldet, und verbundene Programme wie Home Assistant werden getrennt.{self, select, yes { Das schließt deine aktuelle Sitzung ein.} other {}}',
   'admin.userDetail.deleteTitle': 'Konto {name} löschen?',
   'admin.userDetail.deleteBody':
     'Das löscht das Konto von {name} und beendet alle Sitzungen.',
@@ -117,7 +123,7 @@ export const admin = translation<typeof en>()({
   'admin.userGroups.noMatch': 'Keine Benutzergruppe passt zu „{query}“.',
   'admin.userGroups.clearSearch': 'Suche löschen',
   'admin.userGroups.listLabel': 'Benutzergruppen',
-  'admin.userGroups.defaultBadge': 'Standard',
+  'admin.userGroups.defaultBadge': 'Für neue Benutzer',
   'admin.userGroups.createdToast': 'Benutzergruppe {name} wurde erstellt.',
   'admin.userGroups.memberCount':
     '{count, plural, =0 {Keine Mitglieder} one {# Mitglied} other {# Mitglieder}}',

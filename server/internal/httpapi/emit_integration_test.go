@@ -153,6 +153,7 @@ func (f *eventsFixture) quiet(t *testing.T) {
 // by audience: user events to the user and administrators; none for a
 // refused request) for updateMe
 func TestUpdateMePublishesUserEvent(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	checkAnswer(t, f.send("PATCH", "/me", `{"avatar":"rabbit"}`, f.bert), 200, "")
 	expect(t, "anna (administrator)", f.annaSub, changed(events.ResourceUser, f.bertID))
@@ -170,6 +171,7 @@ func TestUpdateMePublishesUserEvent(t *testing.T) {
 // administrators get a resource_deleted user event; a refused deletion
 // publishes and ends nothing), NFR-PERM-001
 func TestDeleteUserPublishesAndEndsStreams(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	bert2, _ := f.signIn("bert", "bert password", "")
 	bert2Sub := f.watchDevice(f.bertID, bert2, false)
@@ -194,6 +196,7 @@ func TestDeleteUserPublishesAndEndsStreams(t *testing.T) {
 // and a stream opened for the ended session right afterwards is ended at
 // once
 func TestLogoutEndsTheSessionsStreams(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	bert2, _ := f.signIn("bert", "bert password", "")
 	bert2Sub := f.watchDevice(f.bertID, bert2, false)
@@ -210,6 +213,7 @@ func TestLogoutEndsTheSessionsStreams(t *testing.T) {
 // changeMyPassword: the other sessions' streams end, the caller's own
 // stays open; a wrong current password ends none
 func TestChangeMyPasswordEndsOtherSessionsStreams(t *testing.T) {
+	t.Parallel()
 	f := newEventsFixture(t)
 	bert2, _ := f.signIn("bert", "bert password", "")
 	bert2Sub := f.watchDevice(f.bertID, bert2, false)

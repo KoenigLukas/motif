@@ -69,7 +69,7 @@ async function openRock(onChoose?: (choice: PaneChoice | null) => void) {
   );
   await user.click(await screen.findByText('Music', undefined, WAIT));
   await user.click(await screen.findByRole('button', { name: 'Open Rock' }, WAIT));
-  await grid('Files in Rock');
+  await grid('Songs in Rock');
   return user;
 }
 
@@ -90,18 +90,24 @@ describe('LibraryBrowserPane sort (BL-6a)', { timeout: 30_000 }, () => {
     expect(urls.at(-1)).toContain('sort=newest');
     expect(await screen.findByText('Sorted by newest first.', undefined, WAIT)).toBeTruthy();
     await waitFor(() => {
-      expect(names(screen.getByRole('grid', { name: 'Files in Rock' })).join('|')).toMatch(/^Audio file, Stadium Lights/);
+      expect(names(screen.getByRole('grid', { name: 'Songs in Rock' })).join('|')).toMatch(/^Audio file, Stadium Lights/);
     }, WAIT);
   });
 
   // Verifies: FR-AUDIO-020
-  it('a chosen song stays chosen in another order', async () => {
-    const user = await openRock();
+  it('a chosen song stays chosen in another order, and keeps it when another folder is sorted', async () => {
+    const choices: (PaneChoice | null)[] = [];
+    const user = await openRock((choice) => choices.push(choice));
     await user.click(screen.getByText('Night Drive.ogg'));
     await pickSort(user, 'Name');
     await screen.findByText('Sorted by name.', undefined, WAIT);
     await waitFor(() => expect(screen.getByRole('row', { name: 'Audio file, Night Drive.ogg, selected' })).toBeTruthy(), WAIT);
     expect(screen.getByText('chosen: Night Drive.ogg')).toBeTruthy();
+    await user.click(screen.getAllByRole('link', { name: 'Music' })[0]!);
+    await screen.findByRole('grid', { name: 'Songs in Music' }, WAIT);
+    await pickSort(user, 'Newest');
+    await screen.findByText('Sorted by newest first.', undefined, WAIT);
+    expect(choices.at(-1)).toMatchObject({ name: 'Night Drive.ogg', sort: 'name' });
   });
 
   // Verifies: FR-AUDIO-014, FR-AUDIO-020
@@ -120,7 +126,7 @@ describe('LibraryBrowserPane sort (BL-6a)', { timeout: 30_000 }, () => {
     for (const [label, sort] of [['Name', 'name'], ['Newest', 'newest']] as const) {
       await pickSort(user, label);
       await waitFor(() => expect(urls.at(-1)).toContain(`sort=${sort}`), WAIT);
-      await waitFor(() => expect(screen.getByRole('grid', { name: 'Files in Music' }).closest('[aria-busy="true"]')).toBeNull(), WAIT);
+      await waitFor(() => expect(screen.getByRole('grid', { name: 'Songs in Music' }).closest('[aria-busy="true"]')).toBeNull(), WAIT);
     }
     expect(screen.getByRole('row', { name: 'Rock' })).not.toHaveFocus();
   });

@@ -25,6 +25,7 @@ type AudioLibrary struct {
 	UpdatedAt             time.Time
 	ServerCreated         bool
 	Writable              bool
+	Symbol                *string
 }
 
 type AuthSession struct {
@@ -38,6 +39,15 @@ type AuthSession struct {
 	DeviceLabel          *string
 	CreatedAt            time.Time
 	LastRefreshedAt      time.Time
+}
+
+type DeviceToken struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	TokenHmac  []byte
+	Name       string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
 }
 
 type EffectiveSpeakerUse struct {
@@ -54,6 +64,7 @@ type Invitation struct {
 	RevokedAt      *time.Time
 	RedeemedAt     *time.Time
 	RedeemedUserID pgtype.UUID
+	Note           *string
 }
 
 type LibraryFolderOrder struct {

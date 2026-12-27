@@ -1,4 +1,4 @@
-/* The queue section of a file session (CD6 queue QU-7): heading with Add files, the count line, the list. */
+/* The queue section of a file session (CD6 queue QU-7): heading with Add songs, the count line, the list. */
 .header {
   display: flex;
   flex-wrap: wrap;

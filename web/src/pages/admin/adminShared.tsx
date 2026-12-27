@@ -114,6 +114,8 @@ export interface AdminErrorAlertProps {
   readonly message?: string;
   readonly onRetry?: () => void;
   readonly onDismiss?: () => void;
+  /** The content failed to load (`ErrorAlert`). */
+  readonly fills?: boolean;
   readonly className?: string;
 }
 
@@ -136,7 +138,7 @@ export function AdminListState({ loadingText, error, isLoading, onRetry, childre
     return <SkeletonList statusText={loadingText} onRetry={onRetry} />;
   }
   if (error) {
-    return <AdminErrorAlert error={error} onRetry={onRetry} />;
+    return <AdminErrorAlert error={error} onRetry={onRetry} fills />;
   }
   return <>{children}</>;
 }

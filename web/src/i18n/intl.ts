@@ -17,10 +17,13 @@ export function handleIntlError(error: Parameters<NonNullable<IntlConfig['onErro
   console.error(error);
 }
 
+/** English times and dates are written as in Britain, "20 Nov 2026, 14:05": one form everywhere, as in German (D-271). */
+const FORMATS_OF: Readonly<Record<Locale, string>> = { en: 'en-GB', de: 'de' };
+
 /** The react-intl configuration of one locale, shared by LocaleProvider and createAppIntl. */
 export function intlConfig(locale: Locale): IntlConfig {
   return {
-    locale,
+    locale: FORMATS_OF[locale],
     defaultLocale: 'en',
     messages: CATALOGS[locale],
     onError: handleIntlError,

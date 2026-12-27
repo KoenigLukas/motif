@@ -261,7 +261,7 @@ func seedCheckFresh(ctx context.Context, admin *appapi.ClientWithResponses, sim 
 // seedUsers invites and signs up the 19 users.
 func seedUsers(ctx context.Context, admin, anon *appapi.ClientWithResponses, plan seedPlan, res *seedResult, out io.Writer) error {
 	for _, name := range plan.Users {
-		inv, err := admin.CreateInvitationWithResponse(ctx)
+		inv, err := admin.CreateInvitationWithResponse(ctx, appapi.CreateInvitationJSONRequestBody{})
 		if err := seedExpect(inv, err, http.StatusCreated, "create an invitation"); err != nil {
 			return err
 		}

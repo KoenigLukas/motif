@@ -1,5 +1,5 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import { codePointLength, type ErrorResponse, type Library, type LibraryFolder, type LibrarySort } from '../../api';
+import { codePointLength, type EntitySymbol, type ErrorResponse, type Library, type LibraryFolder, type LibrarySort } from '../../api';
 import { carriesCredentials, MISSING_ROOT_PREFIX, SERVER_STORAGE_ROOT, UNREADABLE_ROOT_PREFIX } from '../libraries';
 import type { MockLibraryKind } from '../libraryFixtures';
 import {
@@ -14,6 +14,8 @@ import {
   nameShapeProblems,
   readJsonObject,
   type RouteContext,
+  symbolProblems,
+  symbolShapeRefusal,
   unknownFieldProblems,
   validationFailed,
 } from './common';
@@ -28,6 +30,7 @@ interface Fields {
   rootPath?: string;
   expectedMountSource?: string | null;
   enabled?: boolean;
+  symbol?: EntitySymbol | null;
 }
 
 /**
@@ -37,8 +40,8 @@ interface Fields {
  */
 function fieldsOf(body: Record<string, unknown>, create: boolean): { problems: ContractFieldProblem[]; fields: Fields } {
   const allowed = create
-    ? ['name', 'kind', 'rootPath', 'expectedMountSource', 'enabled']
-    : ['name', 'rootPath', 'expectedMountSource', 'enabled', 'published'];
+    ? ['name', 'kind', 'rootPath', 'expectedMountSource', 'enabled', 'symbol']
+    : ['name', 'rootPath', 'expectedMountSource', 'enabled', 'published', 'symbol'];
   const problems = unknownFieldProblems(body, allowed);
   const fields: Fields = {};
 
@@ -99,6 +102,9 @@ function fieldsOf(body: Record<string, unknown>, create: boolean): { problems: C
       fields.enabled = body.enabled;
     }
   }
+  const chosen = symbolProblems(body);
+  problems.push(...chosen.problems);
+  fields.symbol = chosen.symbol;
   if (!create && 'published' in body && body.published !== false) {
     // `published` is the constant false: publishing goes through publishLibrary.
     problems.push({ field: '/published', problem: 'invalid_value' });
@@ -151,6 +157,10 @@ export function createLibraryRoutes(ctx: RouteContext): HttpHandler[] {
       if ('response' in parsed) {
         return parsed.response;
       }
+      const refusal = symbolShapeRefusal(parsed.body);
+      if (refusal) {
+        return refusal;
+      }
       const { problems, fields } = fieldsOf(parsed.body, true);
       // A share names the mount source the server expects (FR-AUDIO-015).
       if (
@@ -175,6 +185,7 @@ export function createLibraryRoutes(ctx: RouteContext): HttpHandler[] {
         rootPath: fields.rootPath,
         expectedMountSource: fields.expectedMountSource ?? null,
         enabled: fields.enabled ?? true,
+        symbol: fields.symbol,
       });
       const location = `${new URL(request.url).pathname}/${library.id}`;
       return HttpResponse.json(store.libraries.viewFor(guarded.caller.account, library), {
@@ -198,6 +209,10 @@ export function createLibraryRoutes(ctx: RouteContext): HttpHandler[] {
           return parsed.response;
         }
         const { body } = parsed;
+        const refusal = symbolShapeRefusal(body);
+        if (refusal) {
+          return refusal;
+        }
         const { problems, fields } = fieldsOf(body, false);
         if (problems.length === 0 && Object.keys(body).length === 0) {
           problems.push({ field: '', problem: 'empty' });
@@ -257,6 +272,7 @@ export function createLibraryRoutes(ctx: RouteContext): HttpHandler[] {
           expectedMountSource: 'expectedMountSource' in fields ? fields.expectedMountSource : undefined,
           enabled: fields.enabled,
           published: body.published === false ? false : undefined,
+          symbol: fields.symbol,
         });
         return HttpResponse.json(store.libraries.viewFor(guarded.caller.account, library), { status: 200 });
       },

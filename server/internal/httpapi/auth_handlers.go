@@ -93,7 +93,8 @@ var errPasswordChanged = errors.New("httpapi: the password changed during sign-i
 // answer, its timing nor the throttle reveals whether the account exists
 // (NFR-SEC-003). A match starts a session (startSession), stores a rehash
 // when the stored hash uses parameters below the current ones (ADR 0010),
-// clears the throttle streak and sets both cookies. When the password
+// clears the throttle streak and sets both cookies (verifyPassword, which
+// createDeviceToken shares). When the password
 // changed between the verification and the account lock of startSession,
 // the sign-in answers 401 invalid_credentials and counts neither as a
 // success nor as a failure for the throttle (Abort): the submitted password
@@ -104,22 +105,66 @@ func (s *appServer) Login(ctx context.Context, req appapi.LoginRequestObject) (a
 	if body == nil {
 		return fieldErrors(errcode.ValidationFailed, loginBoundsMessage, FieldProblem{Field: "", Problem: ProblemRequired}), nil
 	}
-	if problems := loginProblems(body); len(problems) > 0 {
+	if problems := loginProblems(body.Username, body.Password); len(problems) > 0 {
 		return fieldErrors(errcode.ValidationFailed, loginBoundsMessage, problems...), nil
 	}
-	password := *body.Password
 	if s.pool == nil || s.hasher == nil || s.keyed == nil {
 		return errDatabaseUnavailable, nil
 	}
-
-	attempt, wait, ok := s.throttle.Begin(body.Username)
-	if !ok {
-		return throttled(wait), nil
+	v, refusal, err := s.verifyPassword(ctx, "login", body.Username, *body.Password)
+	switch {
+	case err != nil:
+		return nil, err
+	case refusal != nil:
+		return *refusal, nil
 	}
-	defer attempt.Abort() // no effect once Fail or Succeed ran
+	defer v.attempt.Abort() // no effect once Succeed ran
+
+	me, tokens, err := s.startSession(ctx, v)
+	switch {
+	case errors.Is(err, errAccountGone), errors.Is(err, errPasswordChanged):
+		return errInvalidCredentials, nil // the deferred Abort records nothing
+	case errors.Is(err, auth.ErrRandom):
+		return nil, err // 500; nothing was stored (FR-AUTH-012)
+	case err != nil:
+		return s.storeFailure(ctx, "login", err), nil
+	}
+	v.attempt.Succeed()
+	return signedIn{tokens: tokens, body: me}, nil
+}
+
+// verifiedPassword is an account whose password verifyPassword checked.
+type verifiedPassword struct {
+	userID pgtype.UUID
+	// hash is the stored hash the password matched; lockVerified compares it
+	// again under the account lock.
+	hash string
+	// rehash, when not empty, replaces hash (ADR 0010).
+	rehash string
+	// attempt is the open throttle attempt: the caller ends it with Succeed
+	// once the credential is stored, else with Abort.
+	attempt *auth.Attempt
+}
+
+// verifyPassword is the credential check that login and createDeviceToken
+// share, as described on Login: the throttle, the password with a dummy
+// verification for an unknown username, and a new hash when the stored one
+// is outdated. Without a refusal or an error the attempt is left open. op is
+// the operation in the log of a store failure.
+func (s *appServer) verifyPassword(ctx context.Context, op, username, password string) (v verifiedPassword, refusal *apiError, err error) {
+	attempt, wait, ok := s.throttle.Begin(username)
+	if !ok {
+		a := throttled(wait)
+		return v, &a, nil
+	}
+	defer func() {
+		if v.attempt == nil {
+			attempt.Abort() // no effect once Fail ran
+		}
+	}()
 
 	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
-	user, err := s.queries.GetUserByUsername(dctx, body.Username)
+	user, err := s.queries.GetUserByUsername(dctx, username)
 	cancel()
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -127,9 +172,10 @@ func (s *appServer) Login(ctx context.Context, req appapi.LoginRequestObject) (a
 			return s.hashingFailure(ctx, err)
 		}
 		attempt.Fail()
-		return errInvalidCredentials, nil
+		return v, &errInvalidCredentials, nil
 	case err != nil:
-		return s.storeFailure(ctx, "login", err), nil
+		a := s.storeFailure(ctx, op, err)
+		return v, &a, nil
 	}
 
 	match, needsRehash, err := s.hasher.Verify(ctx, password, user.PasswordHash)
@@ -146,7 +192,7 @@ func (s *appServer) Login(ctx context.Context, req appapi.LoginRequestObject) (a
 	}
 	if !match {
 		attempt.Fail()
-		return errInvalidCredentials, nil
+		return v, &errInvalidCredentials, nil
 	}
 
 	var rehash string
@@ -159,25 +205,39 @@ func (s *appServer) Login(ctx context.Context, req appapi.LoginRequestObject) (a
 		}
 	}
 
-	me, tokens, err := s.startSession(ctx, user.ID, user.PasswordHash, rehash)
+	return verifiedPassword{userID: user.ID, hash: user.PasswordHash, rehash: rehash, attempt: attempt}, nil, nil
+}
+
+// lockVerified locks the account row for the transaction that stores a new
+// credential and, under the lock, checks that the stored hash is still the
+// verified one and replaces it with the rehash when there is one. It returns
+// errAccountGone or errPasswordChanged when the account or the password is no
+// longer the verified one; the transaction then rolls back.
+func lockVerified(ctx context.Context, q *db.Queries, v verifiedPassword) error {
+	locked, err := q.LockUserForSignIn(ctx, v.userID)
 	switch {
-	case errors.Is(err, errAccountGone), errors.Is(err, errPasswordChanged):
-		return errInvalidCredentials, nil // the deferred Abort records nothing
-	case errors.Is(err, auth.ErrRandom):
-		return nil, err // 500; nothing was stored (FR-AUTH-012)
+	case errors.Is(err, pgx.ErrNoRows):
+		return errAccountGone
 	case err != nil:
-		return s.storeFailure(ctx, "login", err), nil
+		return err
+	case locked.PasswordHash != v.hash:
+		// The password changed after it was verified (changeMyPassword,
+		// recovery, or another sign-in's rehash) (FR-AUTH-007).
+		return errPasswordChanged
 	}
-	attempt.Succeed()
-	return signedIn{tokens: tokens, body: me}, nil
+	if v.rehash == "" {
+		return nil
+	}
+	_, err = q.UpdatePasswordHashIfUnchanged(ctx, db.UpdatePasswordHashIfUnchangedParams{ID: v.userID, OldHash: v.hash, NewHash: v.rehash})
+	return err
 }
 
 const loginBoundsMessage = "A username of 1 to 64 characters and a password of 1 to 256 characters are required."
 
-// loginProblems checks LoginRequest's bounds (app-api.yaml) and returns one
-// problem per member at fault: required (missing or empty) or too_long.
+// loginProblems checks the bounds of the username and password of
+// LoginRequest and DeviceTokenRequest (app-api.yaml) and returns one problem per member at fault: required (missing or empty) or too_long.
 // Lengths count code points, as JSON Schema does.
-func loginProblems(body *appapi.LoginRequest) []FieldProblem {
+func loginProblems(username string, password *string) []FieldProblem {
 	var out []FieldProblem
 	check := func(field string, value *string, maxLen int) {
 		switch {
@@ -187,19 +247,20 @@ func loginProblems(body *appapi.LoginRequest) []FieldProblem {
 			out = append(out, FieldProblem{Field: field, Problem: ProblemTooLong})
 		}
 	}
-	check("/username", &body.Username, maxLoginUsername)
-	check("/password", body.Password, maxLoginPassword)
+	check("/username", &username, maxLoginUsername)
+	check("/password", password, maxLoginPassword)
 	return out
 }
 
 // hashingFailure answers a password verification that could not run:
 // 429 when no hashing slot became free in time (errHashingBusy), else 500.
-func (s *appServer) hashingFailure(ctx context.Context, err error) (appapi.LoginResponseObject, error) {
+// It returns what verifyPassword returns.
+func (s *appServer) hashingFailure(ctx context.Context, err error) (verifiedPassword, *apiError, error) {
 	if errors.Is(err, auth.ErrBusy) {
 		s.log.LogAttrs(ctx, slog.LevelWarn, "password hashing busy", slog.String("error", err.Error()))
-		return errHashingBusy, nil
+		return verifiedPassword{}, &errHashingBusy, nil
 	}
-	return nil, err
+	return verifiedPassword{}, nil, err
 }
 
 // newSessionTokens returns a fresh access and refresh token pair (ADR 0011).
@@ -215,19 +276,18 @@ func (s *appServer) newSessionTokens() (sessionTokens, error) {
 	return sessionTokens{access: access, refresh: refresh, maxAge: s.auth.RefreshIdleLifetime.Std()}, nil
 }
 
-// startSession creates a session for userID in one transaction and returns
+// startSession creates a session for the verified account in one transaction
+// and returns
 // the caller's profile and the session's tokens. Under a lock on the
 // account row it first deletes the account's idle-expired sessions and the
 // least recently refreshed ones beyond MaxSessionsPerUser-1, so concurrent
 // sign-ins never leave more than MaxSessionsPerUser sessions (NFR-AUTH-004,
 // data-model.md auth_sessions). Under the same lock it checks that the
-// stored hash is still verifiedHash, else it creates nothing and returns
-// errPasswordChanged. Every flow that sets a password updates the row, so it
+// stored hash is still the verified one, else it creates nothing and returns
+// errPasswordChanged (lockVerified). Every flow that sets a password updates the row, so it
 // and this lock wait for each other: a session never starts from a password
-// that was replaced before the session was stored (FR-AUTH-007). When
-// rehash is set, it replaces verifiedHash (ADR 0010); the lock already
-// guarantees the hash is unchanged.
-func (s *appServer) startSession(ctx context.Context, userID pgtype.UUID, verifiedHash, rehash string) (appapi.Me, sessionTokens, error) {
+// that was replaced before the session was stored (FR-AUTH-007).
+func (s *appServer) startSession(ctx context.Context, v verifiedPassword) (appapi.Me, sessionTokens, error) {
 	tokens, err := s.newSessionTokens()
 	if err != nil {
 		return appapi.Me{}, sessionTokens{}, err
@@ -246,25 +306,16 @@ func (s *appServer) startSession(ctx context.Context, userID pgtype.UUID, verifi
 	defer store.RollbackLive(tx, ctx)
 	q := s.queries.WithTx(tx)
 
-	locked, err := q.LockUserForSignIn(ctx, userID)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return appapi.Me{}, sessionTokens{}, errAccountGone
-	case err != nil:
+	if err := lockVerified(ctx, q, v); err != nil {
 		return appapi.Me{}, sessionTokens{}, err
-	case locked.PasswordHash != verifiedHash:
-		// The password changed after it was verified (changeMyPassword,
-		// recovery, or another sign-in's rehash): the transaction rolls
-		// back and no session is created (FR-AUTH-007).
-		return appapi.Me{}, sessionTokens{}, errPasswordChanged
 	}
-	evicted, err := q.TrimUserSessions(ctx, db.TrimUserSessionsParams{UserID: userID, Now: now, Keep: MaxSessionsPerUser - 1})
+	evicted, err := q.TrimUserSessions(ctx, db.TrimUserSessionsParams{UserID: v.userID, Now: now, Keep: MaxSessionsPerUser - 1})
 	if err != nil {
 		return appapi.Me{}, sessionTokens{}, err
 	}
 	if err := q.InsertSession(ctx, db.InsertSessionParams{
 		ID:                   id,
-		UserID:               userID,
+		UserID:               v.userID,
 		AccessHmac:           s.keyed.Sum(tokens.access),
 		AccessExpiresAt:      now.Add(s.auth.AccessLifetime.Std()),
 		RefreshHmac:          s.keyed.Sum(tokens.refresh),
@@ -274,12 +325,7 @@ func (s *appServer) startSession(ctx context.Context, userID pgtype.UUID, verifi
 	}); err != nil {
 		return appapi.Me{}, sessionTokens{}, err
 	}
-	if rehash != "" {
-		if _, err := q.UpdatePasswordHashIfUnchanged(ctx, db.UpdatePasswordHashIfUnchangedParams{ID: userID, OldHash: verifiedHash, NewHash: rehash}); err != nil {
-			return appapi.Me{}, sessionTokens{}, err
-		}
-	}
-	me, err := loadMe(ctx, q, userID, now)
+	me, err := loadMe(ctx, q, v.userID, now)
 	if err != nil {
 		return appapi.Me{}, sessionTokens{}, err
 	}

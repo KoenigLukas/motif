@@ -19,7 +19,7 @@ describe('PlaybackLevelMark', () => {
   // Verifies: FR-APP-016, FR-PLAY-007
   it.each([
     { name: 'moves beside a cover', session: playback('connected', 'c1'), besideHills: true, mark: 'moving' },
-    { name: 'rests beside a cover while paused', session: playback('paused', 'c2'), besideHills: true, mark: 'resting' },
+    { name: 'is left out beside a cover while paused', session: playback('paused', 'c2'), besideHills: true, mark: 'none' },
     { name: 'is left out beside hills', session: playback('connected'), besideHills: true, mark: 'none' },
     { name: 'is left out beside resting hills', session: playback('paused'), besideHills: true, mark: 'none' },
     { name: 'shows without a cover beside a drawn speaker', session: playback('connected'), besideHills: false, mark: 'moving' },
@@ -27,7 +27,7 @@ describe('PlaybackLevelMark', () => {
   ])('$name', ({ session, besideHills, mark }) => {
     const { container } = render(<PlaybackLevelMark session={session} besideHills={besideHills} />);
     const bars = container.querySelector('[data-icon="playing"]');
-    expect(bars === null ? 'none' : bars.hasAttribute('data-active') ? 'moving' : 'resting').toBe(mark);
+    expect(bars === null ? 'none' : 'moving').toBe(mark);
   });
 });
 

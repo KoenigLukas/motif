@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, type Speaker } from '../../api';
+import type { NormalizedApiError } from '../../errors';
 import { useSession } from '../../session/SessionContext';
-import { Alert, SettingRow, Slider } from '../../components';
+import { Message, SettingRow, Slider } from '../../components';
 import { errorTextFor } from '../shared/errorText';
 import { useLateNotice } from '../shared/useLateNotice';
 import { lateTitle } from './lateTitle';
@@ -24,14 +25,19 @@ interface VolumeProblem {
 /**
  * "Volume at the start" (CD3 SK-13): the speaker's saved default for future sessions, not the level of the
  * running playback (that is in the hero). Manage gets a slider that saves when released; Use alone gets the
- * value as text (FR-AUDIO-005). The answer may come after the user has left the page: then it is told as a toast.
- * While the slider is in use it shows its own value, so a live re-read cannot move it.
+ * value as text (FR-AUDIO-005). The released value shows at once and is saved without a word (ADR 0145, D-262):
+ * one request runs at a time, the last value wins, and only a failure is told, in place or, once the user has left
+ * the page, as a toast. A live re-read moves neither a slider in use nor a value on its way.
  */
 export function SavedVolumeRow({ speaker, onSaved, onGone, onReload }: SavedVolumeRowProps) {
   const { api, refreshMe } = useSession();
   const intl = useIntl();
+  /** The value under the finger or the key. */
   const [draft, setDraft] = useState<number | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  /** The released value until the server has answered. */
+  const [wanted, setWanted] = useState<number | null>(null);
+  /** The same for the running save, which sends it when it differs from what it sent; null while none runs. */
+  const wantedNow = useRef<number | null>(null);
   const [problem, setProblem] = useState<VolumeProblem | null>(null);
   const late = useLateNotice();
 
@@ -53,29 +59,43 @@ export function SavedVolumeRow({ speaker, onSaved, onGone, onReload }: SavedVolu
   }
 
   async function save(value: number) {
-    if (!api || isSaving) {
-      return;
-    }
-    if (value === speaker.savedVolume) {
-      setDraft(null);
-      return;
-    }
-    setIsSaving(true);
-    setProblem(null);
-    const result = await callApi(() =>
-      api.client.PATCH('/speakers/{speakerId}', {
-        params: { path: { speakerId: speaker.id } },
-        body: { savedVolume: value },
-      }),
-    );
-    setIsSaving(false);
-    // The slider goes back to what the server confirms (or the last confirmed value on failure).
     setDraft(null);
-    if (result.ok) {
-      onSaved(result.data);
+    const isRunning = wantedNow.current !== null;
+    if (!api || (!isRunning && value === speaker.savedVolume)) {
       return;
     }
-    const { error } = result;
+    setProblem(null);
+    setWanted(value);
+    wantedNow.current = value;
+    if (isRunning) {
+      return;
+    }
+    let failure: NormalizedApiError | null = null;
+    for (let sent: number | null = null; wantedNow.current !== sent && late.isSameUser(); ) {
+      sent = wantedNow.current;
+      const result = await callApi(() =>
+        api.client.PATCH('/speakers/{speakerId}', {
+          params: { path: { speakerId: speaker.id } },
+          body: { savedVolume: sent! },
+        }),
+      );
+      // A value released meanwhile does not depend on this one: it is sent also after a refusal.
+      failure = result.ok ? null : result.error;
+      if (result.ok) {
+        onSaved(result.data);
+      } else if (result.error.code === 'not_found') {
+        break;
+      }
+    }
+    wantedNow.current = null;
+    // The slider shows what the server confirmed last.
+    setWanted(null);
+    if (failure) {
+      tellFailure(failure);
+    }
+  }
+
+  function tellFailure(error: NormalizedApiError) {
     if (error.code === 'not_found') {
       onGone();
       return;
@@ -109,7 +129,7 @@ export function SavedVolumeRow({ speaker, onSaved, onGone, onReload }: SavedVolu
         speaker.rights.manage || problem ? (
           <>
             {problem ? (
-              <Alert
+              <Message
                 variant="danger"
                 title={problem.title}
                 body={problem.body}
@@ -120,16 +140,15 @@ export function SavedVolumeRow({ speaker, onSaved, onGone, onReload }: SavedVolu
               <Slider
                 label={title}
                 isLabelHidden
-                value={draft ?? speaker.savedVolume}
+                value={draft ?? wanted ?? speaker.savedVolume}
                 onChange={setDraft}
                 onChangeEnd={(value) => void save(value)}
-                isDisabled={!speaker.online || isSaving}
+                isDisabled={!speaker.online}
                 disabledReason={
                   speaker.online
                     ? undefined
                     : intl.formatMessage({ id: 'speakers.savedVolume.disabledReason' }, { name: speaker.name })
                 }
-                statusText={isSaving ? intl.formatMessage({ id: 'speakers.savedVolume.saving' }) : undefined}
               />
             ) : null}
           </>

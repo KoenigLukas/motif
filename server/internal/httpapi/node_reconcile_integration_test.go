@@ -178,6 +178,7 @@ func (f *reconcileFixture) run() { f.rec.ReconcileNow(f.t.Context(), uuid.UUID(f
 // audience gets speaker changed; an equal output changes nothing and
 // publishes nothing), ADR 0075 point 6 (the node wins the output)
 func TestNodeReconcileOutputFollowsNodeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newReconcileFixture(t)
 	f.node.status = f.status("hdmi", 100)
 	f.run()
@@ -221,6 +222,7 @@ func (f *reconcileFixture) nodeSession(session uuid.UUID) {
 // with the saved volume as idleVolume; a failed stop is logged and retried at
 // the next return), NFR-PLAY-001, ADR 0078 point 5
 func TestNodeReconcileStopsUnknownSessionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newReconcileFixture(t)
 	f.rdb.exec(`UPDATE speakers SET saved_volume = 40 WHERE id = $1`, f.deck)
 	unknown := uuid.MustParse("0190a8c0-0000-7000-8000-0000000000aa")
@@ -248,6 +250,7 @@ func TestNodeReconcileStopsUnknownSessionWithPostgreSQL(t *testing.T) {
 // Verifies: FR-SPKR-004 (a speaker removed during the node call is left
 // alone: no update, no event, no volume call)
 func TestNodeReconcileRemovedSpeakerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newReconcileFixture(t)
 	f.rdb.exec(`UPDATE speakers SET saved_volume = 40 WHERE id = $1`, f.deck)
 	f.node.status = f.status("hdmi", 75)

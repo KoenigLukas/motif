@@ -538,6 +538,7 @@ func (s *appServer) EditQueue(ctx context.Context, req appapi.EditQueueRequestOb
 		s.details.add(id, plan.library, plan.items)
 	}
 	if changed {
+		s.next.Kick(store.UUIDOf(id))
 		s.publish(ctx, events.Changed(events.ResourceQueue, store.UUIDOf(id)), aud)
 		s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(id)), aud)
 	}

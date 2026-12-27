@@ -1,6 +1,7 @@
 import { useNow } from '../../hooks/useTimers';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
+import { useNavigate } from 'react-router';
 import { callApi, callWithApi, noClient, type PendingSpeaker, type Speaker } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
@@ -11,6 +12,7 @@ import {
   EntityIcon,
   Fingerprint,
   Link,
+  Message,
   SectionPane,
   SettingRow,
   SettingRows,
@@ -116,6 +118,7 @@ export function AdminPendingSpeakersPage() {
   const { api, refreshMe } = useSession();
   const intl = useIntl();
   const { addToast } = useToast();
+  const navigate = useNavigate();
   const countId = useId();
 
   const pending = useAdminResource<PendingData>(async (signal) => {
@@ -255,14 +258,19 @@ export function AdminPendingSpeakersPage() {
         <AdoptedNotice key={adopted.id} speaker={adopted} onDismiss={() => setAdopted(null)} />
       ) : null}
       {notice ? (
-        <div className={styles.noticeBody}>
-          <Alert variant="warning" title={notice.text} onDismiss={() => setNotice(null)} />
-          {notice.speakerId ? (
-            <Link variant="inline" href={`/speakers/${notice.speakerId}`}>
-              {intl.formatMessage({ id: 'admin.pending.openSpeaker' })}
-            </Link>
-          ) : null}
-        </div>
+        <Message
+          variant="warning"
+          title={notice.text}
+          action={
+            notice.speakerId
+              ? {
+                  label: intl.formatMessage({ id: 'admin.pending.openSpeaker' }),
+                  onPress: () => void navigate(`/speakers/${notice.speakerId}`),
+                }
+              : undefined
+          }
+          onDismiss={() => setNotice(null)}
+        />
       ) : null}
       <AdminListState
         loadingText={intl.formatMessage({ id: 'admin.pending.loading' })}

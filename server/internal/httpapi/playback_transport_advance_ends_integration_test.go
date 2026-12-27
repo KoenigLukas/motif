@@ -29,10 +29,17 @@ type endsFixture struct {
 	sid  uuid.UUID
 	deck pgtype.UUID
 	dir  string
+	lib  string
 	job  *playback.ItemEnds
 }
 
 func newEndsFixture(t *testing.T, durations ...time.Duration) *endsFixture {
+	t.Helper()
+	return newEndsFixtureWith(t, func(*endsFixture) {}, durations...)
+}
+
+// newEndsFixtureWith calls setup before the playback starts.
+func newEndsFixtureWith(t *testing.T, setup func(*endsFixture), durations ...time.Duration) *endsFixture {
 	t.Helper()
 	f := &endsFixture{startFixture: newStartFixture(t), dir: t.TempDir(), job: playback.NewItemEnds()}
 	f.job.Bind(f.app.endItem, 2)
@@ -42,9 +49,10 @@ func newEndsFixture(t *testing.T, durations ...time.Duration) *endsFixture {
 	for i, d := range durations {
 		write(t, f.file(i), wavOf(d))
 	}
-	lib := f.fileLibrary("Music", f.dir)
+	f.lib = f.fileLibrary("Music", f.dir)
 	f.drain()
-	f.s = decodeTransportStarted(t, f.post(fileStartBody("speaker", f.deck, lib, itemIDOf("album")), f.bert))
+	setup(f)
+	f.s = decodeTransportStarted(t, f.post(fileStartBody("speaker", f.deck, f.lib, itemIDOf("album")), f.bert))
 	f.sid = uuid.MustParse(f.s.ID)
 	received(f.bertSub)
 	f.media.takeCalls()
@@ -107,6 +115,7 @@ func (f *endsFixture) play(ms int) string {
 // ADR 0073 points 3, 5 and 6 (each new item passes the decoder; the
 // natural end needs no hop to lobby)
 func TestNaturalEndWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 4*time.Second, 3*time.Second)
 	sid := sessionUUID(t, f.s.ID)
 	keepEndReasons(f.startFixture)
@@ -153,7 +162,8 @@ func TestNaturalEndWithPostgreSQL(t *testing.T) {
 		t.Errorf("the final end left %d sessions", f.sessionCount())
 	}
 	f.wantMediaCalls("exhausted", "stop "+f.s.ID, "remove "+f.s.ID)
-	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid))
+	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), deleted(events.ResourcePlaybackSession, sid),
+		changed(events.ResourceSpeaker, f.deck))
 	var reason *string
 	if err := f.pool.QueryRow(t.Context(), `SELECT reason FROM ended_reasons`).Scan(&reason); err != nil || reason == nil || *reason != "queue_finished" {
 		t.Errorf("end reason of the deleted session = %v (%v), want queue_finished", reason, err)
@@ -174,6 +184,7 @@ func keepEndReasons(f *startFixture) {
 // change and skip nothing and are tried again after one second, logged
 // once), ADR 0066
 func TestNaturalEndRetryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 4*time.Second, 4*time.Second)
 	var buf bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&buf, nil))
@@ -220,6 +231,7 @@ func TestNaturalEndRetryWithPostgreSQL(t *testing.T) {
 // skipped with its kind; a paused next stays paused; a resume whose item no
 // longer opens goes on as next)
 func TestFileTransportMediaWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 4*time.Second, 4*time.Second, 4*time.Second)
 	id := f.s.ID
 	f.clock.Advance(1500 * time.Millisecond)

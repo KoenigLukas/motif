@@ -58,6 +58,7 @@ func (f *startFixture) storedTags(sessionID string) []string {
 // covers), IR-AUDIO-003 (a client's edit bound to the revision it read stays
 // valid while covers come in), DR-AUDIO-003, event audiences
 func TestCoversOfLongQueueComeAfterTheStart(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.queueDetails()
 	patio := f.rdb.room("Patio")
@@ -117,6 +118,7 @@ func TestCoversOfLongQueueComeAfterTheStart(t *testing.T) {
 // item that was removed meanwhile does not come back), NFR-PERM-001 (nothing
 // is told about a playback that is over)
 func TestTitlesOfLongQueueComeAfterTheStart(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.queueDetails()
 	patio := f.rdb.room("Patio")
@@ -175,6 +177,7 @@ func TestTitlesOfLongQueueComeAfterTheStart(t *testing.T) {
 // and its tags are still to be read), FR-AUDIO-014 (an unsupported one is left
 // out and counted)
 func TestQueueableItemsKeepWhatWasNotProbed(t *testing.T) {
+	t.Parallel()
 	files := []library.Entry{{Rel: "a"}, {Rel: "b"}, {Rel: "c"}}
 	items, skipped := queueableItems(files, []library.FileProbe{{Done: true, Supported: true, Tags: library.Tags{Title: "A"}}, {Done: true}, {}})
 	want := []fileItem{{rel: "a", tags: library.Tags{Title: "A"}, probed: true}, {rel: "c"}}
@@ -239,6 +242,7 @@ func (f *startFixture) missing(sessionID string) []int {
 // whole call, keep only their own titles away; a share that never answers is
 // left alone after a few tries)
 func TestQueueDetailsWithUnreadableFiles(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.queueDetails()
 	id := f.openQueue(d, 302)
@@ -268,6 +272,7 @@ func TestQueueDetailsWithUnreadableFiles(t *testing.T) {
 // Verifies: FR-APP-016 (a store that fails while another change holds the
 // session is repeated and loses nothing)
 func TestQueueDetailsStoreAgainAfterAFailure(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.queueDetails()
 	id := f.openQueue(d, 3)
@@ -284,6 +289,7 @@ func TestQueueDetailsStoreAgainAfterAFailure(t *testing.T) {
 
 // Verifies: FR-AUDIO-015 (no file is read for a playback that is over)
 func TestQueueDetailsEndWithTheSession(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.queueDetails()
 	id := f.openQueue(d, 3)

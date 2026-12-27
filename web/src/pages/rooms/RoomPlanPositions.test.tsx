@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -115,6 +115,20 @@ const chip = (name: string) =>
 /** A real press and click on the floor, with the focus moves of a browser. */
 const tapFloor = (user: ReturnType<typeof userEvent.setup>, x: number, y: number) =>
   user.pointer({ keys: '[MouseLeft]', target: floor(), coords: { clientX: x, clientY: fromBottom(y) } });
+
+/**
+ * Runs `then` at the first DOM change for which `found` holds, in the microtask after React's commit: before
+ * the passive effects, where a timer of the browser can run too.
+ */
+function atFirstSight(found: () => boolean, then: () => void) {
+  const observer = new MutationObserver(() => {
+    if (found()) {
+      observer.disconnect();
+      then();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+}
 
 /** Holds the next request of one kind for a position until it is let go; the mock then answers it. */
 function holdNext(method: 'put' | 'delete') {
@@ -541,9 +555,16 @@ describe('FEAT-163.14 moves that are disturbed', { timeout: 30_000 }, () => {
     const { seen } = await openAttic();
     pointer('Down', lamp(), 300, 200);
     pointer('Move', lamp(), 150, 100);
+    // The pointer is let go as soon as the page says so, outside `act`, which would run React's effects first.
+    atFirstSight(
+      () => screen.queryByText('The plan of Attic was deleted.') !== null,
+      () => {
+        const up = createEvent.pointerUp(document.body, { pointerId: 1, clientX: 150, clientY: fromBottom(100) });
+        document.body.dispatchEvent(up);
+      },
+    );
     store.deleteRoomPlanAndEmit(ATTIC);
     expect(await screen.findByText('The plan of Attic was deleted.')).toBeInTheDocument();
-    pointer('Up', document.body, 150, 100);
     controls.putRoomPlanExternally(ATTIC, { width: 600, height: 400 });
     expect(await screen.findByRole('list', { name: 'Not placed' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Attic lamp, .* from the left/ })).not.toBeInTheDocument();
@@ -588,7 +609,7 @@ describe('FEAT-163.14 moves that are disturbed', { timeout: 30_000 }, () => {
     await tapFloor(user, 100, 50);
     await tapFloor(user, 200, 150);
     await tapFloor(user, 500, 350);
-    expect(marker('Attic lamp', '5 m from the left, 3.5 m from the bottom, Saving')).toBeInTheDocument();
+    expect(marker('Attic lamp', '5 m from the left, 3.5 m from the bottom')).toBeInTheDocument();
     await settle();
     expect(bodies(seen)).toEqual([{ x: 100, y: 50 }]);
     release();
@@ -731,8 +752,20 @@ describe('FEAT-163.14 moves that are disturbed', { timeout: 30_000 }, () => {
     const { user } = await openAttic();
     store.setFault(`/rooms/${ATTIC}/plan/positions/${RADIO}`, { kind: 'network', once: true });
     chip('Attic radio').focus();
+    // The focus at the moment the chip is back: on the body, the focus rescue of a live read takes it to the heading.
+    const radioChip = () => screen.queryByRole('button', { name: /^Attic radio, Not placed/ });
+    let left = false;
+    let focusedOnReturn: Element | null = null;
+    atFirstSight(
+      () => {
+        left ||= radioChip() === null;
+        return left && radioChip() !== null;
+      },
+      () => (focusedOnReturn = document.activeElement),
+    );
     await user.keyboard('{Enter}{ArrowUp}');
     expect(await screen.findByText("Attic radio: Can't reach the motif server.")).toBeInTheDocument();
+    await waitFor(() => expect(focusedOnReturn).toBe(radioChip()));
     await waitFor(() => expect(chip('Attic radio')).toHaveFocus());
     await user.keyboard('{ArrowUp}');
     await expectStatus('Attic radio placed, 3 m from the left, 2 m from the bottom.');

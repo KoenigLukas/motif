@@ -5,7 +5,7 @@ import { DECK_WAITING_SESSION, GARDEN_PLAYBACK_SESSION, KITCHEN_PLAYBACK_SESSION
 import { useLayoutEffect, useState } from 'react';
 import { mockServerLifecycle, renderPage, WAIT } from '../../../test/mockApp';
 import { touch } from '../../../test/touch';
-import { CoverDeck } from './CoverDeck';
+import { CoverDeck, DECK_SETTLE_MS } from './CoverDeck';
 
 mockServerLifecycle('playback');
 
@@ -57,5 +57,29 @@ describe('CoverDeck', () => {
     fireEvent.wheel(deck);
     fireEvent.scroll(deck);
     await waitFor(() => expect(onChoose).toHaveBeenCalledWith(KITCHEN_PLAYBACK_SESSION.id));
+  });
+
+  // Verifies: NFR-APP-002
+  it('chooses the cover a swipe brings even when the strip moves only after the deck seemed to rest', async () => {
+    onChoose.mockClear();
+    renderPage('/x', { '/x': <Playing /> });
+    const player = await screen.findByTestId('player', undefined, WAIT);
+    const deck = player.querySelector<HTMLElement>('[data-cover-deck]')!;
+    // jsdom has no layout: three covers of 100 px side by side, the one of Garden (the second) in the middle.
+    Object.defineProperty(deck, 'clientWidth', { value: 100 });
+    [...deck.children].forEach((card, index) => {
+      Object.defineProperties(card, { offsetLeft: { value: index * 100 }, offsetWidth: { value: 100 } });
+    });
+    deck.scrollLeft = 100;
+    const rest = () => act(() => new Promise<void>((resolve) => window.setTimeout(resolve, DECK_SETTLE_MS * 2)));
+    touch(deck, 'touchStart', { y: 100 });
+    touch(deck, 'touchEnd');
+    await rest();
+    expect(onChoose).not.toHaveBeenCalled();
+    // A busy browser delivers the scroll of the swipe only now.
+    deck.scrollLeft = 0;
+    fireEvent.scroll(deck);
+    await rest();
+    expect(onChoose).toHaveBeenCalledWith(KITCHEN_PLAYBACK_SESSION.id);
   });
 });

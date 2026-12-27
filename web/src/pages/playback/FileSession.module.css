@@ -39,6 +39,13 @@
   composes: keyRow from './player/PlayerKeys.module.css';
 }
 
+/* Beside Stop the row follows its keys: 4 x 44 px, a 72 px disc and the gaps. */
+@media (min-width: 768px) {
+  .keyRow:has(button) {
+    flex: 0 1 19rem;
+  }
+}
+
 .middle {
   composes: middle from './player/PlayerKeys.module.css';
 }

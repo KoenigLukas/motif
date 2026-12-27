@@ -118,7 +118,7 @@ describe('C5.6 session view texts', () => {
   });
 
   // Verifies: FR-AUDIO-017 (Natural end)
-  it('QU-6 the last file was over only for a connected file session, repeat off, at its known end', () => {
+  it('QU-6 the last song was over only for a connected file session, repeat off, at its known end', () => {
     const file = {
       queueRevision: 1,
       currentPosition: 2,

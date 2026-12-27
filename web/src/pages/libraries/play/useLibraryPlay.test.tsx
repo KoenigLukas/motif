@@ -111,6 +111,21 @@ describe('useLibraryPlay', { timeout: 30_000 }, () => {
     });
   });
 
+  // Verifies: FR-AUDIO-014 (a pressed song continues with its folder, D-264)
+  it('sends continueFolder for a song, so the songs after it follow', async () => {
+    const bodies: { source: object }[] = [];
+    const user = await open('Attic', 'queue', () => {
+      server.use(
+        http.post('*/playback/sessions', async ({ request }) => {
+          bodies.push((await request.clone().json()) as { source: object });
+        }),
+      );
+    });
+    await press(user, 'Play Welcome.mp3 in Attic');
+    await waitFor(() => expect(bodies).toHaveLength(1), WAIT);
+    expect(bodies[0]!.source).toEqual({ kind: 'file', libraryId: LIBRARY_IDS.musicLibrary, itemId: expect.any(String), continueFolder: true });
+  });
+
   // Verifies: FR-APP-017, FR-PLAY-002
   it('asks in a place that plays; the music plays on until "Play now", which stops it first', async () => {
     const user = await open('Patio');
@@ -306,7 +321,7 @@ describe('useLibraryPlay', { timeout: 30_000 }, () => {
     store.libraries.queueLimit = 2;
     await press(user, button);
     expect(await screen.findByText(message, {}, WAIT)).toBeInTheDocument();
-    expect(screen.getByText('Only the first 5,000 files are in the queue.')).toBeInTheDocument();
+    expect(screen.getByText('Only the first 5,000 songs are in the queue.')).toBeInTheDocument();
   });
 
   // Verifies: FR-APP-003, FR-APP-017

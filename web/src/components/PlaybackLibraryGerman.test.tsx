@@ -25,9 +25,9 @@ describe('Playback, library and rights components in German', () => {
     );
     expect(screen.getByRole('button', { name: 'Wiedergabe auf Terrasse pausieren' })).toBeTruthy();
     expect(
-      screen.getByRole('button', { name: 'Wiedergabe auf Terrasse beenden: Es gibt keine nächste Datei' }),
+      screen.getByRole('button', { name: 'Wiedergabe auf Terrasse beenden: Es gibt keinen nächsten Song' }),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Vorherige Datei auf Terrasse' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Vorheriger Song auf Terrasse' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Wiederholen ist auf Terrasse aus. Zu „Alle wiederholen“ wechseln' }),
     ).toBeTruthy();

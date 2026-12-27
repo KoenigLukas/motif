@@ -1,6 +1,6 @@
 import { useIntl } from 'react-intl';
 import type { Library, LibrarySort } from '../../api';
-import { LIBRARY_SORTS, SegmentLinks, Segments } from '../../components';
+import { EntityIcon, LIBRARY_SORTS, SegmentLinks, Segments } from '../../components';
 import { ReadOnlyMark } from './ReadOnlyMark';
 
 /** The page with all libraries as tiles (LF-1a), in the sort chosen here. */
@@ -22,9 +22,15 @@ export function LibrarySwitch({ libraries, currentId, href, isReadOnly = false }
   return (
     <SegmentLinks
       label={intl.formatMessage({ id: 'libraries.pane.listLabel' })}
-      items={libraries.map(({ id, name }) => ({
+      items={libraries.map(({ id, name, symbol }) => ({
         href: href(id),
-        label: isReadOnly && id === currentId ? <>{name}<ReadOnlyMark /></> : name,
+        label: (
+          <>
+            {symbol ? <EntityIcon kind="library" entity={{ name, symbol }} size="sm" /> : null}
+            {name}
+            {isReadOnly && id === currentId ? <ReadOnlyMark /> : null}
+          </>
+        ),
         isCurrent: id === currentId,
       }))}
     />

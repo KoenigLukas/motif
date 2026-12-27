@@ -750,6 +750,13 @@ function SheetBody({
       clearFocusSource();
     }
   }, [focusSource, clearFocusSource]);
+  // A library that is offered only now preselects Files (BL-1): a focus on the source that was selected goes along.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && active.type === 'radio' && !active.checked && bodyRef.current?.contains(active)) {
+      bodyRef.current.querySelector<HTMLInputElement>(`input[name="${active.name}"]:checked`)?.focus();
+    }
+  }, [files.source]);
   const targetBlock = startBlock(intl, target, data, firstState);
   // BL-2: Files starts only with a choice, after the state rules of SP-8.
   const needsChoice = files.source === 'files' && files.choice === null;

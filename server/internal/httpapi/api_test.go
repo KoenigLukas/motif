@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -195,8 +196,8 @@ type operation = operations.Operation
 // publicOnly admits rule kind public only.
 type publicOnly struct{}
 
-func (publicOnly) Admit(w http.ResponseWriter, r *http.Request, kind string) *http.Request {
-	if kind == "public" {
+func (publicOnly) Admit(w http.ResponseWriter, r *http.Request, op operations.Operation) *http.Request {
+	if op.Authorization.Kind == "public" {
 		return r
 	}
 	WriteError(w, errcode.Unauthenticated, "Authentication is required.")
@@ -278,6 +279,36 @@ func TestPanicRecovery(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 	if rec.Code != 500 || !strings.Contains(rec.Body.String(), `"internal_error"`) {
 		t.Errorf("got %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Verifies: NFR-OPS-004 (the request log does not show a request the client
+// cancelled as a fault of the server, BUG-131)
+func TestRequestLogOfCancelledRequest(t *testing.T) {
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	for _, tc := range []struct {
+		name         string
+		ctx          context.Context
+		answer, want int
+	}{
+		{"client gone", gone, 500, 499},
+		{"a fault", t.Context(), 500, 500},
+		{"answered before the client left", gone, 200, 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			h := logRequests("listRooms", "GET /api/v1/rooms", slog.New(slog.NewJSONHandler(&logs, nil)),
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tc.answer) }))
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(tc.ctx, http.MethodGet, "/", nil))
+			if rec.Code != tc.answer {
+				t.Errorf("answered %d, want %d", rec.Code, tc.answer)
+			}
+			if want := fmt.Sprintf(`"status":%d`, tc.want); !strings.Contains(logs.String(), want) {
+				t.Errorf("log lacks %s: %s", want, logs.String())
+			}
+		})
 	}
 }
 

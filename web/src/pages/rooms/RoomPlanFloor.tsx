@@ -106,11 +106,7 @@ export function RoomPlanFloor({ roomName, plan, markers, placedCount, memberCoun
           const words = [
             positionText(intl, point.x, point.y),
             ...markWords(intl, member, mark),
-            ...(state === 'saving'
-              ? [intl.formatMessage({ id: 'rooms.plan.saving' })]
-              : state === 'keys'
-                ? [intl.formatMessage({ id: 'rooms.plan.unsaved' })]
-                : []),
+            ...(state === 'keys' ? [intl.formatMessage({ id: 'rooms.plan.unsaved' })] : []),
           ];
           return (
             <Puck
@@ -125,12 +121,7 @@ export function RoomPlanFloor({ roomName, plan, markers, placedCount, memberCoun
                       label: intl.formatList([member.name, ...words], { type: 'unit', style: 'long' }),
                       pressed: controls.selectedId === member.id,
                       state,
-                      stateText:
-                        state === 'saving'
-                          ? intl.formatMessage({ id: 'rooms.plan.saving' })
-                          : state === 'keys'
-                            ? intl.formatMessage({ id: 'rooms.plan.unsaved' })
-                            : undefined,
+                      stateText: state === 'keys' ? intl.formatMessage({ id: 'rooms.plan.unsaved' }) : undefined,
                       describedBy: controls.helpId,
                       register: controls.markerRef(member.id),
                       props: controls.controlProps(member.id),

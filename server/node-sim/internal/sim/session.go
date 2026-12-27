@@ -33,7 +33,9 @@ type localSession struct {
 	muted       bool
 	// authorityDeadline is empty until authority is granted (A5.2).
 	authorityDeadline time.Time
-	preVolume         int // the saved volume restored when the session ends
+	// grantBy clears a session never granted: prepare plus the hard bound.
+	grantBy   time.Time
+	preVolume int // the saved volume restored when the session ends
 	// prepOutput and prepVolume are the settings of the prepare request, to
 	// tell an idempotent repeat from a conflicting one.
 	prepOutput string

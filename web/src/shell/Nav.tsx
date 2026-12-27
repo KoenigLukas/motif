@@ -16,6 +16,7 @@ import overlay from '../components/Overlay.module.css';
 import vhStyles from '../components/visuallyHidden.module.css';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { AdminIcon, ChevronRightIcon, CloseIcon, EllipsisIcon, SignOutIcon } from '../icons';
+import { joinClasses } from '../components/classNames';
 import { isWithin } from '../components/paths';
 import styles from './Nav.module.css';
 
@@ -212,14 +213,14 @@ export function Nav({
             {adminEntry ? <li className={`${styles.navItem} ${styles.apart}`}>{adminEntry}</li> : null}
             <li className={`${styles.navItem} ${styles.profileItem} ${adminEntry ? '' : styles.apart}`}>
               {profileEntry}
-              <IconButton
-                aria-label={signOutLabel}
-                isPending={isSigningOut}
-                onPress={onSignOut}
-                className={styles.signOut}
-              >
-                <SignOutIcon />
-              </IconButton>
+            </li>
+            <li className={styles.navItem}>
+              <Button isPending={isSigningOut} onPress={onSignOut} className={joinClasses(styles.navLink, styles.signOut)}>
+                <span className={styles.navIconWrap} aria-hidden="true">
+                  <SignOutIcon className={styles.navIcon} />
+                </span>
+                {label(signOutLabel)}
+              </Button>
             </li>
           </>
         )}

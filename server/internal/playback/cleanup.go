@@ -211,6 +211,10 @@ func finishOldEnd(ctx context.Context, pool *pgxpool.Pool, id pgtype.UUID, relea
 		if _, err := q.DeleteSessionMembers(dctx, db.DeleteSessionMembersParams{SessionID: id, SpeakerIds: released}); err != nil {
 			return false, err
 		}
+		// A released capture node no longer counts as taking part (BUG-097).
+		if err := q.ClearReleasedCapture(dctx, db.ClearReleasedCaptureParams{ID: id, SpeakerIds: released}); err != nil {
+			return false, err
+		}
 	}
 	if _, err := q.SetAllSessionMembersStatus(dctx, db.SetAllSessionMembersStatusParams{ID: id, MemberStatus: string(appapi.SessionMemberStatusStopUnconfirmed)}); err != nil {
 		return false, err

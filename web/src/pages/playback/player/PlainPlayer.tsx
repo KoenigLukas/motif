@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { callWithApi, readRememberedPhones, type PlaybackSession } from '../../../api';
-import { Alert, IconButton } from '../../../components';
+import { Alert, IconButton, Message } from '../../../components';
 import { useResource } from '../../../hooks/useResource';
 import { useLatest, useNow } from '../../../hooks/useTimers';
 import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from '../../../icons';
@@ -13,6 +13,7 @@ import { useFileControl } from './PlaybackBarFile';
 import { PlayerWords } from './PlayerWords';
 import { skipName } from './skipName';
 import vhStyles from '../../../components/visuallyHidden.module.css';
+import { KeysWithStop } from './StopPlace';
 import styles from './PlainPlayer.module.css';
 
 /**
@@ -135,18 +136,8 @@ function WaitingPanel({
 }
 
 /** The transport `playbackAbilities` offers, for a playback without a queue. */
-function PlainKeys({
-  session,
-  name,
-  refresh,
-  keyStart,
-}: {
-  readonly session: PlaybackSession;
-  readonly name: string;
-  readonly refresh: () => void;
-  /** Phone: the key at the start of the row that opens the speakers. */
-  readonly keyStart: ReactNode;
-}) {
+function PlainKeys({ context, name }: { readonly context: SessionSlotContext; readonly name: string }) {
+  const { session, refresh, keyStart } = context;
   const intl = useIntl();
   const control = useFileControl(session);
   const { pending, error } = control;
@@ -173,57 +164,59 @@ function PlainKeys({
   };
   return (
     <>
-      {error ? <Alert variant={error.kind === 'unconfirmed' ? 'warning' : 'danger'} title={error.text} /> : null}
-      <div className={styles.keyRow}>
-        {keyStart}
-        {hasKeys ? (
-          <div
-            role="group"
-            className={styles.keys}
-            aria-label={intl.formatMessage({ id: 'components.transport.group' }, target)}
-            data-region="transport"
-          >
-            {can.previous ? (
-              <IconButton
-                {...press(pending === 'previous', control.pressPrevious)}
-                className={styles.previous}
-                aria-label={skipName(intl, can, 'previous', pending === 'previous', name)}
-                tooltip={intl.formatMessage({ id: 'components.transport.previous' })}
-              >
-                <SkipBackIcon />
-              </IconButton>
-            ) : null}
-            {can.toggle ? (
-              <IconButton
-                {...press(false, control.press)}
-                className={styles.play}
-                aria-label={intl.formatMessage(
-                  { id: `components.transport.${can.toggle}Name` },
-                  target,
-                )}
-                tooltip={intl.formatMessage({
-                  id: can.toggle === 'pause' ? 'common.action.pause' : 'components.transport.resume',
-                })}
-              >
-                {can.toggle === 'pause' ? <PauseIcon /> : <PlayIcon />}
-              </IconButton>
-            ) : null}
-            {can.next ? (
-              <IconButton
-                {...press(pending === 'next', control.pressNext)}
-                className={styles.next}
-                aria-label={skipName(intl, can, 'next', pending === 'next', name)}
-                tooltip={intl.formatMessage({ id: 'common.action.next' })}
-              >
-                <SkipForwardIcon />
-              </IconButton>
-            ) : null}
-          </div>
-        ) : (
-          <span />
-        )}
-        {keyStart ? <span className={styles.balance} aria-hidden="true" /> : null}
-      </div>
+      {error ? <Message variant={error.kind === 'unconfirmed' ? 'warning' : 'danger'} title={error.text} /> : null}
+      <KeysWithStop context={context}>
+        <div className={styles.keyRow}>
+          {keyStart}
+          {hasKeys ? (
+            <div
+              role="group"
+              className={styles.keys}
+              aria-label={intl.formatMessage({ id: 'components.transport.group' }, target)}
+              data-region="transport"
+            >
+              {can.previous ? (
+                <IconButton
+                  {...press(pending === 'previous', control.pressPrevious)}
+                  className={styles.previous}
+                  aria-label={skipName(intl, can, 'previous', pending === 'previous', name)}
+                  tooltip={intl.formatMessage({ id: 'components.transport.previous' })}
+                >
+                  <SkipBackIcon />
+                </IconButton>
+              ) : null}
+              {can.toggle ? (
+                <IconButton
+                  {...press(false, control.press)}
+                  className={styles.play}
+                  aria-label={intl.formatMessage(
+                    { id: `components.transport.${can.toggle}Name` },
+                    target,
+                  )}
+                  tooltip={intl.formatMessage({
+                    id: can.toggle === 'pause' ? 'common.action.pause' : 'components.transport.resume',
+                  })}
+                >
+                  {can.toggle === 'pause' ? <PauseIcon /> : <PlayIcon />}
+                </IconButton>
+              ) : null}
+              {can.next ? (
+                <IconButton
+                  {...press(pending === 'next', control.pressNext)}
+                  className={styles.next}
+                  aria-label={skipName(intl, can, 'next', pending === 'next', name)}
+                  tooltip={intl.formatMessage({ id: 'common.action.next' })}
+                >
+                  <SkipForwardIcon />
+                </IconButton>
+              ) : null}
+            </div>
+          ) : (
+            <span />
+          )}
+          {keyStart ? <span className={styles.balance} aria-hidden="true" /> : null}
+        </div>
+      </KeysWithStop>
     </>
   );
 }
@@ -242,7 +235,7 @@ export function PlainPlayer({
   readonly announce: (text: string) => void;
 }) {
   const intl = useIntl();
-  const { session, originName, keyStart } = context;
+  const { session, originName } = context;
   const { sourceStatus } = session;
   return (
     <section
@@ -250,18 +243,13 @@ export function PlainPlayer({
       aria-labelledby={context.headingId}
       data-region="now-playing"
     >
-      <PlayerWords session={session} />
+      <PlayerWords session={session} attachStop={context.isPhone ? context.attachStop : undefined} />
       {sourceStatus === 'source_error' ? (
         <Alert variant="danger" title={intl.formatMessage({ id: 'playback.session.sourceFailed' })} />
       ) : null}
       {sourceStatus === 'reconnect_wait' ? <ReconnectLine deadline={session.sourceDeadlineAt ?? null} /> : null}
       {sourceStatus === 'waiting' ? <WaitingPanel context={context} pairing={pairing} announce={announce} /> : null}
-      <PlainKeys
-        session={session}
-        name={originName ?? intl.formatMessage({ id: 'playback.file.thisPlayback' })}
-        refresh={context.refresh}
-        keyStart={keyStart}
-      />
+      <PlainKeys context={context} name={originName ?? intl.formatMessage({ id: 'playback.file.thisPlayback' })} />
       <p className={vhStyles.visuallyHidden}>
         {sourceStatus === 'connected' ? intl.formatMessage({ id: 'playback.session.phoneConnected' }) : null}
       </p>

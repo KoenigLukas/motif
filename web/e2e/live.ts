@@ -75,8 +75,8 @@ export async function waitForOpenStreams(page: Page, total: number): Promise<voi
     .toBe(total);
 }
 
-/** The shell's Connection status notice (a polite region that exists from the start). */
-export const noticeRegion = (page: Page): Locator => page.locator('[data-connection-notice]');
+/** The failures told in the shell's row of messages, a lost connection among them (D-277). */
+export const failureMessages = (page: Page): Locator => page.locator('[data-message="danger"]');
 
 /*
  * Integrated runs (docs/integration.md): the page talks to the real server, so streams and requests

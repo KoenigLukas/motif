@@ -54,8 +54,8 @@ func (UnimplementedApp) ClearRoomSpeakerPosition(context.Context, appapi.ClearRo
 	return nil, ErrNotImplemented
 }
 
-// ClearSpeakerPosition answers ErrNotImplemented (DELETE /speakers/{speakerId}/position).
-func (UnimplementedApp) ClearSpeakerPosition(context.Context, appapi.ClearSpeakerPositionRequestObject) (appapi.ClearSpeakerPositionResponseObject, error) {
+// CreateDeviceToken answers ErrNotImplemented (POST /auth/device-tokens).
+func (UnimplementedApp) CreateDeviceToken(context.Context, appapi.CreateDeviceTokenRequestObject) (appapi.CreateDeviceTokenResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -249,6 +249,11 @@ func (UnimplementedApp) ListMyBluetoothPhones(context.Context, appapi.ListMyBlue
 	return nil, ErrNotImplemented
 }
 
+// ListMyDeviceTokens answers ErrNotImplemented (GET /me/device-tokens).
+func (UnimplementedApp) ListMyDeviceTokens(context.Context, appapi.ListMyDeviceTokensRequestObject) (appapi.ListMyDeviceTokensResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ListMySessions answers ErrNotImplemented (GET /me/sessions).
 func (UnimplementedApp) ListMySessions(context.Context, appapi.ListMySessionsRequestObject) (appapi.ListMySessionsResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -389,8 +394,18 @@ func (UnimplementedApp) ResumePlayback(context.Context, appapi.ResumePlaybackReq
 	return nil, ErrNotImplemented
 }
 
+// RevokeCurrentDeviceToken answers ErrNotImplemented (POST /auth/device-tokens/revoke-current).
+func (UnimplementedApp) RevokeCurrentDeviceToken(context.Context, appapi.RevokeCurrentDeviceTokenRequestObject) (appapi.RevokeCurrentDeviceTokenResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // RevokeInvitation answers ErrNotImplemented (POST /invitations/{invitationId}/revoke).
 func (UnimplementedApp) RevokeInvitation(context.Context, appapi.RevokeInvitationRequestObject) (appapi.RevokeInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// RevokeMyDeviceToken answers ErrNotImplemented (DELETE /me/device-tokens/{deviceTokenId}).
+func (UnimplementedApp) RevokeMyDeviceToken(context.Context, appapi.RevokeMyDeviceTokenRequestObject) (appapi.RevokeMyDeviceTokenResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -426,11 +441,6 @@ func (UnimplementedApp) SetRepeatMode(context.Context, appapi.SetRepeatModeReque
 
 // SetRoomSpeakerPosition answers ErrNotImplemented (PUT /rooms/{roomId}/plan/positions/{speakerId}).
 func (UnimplementedApp) SetRoomSpeakerPosition(context.Context, appapi.SetRoomSpeakerPositionRequestObject) (appapi.SetRoomSpeakerPositionResponseObject, error) {
-	return nil, ErrNotImplemented
-}
-
-// SetSpeakerPosition answers ErrNotImplemented (PUT /speakers/{speakerId}/position).
-func (UnimplementedApp) SetSpeakerPosition(context.Context, appapi.SetSpeakerPositionRequestObject) (appapi.SetSpeakerPositionResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

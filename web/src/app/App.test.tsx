@@ -8,7 +8,7 @@ import { ANNA_USER, MOCK_IDS, type MockScenarioName } from '../mock/scenarios';
 import { sanitizeNextPath } from '../session';
 import { MotifApp } from './index';
 import { PLAYER_CHOICE_KEY } from '../pages/playback/player/PlaybackBarChoice';
-import { latestLocation, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
+import { failures, findFailure, latestLocation, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
 
 const { server, store } = mockServerLifecycle('user', {
   afterEach: () => {
@@ -167,7 +167,8 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
 
     await user.click(adminEntry);
     const adminHeading = await screen.findByRole('heading', { level: 1, name: 'Administration' });
-    expect(document.title).toBe('Users - motif');
+    // Speakers wait, so the administration opens on them.
+    expect(document.title).toBe('New speakers - motif');
     expect(adminHeading).toHaveFocus();
     const adminMain = screen.getByRole('main');
     expect(within(adminMain).getByRole('link', { name: /^New speakers/ })).toHaveTextContent('2 waiting');
@@ -216,19 +217,16 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Speakers' }),
     ).toBeInTheDocument();
-    const netErrAlert = await within(screen.getByRole('main')).findByRole('alert');
+    const missing = await within(screen.getByRole('main')).findByText('This could not be loaded.');
     expect(screen.getByRole('navigation', { name: 'Main' })).toHaveTextContent(/Administration/);
 
-    // Revoke admin right in store and return 403 forbidden on Retry -> inline alert + silent getMe removes Administration
+    // Revoke admin right in store and return 403 forbidden on Retry -> message + silent getMe removes Administration
     store.setUser(ANNA_USER);
     // Not once: the shell's background retry of its failed re-read (T9) must see it too.
     store.setFault('/speakers', { kind: 'error', code: 'forbidden' });
-    await user.click(within(netErrAlert).getByRole('button', { name: 'Retry' }));
+    await user.click(within(missing.parentElement!).getByRole('button', { name: 'Retry' }));
 
-    const alert = await within(screen.getByRole('main')).findByRole('alert');
-    await waitFor(() => {
-      expect(alert).toHaveTextContent(errMessage('forbidden'));
-    });
+    const alert = await findFailure(errMessage('forbidden'));
     const details = alert.querySelector('details');
     expect(details).not.toHaveAttribute('open');
     await user.click(within(alert).getByText('Details'));
@@ -362,11 +360,9 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
     expect(window.sessionStorage.getItem(PLAYER_CHOICE_KEY)).toBeNull();
     expect(store.getState().authState).toBe('unauthenticated');
     expect(screen.queryByText('Your session has ended. Sign in again.')).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'First start? Run the setup command on the server host.',
-      ),
-    ).toBeInTheDocument();
+    // The hint for a first start comes only after a refused sign-in.
+    const setupHint = 'First start? Run the setup command on the server host.';
+    expect(screen.queryByText(setupHint)).not.toBeInTheDocument();
 
     // Toggle password visibility and test failed login clears password while keeping username (S1)
     // C1 (CD1 signin.html) marks both fields "(required)" in their visible labels (A10).
@@ -393,6 +389,7 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
     expect(loginAlert).toHaveTextContent(errMessage('invalid_credentials'));
     expect(loginAlert).toHaveTextContent('Code: invalid_credentials');
     expect(usernameInput).toHaveValue('lena');
+    expect(screen.getByText(setupHint)).toBeInTheDocument();
     expect(passwordInput).toHaveValue('');
 
     // Successful sign-in returns to /speakers as Administrator
@@ -551,20 +548,21 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
       '/admin/pending-speakers',
     );
 
-    // Network error renders inline danger alert with collapsed Details and Retry
+    // A network error is told once, in the row of messages (D-277), however much could not be read.
+    // The place that stays empty says so, with Retry.
     cleanup();
     renderApp({ scenario: 'network-error', path: '/speakers' });
     store.setFault('/speakers', { kind: 'network' });
     await screen.findByRole('heading', { level: 1, name: 'Speakers' });
-    const netAlert = await within(screen.getByRole('main')).findByRole('alert');
-    expect(netAlert).toHaveTextContent(en('errors.networkError.message'));
-    expect(netAlert.querySelector('details')).not.toHaveAttribute('open');
-    expect(within(netAlert).getByText(en('errors.networkError.details'))).toBeInTheDocument();
+    const missing = await within(screen.getByRole('main')).findByText('This could not be loaded.');
+    await findFailure(en('errors.networkError.message'));
+    expect(failures()).toHaveLength(1);
 
     store.setFault('/speakers', null);
     store.setFault('/playback/sessions', null);
-    await user.click(within(netAlert).getByRole('button', { name: 'Retry' }));
+    await user.click(within(missing.parentElement!).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No speakers yet.')).toBeInTheDocument();
+    await waitFor(() => expect(failures()).toHaveLength(0));
 
     // Forgot password link opens /recover placeholder
     cleanup();

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
+import { useNavigate } from 'react-router';
 import { callApi, type ApiResult, type PlaybackSession, type RepeatMode } from '../../../api';
 import type { Wish, WishAnswer } from '../../../session/playbackWishes';
 import { useSession } from '../../../session/SessionContext';
-import { Alert, announce, Link } from '../../../components';
+import { announce, Message } from '../../../components';
 import { useTurns } from '../../../hooks/useTurns';
 import { apiErrorTexts, catalogueMessage } from '../../../errors';
+import { placed } from '../originNames';
 import { useLateNotice } from '../../shared/useLateNotice';
-import { mayHaveRestarted, useReceivedSession, type ReceivedSession } from '../FileSessionStale';
+import { mayHaveRestarted, useNewestSession, useReceivedSession, type ReceivedSession } from '../FileSessionStale';
 import { playbackAbilities } from './PlaybackBarAbilities';
 import { queueText } from '../fileQueueText';
 import { notConfirmedText, successText } from '../fileSessionText';
@@ -70,10 +72,10 @@ export function hasTooFewToShuffle(session: PlaybackSession): boolean {
 /**
  * Whether a request still applies to a freshly read session (E2): Next and Previous only for the same
  * file of the same queue, when it cannot have started again meanwhile, and Next never as the end of
- * playback; a seek only within the same current file, whose length is still known; Repeat and Shuffle
- * only while nobody else has changed them.
+ * playback; a seek only within the same current file, whose length is still known; Repeat
+ * only while nobody else has changed it, and Shuffle while it is not yet as asked for.
  */
-function controlStillApplies(kind: ControlKind, received: ReceivedSession, fresh: PlaybackSession, positionMs = 0): boolean {
+function controlStillApplies(kind: ControlKind, received: ReceivedSession, fresh: PlaybackSession, { positionMs = 0, shuffle = false }: ControlValue): boolean {
   const before = received.session;
   if (!offers(fresh, kind)) {
     return false;
@@ -94,7 +96,7 @@ function controlStillApplies(kind: ControlKind, received: ReceivedSession, fresh
     return fresh.file?.repeatMode === before.file?.repeatMode;
   }
   if (kind === 'shuffle') {
-    return fresh.file?.shuffle === before.file?.shuffle && !hasTooFewToShuffle(fresh);
+    return fresh.file?.shuffle !== shuffle && !hasTooFewToShuffle(fresh);
   }
   return (
     !mayHaveRestarted(received, fresh, Date.now()) &&
@@ -171,6 +173,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
   const pendingRef = useRef(false);
   const latest = useRef(session);
   const received = useReceivedSession(wishes.confirmed(session));
+  const { newest, note } = useNewestSession(wishes.confirmed(session));
   const late = useLateNotice();
   useEffect(() => {
     latest.current = session;
@@ -210,7 +213,9 @@ export function useFileControl(session: PlaybackSession): FileControl {
           body: { incarnation: target.incarnation, queueRevision: file?.queueRevision ?? 0, edit: { op: 'shuffle', enabled: shuffle } },
         }),
       );
-      return result.ok ? { ...result, data: target } : result;
+      if (!result.ok) return result;
+      const { incarnation, queueRevision, shuffle: isOn } = result.data;
+      return { ...result, data: { ...target, incarnation, ...(file ? { file: { ...file, queueRevision, shuffle: isOn } } : {}) } };
     };
     const send = (target: PlaybackSession): Promise<ApiResult<PlaybackSession>> =>
       kind === 'shuffle' ? sendShuffle(target) : callApi(() =>
@@ -233,7 +238,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
             }),
       );
     return (async () => {
-      let current = wishes.confirmed(latest.current);
+      let current = newest.current;
       const beforeRead: ReceivedSession =
         received.current?.session === current ? received.current : { session: current, at: Date.now() };
       let result = await send(current);
@@ -248,10 +253,11 @@ export function useFileControl(session: PlaybackSession): FileControl {
           // The re-read failed: say so instead of staying silent.
           next = { kind: 'other', text: catalogueMessage(intl, 'stale_incarnation') };
         } else {
-          const items = typeof reread === 'boolean' ? [wishes.confirmed(latest.current)] : reread.data.items;
+          const items = typeof reread === 'boolean' ? [newest.current] : reread.data.items;
           const fresh = items.find((item) => item.id === current.id);
+          if (fresh !== undefined) note(fresh);
           // Retry once only while the action still applies; otherwise the re-read state shows.
-          if (fresh !== undefined && controlStillApplies(kind, beforeRead, fresh, positionMs)) {
+          if (fresh !== undefined && controlStillApplies(kind, beforeRead, fresh, value)) {
             current = fresh;
             result = await send(current);
             if (!result.ok && isStale(result.error.code)) {
@@ -267,12 +273,20 @@ export function useFileControl(session: PlaybackSession): FileControl {
             ) {
               // The same file, but the request was not sent again: say why nothing happened (as on the page).
               next = { kind: 'other', text: catalogueMessage(intl, 'stale_incarnation') };
+            } else if (
+              fresh !== undefined &&
+              offers(fresh, kind) &&
+              ((kind === 'shuffle' && fresh.file?.shuffle !== shuffle) || (kind === 'repeat' && fresh.file?.repeatMode !== repeatMode))
+            ) {
+              // The button goes back to another state than the one asked for: never without a word.
+              next = { kind: 'other', text: catalogueMessage(intl, 'stale_incarnation') };
             }
             isApplied = false;
             result = { ok: true, data: fresh ?? current, status: 200 };
           }
         }
       }
+      if (result.ok) note(result.data);
       const isRefused = !result.ok || next !== null;
       // What was read shows again before the refusal is told.
       if (isWish && isRefused) wishes.drop(current.id);
@@ -315,12 +329,13 @@ export function useFileControl(session: PlaybackSession): FileControl {
         typeof final !== 'boolean' && final.ok
           ? final.data.items.find((item) => item.id === current.id)
           : undefined;
+      if (seen !== undefined) note(seen);
       if (!late.isHere()) {
         if (next !== null) {
           late.report(current, { variant: next.kind === 'unconfirmed' ? 'warning' : 'danger', title: next.text }, () => undefined);
         }
       } else {
-        setError(next === null ? null : { ...next, at: stateKey(seen ?? wishes.confirmed(latest.current)) });
+        setError(next === null ? null : { ...next, at: stateKey(seen ?? newest.current) });
         if (waitFor > 0) {
           countdown.start(waitFor);
         }
@@ -328,7 +343,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
       return isRefused || !result.ok ? null : { session: result.data, accepted: isApplied };
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- countdown.start and clear are stable
-  }, [api, intl, late, refreshMe, shellReads, wishes, clear, received, countdown.start, wantShuffle]);
+  }, [api, intl, late, refreshMe, shellReads, wishes, clear, received, newest, note, countdown.start, wantShuffle]);
 
   const run = useCallback(
     async (kind: WaitingKind, positionMs = 0): Promise<void> => {
@@ -340,7 +355,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
       try {
         // Next never ends the playback from the bar, also when a Repeat before it was refused (QU-15).
         await takeTurn(async () => {
-          if (kind === 'next' && isLastFile(wishes.confirmed(latest.current))) {
+          if (kind === 'next' && isLastFile(newest.current)) {
             setError((shown) => shown ?? { kind: 'other', text: catalogueMessage(intl, 'stale_incarnation'), at: stateKey(latest.current) });
             return;
           }
@@ -351,7 +366,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
         setPending(null);
       }
     },
-    [intl, wishes, takeTurn, request],
+    [intl, newest, takeTurn, request],
   );
   const wish = useCallback((next: Wish) => {
     if (api === null || pendingRef.current) {
@@ -433,26 +448,33 @@ export function useFileControl(session: PlaybackSession): FileControl {
   };
 }
 
-/** The failed Pause or Resume as an alert line in the bar, with Open playback (QU-15). */
+/** The failed Pause or Resume of the bar or a card, with Open playback (QU-15). */
 export function FileControlAlert({
   session,
   control,
-  className,
+  place,
+  onDismiss,
 }: {
   readonly session: Pick<PlaybackSession, 'id'>;
   readonly control: FileControl;
-  readonly className?: string;
+  /** Named in front of the words where the playback is not the one on screen. */
+  readonly place?: string | undefined;
+  readonly onDismiss?: () => void;
 }) {
   const intl = useIntl();
+  const navigate = useNavigate();
   if (control.error === null) {
     return null;
   }
   return (
-    <div className={className}>
-      <Alert variant={control.error.kind === 'unconfirmed' ? 'warning' : 'danger'} title={control.error.text} />
-      <Link variant="button" href={`/playback/${session.id}`}>
-        {intl.formatMessage({ id: 'shell.playbackBar.openPlayback' })}
-      </Link>
-    </div>
+    <Message
+      variant={control.error.kind === 'unconfirmed' ? 'warning' : 'danger'}
+      title={placed(place, control.error.text)}
+      action={{
+        label: intl.formatMessage({ id: 'shell.playbackBar.openPlayback' }),
+        onPress: () => void navigate(`/playback/${session.id}`),
+      }}
+      onDismiss={onDismiss}
+    />
   );
 }

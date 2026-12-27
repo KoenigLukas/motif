@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,12 +18,17 @@ import {
   AlertWarningIcon,
   CloseIcon,
 } from '../icons';
+import { networkErrorTitle } from '../errors';
+import { mainHeading } from '../hooks/useFocusHelpers';
 import { Button } from './Button';
+import { DetailsDisclosure } from './DetailsDisclosure';
 import { joinClasses } from './classNames';
 import { IconButton } from './IconButton';
 import styles from './Toast.module.css';
 
 export const DEFAULT_TOAST_DURATION_MS = 6000;
+/** A success toast that is only its title: nothing more to read or press (A24). */
+export const PLAIN_SUCCESS_TOAST_DURATION_MS = 3000;
 /** Toasts of one `mergeKey` added within this time become one (live-updates flow N4). */
 export const TOAST_MERGE_WINDOW_MS = 1000;
 
@@ -31,6 +37,8 @@ export type ToastVariant = 'success' | 'info' | 'warning' | 'danger' | 'error';
 export interface ToastAction {
   label: string;
   onPress: () => void;
+  /** The action runs: the button shows it and takes no second press. */
+  isPending?: boolean;
 }
 
 export interface ToastInput {
@@ -38,7 +46,13 @@ export interface ToastInput {
   variant: ToastVariant;
   title: string;
   body?: string;
+  /** The code or cause behind a collapsed "Details" (M2). */
+  details?: string;
   action?: ToastAction;
+  /** Called when the message is closed or its time is over, not when its component takes it back. */
+  onDismiss?: () => void;
+  /** New words for the message with this `id` take the place of the old ones without a new entrance. */
+  keepsPlace?: boolean;
   durationMs?: number;
   /** Stays until dismissed, like an error toast (A24). Default true for warnings; pass false to auto-dismiss. */
   persistent?: boolean;
@@ -96,18 +110,81 @@ function renderToastIcon(variant: ToastVariant) {
   }
 }
 
+/** The shortest time a toast that closes by itself stays; a longer `durationMs` wins. */
+function minimumDuration(toast: ToastRecord): number {
+  const plainSuccess = toast.variant === 'success' && !toast.body && !toast.action;
+  return plainSuccess ? PLAIN_SUCCESS_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS;
+}
+
+/** Whether the message stays until it is closed: errors always, warnings unless they say otherwise (A24). */
+function isLasting(toast: ToastRecord): boolean {
+  return isErrorVariant(toast.variant) || (toast.persistent ?? toast.variant === 'warning');
+}
+
+/**
+ * What stays is shown once: the same words told by several requests are one message, and so is
+ * everything that says the server cannot be reached. Its action runs the action of each.
+ */
+export function groupToasts(toasts: readonly ToastRecord[], connectionTitle: string): ToastRecord[][] {
+  const groups = new Map<string, ToastRecord[]>();
+  for (const toast of toasts) {
+    const key = !isLasting(toast)
+      ? `one ${toast.id}`
+      : toast.title === connectionTitle
+        ? 'connection'
+        : `${normalizeStyleKey(toast.variant)} ${toast.title} ${toast.body ?? ''}`;
+    groups.set(key, [...(groups.get(key) ?? []), toast]);
+  }
+  return [...groups.values()];
+}
+
+/** One message for a group: the words of the first that has them. */
+function mergedToast(group: readonly ToastRecord[]): ToastRecord {
+  const [first] = group as readonly [ToastRecord];
+  if (group.length === 1) {
+    return first;
+  }
+  const actions = group.flatMap(({ action }) => (action ? [action] : []));
+  const [action] = actions;
+  return {
+    ...first,
+    body: group.find(({ body }) => body)?.body,
+    details: group.find(({ details }) => details)?.details,
+    action: action && {
+      label: action.label,
+      isPending: actions.some(({ isPending }) => isPending),
+      onPress: () => actions.forEach(({ onPress }) => onPress()),
+    },
+  };
+}
+
 interface ToastItemProps {
   toast: ToastRecord;
-  onDismiss: (id: string) => void;
+  onDismiss: () => void;
 }
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const intl = useIntl();
-  const isError = isErrorVariant(toast.variant);
-  const persistent = toast.persistent ?? toast.variant === 'warning';
-  const effectiveDuration = isError || persistent
+  const itemRef = useRef<HTMLDivElement>(null);
+  // The latest: the timer runs on when the words of a message change.
+  const onDismissRef = useRef(onDismiss);
+  useLayoutEffect(() => {
+    onDismissRef.current = onDismiss;
+  });
+  // A message that goes with the focus in it hands the focus to the page (A4). The cleanup runs while it is still in the page.
+  useLayoutEffect(() => {
+    const item = itemRef.current;
+    return () => {
+      if (item?.contains(document.activeElement)) {
+        window.setTimeout(() => {
+          if (document.activeElement === null || document.activeElement === document.body) mainHeading()?.focus();
+        }, 0);
+      }
+    };
+  }, []);
+  const effectiveDuration = isLasting(toast)
     ? null
-    : Math.max(toast.durationMs ?? DEFAULT_TOAST_DURATION_MS, DEFAULT_TOAST_DURATION_MS);
+    : Math.max(toast.durationMs ?? 0, minimumDuration(toast));
 
   const remainingRef = useRef<number>(effectiveDuration ?? 0);
   const startedAtRef = useRef<number | null>(null);
@@ -131,9 +208,9 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       startedAtRef.current = null;
-      onDismiss(toast.id);
+      onDismissRef.current();
     }, remainingRef.current);
-  }, [clearTimer, effectiveDuration, onDismiss, toast.id]);
+  }, [clearTimer, effectiveDuration]);
 
   const pauseTimer = useCallback(() => {
     if (effectiveDuration === null || timerRef.current === null) {
@@ -179,7 +256,9 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
   return (
     <div
-      className={joinClasses(styles.toast, styles[`toast${styleKey}`])}
+      ref={itemRef}
+      className={styles.toast}
+      data-message={normalizeStyleKey(toast.variant).toLowerCase()}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onFocus={handleFocus}
@@ -192,20 +271,21 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         {renderToastIcon(toast.variant)}
       </span>
       <div className={styles.body}>
-        <p className={styles.title}>{toast.title}</p>
-        {toast.body ? <p className={styles.bodyText}>{toast.body}</p> : null}
+        <div className={styles.words}>
+          <p className={styles.title}>{toast.title}</p>
+          {toast.body ? <p className={styles.bodyText}>{toast.body}</p> : null}
+        </div>
         {toast.action ? (
-          <div className={styles.action}>
-            <Button variant="quiet" className={styles.act} onPress={toast.action.onPress}>
-              {toast.action.label}
-            </Button>
-          </div>
+          <Button variant="quiet" className={styles.act} isPending={toast.action.isPending} onPress={toast.action.onPress}>
+            {toast.action.label}
+          </Button>
         ) : null}
+        {toast.details ? <DetailsDisclosure details={toast.details} className={styles.details} /> : null}
       </div>
       <IconButton
         variant="quiet"
         aria-label={intl.formatMessage({ id: 'components.toast.dismiss' })}
-        onPress={() => onDismiss(toast.id)}
+        onPress={onDismiss}
         className={styles.dismiss}
       >
         <CloseIcon size="sm" />
@@ -229,15 +309,27 @@ export function ToastRegion({ toasts: propToasts, onDismiss: propOnDismiss, clas
   const toasts = propToasts ?? ctx?.toasts ?? [];
   const onDismiss = propOnDismiss ?? ctx?.dismissToast;
 
-  const politeToasts = toasts.filter((t) => !isErrorVariant(t.variant));
-  const assertiveToasts = toasts.filter((t) => isErrorVariant(t.variant));
+  const connectionTitle = networkErrorTitle(useIntl());
+  const groups = groupToasts(toasts, connectionTitle);
 
-  const handleDismiss = useCallback(
-    (id: string) => {
-      onDismiss?.(id);
-    },
-    [onDismiss],
-  );
+  const items = (isWanted: (toast: ToastRecord) => boolean) =>
+    groups
+      .filter(([first]) => first !== undefined && isWanted(first))
+      .map((group) => {
+        const toast = mergedToast(group);
+        return (
+          <ToastItem
+            key={`${toast.id}-${toast.revision}`}
+            toast={toast}
+            onDismiss={() =>
+              group.forEach((each) => {
+                onDismiss?.(each.id);
+                each.onDismiss?.();
+              })
+            }
+          />
+        );
+      });
 
   return (
     <div
@@ -246,22 +338,10 @@ export function ToastRegion({ toasts: propToasts, onDismiss: propOnDismiss, clas
       data-empty={toasts.length === 0 ? '' : undefined}
     >
       <div role="status" aria-live="polite" className={styles.regionGroup}>
-        {politeToasts.map((toast) => (
-          <ToastItem
-            key={`${toast.id}-${toast.revision}`}
-            toast={toast}
-            onDismiss={handleDismiss}
-          />
-        ))}
+        {items(({ variant }) => !isErrorVariant(variant))}
       </div>
       <div role="alert" aria-live="assertive" className={styles.regionGroup}>
-        {assertiveToasts.map((toast) => (
-          <ToastItem
-            key={`${toast.id}-${toast.revision}`}
-            toast={toast}
-            onDismiss={handleDismiss}
-          />
-        ))}
+        {items(({ variant }) => isErrorVariant(variant))}
       </div>
     </div>
   );
@@ -312,7 +392,8 @@ export function ToastProvider({ children, renderRegion = true }: ToastProviderPr
         return [...prev, record];
       }
       const next = [...prev];
-      next[existingIndex] = record;
+      const { revision: shown } = prev[existingIndex]!;
+      next[existingIndex] = input.keepsPlace ? { ...record, revision: shown } : record;
       return next;
     });
 
@@ -331,6 +412,9 @@ export function ToastProvider({ children, renderRegion = true }: ToastProviderPr
     </ToastContext.Provider>
   );
 }
+
+/** The same without a provider around it: null then. */
+export const useOptionalToast = (): ToastContextValue | null => useContext(ToastContext);
 
 export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext);

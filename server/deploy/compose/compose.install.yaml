@@ -75,8 +75,8 @@ services:
       - "0.0.0.0:${MOTIF_HTTP_PORT:-80}:8080"
       - "0.0.0.0:${MOTIF_CLIENT_PORT:-9443}:9443"
 
-  # Announces the Client API to speakers over DNS-SD while the server is ready
-  # (FR-DISC-006, ADR 0122). It shares UDP 5353 with the host's Avahi.
+  # Announces the Client API to speakers and the App API to Home Assistant over
+  # DNS-SD while the server is ready (FR-DISC-006, FR-DISC-008, ADR 0122). It shares UDP 5353 with the host's Avahi.
   announcer:
     image: ${MOTIF_SERVER_IMAGE:-motif-server:unreleased}
     labels: *certificate
@@ -93,6 +93,8 @@ services:
       - /run/secrets/browser.crt
       - --port
       - "${MOTIF_CLIENT_PORT:-9443}"
+      - --origin
+      - "${MOTIF_PUBLIC_ORIGIN:-https://motif.local}"
     network_mode: host
     user: "65532:65532"
     read_only: true

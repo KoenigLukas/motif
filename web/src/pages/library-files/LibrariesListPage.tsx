@@ -27,13 +27,16 @@ export function LibrariesListPage() {
   const { state } = libraries;
   const [search] = useSearchParams();
   const usable = state.status === 'ready' ? state.data.filter((library) => library.rights.use) : [];
-  const { ruler, fits } = useSegmentsFit(usable.map(({ name }) => name));
+  const { ruler, fits } = useSegmentsFit(
+    usable.map(({ name }) => name),
+    usable.filter(({ symbol }) => symbol).length,
+  );
 
   let body;
   if (state.status === 'loading') {
     body = <LoadingTiles statusText={intl.formatMessage({ id: 'libraries.files.list.loading' })} onRetry={libraries.retry} />;
   } else if (state.status === 'error') {
-    body = <ErrorAlert error={state.error} onRetry={libraries.retry} />;
+    body = <ErrorAlert error={state.error} onRetry={libraries.retry} fills />;
   } else if (usable.length > 1 && search.get('view') === 'all') {
     const sort = search.get('sort');
     body = <LibraryLinks libraries={usable} href={(id) => `/libraries/${id}${sort ? `?sort=${encodeURIComponent(sort)}` : ''}`} />;

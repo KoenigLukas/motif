@@ -3,16 +3,21 @@
 # digests to deploy/install/release-images, from which server/install.sh
 # downloads them (ADR 0150):
 #
-#   server/tools/publish-images/run.sh <registry/owner> <X.Y.Z>
+#   server/tools/publish-images/run.sh <registry/owner> <X.Y.Z> [<other registry/owner>]
 #   server/tools/publish-images/run.sh ghcr.io/koeniglukas 0.1.0
+#
+# With the third argument the images are uploaded there, and release-images
+# names the first registry all the same: release/release.py copies them to it
+# later, with the same digests.
 #
 # Commit the written file as the release: install.sh downloads only while the
 # checked-out commit is the one that changed it.
 #
 # It runs on the host and not in the toolchain container, because only the host
 # is signed in to the registry (docker login). Docker must run the other
-# architecture too, for the packages of the audio image: Docker Desktop does; on
-# Linux install the package qemu-user-static.
+# architecture too, for the packages of the audio image: Docker Desktop and a
+# builder of the driver docker-container (BUILDX_BUILDER) do; elsewhere on Linux
+# install the package qemu-user-static.
 set -eu
 
 die() {
@@ -20,8 +25,9 @@ die() {
 	exit 1
 }
 
-[ $# = 2 ] || die "usage: run.sh <registry/owner> <X.Y.Z>"
+[ $# = 2 ] || [ $# = 3 ] || die "usage: run.sh <registry/owner> <X.Y.Z> [<other registry/owner>]"
 registry=$1
+upload=${3:-$1}
 version=${2#v}
 printf '%s\n' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?' || die "$2 is not a version X.Y.Z"
 
@@ -49,7 +55,7 @@ for name in server audio; do
 	docker buildx build --platform linux/amd64,linux/arm64 -f "$file" \
 		--build-arg VERSION="$version" --build-arg REVISION="$revision" --build-arg DIRTY=false \
 		--build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-		--metadata-file "$metadata" --push -t "$registry/motif-$name:$version" .
+		--metadata-file "$metadata" --push -t "$upload/motif-$name:$version" .
 	digest=$(sed -n 's/^ *"containerimage.digest": *"\(sha256:[0-9a-f]*\)".*/\1/p' "$metadata")
 	[ -n "$digest" ] || die "Docker did not report the digest of motif-$name"
 	printf '%s=%s/motif-%s@%s\n' "$name" "$registry" "$name" "$digest" >>"$images"

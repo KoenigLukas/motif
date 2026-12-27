@@ -1,9 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import type { PlaybackSession } from '../../../api';
 import { MOCK_IDS, type MockScenarioName } from '../../../mock/scenarios';
-import { mockServerLifecycle, renderMotifApp, WAIT } from '../../../test/mockApp';
+import { useSession } from '../../../session/SessionContext';
+import { failures, findFailure, mockServerLifecycle, renderMotifApp, renderPage, WAIT } from '../../../test/mockApp';
+import { FileControlAlert, useFileControl } from './PlaybackBarFile';
 
 const { server, store, controls } = mockServerLifecycle('queue');
 
@@ -48,7 +52,7 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
     await userEvent.click(within(region).getByRole('button', { name: 'Pause playback on Patio' }));
     await within(region).findByRole('button', { name: 'Resume playback on Patio' }, WAIT);
     expect(calls).toBe(2);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-006, FR-APP-016 (ADR 0145: the bar pauses at once; the last of quick presses is what is sent)
@@ -88,7 +92,7 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
       }),
     );
     await userEvent.click(within(region).getByRole('button', { name: 'Pause playback on Patio' }));
-    const alert = await within(region).findByRole('alert', {}, WAIT);
+    const alert = await findFailure();
     expect(alert).toHaveTextContent('The playback changed while you were looking at it.');
     expect(within(region).getByRole('button', { name: 'Pause playback on Patio' })).toBeInTheDocument();
     expect(calls).toBe(2);
@@ -109,7 +113,7 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
     await userEvent.click(within(region).getByRole('button', { name: 'Pause playback on Patio' }));
     await within(region).findByRole('button', { name: 'Resume playback on Patio' }, WAIT);
     expect(calls).toBe(1);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   /** Records the Next requests; the first one is answered stale after `change`. */
@@ -138,15 +142,15 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
     const bodies = staleNextOnce(() =>
       controls.editQueueElsewhere(MOCK_IDS.patioFileSession, { op: 'move', fromPosition: 4, toPosition: 5 }),
     );
-    await userEvent.click(within(region).getByRole('button', { name: 'Play next file on Patio' }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Play next song on Patio' }));
     await waitFor(() => expect(bodies).toHaveLength(2), WAIT);
     expect(typeof bodies[0]?.queueRevision).toBe('number');
     expect(bodies[1]?.queueRevision).toBeGreaterThan(bodies[0]?.queueRevision as number);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
-  // Verifies: IR-AUDIO-003, FR-AUDIO-017 (a stale revision that leaves this the last file is not retried)
-  it('gives a notice and no retry when the stale revision re-read shows the last file', async () => {
+  // Verifies: IR-AUDIO-003, FR-AUDIO-017 (a stale revision that leaves this the last song is not retried)
+  it('gives a notice and no retry when the stale revision re-read shows the last song', async () => {
     renderApp('queue');
     const region = await bar();
     const bodies = staleNextOnce(() => {
@@ -154,8 +158,8 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
         controls.editQueueElsewhere(MOCK_IDS.patioFileSession, { op: 'remove', position: 3 });
       }
     });
-    await userEvent.click(within(region).getByRole('button', { name: 'Play next file on Patio' }));
-    const alert = await within(region).findByRole('alert', {}, WAIT);
+    await userEvent.click(within(region).getByRole('button', { name: 'Play next song on Patio' }));
+    const alert = await findFailure();
     expect(alert).toHaveTextContent('The playback changed while you were looking at it.');
     expect(bodies).toHaveLength(1);
   });
@@ -176,12 +180,12 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
       ),
     );
     await userEvent.click(within(region).getByRole('button', { name: 'Pause playback on Patio' }));
-    const alert = await within(region).findByRole('alert', {}, WAIT);
+    const alert = await findFailure();
     expect(alert).toHaveTextContent(text);
     await waitFor(() =>
       expect(within(region).queryByRole('button', { name: /Pause playback/ })).not.toBeInTheDocument(),
     );
-    expect(within(region).getByRole('link', { name: 'Open playback' })).toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'Open playback' })).toBeInTheDocument();
     if (status === 403) {
       await waitFor(() => expect(controls.getRequestLog().map((r) => r.operationId)).toContain('getMe'), WAIT);
     }
@@ -211,7 +215,7 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
       WAIT,
     );
     expect(store.getPlaybackSessions().find((s) => s.id === MOCK_IDS.patioFileSession)?.file?.mediaPositionMs).toBe(103_000);
-    expect(within(region).queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-016 (a running seek blocks the bar's Pause/Resume and Next)
@@ -251,5 +255,76 @@ describe('Playback bar, file sessions (CD6 QU-15)', { timeout: 20_000 }, () => {
     expect(within(region).queryByRole('button', { name: /on Patio$/ })).not.toBeInTheDocument();
     expect(within(region).queryByRole('slider', { name: /^Position/ })).not.toBeInTheDocument();
     expect(within(region).getByRole('button', { name: 'Stop playback on Kitchen' })).toBeInTheDocument();
+  });
+});
+
+/** The keys on a playback as it was first drawn: what the server answers later is known, but never drawn. */
+function KeysNeverDrawnAgain({ drawn }: { readonly drawn: PlaybackSession }) {
+  const [first] = useState(drawn);
+  const control = useFileControl(first);
+  return (
+    <>
+      <button type="button" aria-pressed={control.isShuffled} onClick={control.pressShuffle}>Shuffle</button>
+      <button type="button" onClick={() => control.setRepeat('all')}>Repeat all</button>
+      <button type="button" onClick={() => control.setRepeat('one')}>Repeat one</button>
+      <FileControlAlert session={first} control={control} />
+    </>
+  );
+}
+
+function PatioKeys() {
+  const { sessions } = useSession();
+  const drawn = sessions.find((session) => session.id === MOCK_IDS.patioFileSession);
+  return drawn ? <KeysNeverDrawnAgain drawn={drawn} /> : null;
+}
+
+describe('A press before the answer to the one before it is drawn (BUG-118)', { timeout: 20_000 }, () => {
+  const patioFile = () => store.getPlaybackSessions().find((s) => s.id === MOCK_IDS.patioFileSession)?.file;
+
+  // Verifies: FR-APP-016, FR-AUDIO-014, FR-AUDIO-017 (QU-15: the last press is sent with the state of the first answer)
+  it.each([
+    ['Shuffle', 'queue', ['Shuffle', 'Shuffle'], { shuffle: false }],
+    ['Repeat', 'repeat', ['Repeat all', 'Repeat one'], { repeatMode: 'one' }],
+  ])('%s gets the last of two presses in two requests', async (_, path, keys, wanted) => {
+    renderPage('/rooms', { '/rooms': <PatioKeys /> }, { scenario: 'queue' });
+    const incarnations: number[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const record = async ({ request }: { request: Request }) => {
+      incarnations.push(((await request.clone().json()) as { incarnation: number }).incarnation);
+      if (incarnations.length === 1) await held;
+      return undefined;
+    };
+    server.use(http.post(`*/playback/sessions/:sessionId/${path}`, record), http.put(`*/playback/sessions/:sessionId/${path}`, record));
+    for (const name of keys) {
+      await userEvent.click(await screen.findByRole('button', { name }, WAIT));
+    }
+    release();
+    await waitFor(() => expect(incarnations).toHaveLength(2), WAIT);
+    await waitFor(() => expect(patioFile()).toMatchObject(wanted), WAIT);
+    // Not a third one: the second was not refused as stale.
+    expect(incarnations).toHaveLength(2);
+    expect(failures()).toHaveLength(0);
+  });
+
+  // Verifies: FR-APP-006, FR-AUDIO-014 (QU-15: a Shuffle that cannot be sent again says so)
+  it('says that the playback changed when the queue became too short for Shuffle', async () => {
+    renderPage('/rooms', { '/rooms': <PatioKeys /> }, { scenario: 'queue' });
+    let calls = 0;
+    server.use(
+      http.post('*/playback/sessions/:sessionId/queue', () => {
+        calls += 1;
+        return HttpResponse.json({ error: { code: 'stale_queue_revision', message: 'stale', details: { currentQueueRevision: 99 } } }, { status: 409 });
+      }),
+      http.get('*/playback/sessions', () => {
+        const items = store.getPlaybackSessions().map((s) => (s.file && calls > 0 ? { ...s, file: { ...s.file, itemCount: 1 } } : s));
+        return HttpResponse.json({ items });
+      }),
+    );
+    const shuffle = await screen.findByRole('button', { name: 'Shuffle' }, WAIT);
+    await userEvent.click(shuffle);
+    expect(await findFailure()).toHaveTextContent('The playback changed while you were looking at it.');
+    expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+    expect(calls).toBe(1);
   });
 });

@@ -379,6 +379,7 @@ export class MockPlayback {
     const originName = (this.targetName(target) ?? '').slice(0, 200);
     const session: PlaybackSession = {
       id: newId(now),
+      canControl: true,
       incarnation: 1,
       origin: { kind: target.kind, id: target.id },
       originName,
@@ -392,6 +393,7 @@ export class MockPlayback {
       masterVolume,
       members: admitted.map((speaker) => ({
         speaker: { id: speaker.id, name: speaker.name, online: speaker.online },
+        canSetVolume: true,
         status: options.lifecycle === 'active' ? 'playing' : 'starting',
         individualVolume: speaker.savedVolume,
         outputVolume: Math.round((speaker.savedVolume * (masterVolume ?? 100)) / 100),
@@ -766,6 +768,13 @@ export class MockPlayback {
     // The origin's name as it is now: a rename shows at the next read (D-206).
     copy.originName = (this.targetName(session.origin) ?? session.originName).slice(0, 200);
     copy.controls = this.phones.controlsOf(session);
+    // The rights of this caller (D-268).
+    copy.canControl = this.store.canUseTarget(account, session.origin);
+    copy.members = copy.members.map((member) => ({
+      ...member,
+      canSetVolume: this.store.rightsOnSpeaker(account, member.speaker.id).use,
+    }));
+    if (copy.file !== undefined) Object.assign(copy.file, this.files.currentPlace(account, session));
     if (session.startedBy?.id !== account.id) {
       delete copy.bluetoothPairing;
     }

@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"fmt"
+	"maps"
 	"testing"
 	"time"
 
@@ -81,6 +82,80 @@ func announceAndBrowse(t *testing.T, o Options) {
 	case err := <-errc2:
 		t.Errorf("second browse failed: %v", err)
 	case <-time.After(3 * time.Second):
+	}
+}
+
+// A browser that asks a running announcer finds the App API beside the Client
+// API, each with its port and TXT record, and hears the goodbye of both once it
+// stops. It announces on one link, as the installed announcer does: on every
+// interface, containers that come and go make dnssd probe again. The test skips
+// where the host has no default route or no working multicast.
+//
+// Verifies: FR-DISC-008 (announced while running, withdrawn together)
+func TestAppAPIAnnouncedAndWithdrawn(t *testing.T) {
+	link, err := CurrentLink("")
+	if err != nil {
+		t.Skipf("no link: %v", err)
+	}
+	instance := fmt.Sprintf("motif app test %d", time.Now().UnixNano())
+	a := New(Options{Port: 9443, Origin: "https://motif.test:8443", InstanceName: instance, Host: HostName, Link: link})
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	defer cancel()
+	if err := a.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer a.Stop()
+	// Past the probes, which carry no TXT record.
+	time.Sleep(3 * time.Second)
+
+	want := map[string]struct {
+		port int
+		txt  map[string]string
+	}{
+		ServiceType:    {9443, map[string]string{"path": "/client/v1", "api": "1"}},
+		AppServiceType: {8443, map[string]string{"path": "/api/v1", "origin": "https://motif.test:8443"}},
+	}
+	found, gone := make(chan dnssd.BrowseEntry, 64), make(chan string, 64)
+	for typ := range want {
+		go func() {
+			_ = dnssd.LookupType(ctx, typ+".local.",
+				func(e dnssd.BrowseEntry) {
+					if e.Name == instance {
+						found <- e
+					}
+				},
+				func(e dnssd.BrowseEntry) {
+					if e.Name == instance {
+						gone <- e.Type
+					}
+				})
+		}()
+	}
+	seenTypes := map[string]bool{}
+	for deadline := time.After(8 * time.Second); len(seenTypes) < len(want); {
+		select {
+		case e := <-found:
+			w := want[e.Type]
+			if e.Port != w.port || !maps.Equal(e.Text, w.txt) {
+				t.Errorf("%s: port %d TXT %v, want %d %v", e.Type, e.Port, e.Text, w.port, w.txt)
+			}
+			seenTypes[e.Type] = true
+		case <-deadline:
+			if len(seenTypes) == 0 {
+				t.Skip("announcement not seen: no multicast loop on this host")
+			}
+			t.Fatalf("only %v announced", seenTypes)
+		}
+	}
+	a.Stop()
+	withdrawn := map[string]bool{}
+	for deadline := time.After(5 * time.Second); len(withdrawn) < len(want); {
+		select {
+		case typ := <-gone:
+			withdrawn[typ] = true
+		case <-deadline:
+			t.Fatalf("goodbyes only of %v", withdrawn)
+		}
 	}
 }
 

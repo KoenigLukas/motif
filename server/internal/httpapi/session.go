@@ -19,17 +19,24 @@ import (
 
 	"github.com/KoenigLukas/motif/server/internal/auth"
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
+	"github.com/KoenigLukas/motif/server/internal/contract/operations"
 	"github.com/KoenigLukas/motif/server/internal/store/db"
 )
 
-// Caller is the signed-in user of a request the router admitted with a
-// session (rule kinds authenticated, admin, self_or_admin, custom, and use
-// and manage on speakers, rooms and speaker groups).
+// Caller is the user of a request the router admitted with a session or, on
+// the operations that accept one, a device token (rule kinds authenticated,
+// admin, self_or_admin, custom, and use and manage on speakers, rooms and
+// speaker groups).
 type Caller struct {
-	// UserID is the users.id of the session's owner.
+	// UserID is the users.id of the credential's owner.
 	UserID pgtype.UUID
-	// SessionID is the auth_sessions.id of the presented access token.
+	// SessionID is the auth_sessions.id of the presented access token or,
+	// with DeviceToken, the device_tokens.id of the presented token. Either
+	// is the key of the per-session limits and of the event hub. Only the
+	// operations closed to device tokens may use it as an auth_sessions key.
 	SessionID pgtype.UUID
+	// DeviceToken: the request came with a device token (ADR 0161).
+	DeviceToken bool
 	// IsAdmin is users.is_admin, read with the session on this request
 	// (FR-PERM-011), so a revoked grant takes effect on the next request.
 	IsAdmin bool
@@ -92,12 +99,57 @@ func (s QueriesSessionStore) SessionByAccessHMAC(ctx context.Context, accessHMAC
 	return Session{ID: row.ID, UserID: row.UserID, AccessExpiresAt: row.AccessExpiresAt, IsAdmin: row.IsAdmin}, nil
 }
 
+// DeviceToken is the part of a device_tokens row the router needs.
+type DeviceToken struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	LastUsedAt time.Time
+	IsAdmin    bool
+}
+
+// ErrNoDeviceToken means no device token has the presented value.
+var ErrNoDeviceToken = errors.New("httpapi: no such device token")
+
+// DeviceTokenStore finds a device token by its keyed hash and records its use
+// (ADR 0010, ADR 0161).
+type DeviceTokenStore interface {
+	// DeviceTokenByHMAC returns ErrNoDeviceToken when none matches.
+	DeviceTokenByHMAC(ctx context.Context, tokenHMAC []byte) (DeviceToken, error)
+	// TouchDeviceToken sets the last use to now, unless one was recorded
+	// after staleBefore.
+	TouchDeviceToken(ctx context.Context, id pgtype.UUID, now, staleBefore time.Time) error
+}
+
+// QueriesDeviceTokenStore is the DeviceTokenStore of the database.
+type QueriesDeviceTokenStore struct {
+	Queries *db.Queries
+}
+
+// DeviceTokenByHMAC implements DeviceTokenStore.
+func (s QueriesDeviceTokenStore) DeviceTokenByHMAC(ctx context.Context, tokenHMAC []byte) (DeviceToken, error) {
+	row, err := s.Queries.GetDeviceTokenByHMAC(ctx, tokenHMAC)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return DeviceToken{}, ErrNoDeviceToken
+	}
+	if err != nil {
+		return DeviceToken{}, err
+	}
+	return DeviceToken{ID: row.ID, UserID: row.UserID, LastUsedAt: row.LastUsedAt, IsAdmin: row.IsAdmin}, nil
+}
+
+// TouchDeviceToken implements DeviceTokenStore.
+func (s QueriesDeviceTokenStore) TouchDeviceToken(ctx context.Context, id pgtype.UUID, now, staleBefore time.Time) error {
+	_, err := s.Queries.TouchDeviceToken(ctx, db.TouchDeviceTokenParams{ID: id, Now: now, StaleBefore: staleBefore})
+	return err
+}
+
 // SessionLookupTimeout bounds the session lookup of one request, so an
 // unreachable database answers 503 instead of holding the request.
 const SessionLookupTimeout = 5 * time.Second
 
-// maxTokenLength bounds a cookie value that is hashed and looked up. Tokens
-// from auth.NewToken have 43 characters; anything far longer is no token.
+// maxTokenLength bounds a cookie value or device token that is hashed and
+// looked up. Tokens from auth.NewToken have 43 characters; anything far longer
+// is no token.
 const maxTokenLength = 256
 
 // sessionAuthenticator is the Authenticator of the browser listener
@@ -110,6 +162,10 @@ const maxTokenLength = 256
 //   - authenticated, custom: a session found by the keyed hash of the access
 //     cookie __Host-motif_access whose access token has not expired. custom
 //     admits every such caller; its handler enforces the stated rule.
+//     On an operation whose security names deviceToken, a device token in
+//     the Authorization header takes the place of the session; an operation
+//     whose security does not name the cookie accepts only the token
+//     (credentialOf, ADR 0161).
 //   - admin: as authenticated, and users.is_admin of the caller, else
 //     403 forbidden.
 //   - self_or_admin: as authenticated, and the userId path parameter is the
@@ -151,18 +207,25 @@ const maxTokenLength = 256
 // (FR-SEC-004). An unreachable database answers 503 database_unavailable,
 // any other store failure 500 internal_error (NFR-AUTH-006).
 //
-// Every request admitted with a session counts against the per-session rate
-// limit (NFR-SEC-001) before the right is checked.
+// A device token has no expiry: it is known or 401 unauthenticated. Its hash
+// is looked up only in device_tokens and a cookie's only in auth_sessions, so
+// neither passes for the other.
+//
+// Every request admitted with a session or a device token counts against the
+// per-session rate limit (NFR-SEC-001) before the right is checked.
 type sessionAuthenticator struct {
-	sessions SessionStore // nil: no session is ever found
-	rights   RightsStore  // nil: no item exists for use:* and manage:*
+	sessions SessionStore     // nil: no session is ever found
+	tokens   DeviceTokenStore // nil: no device token is ever found
+	tokenUse *deviceTokenUse
+	rights   RightsStore // nil: no item exists for use:* and manage:*
 	keyed    *auth.KeyedHash
-	limiter  *rateLimiter // per session ID; nil: unlimited
+	limiter  *rateLimiter // per session or device token ID; nil: unlimited
 	now      func() time.Time
 	log      *slog.Logger
 }
 
-func (a *sessionAuthenticator) Admit(w http.ResponseWriter, r *http.Request, kind string) *http.Request {
+func (a *sessionAuthenticator) Admit(w http.ResponseWriter, r *http.Request, op operations.Operation) *http.Request {
+	kind := op.Authorization.Kind
 	switch kind {
 	case "public":
 		return r
@@ -179,7 +242,7 @@ func (a *sessionAuthenticator) Admit(w http.ResponseWriter, r *http.Request, kin
 		return nil
 	}
 
-	caller, code, ok := a.identify(r)
+	caller, code, ok := a.identify(r, op)
 	if !ok {
 		WriteError(w, code, authMessage(code))
 		return nil
@@ -282,16 +345,41 @@ func (a *sessionAuthenticator) admitLibraryBrowse(w http.ResponseWriter, r *http
 	return true
 }
 
-// identify finds the session of the access cookie. When it finds none it
-// returns false and the code to answer.
-func (a *sessionAuthenticator) identify(r *http.Request) (Caller, errcode.Code, bool) {
-	c, err := r.Cookie(auth.AccessCookieName)
-	if err != nil || c.Value == "" || len(c.Value) > maxTokenLength || a.sessions == nil || a.keyed == nil {
+// identify finds the session or the device token of the request's credential
+// (credentialOf). When it finds none it returns false and the code to answer.
+func (a *sessionAuthenticator) identify(r *http.Request, op operations.Operation) (Caller, errcode.Code, bool) {
+	token, by := credentialOf(r, op)
+	if len(token) > maxTokenLength || a.keyed == nil {
 		return Caller{}, errcode.Unauthenticated, false
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), SessionLookupTimeout)
 	defer cancel()
-	s, err := a.sessions.SessionByAccessHMAC(ctx, a.keyed.Sum(c.Value))
+	switch {
+	case by == bySession && a.sessions != nil:
+		return a.identifySession(ctx, r, token)
+	case by == byDeviceToken && a.tokens != nil:
+		return a.identifyDeviceToken(ctx, r, token)
+	}
+	return Caller{}, errcode.Unauthenticated, false
+}
+
+// identifyDeviceToken is identify for a device token; it also records its use.
+func (a *sessionAuthenticator) identifyDeviceToken(ctx context.Context, r *http.Request, token string) (Caller, errcode.Code, bool) {
+	t, err := a.tokens.DeviceTokenByHMAC(ctx, a.keyed.Sum(token))
+	switch {
+	case errors.Is(err, ErrNoDeviceToken):
+		return Caller{}, errcode.Unauthenticated, false
+	case err != nil:
+		code := logStoreFailure(r.Context(), a.log, "device token lookup failed", "deviceTokenByHMAC", err)
+		return Caller{}, code, false
+	}
+	a.tokenUse.record(r.Context(), t.ID, t.LastUsedAt)
+	return Caller{UserID: t.UserID, SessionID: t.ID, DeviceToken: true, IsAdmin: t.IsAdmin}, errcode.Unauthenticated, true
+}
+
+// identifySession is identify for an access cookie.
+func (a *sessionAuthenticator) identifySession(ctx context.Context, r *http.Request, token string) (Caller, errcode.Code, bool) {
+	s, err := a.sessions.SessionByAccessHMAC(ctx, a.keyed.Sum(token))
 	switch {
 	case errors.Is(err, ErrNoSession):
 		return Caller{}, errcode.Unauthenticated, false

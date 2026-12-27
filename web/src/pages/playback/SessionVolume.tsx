@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, type PlaybackSession, type SessionMember } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, VolumeSlider } from '../../components';
+import { Message, VolumeSlider } from '../../components';
 import { VolumeIcon } from '../../icons';
 import { apiErrorTexts, type NormalizedApiError } from '../../errors';
 import { useLateNotice } from '../shared/useLateNotice';
@@ -41,14 +41,17 @@ function isRunning(session: PlaybackSession): boolean {
 }
 
 /** What the volume of a playback needs from where it is shown: the session view or the player bar. */
-export type SessionVolumeContext = Pick<SessionSlotContext, 'session' | 'refresh' | 'setSession' | 'markGone' | 'isSpeakersShown'>;
+export interface SessionVolumeContext extends Pick<SessionSlotContext, 'session' | 'refresh' | 'markGone' | 'isSpeakersShown'> {
+  /** `isAhead`: the state is newer than its incarnation says, so a read with the same one is older. */
+  readonly setSession: (session: PlaybackSession, isAhead?: boolean) => void;
+}
 
 /** One volume of a playback: its slider's draft, and what the last change had to say. */
 export interface SessionVolumeControl {
   readonly draft: VolumeDraft;
   readonly problem: SessionVolumeProblem | null;
   readonly dismissProblem: () => void;
-  /** The right to change it is gone (E7): the slider goes. */
+  /** Without the right to change it (E7) there is no slider. */
   readonly removed: boolean;
 }
 
@@ -68,7 +71,6 @@ export function useMasterVolume(
   const late = useLateNotice();
   const say = (next: SessionVolumeProblem) => late.report(latest.current.session, next, setProblem);
   const [offlineNames, setOfflineNames] = useState<readonly string[]>([]);
-  const [removed, setRemoved] = useState(false);
   const master = context.session.masterVolume ?? 0;
 
   async function reread(): Promise<PlaybackSession | null> {
@@ -150,8 +152,8 @@ export function useMasterVolume(
         latest.current.refresh();
         return;
       case 'forbidden':
-        // E7: the control goes, the numbers stay as text; rights and the session are re-read.
-        setRemoved(true);
+        // E7: the control goes, the numbers stay as text; the re-read brings it back once the right is there again.
+        latest.current.setSession({ ...latest.current.session, canControl: false });
         say({ variant: 'danger', title: T.FORBIDDEN_TEXT });
         void refreshMe();
         latest.current.refresh();
@@ -182,7 +184,7 @@ export function useMasterVolume(
     draft,
     problem,
     dismissProblem: () => setProblem(null),
-    removed,
+    removed: !context.session.canControl,
     offlineNames,
     dismissOffline: () => setOfflineNames([]),
   };
@@ -197,7 +199,7 @@ export function SessionMasterVolume({ context }: { readonly context: SessionSlot
   return (
     <div className={styles.master}>
       {problem ? (
-        <Alert variant={problem.variant} title={problem.title} onDismiss={dismissProblem} />
+        <Message variant={problem.variant} title={problem.title} onDismiss={dismissProblem} />
       ) : null}
       {removed ? (
         <p className={styles.text}>
@@ -211,8 +213,6 @@ export function SessionMasterVolume({ context }: { readonly context: SessionSlot
             value={draft.value}
             onChange={draft.onChange}
             onChangeEnd={draft.onChangeEnd}
-            isSaving={draft.isSaving}
-            savingText={draft.savingText}
           />
         </div>
       )}
@@ -250,7 +250,6 @@ export function useMemberVolume(
       setProblem(shown);
       setIsOnPage(latest.current.isSpeakersShown === false);
     });
-  const [removed, setRemoved] = useState(false);
   /** E4: the server said offline at this read; the slider stays disabled until the next read. */
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
   const { session } = context;
@@ -272,15 +271,16 @@ export function useMemberVolume(
       const returned = result.data.playback.sessionVolume;
       const current = latest.current.session;
       if (returned) {
-        // The server's levels for this member; the re-read brings the rest (CV-3).
-        latest.current.setSession({
+        // The server's levels for this member; the re-read brings the rest (CV-3), the new incarnation too.
+        const changed: PlaybackSession = {
           ...current,
           members: current.members.map((each) =>
             each.speaker.id === speakerId
               ? { ...each, individualVolume: returned.individualVolume, outputVolume: returned.outputVolume }
               : each,
           ),
-        });
+        };
+        latest.current.setSession(changed, true);
       }
       latest.current.refresh();
       return;
@@ -305,7 +305,12 @@ export function useMemberVolume(
         latest.current.refresh();
         return;
       case 'forbidden':
-        setRemoved(true);
+        latest.current.setSession({
+          ...latest.current.session,
+          members: latest.current.session.members.map((each) =>
+            each.speaker.id === speakerId ? { ...each, canSetVolume: false } : each,
+          ),
+        });
         say({ variant: 'danger', title: T.FORBIDDEN_TEXT });
         void refreshMe();
         latest.current.refresh();
@@ -341,7 +346,7 @@ export function useMemberVolume(
     draft,
     problem,
     dismissProblem: () => setProblem(null),
-    removed: removed || !member || !memberHasSlider(member.status),
+    removed: !member?.canSetVolume || !memberHasSlider(member.status),
     disabledReason,
     isOnPage,
   };
@@ -368,7 +373,7 @@ export function SessionMemberVolume({
   const differs = (master !== null && master !== undefined && master < 100) || member.outputVolume !== member.individualVolume;
   const output = unconfirmed || differs ? outputLine(intl, member.outputVolume, { unconfirmed, master }) : null;
   const noteId = useId();
-  const notice = problem ? <Alert variant={problem.variant} title={problem.title} onDismiss={dismissProblem} /> : null;
+  const notice = problem ? <Message variant={problem.variant} title={problem.title} onDismiss={dismissProblem} /> : null;
   // The volume of the whole playback always stands on the page.
   const pageHost = !isMain && isOnPage && context.isSpeakersShown === false ? context.noticeHost : null;
 
@@ -385,8 +390,6 @@ export function SessionMemberVolume({
             onChangeEnd={draft.onChangeEnd}
             isDisabled={disabledReason !== null}
             disabledReason={disabledReason ?? undefined}
-            isSaving={draft.isSaving}
-            savingText={draft.savingText}
             descriptionId={output ? noteId : undefined}
             className={styles.memberSlider}
           />

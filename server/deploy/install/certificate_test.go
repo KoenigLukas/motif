@@ -56,6 +56,7 @@ const (
 // Verifies: FR-OPS-002, NFR-SEC-008 (an update replaces motif's old certificate once, after the backup;
 // other secrets, owners and modes stay, and env names the new certificate, by which Compose recreates the containers)
 func TestUpdateReplacesTheOldCertificateOnce(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.oldPair()
@@ -92,6 +93,7 @@ func TestUpdateReplacesTheOldCertificateOnce(t *testing.T) {
 
 // Verifies: FR-OPS-002 (when the new certificate cannot be made, the installation stays as it was)
 func TestFailedCertificateChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.oldPair()
@@ -110,6 +112,7 @@ func TestFailedCertificateChangesNothing(t *testing.T) {
 // Verifies: FR-OPS-002, FR-OPS-015 (an exchange of the secrets that was cut off after any of its steps:
 // the next run repairs a power cut, and a lost connection goes back at once)
 func TestInterruptedExchangeOfTheSecrets(t *testing.T) {
+	t.Parallel()
 	for name, step := range map[string]string{
 		"the old folder is moved away":     "*/secrets\\ */.secrets.old",
 		"the new folder is in its place":   "*/.secrets.new\\ */secrets",
@@ -173,6 +176,7 @@ esac
 
 // Verifies: FR-OPS-015 (an update that fails after the certificate was replaced brings the old pair back)
 func TestFailedUpdateBringsTheOldCertificateBack(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.oldPair()
@@ -193,6 +197,7 @@ func TestFailedUpdateBringsTheOldCertificateBack(t *testing.T) {
 // Verifies: FR-OPS-003, NFR-SEC-008 (the hand-off names the setup page and the authority's fingerprint only
 // where motif's authority may vouch for the address, else the fingerprint that the browser shows)
 func TestCertificateHandOff(t *testing.T) {
+	t.Parallel()
 	const (
 		setup = "Set up each phone and computer once: http://"
 		stays = "Browsers keep warning about the certificate at this address"

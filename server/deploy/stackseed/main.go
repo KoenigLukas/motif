@@ -291,7 +291,7 @@ func (s *seeder) plans(ctx context.Context) error {
 		if sp.Position == nil {
 			continue
 		}
-		resp, err := s.admin.SetSpeakerPositionWithResponse(ctx, s.speakerIDs[strings.ToLower(sp.Name)], *sp.Position)
+		resp, err := s.admin.SetRoomSpeakerPositionWithResponse(ctx, s.roomIDs[strings.ToLower(sp.Room)], s.speakerIDs[strings.ToLower(sp.Name)], *sp.Position)
 		if err := expect(resp, err, http.StatusOK, "place speaker "+sp.Name); err != nil {
 			return err
 		}
@@ -347,7 +347,7 @@ func (s *seeder) users(ctx context.Context) error {
 	for _, u := range seedUsers {
 		key := strings.ToLower(u.Username)
 		if _, ok := s.userIDs[key]; !ok {
-			inv, err := s.admin.CreateInvitationWithResponse(ctx)
+			inv, err := s.admin.CreateInvitationWithResponse(ctx, appapi.CreateInvitationJSONRequestBody{})
 			if err := expect(inv, err, http.StatusCreated, "create an invitation"); err != nil {
 				return err
 			}

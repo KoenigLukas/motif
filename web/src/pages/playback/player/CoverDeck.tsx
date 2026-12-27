@@ -91,14 +91,17 @@ export function CoverDeck({
     timer.current = window.setTimeout(() => {
       const strip = stripRef.current;
       if (!strip || touched.current !== null || !byHand.current) return;
-      byHand.current = false;
       const centre = strip.scrollLeft + strip.clientWidth / 2;
       const distance = (card: HTMLElement) => Math.abs(card.offsetLeft + card.offsetWidth / 2 - centre);
       const nearest = ([...strip.children] as HTMLElement[]).reduce((best, card) =>
         distance(card) < distance(best) ? card : best,
       );
       const id = nearest.dataset.card;
-      if (id !== undefined && id !== shown.id) onChoose(id);
+      // Nothing new in the middle: a busy browser may deliver the scroll of the swipe only later, so the
+      // hand keeps its claim until it chooses or the page places the strip itself.
+      if (id === undefined || id === shown.id) return;
+      byHand.current = false;
+      onChoose(id);
     }, DECK_SETTLE_MS);
   };
   const takeInHand = () => {

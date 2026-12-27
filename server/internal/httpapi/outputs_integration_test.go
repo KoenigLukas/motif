@@ -202,6 +202,7 @@ func outputBody(id string) string { return `{"outputId":"` + id + `"}` }
 // FR-SEC-002 (calls go to the recorded address), ADR 0015 (control key
 // presented)
 func TestSpeakerOutputsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newOutputsFixture(t)
 
 	// Offline: 409 speaker_offline without a node call.

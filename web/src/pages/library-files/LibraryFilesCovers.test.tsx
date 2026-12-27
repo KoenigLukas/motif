@@ -1,11 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { LIBRARY_IDS } from '../../mock/libraryFixtures';
 import { mockServerLifecycle, renderPage, WAIT } from '../../test/mockApp';
 import { LibraryFilesPage } from './LibraryFilesPage';
 
-const { store, controls } = mockServerLifecycle('libraries-rights');
+const { server, store, controls } = mockServerLifecycle('libraries-rights');
 
 const UPLOADS = `/libraries/${LIBRARY_IDS.uploadsLibrary}`;
 
@@ -72,6 +73,33 @@ describe('FEAT-021.21b covers on the file page', { timeout: 20_000 }, () => {
     await user.keyboard('{Escape}');
     expect(song(list, 'Episode 1.mp3').querySelector('img[data-cover="image"]')).not.toBeNull();
     expect(song(list, 'Episode 2.mp3').querySelector('[data-cover="placeholder"]')).not.toBeNull();
+  });
+
+  // Verifies: FR-AUDIO-021, FR-APP-006
+  it('reads for covers only when no other read is on its way, and goes on after a failed one', async () => {
+    let reads = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get('*/libraries/:libraryId/items', async () => {
+        reads += 1;
+        // The second read is the event's, held for longer than the first delay; the third fails.
+        if (reads === 2) await gate;
+        return reads === 3 ? HttpResponse.error() : undefined;
+      }),
+    );
+    store.reset('libraries-rights');
+    store.libraries.cutFirstCovers(0);
+    renderPage(UPLOADS, { '/libraries/:libraryId': <LibraryFilesPage /> }, { locale: 'en' });
+    const folders = await screen.findByRole('grid', { name: 'Folders in Uploads' }, WAIT);
+    expect(folders.querySelector('img')).toBeNull();
+    act(() => void controls.addLibraryEntries(LIBRARY_IDS.uploadsLibrary, null, [{ type: 'folder', name: 'Zed', children: [] }]));
+    await waitFor(() => expect(reads).toBe(2), WAIT);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+    expect(reads).toBe(2);
+    release();
+    await within(folders).findByText('Zed', {}, WAIT);
+    await waitFor(() => expect(folders.querySelector('img')).not.toBeNull(), { timeout: 15_000 });
   });
 
   // Verifies: FR-AUDIO-021, FR-AUDIO-015

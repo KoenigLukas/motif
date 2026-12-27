@@ -34,8 +34,8 @@ export function addedFileText(intl: IntlShape, name: string): string {
 }
 
 /**
- * QU-11 (D-207 G9): from the answer's `added` and `skipped`: "Added 3 files to the end of the queue."
- * or "3 files added, 1 skipped because it cannot be played."; no skipped part when none was skipped.
+ * QU-11 (D-207 G9): from the answer's `added` and `skipped`: "Added 3 songs to the end of the queue."
+ * or "3 songs added, 1 skipped because it cannot be played."; no skipped part when none was skipped.
  */
 export function addedFolderText(intl: IntlShape, added: number, skipped: number): string {
   return intl.formatMessage(

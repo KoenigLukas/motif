@@ -6,8 +6,8 @@
 
 -- name: InsertInvitation :exec
 -- A new invitation issued by an administrator (createInvitation).
-INSERT INTO invitations (id, token_hmac, created_by, created_at, expires_at)
-VALUES (sqlc.arg(id), sqlc.arg(token_hmac), sqlc.arg(created_by), sqlc.arg(created_at), sqlc.arg(expires_at));
+INSERT INTO invitations (id, token_hmac, created_by, created_at, expires_at, note)
+VALUES (sqlc.arg(id), sqlc.arg(token_hmac), sqlc.arg(created_by), sqlc.arg(created_at), sqlc.arg(expires_at), sqlc.narg(note));
 
 -- name: ListInvitations :many
 -- Every invitation, newest first, with its issuing administrator and the
@@ -15,7 +15,7 @@ VALUES (sqlc.arg(id), sqlc.arg(token_hmac), sqlc.arg(created_by), sqlc.arg(creat
 -- A deleted account leaves NULL (ON DELETE SET NULL).
 SELECT i.id, i.created_at, i.expires_at, i.revoked_at, i.redeemed_at,
        i.created_by, c.username AS created_by_username,
-       i.redeemed_user_id, r.username AS redeemed_username
+       i.redeemed_user_id, r.username AS redeemed_username, i.note
 FROM invitations i
 LEFT JOIN users c ON c.id = i.created_by
 LEFT JOIN users r ON r.id = i.redeemed_user_id
@@ -25,7 +25,7 @@ ORDER BY i.created_at DESC, i.id DESC;
 -- One invitation as ListInvitations returns it.
 SELECT i.id, i.created_at, i.expires_at, i.revoked_at, i.redeemed_at,
        i.created_by, c.username AS created_by_username,
-       i.redeemed_user_id, r.username AS redeemed_username
+       i.redeemed_user_id, r.username AS redeemed_username, i.note
 FROM invitations i
 LEFT JOIN users c ON c.id = i.created_by
 LEFT JOIN users r ON r.id = i.redeemed_user_id

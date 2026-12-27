@@ -79,6 +79,9 @@ type ErrorDetails struct {
 		// accept), `session_mismatch` (a transport naming another session), `unsupported_host` (a media host
 		// the node cannot reach).
 		// A client treats an unknown value as a generic problem of the field.
+		// A node answers a string outside its length with `invalid_format` when the field has a pattern and
+		// with `out_of_range` when it has none (1.10.1, D-268). `field` is a JSON pointer into the body; for a
+		// query parameter it is the parameter's name, such as `limit`.
 		Problem string `json:"problem"`
 	} `json:"fields,omitempty"`
 

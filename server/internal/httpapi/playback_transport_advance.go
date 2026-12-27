@@ -66,6 +66,26 @@ type advanceRequest struct {
 	// FEAT-052 review): zero sets it to advanceBudget from runAdvance's start.
 	// The natural end ignores it (advanceInTime).
 	deadline time.Time
+	// slow, when set, is set to true by an advance that was refused because
+	// files gave no audio in time (slowDecode), so endItem can count it.
+	slow *bool
+}
+
+// maxSlowInARow is how many candidates in a row may give no audio within the
+// check timeout before the advance blames the host, not the files: one stuck
+// file is skipped, a second one in a row refuses the advance with nothing
+// stored (slowDecode, BUG-095).
+const maxSlowInARow = 2
+
+// slowDecode is the answer of an advance refused for slow decodes: 503
+// audio_engine_unavailable, as a busy decoder.
+func (s *appServer) slowDecode(ctx context.Context, r advanceRequest, id pgtype.UUID) transportAnswer {
+	if r.slow != nil {
+		*r.slow = true
+	}
+	s.log.LogAttrs(ctx, retryLevel(ctx, slog.LevelWarn), "advance: no audio in time; nothing changed", slog.String("operation", r.op),
+		slog.String("session_id", store.UUIDOf(id).String()))
+	return errDecoderBusy
 }
 
 // advanceHold is what one advance request holds of the session's clients
@@ -282,6 +302,12 @@ type advanceCont struct {
 	order      []int
 	at         int
 	skipped    *playback.ItemError
+	// slow counts the candidates that gave no audio in time, up to the last
+	// one tried (maxSlowInARow).
+	slow int
+	// anySlow is set once any candidate gave no audio in time; unlike slow
+	// it is never reset.
+	anySlow bool
 	// skips are all items the advance skipped so far, in skip order, at
 	// their positions before a new lap is stored (QueueItem.error, D-207).
 	skips       []playback.ItemError
@@ -348,7 +374,9 @@ func (s *appServer) advance(ctx context.Context, id pgtype.UUID, r advanceReques
 // queue_items.item_error, and the item found has its error cleared
 // (itemErrorChanges, D-207); one that finds none leaves them to its end (storeSkips). Checks that run out of time answer 409 library_unavailable,
 // a busy decoder 503 audio_engine_unavailable, an unreachable one 500
-// internal_error; all change nothing and skip nothing. Before any is opened, the order of
+// internal_error; all change nothing and skip nothing. So do maxSlowInARow
+// candidates in a row that give no audio in time, and candidates that run
+// out when any of them was such a one (slowDecode, 503). Before any is opened, the order of
 // the next lap is drawn (lapOrder); an item opened in the lap stores it when
 // it differs (the queue rewritten, the revision increased once, queue and
 // then playbackSession changed), and lastItemError names the new position. When no item passes, nothing is
@@ -414,6 +442,7 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	roots := map[pgtype.UUID]*library.Root{}
 	skipped := c.skipped
 	skips := slices.Clone(c.skips)
+	slow, anySlow := c.slow, c.anySlow
 	found := -1
 	var opened openedItem
 	defer func() { opened.close() }() // unless the engine took it
@@ -422,13 +451,19 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	wrapped := false
 	for at := c.at; at < end; at++ {
 		pos := c.candidates[at]
-		opened, err = s.openCandidate(dctx, timeout, r.op, t.q, roots, items[pos])
+		opened, err = s.openNext(dctx, timeout, r.op, t.q, roots, id, items[pos])
 		if answer := s.openFailure(ctx, r.op, id, pos, err); answer != nil {
 			return answer, nil, nil
 		}
 		if opened.ok {
 			found, wrapped = pos, at >= c.beforeLap
 			break
+		}
+		anySlow = anySlow || opened.slowAhead
+		if !opened.slow {
+			slow = 0
+		} else if slow, anySlow = slow+1, true; slow == maxSlowInARow {
+			return s.slowDecode(ctx, r, id), nil, nil
 		}
 		skipped = &playback.ItemError{Position: pos, FileName: items[pos].FileName, Title: storedText(items[pos].Title), Code: string(opened.code)}
 		skips = append(skips, *skipped)
@@ -438,10 +473,14 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 		s.log.LogAttrs(ctx, retryLevel(ctx, slog.LevelDebug), "advance: candidates left for the next transaction", slog.String("operation", r.op),
 			slog.String("session_id", sid.String()), slog.Int("checked", end), slog.Int("candidates", len(c.candidates)))
 		more := *c
-		more.at, more.skipped, more.skips = end, skipped, skips
+		more.at, more.skipped, more.skips, more.slow, more.anySlow = end, skipped, skips, slow, anySlow
 		return nil, nil, &more
 	}
 	if found < 0 {
+		if anySlow {
+			// An end takes the queue with it: no slow decode may cause one.
+			return s.slowDecode(ctx, r, id), nil, nil
+		}
 		ex := &exhausted{incarnation: t.lock.Incarnation, skipped: skipped, skips: skips}
 		if t.p.QueueRevision != nil {
 			ex.revision = int(*t.p.QueueRevision)
@@ -501,7 +540,8 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 // advanceCandidates is the first transaction's view of an advance: the
 // candidates in the order of playback.Candidates, followed, when the queue
 // continues from its first item, by the rest in the order of the next lap
-// (lapOrder, drawn once here), and the state later transactions are bound to.
+// (lapOrder; the one the preparation has drawn already, readyItems.lapOf,
+// else drawn once here), and the state later transactions are bound to.
 func (s *appServer) advanceCandidates(t lockedFile, r advanceRequest, rows []queueRow) *advanceCont {
 	// Queue positions are dense from 0, so a candidate is an index of items.
 	cur := int(*t.p.QueueCurrentPosition)
@@ -511,7 +551,11 @@ func (s *appServer) advanceCandidates(t lockedFile, r advanceRequest, rows []que
 		c.skips = []playback.ItemError{*r.resumeOver}
 	}
 	if len(lap) > 0 {
-		c.order = lapOrder(rows, cur, shuffleOn(t.p), s.permute)
+		sid := store.UUIDOf(t.id)
+		token, _ := s.tokens.get(sid)
+		if c.order = s.ready.lapOf(sid, token, t.p.QueueRevision, *t.p.QueueCurrentPosition, len(rows)); c.order == nil {
+			c.order = lapOrder(rows, cur, shuffleOn(t.p), s.permute)
+		}
 		tried := make([]bool, len(rows))
 		for _, i := range candidates {
 			tried[i] = true
@@ -579,8 +623,8 @@ func candidateTimeout(check time.Duration) time.Duration { return 2 * check }
 
 // openCandidate is openQueueItem from position 0 with a check bound of its
 // own: a candidate whose decode stays silent uses up its own bound, not the
-// next one's, so it is skipped (unreadable) and the next is checked in full
-// (D-6 of FEAT-040.9).
+// next one's, so it is skipped (unreadable, openedItem.slow) and the next is
+// checked in full (D-6 of FEAT-040.9), as long as maxSlowInARow allows.
 func (s *appServer) openCandidate(dctx context.Context, check time.Duration, op string, q *db.Queries, roots map[pgtype.UUID]*library.Root, it db.ListQueueItemsRow) (openedItem, error) {
 	pctx, cancel := context.WithTimeout(dctx, check)
 	defer cancel()
@@ -705,6 +749,9 @@ type openedItem struct {
 	// proof of a bad file (decoder.Error.Timeout). An advance skips it all the
 	// same, so that a stuck file cannot hold up the queue.
 	slow bool
+	// slowAhead: the preparation found it slow, twice (openNext). It counts
+	// for anySlow only.
+	slowAhead bool
 }
 
 // take returns the stream and leaves the item without one.
@@ -743,18 +790,14 @@ var errDecoderUnreachable = errors.New("decoder not reachable")
 // verdict on the item), decoder.ErrBusy or errDecoderUnreachable (no verdict
 // either), or a store failure.
 func (s *appServer) openQueueItem(dctx, pctx context.Context, op string, q *db.Queries, roots map[pgtype.UUID]*library.Root, it db.ListQueueItemsRow, startMs int64) (openedItem, error) {
-	root, seen := roots[it.LibraryID]
-	if !seen {
-		var err error
-		// Under pctx: a wait for the library row counts against the check
-		// bound too.
-		if root, err = s.queueLibrary(pctx, op, q, it.LibraryID); err != nil {
-			if pctx.Err() != nil && dctx.Err() == nil {
-				return openedItem{}, errItemCheckDeadline
-			}
-			return openedItem{}, err
+	// Under pctx: a wait for the library row counts against the check bound
+	// too.
+	root, err := s.queueRoot(pctx, op, q, roots, it.LibraryID)
+	if err != nil {
+		if pctx.Err() != nil && dctx.Err() == nil {
+			return openedItem{}, errItemCheckDeadline
 		}
-		roots[it.LibraryID] = root
+		return openedItem{}, err
 	}
 	if root == nil {
 		return openedItem{code: appapi.PlaybackSessionFileLastItemErrorCodeUnreadable}, nil
@@ -817,6 +860,18 @@ func itemErrorCodeOf(k decoder.FailureKind) appapi.PlaybackSessionFileLastItemEr
 		return appapi.PlaybackSessionFileLastItemErrorCodeCorrupt
 	}
 	return appapi.PlaybackSessionFileLastItemErrorCodeUnreadable
+}
+
+// queueRoot is queueLibrary with its answers kept in roots.
+func (s *appServer) queueRoot(ctx context.Context, op string, q *db.Queries, roots map[pgtype.UUID]*library.Root, id pgtype.UUID) (*library.Root, error) {
+	if root, seen := roots[id]; seen {
+		return root, nil
+	}
+	root, err := s.queueLibrary(ctx, op, q, id)
+	if err == nil {
+		roots[id] = root
+	}
+	return root, err
 }
 
 // queueLibrary reads a queued item's library under FOR SHARE and describes

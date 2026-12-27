@@ -14,6 +14,7 @@ import { LevelMeter } from './LevelMeter';
 import { AlertWarningIcon } from '../icons/status';
 import { GripVerticalIcon } from '../icons/queue';
 import { joinClasses } from './classNames';
+import { RowContent, RowContents } from './RowContent';
 import { RowMenu } from './RowMenu';
 import styles from './QueueList.module.css';
 import vhStyles from './visuallyHidden.module.css';
@@ -56,6 +57,8 @@ export interface QueueListProps {
   items: readonly QueueListItem[];
   /** Position of the current item. */
   currentPosition: number;
+  /** The music sounds now: the current item has the moving mark in place of its number. */
+  sounds?: boolean;
   /** Position of the played row that failed ("Skipped"). */
   skippedPosition?: number;
   /** Another request is in flight (a transport action): edits and playing are disabled, the list is aria-busy. */
@@ -74,7 +77,7 @@ export interface QueueListProps {
    * onMove and onRemove arrive while the gesture is still held.
    */
   onGestureChange?: (gesture: 'drag' | 'menu' | null) => void;
-  /** Add files is drawn: the hint that nothing follows points to it (QU-7). */
+  /** Add songs is drawn: the hint that nothing follows points to it (QU-7). */
   hasAddFiles?: boolean;
   /** Rows from which the list is virtualised. */
   virtualizeFrom?: number;
@@ -102,6 +105,7 @@ export function moveTarget(
 export function QueueList({
   items,
   currentPosition,
+  sounds = false,
   skippedPosition,
   isBusy = false,
   readOnly = false,
@@ -198,6 +202,121 @@ export function QueueList({
     onRemove?.(position);
   };
 
+  // D-207: every skipped item stays in the list with its own error.
+  const skippedOf = (row: QueueListItem) =>
+    row.error ?? (row.position === skippedPosition ? intl.formatMessage({ id: 'components.queue.skipped' }) : undefined);
+  const labelOf = (row: QueueListItem): string => {
+    const current = row.position === currentPosition;
+    const upNext = row.position > currentPosition;
+    const index = row.position - currentPosition;
+    const skippedText = skippedOf(row);
+    const fileLabel = (state: string) =>
+      intl.formatMessage(
+        { id: 'components.queue.fileLabel' },
+        { state, name: row.name, position: row.position + 1, total },
+      );
+    const upNextLabel = () =>
+      intl.formatMessage({ id: 'components.queue.rowLabel' }, { name: row.name, position: index, total: upNextCount });
+    return current
+      ? fileLabel(currentState)
+      : upNext
+        ? [upNextLabel(), row.error].filter(Boolean).join(', ')
+        : skippedText
+          ? fileLabel(skippedText)
+          : intl.formatMessage(
+              { id: 'components.queue.playedLabel' },
+              { name: row.name, position: row.position + 1, total },
+            );
+  };
+  /** What a row shows, made only for the rows in the page. */
+  const contentOf = (row: QueueListItem) => {
+    const current = row.position === currentPosition;
+    const upNext = row.position > currentPosition;
+    const index = row.position - currentPosition;
+    const first = index === 1;
+    const last = index === upNextCount;
+    const skippedText = skippedOf(row);
+    const editable = upNext && !readOnly;
+    return (
+      <>
+        <span className={styles.lead}>
+          {readOnly ? null : (
+            // The library wants a drag button in every row of a draggable list.
+            <span className={styles.control} style={upNext ? undefined : { visibility: 'hidden' }} {...OWN_CONTROL}>
+              <RacButton
+                slot="drag"
+                aria-label={intl.formatMessage({ id: 'components.queue.drag' }, { name: row.name })}
+                className={styles.iconButton}
+              >
+                <GripVerticalIcon size="md" />
+              </RacButton>
+            </span>
+          )}
+          {current && sounds ? (
+            <span className={styles.mark} aria-hidden="true">
+              <LevelMeter className={styles.meter} />
+            </span>
+          ) : !upNext ? (
+            <span className={joinClasses(styles.mark, styles.number)} aria-hidden="true">
+              {row.position + 1}
+            </span>
+          ) : null}
+        </span>
+        <RowBody cover={row.cover} artist={row.artist} trail={row.trail}>
+          <span className={styles.name}>{row.name}</span>
+          {skippedText ? (
+            <span className={styles.error}>
+              <AlertWarningIcon size="sm" aria-hidden="true" />
+              <span>{skippedText}</span>
+            </span>
+          ) : null}
+          {current ? <span className={vhStyles.visuallyHidden}>{currentState}</span> : null}
+          {upNext ? (
+            // The order shows the place (ADR 0119).
+            <span className={vhStyles.visuallyHidden}>
+              {intl.formatMessage({ id: 'components.queue.place' }, { index, total: upNextCount })}
+            </span>
+          ) : null}
+        </RowBody>
+        {editable ? (
+          <span className={styles.control} {...OWN_CONTROL}>
+            <RowMenu
+              label={intl.formatMessage({ id: 'components.queue.actions' }, { name: row.name })}
+              triggerProps={{ 'data-queue-actions': true }}
+              isDisabled={busy}
+              onOpenChange={(open) => onGestureChange?.(open ? 'menu' : null)}
+              items={[
+                {
+                  id: 'up',
+                  label: intl.formatMessage({ id: 'components.queue.moveUp' }),
+                  description: first ? intl.formatMessage({ id: 'components.queue.alreadyFirst' }) : undefined,
+                  isDisabled: first,
+                },
+                {
+                  id: 'down',
+                  label: intl.formatMessage({ id: 'components.queue.moveDown' }),
+                  description: last ? intl.formatMessage({ id: 'components.queue.alreadyLast' }) : undefined,
+                  isDisabled: last,
+                },
+                {
+                  id: 'remove',
+                  label: intl.formatMessage({ id: 'common.action.remove' }),
+                  icon: <CloseIcon size="sm" aria-hidden="true" />,
+                  destructive: true,
+                },
+              ]}
+              onAction={(key) => {
+                if (key === 'up') onMove?.(row.position, row.position - 1);
+                else if (key === 'down') onMove?.(row.position, row.position + 1);
+                else onRemove?.(row.position);
+              }}
+            />
+          </span>
+        ) : null}
+      </>
+    );
+  };
+
   const rows = (
     <GridList
       // Drag hooks may not come and go on one list.
@@ -215,128 +334,30 @@ export function QueueList({
       {(row) => {
         const current = row.position === currentPosition;
         const upNext = row.position > currentPosition;
-        const index = row.position - currentPosition;
-        const first = index === 1;
-        const last = index === upNextCount;
-        // D-207: every skipped item stays in the list with its own error.
-        const skippedText =
-          row.error ??
-          (row.position === skippedPosition
-            ? intl.formatMessage({ id: 'components.queue.skipped' })
-            : undefined);
-        const fileLabel = (state: string) =>
-          intl.formatMessage(
-            { id: 'components.queue.fileLabel' },
-            { state, name: row.name, position: row.position + 1, total },
-          );
-        const upNextLabel = () =>
-          intl.formatMessage({ id: 'components.queue.rowLabel' }, { name: row.name, position: index, total: upNextCount });
-        const label = current
-          ? fileLabel(currentState)
-          : upNext
-            ? [upNextLabel(), row.error].filter(Boolean).join(', ')
-            : skippedText
-              ? fileLabel(skippedText)
-              : intl.formatMessage(
-                  { id: 'components.queue.playedLabel' },
-                  { name: row.name, position: row.position + 1, total },
-                );
         const playable = !current && !readOnly && !busy && onPlay !== undefined;
         const editable = upNext && !readOnly;
         return (
           <GridListItem
             id={row.position}
             textValue={row.name}
-            aria-label={label}
             className={joinClasses(
               styles.item,
               current && styles.itemCurrent,
               playable && styles.itemPlayable,
             )}
             onAction={playable ? () => onPlay(row.position) : undefined}
-            // GridListItem filters aria-current and has no per-row drag switch.
+            // GridListItem filters aria-current and has no per-row drag switch. The label is made here, so only for
+            // the rows in the page.
             render={(props) => (
               <div
                 {...(props as React.JSX.IntrinsicElements['div'])}
+                aria-label={labelOf(row)}
                 aria-current={current ? 'true' : undefined}
                 draggable={editable ? (props as React.JSX.IntrinsicElements['div']).draggable : false}
               />
             )}
           >
-            <span className={styles.lead}>
-              {readOnly ? null : (
-                // The library wants a drag button in every row of a draggable list.
-                <span className={styles.control} style={upNext ? undefined : { visibility: 'hidden' }} {...OWN_CONTROL}>
-                  <RacButton
-                    slot="drag"
-                    aria-label={intl.formatMessage({ id: 'components.queue.drag' }, { name: row.name })}
-                    className={styles.iconButton}
-                  >
-                    <GripVerticalIcon size="md" />
-                  </RacButton>
-                </span>
-              )}
-              {current ? (
-                <span className={styles.mark} aria-hidden="true">
-                  <LevelMeter className={styles.meter} />
-                </span>
-              ) : !upNext ? (
-                <span className={joinClasses(styles.mark, styles.number)} aria-hidden="true">
-                  {row.position + 1}
-                </span>
-              ) : null}
-            </span>
-            <RowBody cover={row.cover} artist={row.artist} trail={row.trail}>
-              <span className={styles.name}>{row.name}</span>
-              {skippedText ? (
-                <span className={styles.error}>
-                  <AlertWarningIcon size="sm" aria-hidden="true" />
-                  <span>{skippedText}</span>
-                </span>
-              ) : null}
-              {current ? <span className={vhStyles.visuallyHidden}>{currentState}</span> : null}
-              {upNext ? (
-                // The order shows the place (ADR 0119).
-                <span className={vhStyles.visuallyHidden}>
-                  {intl.formatMessage({ id: 'components.queue.place' }, { index, total: upNextCount })}
-                </span>
-              ) : null}
-            </RowBody>
-            {editable ? (
-              <span className={styles.control} {...OWN_CONTROL}>
-                <RowMenu
-                  label={intl.formatMessage({ id: 'components.queue.actions' }, { name: row.name })}
-                  triggerProps={{ 'data-queue-actions': true }}
-                  isDisabled={busy}
-                  onOpenChange={(open) => onGestureChange?.(open ? 'menu' : null)}
-                  items={[
-                    {
-                      id: 'up',
-                      label: intl.formatMessage({ id: 'components.queue.moveUp' }),
-                      description: first ? intl.formatMessage({ id: 'components.queue.alreadyFirst' }) : undefined,
-                      isDisabled: first,
-                    },
-                    {
-                      id: 'down',
-                      label: intl.formatMessage({ id: 'components.queue.moveDown' }),
-                      description: last ? intl.formatMessage({ id: 'components.queue.alreadyLast' }) : undefined,
-                      isDisabled: last,
-                    },
-                    {
-                      id: 'remove',
-                      label: intl.formatMessage({ id: 'common.action.remove' }),
-                      icon: <CloseIcon size="sm" aria-hidden="true" />,
-                      destructive: true,
-                    },
-                  ]}
-                  onAction={(key) => {
-                    if (key === 'up') onMove?.(row.position, row.position - 1);
-                    else if (key === 'down') onMove?.(row.position, row.position + 1);
-                    else onRemove?.(row.position);
-                  }}
-                />
-              </span>
-            ) : null}
+            <RowContent item={row} />
           </GridListItem>
         );
       }}
@@ -345,40 +366,42 @@ export function QueueList({
 
   const virtualized = total >= virtualizeFrom;
   return (
-    <div
-      ref={rootRef}
-      className={joinClasses(styles.queue, className)}
-      aria-busy={busy || undefined}
-      onFocus={(event) => {
-        const target = event.target as HTMLElement;
-        const row = target.closest<HTMLElement>('[role="row"]');
-        controlRow.current = row && row !== target ? Number(row.dataset.key) : null;
-      }}
-      onBlur={(event) => {
-        // A removed control blurs to nowhere and is still remembered.
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) controlRow.current = null;
-      }}
-    >
-      {/* The Delete key bubbles from the focused row (GridList takes no onKeyDown of its own). */}
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+    <RowContents render={contentOf}>
       <div
-        className={virtualized ? styles.virtual : undefined}
-        data-virtualized={virtualized || undefined}
-        onKeyDown={onKeyDown}
+        ref={rootRef}
+        className={joinClasses(styles.queue, className)}
+        aria-busy={busy || undefined}
+        onFocus={(event) => {
+          const target = event.target as HTMLElement;
+          const row = target.closest<HTMLElement>('[role="row"]');
+          controlRow.current = row && row !== target ? Number(row.dataset.key) : null;
+        }}
+        onBlur={(event) => {
+          // A removed control blurs to nowhere and is still remembered.
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) controlRow.current = null;
+        }}
       >
-        {virtualized ? (
-          <Virtualizer layout={ListLayout} layoutOptions={LAYOUT_OPTIONS}>{rows}</Virtualizer>
-        ) : (
-          rows
-        )}
+        {/* The Delete key bubbles from the focused row (GridList takes no onKeyDown of its own). */}
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+        <div
+          className={virtualized ? styles.virtual : undefined}
+          data-virtualized={virtualized || undefined}
+          onKeyDown={onKeyDown}
+        >
+          {virtualized ? (
+            <Virtualizer layout={ListLayout} layoutOptions={LAYOUT_OPTIONS}>{rows}</Virtualizer>
+          ) : (
+            rows
+          )}
+        </div>
+        {upNextCount === 0 ? (
+          <p className={styles.empty}>
+            {intl.formatMessage({
+              id: hasAddFiles ? 'components.queue.emptyWithAdd' : 'components.queue.empty',
+            })}
+          </p>
+        ) : null}
       </div>
-      {upNextCount === 0 ? (
-        <p className={styles.empty}>
-          {intl.formatMessage({
-            id: hasAddFiles ? 'components.queue.emptyWithAdd' : 'components.queue.empty',
-          })}
-        </p>
-      ) : null}
-    </div>
+    </RowContents>
   );
 }

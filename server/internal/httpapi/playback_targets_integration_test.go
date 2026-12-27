@@ -72,6 +72,7 @@ func (f *startFixture) startFile(kind string, id pgtype.UUID, lib string) sessio
 // new origin), FR-PLAY-002 (the speakers that left are stopped with their
 // saved volume), IR-PLAY-001
 func TestRemovePlaybackTargetHandoverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	type world struct {
 		f                             *startFixture
 		s                             sessionJSON
@@ -254,6 +255,7 @@ func (f *startFixture) retainedMembers(session string) map[pgtype.UUID]string {
 // NFR-PERM-001 (it is 404 afterwards);
 // the users of both origins and the viewers of the speakers that left are told
 func TestRemovePlaybackTargetMovesRightsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, deck, lamp, lib := newMediaFixture(t)
 	office := f.rdb.room("Office")
 	desk := f.speaker("Desk", office, true)
@@ -319,6 +321,7 @@ func TestRemovePlaybackTargetMovesRightsWithPostgreSQL(t *testing.T) {
 // place with no speaker in the session changes nothing), NFR-PERM-001
 // (denials), IR-PLAY-001; the session names its capture speaker
 func TestRemovePlaybackTargetRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio, office := f.rdb.room("Patio"), f.rdb.room("Office")
 	deck := f.speaker("Deck", patio, true) // the first by ID, so the capture speaker
@@ -401,6 +404,7 @@ func TestRemovePlaybackTargetRefusalsWithPostgreSQL(t *testing.T) {
 // and its speaker is free at once), FR-PLAY-002, NFR-PLAY-002 (bounded by the
 // node-call limit); a skipped speaker of the place is no longer listed
 func TestRemovePlaybackTargetUnconfirmedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, _, _, lib := newMediaFixture(t)
 	office := f.rdb.room("Office")
 	desk := f.speaker("Desk", office, true)
@@ -441,6 +445,7 @@ func TestRemovePlaybackTargetUnconfirmedWithPostgreSQL(t *testing.T) {
 // media client, however the node lets go of the old local session),
 // NFR-AUDIO-006 (the old one gets no authority)
 func TestRemovedSpeakerRejoinsSameSessionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	// remove takes a receiver out with the node's stop answered by h.
 	remove := func(f *rejoinFixture, h http.HandlerFunc, result string) pgtype.UUID {
 		f.t.Helper()
@@ -541,6 +546,7 @@ func TestRemovedSpeakerRejoinsSameSessionWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PLAY-013 and IR-PLAY-001 (a removal whose every pass meets a
 // place another change holds is refused as retryable and changes nothing)
 func TestRemovePlaybackTargetPassesRunOutWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f, patio, _, _, lib := newMediaFixture(t)
 	s := f.startFile("room", patio, lib)
 	type holder struct {

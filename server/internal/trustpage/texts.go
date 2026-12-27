@@ -66,7 +66,9 @@ var texts = map[string]*text{
 			}, Remove: "Search the settings for “Trusted credentials”, open “User”, tap the certificate, then “Remove”."},
 			{ID: mac, Name: "Mac", Steps: []step{
 				{Text: "Is this an iPad? Then follow the steps for iPhone and iPad."},
-				{Text: "Click “Download certificate” and open the file motif.crt. Keychain Access opens. Add the certificate to the login keychain."},
+				{Text: "Click “Download certificate”. Then open Keychain Access: press Command and Space, type its name and press Return."},
+				{Text: "Click “login” in the list on the left. Then open the file motif.crt. If macOS asks for a keychain, choose “login”."},
+				{Text: "“Error: -25294” means that another keychain was selected, mostly iCloud, which takes no certificates. Click “login” and open the file again."},
 				{Text: "Double-click the certificate in Keychain Access and compare the SHA-256 fingerprint at the end of the details."},
 				{Text: "Open “Trust” in the same window and set “When using this certificate” to “Always Trust”."},
 				{Text: "Close the window and confirm with your password. Then restart the browser."},
@@ -128,7 +130,9 @@ var texts = map[string]*text{
 			}, Remove: "Suche in den Einstellungen nach „Vertrauenswürdige Anmeldedaten“, öffne „Nutzer“, tippe auf das Zertifikat und dann auf „Entfernen“."},
 			{ID: mac, Name: "Mac", Steps: []step{
 				{Text: "Ist das ein iPad? Dann folge den Schritten für iPhone und iPad."},
-				{Text: "Klicke auf „Zertifikat laden“ und öffne die Datei motif.crt. Die Schlüsselbundverwaltung öffnet sich. Füge das Zertifikat zum Schlüsselbund „Anmeldung“ hinzu."},
+				{Text: "Klicke auf „Zertifikat laden“. Öffne dann die Schlüsselbundverwaltung: Drücke Befehl und Leertaste, tippe ihren Namen und drücke Return."},
+				{Text: "Klicke links in der Liste auf „Anmeldung“. Öffne dann die Datei motif.crt. Fragt macOS nach einem Schlüsselbund, wähle „Anmeldung“."},
+				{Text: "„Fehler: -25294“ heißt, dass ein anderer Schlüsselbund ausgewählt war, meist iCloud, der keine Zertifikate annimmt. Klicke auf „Anmeldung“ und öffne die Datei noch einmal."},
 				{Text: "Doppelklicke in der Schlüsselbundverwaltung auf das Zertifikat und vergleiche den SHA-256-Fingerabdruck am Ende der Details."},
 				{Text: "Öffne im selben Fenster „Vertrauen“ und stelle „Bei Verwendung dieses Zertifikats“ auf „Immer vertrauen“."},
 				{Text: "Schließe das Fenster und bestätige mit deinem Passwort. Starte dann den Browser neu."},

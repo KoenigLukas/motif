@@ -1074,8 +1074,15 @@ type AccountWithResetCode struct {
 // AddPlaybackTargetRequest defines model for AddPlaybackTargetRequest.
 type AddPlaybackTargetRequest struct {
 	// TakeOver Take speakers that play something else out of their playback.
-	TakeOver *bool  `json:"takeOver,omitempty"`
-	Target   Target `json:"target"`
+	TakeOver *bool `json:"takeOver,omitempty"`
+
+	// TakeOverSessionIds Only with `takeOver: true`, else `400 validation_failed` with
+	// `not_allowed`. The playbacks that may lose speakers: the
+	// `details.sessionIds` of the refusal the user confirmed
+	// (2.0.0, D-268). Omitted: every playback the caller may stop. An
+	// ended or unknown session in the list is ignored.
+	TakeOverSessionIds *[]externalRef0.Id `json:"takeOverSessionIds,omitempty"`
+	Target             Target             `json:"target"`
 }
 
 // AdoptRequest defines model for AdoptRequest.
@@ -1160,6 +1167,31 @@ type ChangeEventType string
 // side is 512 pixels, never enlarged.
 type CoverSize string
 
+// DeviceToken A program signed in with a token of its own (2.1.0, D-272, FR-AUTH-017). Carries no credential.
+type DeviceToken struct {
+	// CreatedAt RFC 3339 timestamp in UTC.
+	CreatedAt externalRef0.Timestamp `json:"createdAt"`
+
+	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	Id externalRef0.Id `json:"id"`
+
+	// LastUsedAt Exact to about an hour; the creation time if never used.
+	LastUsedAt externalRef0.Timestamp `json:"lastUsedAt"`
+
+	// Name The name the program gave itself. Render as text.
+	Name string `json:"name"`
+}
+
+// DeviceTokenRequest defines model for DeviceTokenRequest.
+type DeviceTokenRequest struct {
+	// Name What the user sees in their profile, such as "Home Assistant". Trimmed; a blank one is `400 validation_failed`.
+	Name     string    `json:"name"`
+	Password *Password `json:"password,omitempty"`
+	Username string    `json:"username"`
+}
+
 // EffectiveRight defines model for EffectiveRight.
 type EffectiveRight struct {
 	// ItemId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -1194,7 +1226,7 @@ type EffectiveRight struct {
 // EffectiveRightViaSource defines model for EffectiveRight.Via.Source.
 type EffectiveRightViaSource string
 
-// EntitySymbol A symbol from the fixed set for rooms and speaker groups (1.14.0, D-236, ADR 0118). The value names the drawn
+// EntitySymbol A symbol from the fixed set for rooms, speaker groups and (2.0.0, D-269) libraries (1.14.0, D-236, ADR 0118). The value names the drawn
 // object; the web interface owns the drawing.
 type EntitySymbol string
 
@@ -1250,13 +1282,33 @@ type Invitation struct {
 	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
 	//
 	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
-	Id         externalRef0.Id `json:"id"`
+	Id externalRef0.Id `json:"id"`
+
+	// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
+	Note       *string         `json:"note,omitempty"`
 	RedeemedBy *UserRef        `json:"redeemedBy,omitempty"`
 	State      InvitationState `json:"state"`
 }
 
 // InvitationState defines model for Invitation.State.
 type InvitationState string
+
+// InvitationCreate defines model for InvitationCreate.
+type InvitationCreate struct {
+	// Note Trimmed; at least one character that is not white space (2.0.0, D-271).
+	Note *string `json:"note,omitempty"`
+}
+
+// IssuedDeviceToken defines model for IssuedDeviceToken.
+type IssuedDeviceToken struct {
+	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	Id externalRef0.Id `json:"id"`
+
+	// Token The credential. The server keeps only a keyed hash of it (ADR 0010).
+	Token *string `json:"token,omitempty"`
+}
 
 // IssuedLink defines model for IssuedLink.
 type IssuedLink struct {
@@ -1318,6 +1370,9 @@ type Library struct {
 	// ServerCreated Administrators only. The server created the library's folder; deleting the library deletes its files (FR-AUDIO-019).
 	ServerCreated *bool `json:"serverCreated,omitempty"`
 
+	// Symbol The symbol an administrator chose; `null` while none is chosen, absent means the same (2.0.0, D-269).
+	Symbol *EntitySymbol `json:"symbol,omitempty"`
+
 	// Writable Administrators only. Whether the root was writable at the last availability check. Always false for `nas_mount`.
 	Writable *bool `json:"writable,omitempty"`
 }
@@ -1344,6 +1399,9 @@ type LibraryCreate struct {
 
 	// RootPath Required for `nas_mount`. Optional for `server_folder`; when omitted, the server creates the folder (FR-AUDIO-012).
 	RootPath *string `json:"rootPath,omitempty"`
+
+	// Symbol Optional; `null` or absent chooses none (2.0.0, D-269).
+	Symbol *EntitySymbol `json:"symbol,omitempty"`
 }
 
 // LibraryCreateKind defines model for LibraryCreate.Kind.
@@ -1356,7 +1414,8 @@ type LibraryEntry struct {
 
 	// CoverItemId The entry's cover (FR-AUDIO-021). For a folder, that folder's cover. For a file, the
 	// image of the folder it is in, otherwise the file's own embedded picture. Omitted when
-	// there is none, or when the listing's probe budget was used up before this entry.
+	// there is none, or when the time for covers ran out before this entry; the folder's
+	// `coversIncomplete` is then true.
 	CoverItemId *ItemId `json:"coverItemId,omitempty"`
 
 	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
@@ -1389,7 +1448,11 @@ type LibraryFolder struct {
 
 	// CoverKind Present with `coverItemId`. `image` means a folder image file, which `deleteLibraryItem` can remove; `embedded` means a picture inside the audio file the ID names.
 	CoverKind *LibraryFolderCoverKind `json:"coverKind,omitempty"`
-	Entries   []LibraryEntry          `json:"entries"`
+
+	// CoversIncomplete True when the time for covers ran out, so entries may lack a cover they have (1.26.0, D-265,
+	// FR-AUDIO-021, ADR 0158). Reading the folder again continues the search. Absent otherwise.
+	CoversIncomplete *bool          `json:"coversIncomplete,omitempty"`
+	Entries          []LibraryEntry `json:"entries"`
 
 	// FolderId Null for the library root.
 	FolderId *ItemId `json:"folderId"`
@@ -1453,6 +1516,9 @@ type LibraryUpdate struct {
 	// Published Unpublish. Publishing goes through `publishLibrary`.
 	Published *LibraryUpdatePublished `json:"published,omitempty"`
 	RootPath  *string                 `json:"rootPath,omitempty"`
+
+	// Symbol `null` clears the choice (2.0.0, D-269).
+	Symbol *EntitySymbol `json:"symbol,omitempty"`
 }
 
 // LibraryUpdatePublished Unpublish. Publishing goes through `publishLibrary`.
@@ -1677,6 +1743,9 @@ type PlaybackSession struct {
 	// A new song is announced on the event stream like every session change, but does not raise `incarnation`.
 	BluetoothTrack *BluetoothTrack `json:"bluetoothTrack,omitempty"`
 
+	// CanControl Whether the caller has Use on the session's origin, which the operations on the session need, `setMasterVolume` included (2.0.0, D-268).
+	CanControl *bool `json:"canControl,omitempty"`
+
 	// Controls The transport controls the session takes now, for a caller with
 	// Use on its origin (1.18.0, D-243, FR-AUDIO-023): `pausePlayback`,
 	// `resumePlayback`, `nextQueueItem` and `previousQueueItem`. For a
@@ -1721,6 +1790,9 @@ type PlaybackSession struct {
 		// CurrentTitle The title tag of the current file, taken when it was queued (1.11.0, D-228, ADR 0096). Absent when the file has none the server could read; show the file name then.
 		CurrentTitle *string `json:"currentTitle,omitempty"`
 
+		// FolderNames The names of the folders that hold the current file, outermost first; empty for a file in the library root (2.0.0, D-270). Present when the caller has effective Use on the library.
+		FolderNames *[]string `json:"folderNames,omitempty"`
+
 		// ItemCount The number of items in the queue, played ones included.
 		ItemCount int `json:"itemCount"`
 
@@ -1734,7 +1806,10 @@ type PlaybackSession struct {
 			Title *string `json:"title,omitempty"`
 		} `json:"lastItemError,omitempty"`
 
-		// Limited Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise.
+		// LibraryName The name of the library that holds the current file (2.0.0, D-270). Present when the caller has effective Use on the library.
+		LibraryName *string `json:"libraryName,omitempty"`
+
+		// Limited Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library, or the folder a file continues with (1.26.0), holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise.
 		Limited *bool `json:"limited,omitempty"`
 
 		// MediaDurationMs The current file's duration (FR-AUDIO-022). Absent or null when it is not known; such a file still advances at its end, which the source reports (D-187).
@@ -2230,6 +2305,9 @@ type SeekRequest struct {
 
 // SessionMember defines model for SessionMember.
 type SessionMember struct {
+	// CanSetVolume Whether the caller has Use on the speaker, which `setSpeakerSessionVolume` needs (2.0.0, D-268). It says nothing about whether the speaker can take a level now.
+	CanSetVolume *bool `json:"canSetVolume,omitempty"`
+
 	// IndividualVolume Integer percentage (volumes, DR-AUDIO-001).
 	IndividualVolume externalRef0.Percent `json:"individualVolume"`
 
@@ -2475,6 +2553,11 @@ type StartPlaybackRequestSource0Kind string
 // `source.displayName` does not name the library: a member of
 // the target may lack Use on it (FR-AUDIO-013).
 type StartPlaybackRequestSource1 struct {
+	// ContinueFolder A file only (1.26.0, D-264); ignored for a folder and the root. `true` queues the file and the
+	// supported files after it directly in its folder, in the order `sort` names, without subfolders
+	// and at most 5000 in all. The files before it are not queued. Absent means false: the file alone.
+	ContinueFolder *bool `json:"continueFolder,omitempty"`
+
 	// ItemId A file or a folder. Absent means the library root.
 	ItemId *ItemId                         `json:"itemId,omitempty"`
 	Kind   StartPlaybackRequestSource1Kind `json:"kind"`
@@ -2487,7 +2570,7 @@ type StartPlaybackRequestSource1 struct {
 	// Shuffle Folders and the root only. `true` queues the files in a random order and starts with shuffle on; `sort` is then the original order. Absent means false.
 	Shuffle *bool `json:"shuffle,omitempty"`
 
-	// Sort Folders and the root only. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`.
+	// Sort Folders, the root, and a file with `continueFolder`. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`.
 	Sort *LibrarySort `json:"sort,omitempty"`
 }
 
@@ -2655,6 +2738,11 @@ type VolumeChange struct {
 // Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 type AuthSessionId = externalRef0.Id
 
+// DeviceTokenId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+//
+// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+type DeviceTokenId = externalRef0.Id
+
 // ItemKind defines model for ItemKind.
 type ItemKind string
 
@@ -2783,6 +2871,9 @@ type SetAdministratorStatusJSONBody struct {
 	IsAdmin bool `json:"isAdmin"`
 }
 
+// CreateDeviceTokenJSONRequestBody defines body for CreateDeviceToken for application/json ContentType.
+type CreateDeviceTokenJSONRequestBody = DeviceTokenRequest
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
@@ -2794,6 +2885,9 @@ type RecoverWithResetCodeJSONRequestBody = ResetCodeRecoveryRequest
 
 // SignupJSONRequestBody defines body for Signup for application/json ContentType.
 type SignupJSONRequestBody = SignupRequest
+
+// CreateInvitationJSONRequestBody defines body for CreateInvitation for application/json ContentType.
+type CreateInvitationJSONRequestBody = InvitationCreate
 
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = LibraryCreate
@@ -2890,11 +2984,6 @@ type UpdateSpeakerJSONRequestBody = SpeakerUpdate
 
 // SelectSpeakerOutputJSONRequestBody defines body for SelectSpeakerOutput for application/json ContentType.
 type SelectSpeakerOutputJSONRequestBody SelectSpeakerOutputJSONBody
-
-// SetSpeakerPositionJSONRequestBody defines body for SetSpeakerPosition for application/json ContentType.
-//
-// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-type SetSpeakerPositionJSONRequestBody = PlanPosition
 
 // SetSpeakerSessionVolumeJSONRequestBody defines body for SetSpeakerSessionVolume for application/json ContentType.
 type SetSpeakerSessionVolumeJSONRequestBody SetSpeakerSessionVolumeJSONBody
@@ -3281,6 +3370,37 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// CreateDeviceTokenWithBody Sign a program in and give it a token of its own
+	//
+	// Checks the username and the password as `login` does, with the same
+	// answers and the same throttle (NFR-AUTH-005), but starts no session
+	// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+	// the token and forgets the password.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+	CreateDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDeviceToken Sign a program in and give it a token of its own
+	//
+	// Checks the username and the password as `login` does, with the same
+	// answers and the same throttle (NFR-AUTH-005), but starts no session
+	// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+	// the token and forgets the password.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+	CreateDeviceToken(ctx context.Context, body CreateDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeCurrentDeviceToken Give the presented device token back
+	//
+	// The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+	//
+	// Corresponds with POST /auth/device-tokens/revoke-current (the `RevokeCurrentDeviceToken` operationId).
+	RevokeCurrentDeviceToken(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// LoginWithBody Sign in and start a session
 	//
 	// Compares the username case-insensitively (FR-AUTH-003). An unknown
@@ -3457,12 +3577,23 @@ type ClientInterface interface {
 	// Corresponds with GET /invitations (the `ListInvitations` operationId).
 	ListInvitations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CreateInvitationWithBody Issue a signup invitation
+	//
+	// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /invitations (the `CreateInvitation` operationId).
+	CreateInvitationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateInvitation Issue a signup invitation
 	//
 	// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
 	//
+	// Takes a body of the `application/json` content type.
+	//
 	// Corresponds with POST /invitations (the `CreateInvitation` operationId).
-	CreateInvitation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateInvitation(ctx context.Context, body CreateInvitationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RevokeInvitation Revoke an unused invitation
 	//
@@ -3844,10 +3975,27 @@ type ClientInterface interface {
 	// Corresponds with POST /me/delete (the `DeleteMyAccount` operationId).
 	DeleteMyAccount(ctx context.Context, body DeleteMyAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMyDeviceTokens List the programs signed in with a device token of the caller
+	//
+	// Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+	//
+	// Corresponds with GET /me/device-tokens (the `ListMyDeviceTokens` operationId).
+	ListMyDeviceTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeMyDeviceToken Sign one of these programs out
+	//
+	// The token stops working at once and its event streams close; what
+	// plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+	// or an unknown one, answers `404 not_found`.
+	//
+	// Corresponds with DELETE /me/device-tokens/{deviceTokenId} (the `RevokeMyDeviceToken` operationId).
+	RevokeMyDeviceToken(ctx context.Context, deviceTokenId DeviceTokenId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ChangeMyPasswordWithBody Change the caller's password
 	//
 	// Requires the current password (FR-AUTH-007). On success all of the
-	// caller's other sessions end; the current one stays.
+	// caller's other sessions end; the current one stays, and so do the
+	// device tokens (D-272).
 	// A wrong current password counts toward the per-username throttle
 	// shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 	// While the caller's username is paused the request answers
@@ -3863,7 +4011,8 @@ type ClientInterface interface {
 	// ChangeMyPassword Change the caller's password
 	//
 	// Requires the current password (FR-AUTH-007). On success all of the
-	// caller's other sessions end; the current one stays.
+	// caller's other sessions end; the current one stays, and so do the
+	// device tokens (D-272).
 	// A wrong current password counts toward the per-username throttle
 	// shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 	// While the caller's username is paused the request answers
@@ -3973,7 +4122,9 @@ type ClientInterface interface {
 	// folder is queued in the order `sort` names, or in a random order
 	// with `shuffle: true`, which also starts the session with shuffle on;
 	// the order `sort` names is then the original order (FR-AUDIO-014,
-	// FR-AUDIO-020).
+	// FR-AUDIO-020). A file is queued alone, or with
+	// `continueFolder: true` followed by the files after it in its folder
+	// (1.26.0, D-264).
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4006,7 +4157,9 @@ type ClientInterface interface {
 	// folder is queued in the order `sort` names, or in a random order
 	// with `shuffle: true`, which also starts the session with shuffle on;
 	// the order `sort` names is then the original order (FR-AUDIO-014,
-	// FR-AUDIO-020).
+	// FR-AUDIO-020). A file is queued alone, or with
+	// `continueFolder: true` followed by the files after it in its folder
+	// (1.26.0, D-264).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4532,7 +4685,11 @@ type ClientInterface interface {
 	// `details.sessionIds` the caller may take the speakers over: repeat
 	// the request with `takeOver: true`. Without it at least one of them
 	// belongs to a playback the caller may not stop, or that is starting or
-	// stopping, and `details.speakerIds` lists those. After a takeover the
+	// stopping, and `details.speakerIds` lists those. With
+	// `takeOverSessionIds` only the playbacks the user was asked about
+	// lose speakers (2.0.0, D-268): when another one holds a speaker of
+	// the place by now, the answer is `409 speaker_busy` again, with every
+	// playback concerned in `details.sessionIds`. After a takeover the
 	// other playback goes on in its remaining speakers; it ends when no
 	// online one remains or it loses the speaker that receives its phone.
 	//
@@ -4561,7 +4718,11 @@ type ClientInterface interface {
 	// `details.sessionIds` the caller may take the speakers over: repeat
 	// the request with `takeOver: true`. Without it at least one of them
 	// belongs to a playback the caller may not stop, or that is starting or
-	// stopping, and `details.speakerIds` lists those. After a takeover the
+	// stopping, and `details.speakerIds` lists those. With
+	// `takeOverSessionIds` only the playbacks the user was asked about
+	// lose speakers (2.0.0, D-268): when another one holds a speaker of
+	// the place by now, the answer is `409 speaker_busy` again, with every
+	// playback concerned in `details.sessionIds`. After a takeover the
 	// other playback goes on in its remaining speakers; it ends when no
 	// online one remains or it loses the speaker that receives its phone.
 	//
@@ -4980,44 +5141,6 @@ type ClientInterface interface {
 	// Corresponds with PUT /speakers/{speakerId}/outputs (the `SelectSpeakerOutput` operationId).
 	SelectSpeakerOutput(ctx context.Context, speakerId SpeakerId, body SelectSpeakerOutputJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ClearSpeakerPosition Clear a speaker's plan position (deprecated)
-	//
-	// Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-	// Behaviour unchanged.
-	//
-	// Corresponds with DELETE /speakers/{speakerId}/position (the `ClearSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	ClearSpeakerPosition(ctx context.Context, speakerId SpeakerId, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// SetSpeakerPositionWithBody Set or move a speaker's position on its room's plan (deprecated)
-	//
-	// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-	// the room (D-206). Behaviour unchanged. The speaker must be assigned
-	// to a room that has a plan, and the position must lie inside the plan
-	// (`400 validation_failed`) (FR-SPKR-009).
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPositionWithBody(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// SetSpeakerPosition Set or move a speaker's position on its room's plan (deprecated)
-	//
-	// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-	// the room (D-206). Behaviour unchanged. The speaker must be assigned
-	// to a room that has a plan, and the position must lie inside the plan
-	// (`400 validation_failed`) (FR-SPKR-009).
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPosition(ctx context.Context, speakerId SpeakerId, body SetSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// SetSpeakerSessionVolumeWithBody Set a playing speaker's individual level for its current session
 	//
 	// Applies to the active session the speaker currently belongs to,
@@ -5032,7 +5155,9 @@ type ClientInterface interface {
 	//
 	// Errors: `409 speaker_offline` (the speaker is offline),
 	// `409 session_not_active` (the speaker is in no active session, or
-	// its session is stopping or ending). A refused or undelivered change
+	// its session is stopping or ending). For a speaker that was just
+	// added and is not prepared yet, the level is stored, the answer is
+	// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 	// is never reported as applied.
 	//
 	// Takes any type of body and a specified content type.
@@ -5054,7 +5179,9 @@ type ClientInterface interface {
 	//
 	// Errors: `409 speaker_offline` (the speaker is offline),
 	// `409 session_not_active` (the speaker is in no active session, or
-	// its session is stopping or ending). A refused or undelivered change
+	// its session is stopping or ending). For a speaker that was just
+	// added and is not prepared yet, the level is stored, the answer is
+	// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 	// is never reported as applied.
 	//
 	// Takes a body of the `application/json` content type.
@@ -5230,10 +5357,71 @@ type ClientInterface interface {
 
 	// EndUserSessions End all sessions of another user
 	//
-	// Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+	// Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
 	//
 	// Corresponds with POST /users/{userId}/sessions/end (the `EndUserSessions` operationId).
 	EndUserSessions(ctx context.Context, userId UserId, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// CreateDeviceTokenWithBody Sign a program in and give it a token of its own
+//
+// Checks the username and the password as `login` does, with the same
+// answers and the same throttle (NFR-AUTH-005), but starts no session
+// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+// the token and forgets the password.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+func (c *Client) CreateDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDeviceTokenRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDeviceToken Sign a program in and give it a token of its own
+//
+// Checks the username and the password as `login` does, with the same
+// answers and the same throttle (NFR-AUTH-005), but starts no session
+// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+// the token and forgets the password.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+func (c *Client) CreateDeviceToken(ctx context.Context, body CreateDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDeviceTokenRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeCurrentDeviceToken Give the presented device token back
+//
+// The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+//
+// Corresponds with POST /auth/device-tokens/revoke-current (the `RevokeCurrentDeviceToken` operationId).
+func (c *Client) RevokeCurrentDeviceToken(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeCurrentDeviceTokenRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // LoginWithBody Sign in and start a session
@@ -5552,13 +5740,34 @@ func (c *Client) ListInvitations(ctx context.Context, reqEditors ...RequestEdito
 	return c.Client.Do(req)
 }
 
+// CreateInvitationWithBody Issue a signup invitation
+//
+// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /invitations (the `CreateInvitation` operationId).
+func (c *Client) CreateInvitationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateInvitationRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CreateInvitation Issue a signup invitation
 //
 // Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
 //
+// Takes a body of the `application/json` content type.
+//
 // Corresponds with POST /invitations (the `CreateInvitation` operationId).
-func (c *Client) CreateInvitation(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateInvitationRequest(c.Server)
+func (c *Client) CreateInvitation(ctx context.Context, body CreateInvitationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateInvitationRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6189,10 +6398,47 @@ func (c *Client) DeleteMyAccount(ctx context.Context, body DeleteMyAccountJSONRe
 	return c.Client.Do(req)
 }
 
+// ListMyDeviceTokens List the programs signed in with a device token of the caller
+//
+// Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+//
+// Corresponds with GET /me/device-tokens (the `ListMyDeviceTokens` operationId).
+func (c *Client) ListMyDeviceTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMyDeviceTokensRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeMyDeviceToken Sign one of these programs out
+//
+// The token stops working at once and its event streams close; what
+// plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+// or an unknown one, answers `404 not_found`.
+//
+// Corresponds with DELETE /me/device-tokens/{deviceTokenId} (the `RevokeMyDeviceToken` operationId).
+func (c *Client) RevokeMyDeviceToken(ctx context.Context, deviceTokenId DeviceTokenId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeMyDeviceTokenRequest(c.Server, deviceTokenId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ChangeMyPasswordWithBody Change the caller's password
 //
 // Requires the current password (FR-AUTH-007). On success all of the
-// caller's other sessions end; the current one stays.
+// caller's other sessions end; the current one stays, and so do the
+// device tokens (D-272).
 // A wrong current password counts toward the per-username throttle
 // shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 // While the caller's username is paused the request answers
@@ -6218,7 +6464,8 @@ func (c *Client) ChangeMyPasswordWithBody(ctx context.Context, contentType strin
 // ChangeMyPassword Change the caller's password
 //
 // Requires the current password (FR-AUTH-007). On success all of the
-// caller's other sessions end; the current one stays.
+// caller's other sessions end; the current one stays, and so do the
+// device tokens (D-272).
 // A wrong current password counts toward the per-username throttle
 // shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 // While the caller's username is paused the request answers
@@ -6418,7 +6665,9 @@ func (c *Client) ListPlaybackSessions(ctx context.Context, reqEditors ...Request
 // folder is queued in the order `sort` names, or in a random order
 // with `shuffle: true`, which also starts the session with shuffle on;
 // the order `sort` names is then the original order (FR-AUDIO-014,
-// FR-AUDIO-020).
+// FR-AUDIO-020). A file is queued alone, or with
+// `continueFolder: true` followed by the files after it in its folder
+// (1.26.0, D-264).
 //
 // Takes any type of body and a specified content type.
 //
@@ -6461,7 +6710,9 @@ func (c *Client) StartPlaybackWithBody(ctx context.Context, contentType string, 
 // folder is queued in the order `sort` names, or in a random order
 // with `shuffle: true`, which also starts the session with shuffle on;
 // the order `sort` names is then the original order (FR-AUDIO-014,
-// FR-AUDIO-020).
+// FR-AUDIO-020). A file is queued alone, or with
+// `continueFolder: true` followed by the files after it in its folder
+// (1.26.0, D-264).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7247,7 +7498,11 @@ func (c *Client) StopPlayback(ctx context.Context, sessionId SessionId, body Sto
 // `details.sessionIds` the caller may take the speakers over: repeat
 // the request with `takeOver: true`. Without it at least one of them
 // belongs to a playback the caller may not stop, or that is starting or
-// stopping, and `details.speakerIds` lists those. After a takeover the
+// stopping, and `details.speakerIds` lists those. With
+// `takeOverSessionIds` only the playbacks the user was asked about
+// lose speakers (2.0.0, D-268): when another one holds a speaker of
+// the place by now, the answer is `409 speaker_busy` again, with every
+// playback concerned in `details.sessionIds`. After a takeover the
 // other playback goes on in its remaining speakers; it ends when no
 // online one remains or it loses the speaker that receives its phone.
 //
@@ -7286,7 +7541,11 @@ func (c *Client) AddPlaybackTargetWithBody(ctx context.Context, sessionId Sessio
 // `details.sessionIds` the caller may take the speakers over: repeat
 // the request with `takeOver: true`. Without it at least one of them
 // belongs to a playback the caller may not stop, or that is starting or
-// stopping, and `details.speakerIds` lists those. After a takeover the
+// stopping, and `details.speakerIds` lists those. With
+// `takeOverSessionIds` only the playbacks the user was asked about
+// lose speakers (2.0.0, D-268): when another one holds a speaker of
+// the place by now, the answer is `409 speaker_busy` again, with every
+// playback concerned in `details.sessionIds`. After a takeover the
 // other playback goes on in its remaining speakers; it ends when no
 // online one remains or it loses the speaker that receives its phone.
 //
@@ -8065,71 +8324,6 @@ func (c *Client) SelectSpeakerOutput(ctx context.Context, speakerId SpeakerId, b
 	return c.Client.Do(req)
 }
 
-// ClearSpeakerPosition Clear a speaker's plan position (deprecated)
-//
-// Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-// Behaviour unchanged.
-//
-// Corresponds with DELETE /speakers/{speakerId}/position (the `ClearSpeakerPosition` operationId).
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *Client) ClearSpeakerPosition(ctx context.Context, speakerId SpeakerId, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewClearSpeakerPositionRequest(c.Server, speakerId)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// SetSpeakerPositionWithBody Set or move a speaker's position on its room's plan (deprecated)
-//
-// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-// the room (D-206). Behaviour unchanged. The speaker must be assigned
-// to a room that has a plan, and the position must lie inside the plan
-// (`400 validation_failed`) (FR-SPKR-009).
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *Client) SetSpeakerPositionWithBody(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetSpeakerPositionRequestWithBody(c.Server, speakerId, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// SetSpeakerPosition Set or move a speaker's position on its room's plan (deprecated)
-//
-// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-// the room (D-206). Behaviour unchanged. The speaker must be assigned
-// to a room that has a plan, and the position must lie inside the plan
-// (`400 validation_failed`) (FR-SPKR-009).
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *Client) SetSpeakerPosition(ctx context.Context, speakerId SpeakerId, body SetSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetSpeakerPositionRequest(c.Server, speakerId, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // SetSpeakerSessionVolumeWithBody Set a playing speaker's individual level for its current session
 //
 // Applies to the active session the speaker currently belongs to,
@@ -8144,7 +8338,9 @@ func (c *Client) SetSpeakerPosition(ctx context.Context, speakerId SpeakerId, bo
 //
 // Errors: `409 speaker_offline` (the speaker is offline),
 // `409 session_not_active` (the speaker is in no active session, or
-// its session is stopping or ending). A refused or undelivered change
+// its session is stopping or ending). For a speaker that was just
+// added and is not prepared yet, the level is stored, the answer is
+// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 // is never reported as applied.
 //
 // Takes any type of body and a specified content type.
@@ -8176,7 +8372,9 @@ func (c *Client) SetSpeakerSessionVolumeWithBody(ctx context.Context, speakerId 
 //
 // Errors: `409 speaker_offline` (the speaker is offline),
 // `409 session_not_active` (the speaker is in no active session, or
-// its session is stopping or ending). A refused or undelivered change
+// its session is stopping or ending). For a speaker that was just
+// added and is not prepared yet, the level is stored, the answer is
+// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 // is never reported as applied.
 //
 // Takes a body of the `application/json` content type.
@@ -8562,7 +8760,7 @@ func (c *Client) GetUserRights(ctx context.Context, userId UserId, reqEditors ..
 
 // EndUserSessions End all sessions of another user
 //
-// Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+// Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
 //
 // Corresponds with POST /users/{userId}/sessions/end (the `EndUserSessions` operationId).
 func (c *Client) EndUserSessions(ctx context.Context, userId UserId, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8575,6 +8773,73 @@ func (c *Client) EndUserSessions(ctx context.Context, userId UserId, reqEditors 
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewCreateDeviceTokenRequest calls the generic CreateDeviceToken builder with application/json body
+func NewCreateDeviceTokenRequest(server string, body CreateDeviceTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateDeviceTokenRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateDeviceTokenRequestWithBody constructs an http.Request for the CreateDeviceToken method, with any body, and a specified content type
+func NewCreateDeviceTokenRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/device-tokens")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokeCurrentDeviceTokenRequest constructs an http.Request for the RevokeCurrentDeviceToken method
+func NewRevokeCurrentDeviceTokenRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/device-tokens/revoke-current")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewLoginRequest calls the generic Login builder with application/json body
@@ -8914,8 +9179,19 @@ func NewListInvitationsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewCreateInvitationRequest constructs an http.Request for the CreateInvitation method
-func NewCreateInvitationRequest(server string) (*http.Request, error) {
+// NewCreateInvitationRequest calls the generic CreateInvitation builder with application/json body
+func NewCreateInvitationRequest(server string, body CreateInvitationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateInvitationRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateInvitationRequestWithBody constructs an http.Request for the CreateInvitation method, with any body, and a specified content type
+func NewCreateInvitationRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -8933,10 +9209,12 @@ func NewCreateInvitationRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -9708,6 +9986,67 @@ func NewDeleteMyAccountRequestWithBody(server string, contentType string, body i
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListMyDeviceTokensRequest constructs an http.Request for the ListMyDeviceTokens method
+func NewListMyDeviceTokensRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/me/device-tokens")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeMyDeviceTokenRequest constructs an http.Request for the RevokeMyDeviceToken method
+func NewRevokeMyDeviceTokenRequest(server string, deviceTokenId DeviceTokenId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deviceTokenId", deviceTokenId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/me/device-tokens/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -11681,87 +12020,6 @@ func NewSelectSpeakerOutputRequestWithBody(server string, speakerId SpeakerId, c
 	return req, nil
 }
 
-// NewClearSpeakerPositionRequest constructs an http.Request for the ClearSpeakerPosition method
-func NewClearSpeakerPositionRequest(server string, speakerId SpeakerId) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "speakerId", speakerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/speakers/%s/position", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSetSpeakerPositionRequest calls the generic SetSpeakerPosition builder with application/json body
-func NewSetSpeakerPositionRequest(server string, speakerId SpeakerId, body SetSpeakerPositionJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewSetSpeakerPositionRequestWithBody(server, speakerId, "application/json", bodyReader)
-}
-
-// NewSetSpeakerPositionRequestWithBody constructs an http.Request for the SetSpeakerPosition method, with any body, and a specified content type
-func NewSetSpeakerPositionRequestWithBody(server string, speakerId SpeakerId, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "speakerId", speakerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/speakers/%s/position", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
 // NewSetSpeakerSessionVolumeRequest calls the generic SetSpeakerSessionVolume builder with application/json body
 func NewSetSpeakerSessionVolumeRequest(server string, speakerId SpeakerId, body SetSpeakerSessionVolumeJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -12434,6 +12692,39 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// CreateDeviceTokenWithBodyWithResponse Sign a program in and give it a token of its own
+	//
+	// Checks the username and the password as `login` does, with the same
+	// answers and the same throttle (NFR-AUTH-005), but starts no session
+	// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+	// the token and forgets the password.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+	CreateDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDeviceTokenResponse, error)
+
+	// CreateDeviceTokenWithResponse Sign a program in and give it a token of its own
+	//
+	// Checks the username and the password as `login` does, with the same
+	// answers and the same throttle (NFR-AUTH-005), but starts no session
+	// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+	// the token and forgets the password.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+	CreateDeviceTokenWithResponse(ctx context.Context, body CreateDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDeviceTokenResponse, error)
+
+	// RevokeCurrentDeviceTokenWithResponse Give the presented device token back
+	//
+	// The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/device-tokens/revoke-current (the `RevokeCurrentDeviceToken` operationId).
+	RevokeCurrentDeviceTokenWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RevokeCurrentDeviceTokenResponse, error)
+
 	// LoginWithBodyWithResponse Sign in and start a session
 	//
 	// Compares the username case-insensitively (FR-AUTH-003). An unknown
@@ -12622,14 +12913,23 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /invitations (the `ListInvitations` operationId).
 	ListInvitationsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInvitationsResponse, error)
 
+	// CreateInvitationWithBodyWithResponse Issue a signup invitation
+	//
+	// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /invitations (the `CreateInvitation` operationId).
+	CreateInvitationWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error)
+
 	// CreateInvitationWithResponse Issue a signup invitation
 	//
 	// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
 	//
-	// Returns a wrapper object for the known response body format(s).
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /invitations (the `CreateInvitation` operationId).
-	CreateInvitationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error)
+	CreateInvitationWithResponse(ctx context.Context, body CreateInvitationJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error)
 
 	// RevokeInvitationWithResponse Revoke an unused invitation
 	//
@@ -13029,10 +13329,31 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /me/delete (the `DeleteMyAccount` operationId).
 	DeleteMyAccountWithResponse(ctx context.Context, body DeleteMyAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMyAccountResponse, error)
 
+	// ListMyDeviceTokensWithResponse List the programs signed in with a device token of the caller
+	//
+	// Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /me/device-tokens (the `ListMyDeviceTokens` operationId).
+	ListMyDeviceTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMyDeviceTokensResponse, error)
+
+	// RevokeMyDeviceTokenWithResponse Sign one of these programs out
+	//
+	// The token stops working at once and its event streams close; what
+	// plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+	// or an unknown one, answers `404 not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /me/device-tokens/{deviceTokenId} (the `RevokeMyDeviceToken` operationId).
+	RevokeMyDeviceTokenWithResponse(ctx context.Context, deviceTokenId DeviceTokenId, reqEditors ...RequestEditorFn) (*RevokeMyDeviceTokenResponse, error)
+
 	// ChangeMyPasswordWithBodyWithResponse Change the caller's password
 	//
 	// Requires the current password (FR-AUTH-007). On success all of the
-	// caller's other sessions end; the current one stays.
+	// caller's other sessions end; the current one stays, and so do the
+	// device tokens (D-272).
 	// A wrong current password counts toward the per-username throttle
 	// shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 	// While the caller's username is paused the request answers
@@ -13048,7 +13369,8 @@ type ClientWithResponsesInterface interface {
 	// ChangeMyPasswordWithResponse Change the caller's password
 	//
 	// Requires the current password (FR-AUTH-007). On success all of the
-	// caller's other sessions end; the current one stays.
+	// caller's other sessions end; the current one stays, and so do the
+	// device tokens (D-272).
 	// A wrong current password counts toward the per-username throttle
 	// shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 	// While the caller's username is paused the request answers
@@ -13170,7 +13492,9 @@ type ClientWithResponsesInterface interface {
 	// folder is queued in the order `sort` names, or in a random order
 	// with `shuffle: true`, which also starts the session with shuffle on;
 	// the order `sort` names is then the original order (FR-AUDIO-014,
-	// FR-AUDIO-020).
+	// FR-AUDIO-020). A file is queued alone, or with
+	// `continueFolder: true` followed by the files after it in its folder
+	// (1.26.0, D-264).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13203,7 +13527,9 @@ type ClientWithResponsesInterface interface {
 	// folder is queued in the order `sort` names, or in a random order
 	// with `shuffle: true`, which also starts the session with shuffle on;
 	// the order `sort` names is then the original order (FR-AUDIO-014,
-	// FR-AUDIO-020).
+	// FR-AUDIO-020). A file is queued alone, or with
+	// `continueFolder: true` followed by the files after it in its folder
+	// (1.26.0, D-264).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13735,7 +14061,11 @@ type ClientWithResponsesInterface interface {
 	// `details.sessionIds` the caller may take the speakers over: repeat
 	// the request with `takeOver: true`. Without it at least one of them
 	// belongs to a playback the caller may not stop, or that is starting or
-	// stopping, and `details.speakerIds` lists those. After a takeover the
+	// stopping, and `details.speakerIds` lists those. With
+	// `takeOverSessionIds` only the playbacks the user was asked about
+	// lose speakers (2.0.0, D-268): when another one holds a speaker of
+	// the place by now, the answer is `409 speaker_busy` again, with every
+	// playback concerned in `details.sessionIds`. After a takeover the
 	// other playback goes on in its remaining speakers; it ends when no
 	// online one remains or it loses the speaker that receives its phone.
 	//
@@ -13764,7 +14094,11 @@ type ClientWithResponsesInterface interface {
 	// `details.sessionIds` the caller may take the speakers over: repeat
 	// the request with `takeOver: true`. Without it at least one of them
 	// belongs to a playback the caller may not stop, or that is starting or
-	// stopping, and `details.speakerIds` lists those. After a takeover the
+	// stopping, and `details.speakerIds` lists those. With
+	// `takeOverSessionIds` only the playbacks the user was asked about
+	// lose speakers (2.0.0, D-268): when another one holds a speaker of
+	// the place by now, the answer is `409 speaker_busy` again, with every
+	// playback concerned in `details.sessionIds`. After a takeover the
 	// other playback goes on in its remaining speakers; it ends when no
 	// online one remains or it loses the speaker that receives its phone.
 	//
@@ -14213,46 +14547,6 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /speakers/{speakerId}/outputs (the `SelectSpeakerOutput` operationId).
 	SelectSpeakerOutputWithResponse(ctx context.Context, speakerId SpeakerId, body SelectSpeakerOutputJSONRequestBody, reqEditors ...RequestEditorFn) (*SelectSpeakerOutputResponse, error)
 
-	// ClearSpeakerPositionWithResponse Clear a speaker's plan position (deprecated)
-	//
-	// Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-	// Behaviour unchanged.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with DELETE /speakers/{speakerId}/position (the `ClearSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	ClearSpeakerPositionWithResponse(ctx context.Context, speakerId SpeakerId, reqEditors ...RequestEditorFn) (*ClearSpeakerPositionResponse, error)
-
-	// SetSpeakerPositionWithBodyWithResponse Set or move a speaker's position on its room's plan (deprecated)
-	//
-	// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-	// the room (D-206). Behaviour unchanged. The speaker must be assigned
-	// to a room that has a plan, and the position must lie inside the plan
-	// (`400 validation_failed`) (FR-SPKR-009).
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPositionWithBodyWithResponse(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpeakerPositionResponse, error)
-
-	// SetSpeakerPositionWithResponse Set or move a speaker's position on its room's plan (deprecated)
-	//
-	// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-	// the room (D-206). Behaviour unchanged. The speaker must be assigned
-	// to a room that has a plan, and the position must lie inside the plan
-	// (`400 validation_failed`) (FR-SPKR-009).
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPositionWithResponse(ctx context.Context, speakerId SpeakerId, body SetSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpeakerPositionResponse, error)
-
 	// SetSpeakerSessionVolumeWithBodyWithResponse Set a playing speaker's individual level for its current session
 	//
 	// Applies to the active session the speaker currently belongs to,
@@ -14267,7 +14561,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// Errors: `409 speaker_offline` (the speaker is offline),
 	// `409 session_not_active` (the speaker is in no active session, or
-	// its session is stopping or ending). A refused or undelivered change
+	// its session is stopping or ending). For a speaker that was just
+	// added and is not prepared yet, the level is stored, the answer is
+	// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 	// is never reported as applied.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -14289,7 +14585,9 @@ type ClientWithResponsesInterface interface {
 	//
 	// Errors: `409 speaker_offline` (the speaker is offline),
 	// `409 session_not_active` (the speaker is in no active session, or
-	// its session is stopping or ending). A refused or undelivered change
+	// its session is stopping or ending). For a speaker that was just
+	// added and is not prepared yet, the level is stored, the answer is
+	// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 	// is never reported as applied.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -14481,12 +14779,136 @@ type ClientWithResponsesInterface interface {
 
 	// EndUserSessionsWithResponse End all sessions of another user
 	//
-	// Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+	// Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /users/{userId}/sessions/end (the `EndUserSessions` operationId).
 	EndUserSessionsWithResponse(ctx context.Context, userId UserId, reqEditors ...RequestEditorFn) (*EndUserSessionsResponse, error)
+}
+
+// CreateDeviceTokenResponse429Headers the declared response headers of an HTTP 429 response for CreateDeviceToken
+type CreateDeviceTokenResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CreateDeviceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *IssuedDeviceToken
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.ErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *externalRef0.TooManyRequests
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateDeviceTokenResponse429Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateDeviceTokenResponse) GetJSON201() *IssuedDeviceToken {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateDeviceTokenResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateDeviceTokenResponse) GetJSON401() *externalRef0.ErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateDeviceTokenResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r CreateDeviceTokenResponse) GetJSON429() *externalRef0.TooManyRequests {
+	return r.JSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateDeviceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateDeviceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateDeviceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateDeviceTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeCurrentDeviceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeCurrentDeviceTokenResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeCurrentDeviceTokenResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeCurrentDeviceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeCurrentDeviceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeCurrentDeviceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeCurrentDeviceTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 // LoginResponse200Headers the declared response headers of an HTTP 200 response for Login
@@ -15133,10 +15555,15 @@ type CreateInvitationResponse struct {
 		Id externalRef0.Id `json:"id"`
 
 		// Link The full single-use link with its secret token. Returned only once, in this response.
-		Link       string                                   `json:"link"`
+		Link string `json:"link"`
+
+		// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
+		Note       *string                                  `json:"note,omitempty"`
 		RedeemedBy *UserRef                                 `json:"redeemedBy,omitempty"`
 		State      CreateInvitation201JSONResponseBodyState `json:"state"`
 	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *externalRef0.Unauthenticated
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -15160,11 +15587,19 @@ func (r CreateInvitationResponse) GetJSON201() *struct {
 	Id externalRef0.Id `json:"id"`
 
 	// Link The full single-use link with its secret token. Returned only once, in this response.
-	Link       string                                   `json:"link"`
+	Link string `json:"link"`
+
+	// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
+	Note       *string                                  `json:"note,omitempty"`
 	RedeemedBy *UserRef                                 `json:"redeemedBy,omitempty"`
 	State      CreateInvitation201JSONResponseBodyState `json:"state"`
 } {
 	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateInvitationResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -16382,6 +16817,120 @@ func (r DeleteMyAccountResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteMyAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMyDeviceTokensResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []DeviceToken `json:"items"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMyDeviceTokensResponse) GetJSON200() *struct {
+	Items []DeviceToken `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMyDeviceTokensResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMyDeviceTokensResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMyDeviceTokensResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMyDeviceTokensResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMyDeviceTokensResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeMyDeviceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RevokeMyDeviceTokenResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RevokeMyDeviceTokenResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RevokeMyDeviceTokenResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RevokeMyDeviceTokenResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeMyDeviceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeMyDeviceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeMyDeviceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeMyDeviceTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -20084,137 +20633,6 @@ func (r SelectSpeakerOutputResponse) ContentType() string {
 	return ""
 }
 
-type ClearSpeakerPositionResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *externalRef0.BadRequest
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *externalRef0.Unauthenticated
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *externalRef0.Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *externalRef0.NotFound
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r ClearSpeakerPositionResponse) GetJSON400() *externalRef0.BadRequest {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r ClearSpeakerPositionResponse) GetJSON401() *externalRef0.Unauthenticated {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ClearSpeakerPositionResponse) GetJSON403() *externalRef0.Forbidden {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r ClearSpeakerPositionResponse) GetJSON404() *externalRef0.NotFound {
-	return r.JSON404
-}
-
-// GetBody returns the raw response body bytes
-func (r ClearSpeakerPositionResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ClearSpeakerPositionResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ClearSpeakerPositionResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ClearSpeakerPositionResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type SetSpeakerPositionResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *PlanPosition
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *externalRef0.BadRequest
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *externalRef0.Unauthenticated
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *externalRef0.Forbidden
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *externalRef0.NotFound
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r SetSpeakerPositionResponse) GetJSON200() *PlanPosition {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r SetSpeakerPositionResponse) GetJSON400() *externalRef0.BadRequest {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r SetSpeakerPositionResponse) GetJSON401() *externalRef0.Unauthenticated {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r SetSpeakerPositionResponse) GetJSON403() *externalRef0.Forbidden {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r SetSpeakerPositionResponse) GetJSON404() *externalRef0.NotFound {
-	return r.JSON404
-}
-
-// GetBody returns the raw response body bytes
-func (r SetSpeakerPositionResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r SetSpeakerPositionResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SetSpeakerPositionResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r SetSpeakerPositionResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type SetSpeakerSessionVolumeResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -21327,6 +21745,57 @@ func (r EndUserSessionsResponse) ContentType() string {
 	return ""
 }
 
+// CreateDeviceTokenWithBodyWithResponse Sign a program in and give it a token of its own
+//
+// Checks the username and the password as `login` does, with the same
+// answers and the same throttle (NFR-AUTH-005), but starts no session
+// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+// the token and forgets the password.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+func (c *ClientWithResponses) CreateDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDeviceTokenResponse, error) {
+	rsp, err := c.CreateDeviceTokenWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDeviceTokenResponse(rsp)
+}
+
+// CreateDeviceTokenWithResponse Sign a program in and give it a token of its own
+//
+// Checks the username and the password as `login` does, with the same
+// answers and the same throttle (NFR-AUTH-005), but starts no session
+// and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+// the token and forgets the password.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/device-tokens (the `CreateDeviceToken` operationId).
+func (c *ClientWithResponses) CreateDeviceTokenWithResponse(ctx context.Context, body CreateDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDeviceTokenResponse, error) {
+	rsp, err := c.CreateDeviceToken(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDeviceTokenResponse(rsp)
+}
+
+// RevokeCurrentDeviceTokenWithResponse Give the presented device token back
+//
+// The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/device-tokens/revoke-current (the `RevokeCurrentDeviceToken` operationId).
+func (c *ClientWithResponses) RevokeCurrentDeviceTokenWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RevokeCurrentDeviceTokenResponse, error) {
+	rsp, err := c.RevokeCurrentDeviceToken(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeCurrentDeviceTokenResponse(rsp)
+}
+
 // LoginWithBodyWithResponse Sign in and start a session
 //
 // Compares the username case-insensitively (FR-AUTH-003). An unknown
@@ -21599,15 +22068,30 @@ func (c *ClientWithResponses) ListInvitationsWithResponse(ctx context.Context, r
 	return ParseListInvitationsResponse(rsp)
 }
 
+// CreateInvitationWithBodyWithResponse Issue a signup invitation
+//
+// Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /invitations (the `CreateInvitation` operationId).
+func (c *ClientWithResponses) CreateInvitationWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error) {
+	rsp, err := c.CreateInvitationWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateInvitationResponse(rsp)
+}
+
 // CreateInvitationWithResponse Issue a signup invitation
 //
 // Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
 //
-// Returns a wrapper object for the known response body format(s).
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /invitations (the `CreateInvitation` operationId).
-func (c *ClientWithResponses) CreateInvitationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error) {
-	rsp, err := c.CreateInvitation(ctx, reqEditors...)
+func (c *ClientWithResponses) CreateInvitationWithResponse(ctx context.Context, body CreateInvitationJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateInvitationResponse, error) {
+	rsp, err := c.CreateInvitation(ctx, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -22156,10 +22640,43 @@ func (c *ClientWithResponses) DeleteMyAccountWithResponse(ctx context.Context, b
 	return ParseDeleteMyAccountResponse(rsp)
 }
 
+// ListMyDeviceTokensWithResponse List the programs signed in with a device token of the caller
+//
+// Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /me/device-tokens (the `ListMyDeviceTokens` operationId).
+func (c *ClientWithResponses) ListMyDeviceTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMyDeviceTokensResponse, error) {
+	rsp, err := c.ListMyDeviceTokens(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMyDeviceTokensResponse(rsp)
+}
+
+// RevokeMyDeviceTokenWithResponse Sign one of these programs out
+//
+// The token stops working at once and its event streams close; what
+// plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+// or an unknown one, answers `404 not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /me/device-tokens/{deviceTokenId} (the `RevokeMyDeviceToken` operationId).
+func (c *ClientWithResponses) RevokeMyDeviceTokenWithResponse(ctx context.Context, deviceTokenId DeviceTokenId, reqEditors ...RequestEditorFn) (*RevokeMyDeviceTokenResponse, error) {
+	rsp, err := c.RevokeMyDeviceToken(ctx, deviceTokenId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeMyDeviceTokenResponse(rsp)
+}
+
 // ChangeMyPasswordWithBodyWithResponse Change the caller's password
 //
 // Requires the current password (FR-AUTH-007). On success all of the
-// caller's other sessions end; the current one stays.
+// caller's other sessions end; the current one stays, and so do the
+// device tokens (D-272).
 // A wrong current password counts toward the per-username throttle
 // shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 // While the caller's username is paused the request answers
@@ -22181,7 +22698,8 @@ func (c *ClientWithResponses) ChangeMyPasswordWithBodyWithResponse(ctx context.C
 // ChangeMyPasswordWithResponse Change the caller's password
 //
 // Requires the current password (FR-AUTH-007). On success all of the
-// caller's other sessions end; the current one stays.
+// caller's other sessions end; the current one stays, and so do the
+// device tokens (D-272).
 // A wrong current password counts toward the per-username throttle
 // shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
 // While the caller's username is paused the request answers
@@ -22357,7 +22875,9 @@ func (c *ClientWithResponses) ListPlaybackSessionsWithResponse(ctx context.Conte
 // folder is queued in the order `sort` names, or in a random order
 // with `shuffle: true`, which also starts the session with shuffle on;
 // the order `sort` names is then the original order (FR-AUDIO-014,
-// FR-AUDIO-020).
+// FR-AUDIO-020). A file is queued alone, or with
+// `continueFolder: true` followed by the files after it in its folder
+// (1.26.0, D-264).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -22396,7 +22916,9 @@ func (c *ClientWithResponses) StartPlaybackWithBodyWithResponse(ctx context.Cont
 // folder is queued in the order `sort` names, or in a random order
 // with `shuffle: true`, which also starts the session with shuffle on;
 // the order `sort` names is then the original order (FR-AUDIO-014,
-// FR-AUDIO-020).
+// FR-AUDIO-020). A file is queued alone, or with
+// `continueFolder: true` followed by the files after it in its folder
+// (1.26.0, D-264).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23084,7 +23606,11 @@ func (c *ClientWithResponses) StopPlaybackWithResponse(ctx context.Context, sess
 // `details.sessionIds` the caller may take the speakers over: repeat
 // the request with `takeOver: true`. Without it at least one of them
 // belongs to a playback the caller may not stop, or that is starting or
-// stopping, and `details.speakerIds` lists those. After a takeover the
+// stopping, and `details.speakerIds` lists those. With
+// `takeOverSessionIds` only the playbacks the user was asked about
+// lose speakers (2.0.0, D-268): when another one holds a speaker of
+// the place by now, the answer is `409 speaker_busy` again, with every
+// playback concerned in `details.sessionIds`. After a takeover the
 // other playback goes on in its remaining speakers; it ends when no
 // online one remains or it loses the speaker that receives its phone.
 //
@@ -23119,7 +23645,11 @@ func (c *ClientWithResponses) AddPlaybackTargetWithBodyWithResponse(ctx context.
 // `details.sessionIds` the caller may take the speakers over: repeat
 // the request with `takeOver: true`. Without it at least one of them
 // belongs to a playback the caller may not stop, or that is starting or
-// stopping, and `details.speakerIds` lists those. After a takeover the
+// stopping, and `details.speakerIds` lists those. With
+// `takeOverSessionIds` only the playbacks the user was asked about
+// lose speakers (2.0.0, D-268): when another one holds a speaker of
+// the place by now, the answer is `409 speaker_busy` again, with every
+// playback concerned in `details.sessionIds`. After a takeover the
 // other playback goes on in its remaining speakers; it ends when no
 // online one remains or it loses the speaker that receives its phone.
 //
@@ -23784,63 +24314,6 @@ func (c *ClientWithResponses) SelectSpeakerOutputWithResponse(ctx context.Contex
 	return ParseSelectSpeakerOutputResponse(rsp)
 }
 
-// ClearSpeakerPositionWithResponse Clear a speaker's plan position (deprecated)
-//
-// Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-// Behaviour unchanged.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with DELETE /speakers/{speakerId}/position (the `ClearSpeakerPosition` operationId).
-//
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *ClientWithResponses) ClearSpeakerPositionWithResponse(ctx context.Context, speakerId SpeakerId, reqEditors ...RequestEditorFn) (*ClearSpeakerPositionResponse, error) {
-	rsp, err := c.ClearSpeakerPosition(ctx, speakerId, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseClearSpeakerPositionResponse(rsp)
-}
-
-// SetSpeakerPositionWithBodyWithResponse Set or move a speaker's position on its room's plan (deprecated)
-//
-// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-// the room (D-206). Behaviour unchanged. The speaker must be assigned
-// to a room that has a plan, and the position must lie inside the plan
-// (`400 validation_failed`) (FR-SPKR-009).
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-//
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *ClientWithResponses) SetSpeakerPositionWithBodyWithResponse(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpeakerPositionResponse, error) {
-	rsp, err := c.SetSpeakerPositionWithBody(ctx, speakerId, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSetSpeakerPositionResponse(rsp)
-}
-
-// SetSpeakerPositionWithResponse Set or move a speaker's position on its room's plan (deprecated)
-//
-// Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-// the room (D-206). Behaviour unchanged. The speaker must be assigned
-// to a room that has a plan, and the position must lie inside the plan
-// (`400 validation_failed`) (FR-SPKR-009).
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with PUT /speakers/{speakerId}/position (the `SetSpeakerPosition` operationId).
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *ClientWithResponses) SetSpeakerPositionWithResponse(ctx context.Context, speakerId SpeakerId, body SetSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpeakerPositionResponse, error) {
-	rsp, err := c.SetSpeakerPosition(ctx, speakerId, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSetSpeakerPositionResponse(rsp)
-}
-
 // SetSpeakerSessionVolumeWithBodyWithResponse Set a playing speaker's individual level for its current session
 //
 // Applies to the active session the speaker currently belongs to,
@@ -23855,7 +24328,9 @@ func (c *ClientWithResponses) SetSpeakerPositionWithResponse(ctx context.Context
 //
 // Errors: `409 speaker_offline` (the speaker is offline),
 // `409 session_not_active` (the speaker is in no active session, or
-// its session is stopping or ending). A refused or undelivered change
+// its session is stopping or ending). For a speaker that was just
+// added and is not prepared yet, the level is stored, the answer is
+// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 // is never reported as applied.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -23883,7 +24358,9 @@ func (c *ClientWithResponses) SetSpeakerSessionVolumeWithBodyWithResponse(ctx co
 //
 // Errors: `409 speaker_offline` (the speaker is offline),
 // `409 session_not_active` (the speaker is in no active session, or
-// its session is stopping or ending). A refused or undelivered change
+// its session is stopping or ending). For a speaker that was just
+// added and is not prepared yet, the level is stored, the answer is
+// `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
 // is never reported as applied.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -24201,7 +24678,7 @@ func (c *ClientWithResponses) GetUserRightsWithResponse(ctx context.Context, use
 
 // EndUserSessionsWithResponse End all sessions of another user
 //
-// Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+// Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -24212,6 +24689,109 @@ func (c *ClientWithResponses) EndUserSessionsWithResponse(ctx context.Context, u
 		return nil, err
 	}
 	return ParseEndUserSessionsResponse(rsp)
+}
+
+// ParseCreateDeviceTokenResponse parses an HTTP response from a CreateDeviceTokenWithResponse call
+func ParseCreateDeviceTokenResponse(rsp *http.Response) (*CreateDeviceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateDeviceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest IssuedDeviceToken
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest externalRef0.TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers CreateDeviceTokenResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRevokeCurrentDeviceTokenResponse parses an HTTP response from a RevokeCurrentDeviceTokenWithResponse call
+func ParseRevokeCurrentDeviceTokenResponse(rsp *http.Response) (*RevokeCurrentDeviceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeCurrentDeviceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseLoginResponse parses an HTTP response from a LoginWithResponse call
@@ -24752,7 +25332,10 @@ func ParseCreateInvitationResponse(rsp *http.Response) (*CreateInvitationRespons
 			Id externalRef0.Id `json:"id"`
 
 			// Link The full single-use link with its secret token. Returned only once, in this response.
-			Link       string                                   `json:"link"`
+			Link string `json:"link"`
+
+			// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
+			Note       *string                                  `json:"note,omitempty"`
 			RedeemedBy *UserRef                                 `json:"redeemedBy,omitempty"`
 			State      CreateInvitation201JSONResponseBodyState `json:"state"`
 		}
@@ -24760,6 +25343,13 @@ func ParseCreateInvitationResponse(rsp *http.Response) (*CreateInvitationRespons
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest externalRef0.Unauthenticated
@@ -25740,6 +26330,91 @@ func ParseDeleteMyAccountResponse(rsp *http.Response) (*DeleteMyAccountResponse,
 			headers.RetryAfter = &value
 		}
 		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListMyDeviceTokensResponse parses an HTTP response from a ListMyDeviceTokensWithResponse call
+func ParseListMyDeviceTokensResponse(rsp *http.Response) (*ListMyDeviceTokensResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMyDeviceTokensResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []DeviceToken `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeMyDeviceTokenResponse parses an HTTP response from a RevokeMyDeviceTokenWithResponse call
+func ParseRevokeMyDeviceTokenResponse(rsp *http.Response) (*RevokeMyDeviceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeMyDeviceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -28797,110 +29472,6 @@ func ParseSelectSpeakerOutputResponse(rsp *http.Response) (*SelectSpeakerOutputR
 	return response, nil
 }
 
-// ParseClearSpeakerPositionResponse parses an HTTP response from a ClearSpeakerPositionWithResponse call
-func ParseClearSpeakerPositionResponse(rsp *http.Response) (*ClearSpeakerPositionResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ClearSpeakerPositionResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case rsp.StatusCode == 204:
-		break // No content-type
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest externalRef0.BadRequest
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest externalRef0.Unauthenticated
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest externalRef0.Forbidden
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest externalRef0.NotFound
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSetSpeakerPositionResponse parses an HTTP response from a SetSpeakerPositionWithResponse call
-func ParseSetSpeakerPositionResponse(rsp *http.Response) (*SetSpeakerPositionResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SetSpeakerPositionResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest PlanPosition
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest externalRef0.BadRequest
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest externalRef0.Unauthenticated
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest externalRef0.Forbidden
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest externalRef0.NotFound
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseSetSpeakerSessionVolumeResponse parses an HTTP response from a SetSpeakerSessionVolumeWithResponse call
 func ParseSetSpeakerSessionVolumeResponse(rsp *http.Response) (*SetSpeakerSessionVolumeResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -29786,6 +30357,12 @@ func ParseEndUserSessionsResponse(rsp *http.Response) (*EndUserSessionsResponse,
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// CreateDeviceToken Sign a program in and give it a token of its own
+	// (POST /auth/device-tokens)
+	CreateDeviceToken(w http.ResponseWriter, r *http.Request)
+	// RevokeCurrentDeviceToken Give the presented device token back
+	// (POST /auth/device-tokens/revoke-current)
+	RevokeCurrentDeviceToken(w http.ResponseWriter, r *http.Request)
 	// Login Sign in and start a session
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -29870,6 +30447,12 @@ type ServerInterface interface {
 	// DeleteMyAccount Delete the caller's own account
 	// (POST /me/delete)
 	DeleteMyAccount(w http.ResponseWriter, r *http.Request)
+	// ListMyDeviceTokens List the programs signed in with a device token of the caller
+	// (GET /me/device-tokens)
+	ListMyDeviceTokens(w http.ResponseWriter, r *http.Request)
+	// RevokeMyDeviceToken Sign one of these programs out
+	// (DELETE /me/device-tokens/{deviceTokenId})
+	RevokeMyDeviceToken(w http.ResponseWriter, r *http.Request, deviceTokenId DeviceTokenId)
 	// ChangeMyPassword Change the caller's password
 	// (POST /me/password)
 	ChangeMyPassword(w http.ResponseWriter, r *http.Request)
@@ -30017,16 +30600,6 @@ type ServerInterface interface {
 	// SelectSpeakerOutput Select a speaker's audio output
 	// (PUT /speakers/{speakerId}/outputs)
 	SelectSpeakerOutput(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
-	// ClearSpeakerPosition Clear a speaker's plan position (deprecated)
-	// (DELETE /speakers/{speakerId}/position)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	ClearSpeakerPosition(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
-	// SetSpeakerPosition Set or move a speaker's position on its room's plan (deprecated)
-	// (PUT /speakers/{speakerId}/position)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPosition(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
 	// SetSpeakerSessionVolume Set a playing speaker's individual level for its current session
 	// (PUT /speakers/{speakerId}/session-volume)
 	SetSpeakerSessionVolume(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
@@ -30085,6 +30658,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// CreateDeviceToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateDeviceToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDeviceToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeCurrentDeviceToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeCurrentDeviceToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeCurrentDeviceToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // Login operation middleware
 func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request) {
@@ -30736,6 +31337,46 @@ func (siw *ServerInterfaceWrapper) DeleteMyAccount(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeleteMyAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyDeviceTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListMyDeviceTokens(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyDeviceTokens(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeMyDeviceToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeMyDeviceToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deviceTokenId" -------------
+	var deviceTokenId DeviceTokenId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deviceTokenId", r.PathValue("deviceTokenId"), &deviceTokenId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deviceTokenId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeMyDeviceToken(w, r, deviceTokenId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -31939,58 +32580,6 @@ func (siw *ServerInterfaceWrapper) SelectSpeakerOutput(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
-// ClearSpeakerPosition operation middleware
-func (siw *ServerInterfaceWrapper) ClearSpeakerPosition(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "speakerId" -------------
-	var speakerId SpeakerId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "speakerId", r.PathValue("speakerId"), &speakerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "speakerId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ClearSpeakerPosition(w, r, speakerId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetSpeakerPosition operation middleware
-func (siw *ServerInterfaceWrapper) SetSpeakerPosition(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "speakerId" -------------
-	var speakerId SpeakerId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "speakerId", r.PathValue("speakerId"), &speakerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "speakerId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetSpeakerPosition(w, r, speakerId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // SetSpeakerSessionVolume operation middleware
 func (siw *ServerInterfaceWrapper) SetSpeakerSessionVolume(w http.ResponseWriter, r *http.Request) {
 
@@ -32509,6 +33098,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/device-tokens", wrapper.CreateDeviceToken)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/device-tokens/revoke-current", wrapper.RevokeCurrentDeviceToken)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/recover/link", wrapper.RecoverWithLink)
@@ -32537,6 +33128,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/bluetooth-phones", wrapper.ListMyBluetoothPhones)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/bluetooth-phones/{phoneId}", wrapper.ForgetMyBluetoothPhone)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/me/delete", wrapper.DeleteMyAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/device-tokens", wrapper.ListMyDeviceTokens)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/device-tokens/{deviceTokenId}", wrapper.RevokeMyDeviceToken)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/me/password", wrapper.ChangeMyPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/sessions", wrapper.ListMySessions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/me/sessions/{authSessionId}/end", wrapper.EndMySession)
@@ -32586,8 +33179,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/speakers/{speakerId}/media-path-test", wrapper.TestSpeakerMediaPath)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/speakers/{speakerId}/outputs", wrapper.ListSpeakerOutputs)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/outputs", wrapper.SelectSpeakerOutput)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/speakers/{speakerId}/position", wrapper.ClearSpeakerPosition)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/position", wrapper.SetSpeakerPosition)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/session-volume", wrapper.SetSpeakerSessionVolume)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/user-groups", wrapper.ListUserGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/user-groups", wrapper.CreateUserGroup)
@@ -32609,6 +33200,140 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type SessionControlAcceptedJSONResponse PlaybackSession
+
+type CreateDeviceTokenRequestObject struct {
+	Body *CreateDeviceTokenJSONRequestBody
+}
+
+type CreateDeviceTokenResponseObject interface {
+	VisitCreateDeviceTokenResponse(w http.ResponseWriter) error
+}
+
+type CreateDeviceToken201JSONResponse IssuedDeviceToken
+
+func (response CreateDeviceToken201JSONResponse) VisitCreateDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeviceToken400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response CreateDeviceToken400JSONResponse) VisitCreateDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeviceToken401JSONResponse externalRef0.ErrorResponse
+
+func (response CreateDeviceToken401JSONResponse) VisitCreateDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeviceToken403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response CreateDeviceToken403JSONResponse) VisitCreateDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateDeviceToken429JSONResponse struct {
+	externalRef0.TooManyRequestsJSONResponse
+}
+
+func (response CreateDeviceToken429JSONResponse) VisitCreateDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeCurrentDeviceTokenRequestObject struct {
+}
+
+type RevokeCurrentDeviceTokenResponseObject interface {
+	VisitRevokeCurrentDeviceTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeCurrentDeviceToken204Response struct {
+}
+
+func (response RevokeCurrentDeviceToken204Response) VisitRevokeCurrentDeviceTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeCurrentDeviceToken401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response RevokeCurrentDeviceToken401JSONResponse) VisitRevokeCurrentDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeCurrentDeviceToken403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response RevokeCurrentDeviceToken403JSONResponse) VisitRevokeCurrentDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type LoginRequestObject struct {
 	Body *LoginJSONRequestBody
@@ -33268,6 +33993,7 @@ func (response ListInvitations403JSONResponse) VisitListInvitationsResponse(w ht
 }
 
 type CreateInvitationRequestObject struct {
+	Body *CreateInvitationJSONRequestBody
 }
 
 type CreateInvitationResponseObject interface {
@@ -33290,7 +34016,10 @@ type CreateInvitation201JSONResponse struct {
 	Id externalRef0.Id `json:"id"`
 
 	// Link The full single-use link with its secret token. Returned only once, in this response.
-	Link       string                                   `json:"link"`
+	Link string `json:"link"`
+
+	// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
+	Note       *string                                  `json:"note,omitempty"`
 	RedeemedBy *UserRef                                 `json:"redeemedBy,omitempty"`
 	State      CreateInvitation201JSONResponseBodyState `json:"state"`
 }
@@ -33303,6 +34032,22 @@ func (response CreateInvitation201JSONResponse) VisitCreateInvitationResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateInvitation400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response CreateInvitation400JSONResponse) VisitCreateInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34875,6 +35620,125 @@ func (response DeleteMyAccount429JSONResponse) VisitDeleteMyAccountResponse(w ht
 		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
 	}
 	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyDeviceTokensRequestObject struct {
+}
+
+type ListMyDeviceTokensResponseObject interface {
+	VisitListMyDeviceTokensResponse(w http.ResponseWriter) error
+}
+
+type ListMyDeviceTokens200JSONResponse struct {
+	Items []DeviceToken `json:"items"`
+}
+
+func (response ListMyDeviceTokens200JSONResponse) VisitListMyDeviceTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMyDeviceTokens401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListMyDeviceTokens401JSONResponse) VisitListMyDeviceTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeMyDeviceTokenRequestObject struct {
+	DeviceTokenId DeviceTokenId `json:"deviceTokenId"`
+}
+
+type RevokeMyDeviceTokenResponseObject interface {
+	VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeMyDeviceToken204Response struct {
+}
+
+func (response RevokeMyDeviceToken204Response) VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeMyDeviceToken400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response RevokeMyDeviceToken400JSONResponse) VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeMyDeviceToken401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response RevokeMyDeviceToken401JSONResponse) VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeMyDeviceToken403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response RevokeMyDeviceToken403JSONResponse) VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeMyDeviceToken404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response RevokeMyDeviceToken404JSONResponse) VisitRevokeMyDeviceTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39751,173 +40615,6 @@ func (response SelectSpeakerOutput504JSONResponse) VisitSelectSpeakerOutputRespo
 	return err
 }
 
-type ClearSpeakerPositionRequestObject struct {
-	SpeakerId SpeakerId `json:"speakerId"`
-}
-
-type ClearSpeakerPositionResponseObject interface {
-	VisitClearSpeakerPositionResponse(w http.ResponseWriter) error
-}
-
-type ClearSpeakerPosition204Response struct {
-}
-
-func (response ClearSpeakerPosition204Response) VisitClearSpeakerPositionResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type ClearSpeakerPosition400JSONResponse struct {
-	externalRef0.BadRequestJSONResponse
-}
-
-func (response ClearSpeakerPosition400JSONResponse) VisitClearSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ClearSpeakerPosition401JSONResponse struct {
-	externalRef0.UnauthenticatedJSONResponse
-}
-
-func (response ClearSpeakerPosition401JSONResponse) VisitClearSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ClearSpeakerPosition403JSONResponse struct {
-	externalRef0.ForbiddenJSONResponse
-}
-
-func (response ClearSpeakerPosition403JSONResponse) VisitClearSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ClearSpeakerPosition404JSONResponse struct {
-	externalRef0.NotFoundJSONResponse
-}
-
-func (response ClearSpeakerPosition404JSONResponse) VisitClearSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetSpeakerPositionRequestObject struct {
-	SpeakerId SpeakerId `json:"speakerId"`
-	Body      *SetSpeakerPositionJSONRequestBody
-}
-
-type SetSpeakerPositionResponseObject interface {
-	VisitSetSpeakerPositionResponse(w http.ResponseWriter) error
-}
-
-type SetSpeakerPosition200JSONResponse PlanPosition
-
-func (response SetSpeakerPosition200JSONResponse) VisitSetSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetSpeakerPosition400JSONResponse struct {
-	externalRef0.BadRequestJSONResponse
-}
-
-func (response SetSpeakerPosition400JSONResponse) VisitSetSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetSpeakerPosition401JSONResponse struct {
-	externalRef0.UnauthenticatedJSONResponse
-}
-
-func (response SetSpeakerPosition401JSONResponse) VisitSetSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetSpeakerPosition403JSONResponse struct {
-	externalRef0.ForbiddenJSONResponse
-}
-
-func (response SetSpeakerPosition403JSONResponse) VisitSetSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetSpeakerPosition404JSONResponse struct {
-	externalRef0.NotFoundJSONResponse
-}
-
-func (response SetSpeakerPosition404JSONResponse) VisitSetSpeakerPositionResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type SetSpeakerSessionVolumeRequestObject struct {
 	SpeakerId SpeakerId `json:"speakerId"`
 	Body      *SetSpeakerSessionVolumeJSONRequestBody
@@ -41330,6 +42027,12 @@ func (response EndUserSessions404JSONResponse) VisitEndUserSessionsResponse(w ht
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// CreateDeviceToken Sign a program in and give it a token of its own
+	// (POST /auth/device-tokens)
+	CreateDeviceToken(ctx context.Context, request CreateDeviceTokenRequestObject) (CreateDeviceTokenResponseObject, error)
+	// RevokeCurrentDeviceToken Give the presented device token back
+	// (POST /auth/device-tokens/revoke-current)
+	RevokeCurrentDeviceToken(ctx context.Context, request RevokeCurrentDeviceTokenRequestObject) (RevokeCurrentDeviceTokenResponseObject, error)
 	// Login Sign in and start a session
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -41414,6 +42117,12 @@ type StrictServerInterface interface {
 	// DeleteMyAccount Delete the caller's own account
 	// (POST /me/delete)
 	DeleteMyAccount(ctx context.Context, request DeleteMyAccountRequestObject) (DeleteMyAccountResponseObject, error)
+	// ListMyDeviceTokens List the programs signed in with a device token of the caller
+	// (GET /me/device-tokens)
+	ListMyDeviceTokens(ctx context.Context, request ListMyDeviceTokensRequestObject) (ListMyDeviceTokensResponseObject, error)
+	// RevokeMyDeviceToken Sign one of these programs out
+	// (DELETE /me/device-tokens/{deviceTokenId})
+	RevokeMyDeviceToken(ctx context.Context, request RevokeMyDeviceTokenRequestObject) (RevokeMyDeviceTokenResponseObject, error)
 	// ChangeMyPassword Change the caller's password
 	// (POST /me/password)
 	ChangeMyPassword(ctx context.Context, request ChangeMyPasswordRequestObject) (ChangeMyPasswordResponseObject, error)
@@ -41561,16 +42270,6 @@ type StrictServerInterface interface {
 	// SelectSpeakerOutput Select a speaker's audio output
 	// (PUT /speakers/{speakerId}/outputs)
 	SelectSpeakerOutput(ctx context.Context, request SelectSpeakerOutputRequestObject) (SelectSpeakerOutputResponseObject, error)
-	// ClearSpeakerPosition Clear a speaker's plan position (deprecated)
-	// (DELETE /speakers/{speakerId}/position)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	ClearSpeakerPosition(ctx context.Context, request ClearSpeakerPositionRequestObject) (ClearSpeakerPositionResponseObject, error)
-	// SetSpeakerPosition Set or move a speaker's position on its room's plan (deprecated)
-	// (PUT /speakers/{speakerId}/position)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SetSpeakerPosition(ctx context.Context, request SetSpeakerPositionRequestObject) (SetSpeakerPositionResponseObject, error)
 	// SetSpeakerSessionVolume Set a playing speaker's individual level for its current session
 	// (PUT /speakers/{speakerId}/session-volume)
 	SetSpeakerSessionVolume(ctx context.Context, request SetSpeakerSessionVolumeRequestObject) (SetSpeakerSessionVolumeResponseObject, error)
@@ -41658,6 +42357,61 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// CreateDeviceToken operation middleware
+func (sh *strictHandler) CreateDeviceToken(w http.ResponseWriter, r *http.Request) {
+	var request CreateDeviceTokenRequestObject
+
+	var body CreateDeviceTokenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateDeviceToken(ctx, request.(CreateDeviceTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateDeviceToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateDeviceTokenResponseObject); ok {
+		if err := validResponse.VisitCreateDeviceTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeCurrentDeviceToken operation middleware
+func (sh *strictHandler) RevokeCurrentDeviceToken(w http.ResponseWriter, r *http.Request) {
+	var request RevokeCurrentDeviceTokenRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeCurrentDeviceToken(ctx, request.(RevokeCurrentDeviceTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeCurrentDeviceToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeCurrentDeviceTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeCurrentDeviceTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // Login operation middleware
@@ -41933,6 +42687,16 @@ func (sh *strictHandler) ListInvitations(w http.ResponseWriter, r *http.Request)
 // CreateInvitation operation middleware
 func (sh *strictHandler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	var request CreateInvitationRequestObject
+
+	var body CreateInvitationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.CreateInvitation(ctx, request.(CreateInvitationRequestObject))
@@ -42434,6 +43198,56 @@ func (sh *strictHandler) DeleteMyAccount(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeleteMyAccountResponseObject); ok {
 		if err := validResponse.VisitDeleteMyAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMyDeviceTokens operation middleware
+func (sh *strictHandler) ListMyDeviceTokens(w http.ResponseWriter, r *http.Request) {
+	var request ListMyDeviceTokensRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMyDeviceTokens(ctx, request.(ListMyDeviceTokensRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyDeviceTokens")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyDeviceTokensResponseObject); ok {
+		if err := validResponse.VisitListMyDeviceTokensResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeMyDeviceToken operation middleware
+func (sh *strictHandler) RevokeMyDeviceToken(w http.ResponseWriter, r *http.Request, deviceTokenId DeviceTokenId) {
+	var request RevokeMyDeviceTokenRequestObject
+
+	request.DeviceTokenId = deviceTokenId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeMyDeviceToken(ctx, request.(RevokeMyDeviceTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeMyDeviceToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeMyDeviceTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeMyDeviceTokenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -43869,65 +44683,6 @@ func (sh *strictHandler) SelectSpeakerOutput(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SelectSpeakerOutputResponseObject); ok {
 		if err := validResponse.VisitSelectSpeakerOutputResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ClearSpeakerPosition operation middleware
-func (sh *strictHandler) ClearSpeakerPosition(w http.ResponseWriter, r *http.Request, speakerId SpeakerId) {
-	var request ClearSpeakerPositionRequestObject
-
-	request.SpeakerId = speakerId
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ClearSpeakerPosition(ctx, request.(ClearSpeakerPositionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ClearSpeakerPosition")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ClearSpeakerPositionResponseObject); ok {
-		if err := validResponse.VisitClearSpeakerPositionResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// SetSpeakerPosition operation middleware
-func (sh *strictHandler) SetSpeakerPosition(w http.ResponseWriter, r *http.Request, speakerId SpeakerId) {
-	var request SetSpeakerPositionRequestObject
-
-	request.SpeakerId = speakerId
-
-	var body SetSpeakerPositionJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.SetSpeakerPosition(ctx, request.(SetSpeakerPositionRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "SetSpeakerPosition")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(SetSpeakerPositionResponseObject); ok {
-		if err := validResponse.VisitSetSpeakerPositionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -54,6 +54,7 @@ func passwordChange(current, next string) string {
 // (malformed request 400 validation_failed naming the field),
 // NFR-PERM-001 (no credential 401)
 func TestUpdateMeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "anna password", false, nil)
 	anna, _ := f.signIn("anna", "anna password", "")
@@ -116,6 +117,7 @@ func TestUpdateMeWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUTH-008, D-105 (listAvatars needs a session),
 // NFR-PERM-001 (no credential 401)
 func TestListAvatarsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("anna", "anna password", false, nil)
 	anna, _ := f.signIn("anna", "anna password", "")
@@ -139,6 +141,7 @@ func TestListAvatarsWithPostgreSQL(t *testing.T) {
 // request 400), NFR-AUTH-001 (stored as Argon2id), NFR-PERM-001 (no
 // credential 401)
 func TestChangeMyPasswordWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "old password", false, nil)
 	bertID := f.account("bert", "bert password", false, nil)
@@ -250,6 +253,7 @@ func checkThrottled(t *testing.T, resp *http.Response) {
 // changes; a success clears the streak), FR-AUTH-007, FR-AUTH-013, ADR 0010
 // (malformed hash fails closed)
 func TestChangeMyPasswordFailsClosedAndThrottles(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	bertID := f.account("bert", "bert password", false, nil)
 	bert, _ := f.signIn("bert", "bert password", "")

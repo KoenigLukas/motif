@@ -142,6 +142,7 @@ export function isMockScenarioName(value: unknown): value is MockScenarioName {
 export const MOCK_IDS = {
   annaUser: '0193a5f2-7c1e-7000-8000-000000000001',
   annaPhone: '0193a5f2-7c1e-7000-8000-000000000b01',
+  annaProgram: '0193a5f2-7c1e-7000-8000-000000000c01',
   annaUnnamedPhone: '0193a5f2-7c1e-7000-8000-000000000b02',
   lenaUser: '0193a5f2-7c1e-7000-8000-000000000002',
   defaultUserGroup: '0193a5f2-7c1e-7000-8000-000000000101',
@@ -235,6 +236,7 @@ export const LENA_ADMIN: Me = {
 
 export const KITCHEN_PLAYBACK_SESSION: PlaybackSession = {
   id: MOCK_IDS.kitchenSession,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'room', id: MOCK_IDS.kitchenRoom },
   originName: 'Kitchen',
@@ -251,6 +253,7 @@ export const KITCHEN_PLAYBACK_SESSION: PlaybackSession = {
         name: 'Kitchen',
         online: true,
       },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 80,
       outputVolume: 44,
@@ -263,6 +266,7 @@ export const KITCHEN_PLAYBACK_SESSION: PlaybackSession = {
 
 export const LIVING_ROOM_PLAYBACK_SESSION: PlaybackSession = {
   id: MOCK_IDS.livingRoomSession,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'room', id: MOCK_IDS.livingRoom },
   originName: 'Living room',
@@ -279,6 +283,7 @@ export const LIVING_ROOM_PLAYBACK_SESSION: PlaybackSession = {
         name: 'Living room left',
         online: true,
       },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 100,
       outputVolume: 60,
@@ -289,6 +294,7 @@ export const LIVING_ROOM_PLAYBACK_SESSION: PlaybackSession = {
         name: 'Living room right',
         online: true,
       },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 100,
       outputVolume: 60,
@@ -604,6 +610,7 @@ interface WorldOptions {
   readonly adminIds?: readonly string[];
   readonly sessions?: readonly SeedAuthSession[];
   readonly phones?: MockWorldSeed['phones'];
+  readonly deviceTokens?: MockWorldSeed['deviceTokens'];
   readonly invitations?: readonly SeedInvitation[];
   readonly throttles?: MockWorldSeed['throttles'];
   /** Direct grants per user ID (C4.1); users without an entry have none. */
@@ -685,6 +692,7 @@ function buildWorld(options: WorldOptions = {}): MockWorldSeed {
     accounts,
     sessions: options.sessions ?? [],
     phones: options.phones ?? [],
+    deviceTokens: options.deviceTokens ?? [],
     invitations: options.invitations ?? [],
     throttles: options.throttles ?? [],
     // The rooms and the speaker group exist in every scenario; speakers come from the scenario's
@@ -870,6 +878,17 @@ const ANNA_PHONES: NonNullable<MockWorldSeed['phones']> = [
   },
 ];
 
+/** The program connected to Anna's account (FR-AUTH-017). */
+const ANNA_PROGRAMS: NonNullable<MockWorldSeed['deviceTokens']> = [
+  {
+    id: MOCK_IDS.annaProgram,
+    userId: MOCK_IDS.annaUser,
+    name: 'Home Assistant',
+    createdAgoMs: 12 * DAY_MS,
+    usedAgoMs: 2 * HOUR_MS,
+  },
+];
+
 const INVITATION_SEEDS: readonly SeedInvitation[] = [
   {
     id: MOCK_IDS.validInvitation,
@@ -878,6 +897,7 @@ const INVITATION_SEEDS: readonly SeedInvitation[] = [
     createdAgoMs: DAY_MS,
     expiresInMs: 6 * DAY_MS,
     status: 'valid',
+    note: 'for Mum',
   },
   {
     id: MOCK_IDS.expiredInvitation,
@@ -938,6 +958,7 @@ const ACCOUNTS_PRESETS: Record<AccountsScenarioName, ScenarioPreset> = {
       strict: true,
       sessions: [ANNA_DEVICE_SESSIONS[0]!],
       phones: ANNA_PHONES,
+      deviceTokens: ANNA_PROGRAMS,
       directGrants: { [MOCK_IDS.annaUser]: MIXED_DIRECT_GRANTS },
       defaultGroupGrants: MIXED_DEFAULT_GROUP_GRANTS,
     }),
@@ -1043,6 +1064,7 @@ const LIVE_PRESETS: Record<LiveScenarioName, ScenarioPreset> = {
  */
 export const DECK_PLAYBACK_SESSION: PlaybackSession = {
   id: MOCK_IDS.deckSession,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'speaker', id: MOCK_IDS.deckSpeaker },
   originName: 'Deck',
@@ -1055,6 +1077,7 @@ export const DECK_PLAYBACK_SESSION: PlaybackSession = {
   members: [
     {
       speaker: { id: MOCK_IDS.deckSpeaker, name: 'Deck', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 65,
       outputVolume: 65,
@@ -1358,6 +1381,7 @@ const GROUP_SEEDS: readonly SeedSpeakerGroup[] = [
 
 export const GARDEN_PLAYBACK_SESSION: PlaybackSession = {
   id: MOCK_IDS.gardenSession,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'speakerGroup', id: MOCK_IDS.gardenSpeakerGroup },
   originName: 'Garden',
@@ -1370,6 +1394,7 @@ export const GARDEN_PLAYBACK_SESSION: PlaybackSession = {
   members: [
     {
       speaker: { id: MOCK_IDS.atticLampSpeaker, name: 'Attic lamp', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 100,
       outputVolume: 50,
@@ -1543,6 +1568,7 @@ export const HIDDEN_LIVING_ROOM_SESSION: PlaybackSession = {
   members: [
     {
       speaker: { id: MOCK_IDS.livingRoomRightSpeaker, name: 'Living room right', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 55,
       outputVolume: 33,
@@ -1553,6 +1579,7 @@ export const HIDDEN_LIVING_ROOM_SESSION: PlaybackSession = {
 /** Anna's Deck session waiting for a phone (NFR-PLAY-002: the start answered before the source). */
 export const DECK_WAITING_SESSION: PlaybackSession = {
   id: MOCK_IDS.deckSession,
+  canControl: true,
   incarnation: 1,
   origin: { kind: 'speaker', id: MOCK_IDS.deckSpeaker },
   originName: 'Deck',
@@ -1565,6 +1592,7 @@ export const DECK_WAITING_SESSION: PlaybackSession = {
   members: [
     {
       speaker: { id: MOCK_IDS.deckSpeaker, name: 'Deck', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 65,
       outputVolume: 65,
@@ -1626,7 +1654,7 @@ const PLAYBACK_PRESETS: Record<PlaybackScenarioName, ScenarioPreset> = {
  * grant) holds Use on Podcasts (unpublished), Old archive (not mounted: browsing answers 409) and
  * Shared drive.
  * Controls: `deleteLibraryExternally`, `setLibraryPublishedExternally`,
- * `setLibraryEnabledExternally`, `setLibraryInUse`, `addLibraryEntries`, `removeLibraryEntry`,
+ * `setLibraryEnabledExternally`, `setLibraryInUse`, `cutLibraryCovers`, `addLibraryEntries`, `removeLibraryEntry`,
  * `setFault`, `setDelayMs`. New libraries start unpublished and
  * available; a root under `/mnt/offline` is not mounted, one under `/nonexistent` is refused.
  */
@@ -1718,6 +1746,7 @@ const LIBRARY_PRESETS: Record<LibraryScenarioName, ScenarioPreset> = {
  */
 export const PATIO_FILE_SESSION: PlaybackSession = {
   id: MOCK_IDS.patioFileSession,
+  canControl: true,
   incarnation: 4,
   origin: { kind: 'room', id: MOCK_IDS.patioRoom },
   originName: 'Patio',
@@ -1729,6 +1758,7 @@ export const PATIO_FILE_SESSION: PlaybackSession = {
   members: [
     {
       speaker: { id: MOCK_IDS.deckSpeaker, name: 'Deck', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 65,
       outputVolume: 46,

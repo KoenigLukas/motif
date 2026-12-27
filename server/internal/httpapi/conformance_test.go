@@ -181,6 +181,19 @@ func TestOperationTables(t *testing.T) {
 				if o.Authorization == nil || raw["kind"] != o.Authorization.Kind {
 					t.Errorf("table entry %s: rule %+v, contract %v", o.ID, o.Authorization, raw)
 				}
+				security := doc.Security
+				if op.Security != nil {
+					security = *op.Security
+				}
+				names := map[string]bool{}
+				for _, alternative := range security {
+					for scheme := range alternative {
+						names[scheme] = true
+					}
+				}
+				if o.AccessCookie != names["accessCookie"] || o.DeviceToken != names["deviceToken"] {
+					t.Errorf("table entry %s: access cookie %v, device token %v; contract security %v", o.ID, o.AccessCookie, o.DeviceToken, names)
+				}
 			}
 		})
 	}

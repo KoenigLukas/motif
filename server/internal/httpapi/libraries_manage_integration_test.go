@@ -86,6 +86,7 @@ func (f *libraryManageFixture) checkInUse(resp *http.Response, all ...pgtype.UUI
 // FR-AUDIO-015 (a new root must be a readable directory; availability
 // recorded), NFR-PERM-001 (denials)
 func TestUpdateLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newLibraryManageFixture(t)
 	musicEv := change{events.TypeResourceChanged, events.ResourceLibrary, mustUUID(t, f.music.ID)}
 	booksEv := change{events.TypeResourceChanged, events.ResourceLibrary, mustUUID(t, f.books.ID)}
@@ -182,6 +183,7 @@ func TestUpdateLibraryWithPostgreSQL(t *testing.T) {
 // refusal names every blocking session), FR-AUDIO-015 (deleting never
 // touches the files), NFR-PERM-001 (denials)
 func TestDeleteLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newLibraryManageFixture(t)
 	f.queue(f.music.ID)
 	// A second session queues Music twice; it is named once.
@@ -224,5 +226,35 @@ func TestDeleteLibraryWithPostgreSQL(t *testing.T) {
 	expect(t, "bert", f.bertSub, ev)
 	if n := f.libraryCount(); n != 0 {
 		t.Errorf("libraries = %d, want 0", n)
+	}
+}
+
+// Verifies: DR-AUDIO-002 (D-269: an administrator chooses a library's symbol
+// from the set, readers see it, null clears it and leaving it out keeps it)
+func TestLibrarySymbolWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newLibraryManageFixture(t)
+	created := decodeLibrary(t, f.plain("POST", "/libraries",
+		`{"name":"Vinyl","kind":"server_folder","rootPath":"`+musicDir(t)+`","symbol":"music"}`, f.admin), 201)
+	if created.Symbol == nil || *created.Symbol != "music" {
+		t.Errorf("created = %+v", created)
+	}
+	path := "/libraries/" + f.music.ID
+	symbolOf := func(l libraryJSON) string { return storedText(l.Symbol) }
+	for _, tc := range []struct{ body, want string }{
+		{`{"symbol":"sofa"}`, "sofa"},
+		{`{"name":"Tunes"}`, "sofa"},
+		{`{"symbol":null}`, ""},
+		{`{"symbol":"tv"}`, "tv"},
+	} {
+		if got := symbolOf(decodeLibrary(t, f.plain("PATCH", path, tc.body, f.admin), 200)); got != tc.want {
+			t.Errorf("after %s the symbol is %q, want %q", tc.body, got, tc.want)
+		}
+	}
+	checkFields(t, f.plain("PATCH", path, `{"symbol":"castle"}`, f.admin), []fieldJSON{{"/symbol", ProblemUnknownValue}})
+	checkAnswer(t, f.plain("PATCH", path, `{"symbol":"bed"}`, f.bert), 403, errcode.Forbidden)
+	items, _ := readLibraries(t, f.get("/libraries", f.bert))
+	if len(items) != 1 || symbolOf(items[0]) != "tv" {
+		t.Errorf("a reader sees %+v", items)
 	}
 }

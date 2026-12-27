@@ -81,12 +81,15 @@ export function SegmentLinks({ label, items, className }: SegmentLinksProps) {
 
 /** What a lock beside one of the names adds to the row. */
 const MARK_ROOM = 24;
+/** A symbol before a name, with its gap. */
+const SYMBOL_ROOM = 22;
 
 /**
  * Whether a row of `SegmentLinks` with these labels has room without scrolling; null until measured. The
- * `ruler` measures it and has to be rendered in a positioned box as wide as the row may be.
+ * `ruler` measures it and has to be rendered in a positioned box as wide as the row may be. `symbols` counts
+ * the labels with a symbol before them.
  */
-export function useSegmentsFit(labels: readonly string[]): { readonly ruler: ReactNode; readonly fits: boolean | null } {
+export function useSegmentsFit(labels: readonly string[], symbols = 0): { readonly ruler: ReactNode; readonly fits: boolean | null } {
   const box = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<{ readonly key: string; readonly fits: boolean } | null>(null);
   const key = labels.join('\n');
@@ -96,7 +99,7 @@ export function useSegmentsFit(labels: readonly string[]): { readonly ruler: Rea
     if (!outer || !row) return undefined;
     const measure = () => {
       const needed = row.scrollWidth;
-      const fits = needed === 0 || needed + MARK_ROOM <= outer.clientWidth;
+      const fits = needed === 0 || needed + MARK_ROOM + symbols * SYMBOL_ROOM <= outer.clientWidth;
       setMeasured((held) => (held?.key === key && held.fits === fits ? held : { key, fits }));
     };
     measure();
@@ -106,7 +109,7 @@ export function useSegmentsFit(labels: readonly string[]): { readonly ruler: Rea
     observer.observe(outer);
     observer.observe(row);
     return () => observer.disconnect();
-  }, [key]);
+  }, [key, symbols]);
   const ruler = (
     <div ref={box} className={styles.ruler} aria-hidden="true">
       <div className={styles.segments}>

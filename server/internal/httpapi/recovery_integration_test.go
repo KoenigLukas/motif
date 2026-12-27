@@ -191,6 +191,7 @@ func (f *authFixture) invitations(admin device) []appapi.Invitation {
 // FR-APP-008, NFR-AUTH-002 (only the token's keyed hash is stored),
 // NFR-PERM-001 (standard user 403, no credential 401)
 func TestInvitationsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	annaID := f.account("anna", "anna-password", true, nil)
 	f.account("bert", "bert-password", false, nil)
@@ -307,6 +308,7 @@ func TestInvitationsWithPostgreSQL(t *testing.T) {
 // violation and creates nothing; an eight-character password passes),
 // D-043 (no session at signup)
 func TestSignupWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	f.account("admin", "admin-password", true, nil)
 	f.account("Anna", "anna-password", false, nil)
@@ -395,6 +397,7 @@ func TestSignupWithPostgreSQL(t *testing.T) {
 // code is disclosed once, recovery using an existing code), FR-AUTH-010
 // (password recovery rejects a policy violation and changes nothing)
 func TestRecoverWithResetCodeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	f.account("admin", "admin-password", true, nil)
 	admin, _ := f.signIn("admin", "admin-password", "")
@@ -440,6 +443,7 @@ func TestRecoverWithResetCodeWithPostgreSQL(t *testing.T) {
 // FR-AUTH-006 (an unknown username and a wrong code answer one generic
 // recovery error and change nothing)
 func TestRecoveryFailuresAreIndistinguishable(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	f.account("admin", "admin-password", true, nil)
 	f.account("nocode", "nocode-password", false, nil) // no reset code (NULL)
@@ -479,6 +483,7 @@ func TestRecoveryFailuresAreIndistinguishable(t *testing.T) {
 // correct login after 30 seconds succeeds; a successful recovery clears the
 // streak)
 func TestRecoveryThrottleSharedWithLogin(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name               string
 		logins, recoveries int
@@ -540,6 +545,7 @@ func TestRecoveryThrottleSharedWithLogin(t *testing.T) {
 // NFR-AUTH-002 (only the token's keyed hash is stored), NFR-PERM-001
 // (standard user 403, no credential 401)
 func TestRecoveryLinksWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	f.account("admin", "admin-password", true, nil)
 	other := f.account("other", "other-password", true, nil)
@@ -615,5 +621,54 @@ func TestRecoveryLinksWithPostgreSQL(t *testing.T) {
 	checkAnswer(t, f.recoverWithLink(promoted, "sixth-password"), 400, errcode.RecoveryLinkInvalid)
 	if f.passwordHash(annaID) != hash || !f.isAdmin(annaID) {
 		t.Error("the promoted account changed")
+	}
+}
+
+// Verifies: FR-AUTH-014 (D-271 "Two open invitations are told apart": the
+// trimmed note is shown to administrators by create, list and revoke, and a
+// blank or too long one is refused and issues nothing)
+func TestInvitationNoteWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newRecoveryFixture(t)
+	f.account("anna", "anna-password", true, nil)
+	admin, _ := f.signIn("anna", "anna-password", "")
+	create := func(body string) *http.Response {
+		t.Helper()
+		return do(t, f.loose, "POST", f.srv.URL+"/api/v1/invitations", body, stateChanging(access(admin.access))) // some bodies break the contract
+	}
+	for _, note := range []string{"   ", strings.Repeat("a", 101)} {
+		if resp := create(`{"note":"` + note + `"}`); resp.StatusCode != 400 {
+			t.Errorf("note of %d characters = %d", len(note), resp.StatusCode)
+		}
+	}
+	var mum, plain appapi.Invitation
+	for body, into := range map[string]*appapi.Invitation{`{"note":"  for Mum "}`: &mum, `{}`: &plain} {
+		resp := create(body)
+		if resp.StatusCode != 201 {
+			t.Fatalf("createInvitation %s = %d", body, resp.StatusCode)
+		}
+		if err := json.NewDecoder(resp.Body).Decode(into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if storedText(mum.Note) != "for Mum" || plain.Note != nil {
+		t.Errorf("created notes %q and %v", storedText(mum.Note), plain.Note)
+	}
+	list := f.invitations(admin)
+	if len(list) != 2 {
+		t.Fatalf("list = %+v", list)
+	}
+	for _, inv := range list {
+		if want := map[bool]string{true: "for Mum"}[inv.Id == mum.Id]; storedText(inv.Note) != want {
+			t.Errorf("listed note %q, want %q", storedText(inv.Note), want)
+		}
+	}
+	resp := f.post("/invitations/"+mum.Id.String()+"/revoke", access(admin.access))
+	var revoked appapi.Invitation
+	if err := json.NewDecoder(resp.Body).Decode(&revoked); err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != 200 || storedText(revoked.Note) != "for Mum" {
+		t.Errorf("revoked = %d %+v", resp.StatusCode, revoked)
 	}
 }

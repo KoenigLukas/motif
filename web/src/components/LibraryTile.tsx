@@ -1,7 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { fnv1a, HUES } from '../theme/hue';
+import type { EntitySymbol } from '../api';
+import { hueProps } from '../theme';
+import { fnv1a, HUES, hueOf } from '../theme/hue';
 import { joinClasses } from './classNames';
 import { coverUrl } from './CoverImage';
+import { EntityIcon } from './EntityIcon';
 import styles from './LibraryTile.module.css';
 
 const SPINES = 5;
@@ -45,6 +48,8 @@ export interface LibraryTileProps {
   readonly libraryId: string;
   /** `Library.newestCovers`: the cover items of the newest albums, newest first. */
   readonly covers?: readonly string[] | undefined;
+  /** The symbol an administrator chose (D-269): it stands on the tile in place of covers and records. */
+  readonly symbol?: EntitySymbol | null | undefined;
   readonly className?: string;
 }
 
@@ -53,7 +58,17 @@ export interface LibraryTileProps {
  * (FR-AUDIO-021), and until one has loaded a few records drawn from its ID, so the same library always has the
  * same ones. Decorative.
  */
-export function LibraryTile({ libraryId, covers = [], className }: LibraryTileProps) {
+export function LibraryTile({ symbol, ...props }: LibraryTileProps) {
+  return symbol ? (
+    <span className={joinClasses(styles.tile, props.className)} aria-hidden="true" data-chosen="" {...hueProps(hueOf(props.libraryId))}>
+      <EntityIcon kind="library" entity={{ name: '', symbol }} className={styles.symbol} />
+    </span>
+  ) : (
+    <Records {...props} />
+  );
+}
+
+function Records({ libraryId, covers = [], className }: Omit<LibraryTileProps, 'symbol'>) {
   const { shown, waiting, settle } = useCovers(covers.slice(0, COVERS).map((itemId) => coverUrl(libraryId, itemId)));
   const spines = useMemo(
     () =>

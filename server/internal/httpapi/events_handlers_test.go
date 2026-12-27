@@ -154,16 +154,26 @@ func (s *sseStream) cursorFrame() string {
 // openRaw opens a stream like open but reads no frame.
 func (f *streamFixture) openRaw(token, lastEventID string) *sseStream {
 	f.t.Helper()
+	h := map[string]string{}
+	if token != "" {
+		h["Cookie"] = access(token)
+	}
+	if lastEventID != "" {
+		h["Last-Event-ID"] = lastEventID
+	}
+	return f.openWith(h)
+}
+
+// openWith opens a stream with these request headers but reads no frame.
+func (f *streamFixture) openWith(header map[string]string) *sseStream {
+	f.t.Helper()
 	ctx, cancel := context.WithCancel(f.t.Context())
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.url(), nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	if token != "" {
-		req.Header.Set("Cookie", access(token))
-	}
-	if lastEventID != "" {
-		req.Header.Set("Last-Event-ID", lastEventID)
+	for k, v := range header {
+		req.Header.Set(k, v)
 	}
 	resp, err := f.raw.Do(req)
 	if err != nil {

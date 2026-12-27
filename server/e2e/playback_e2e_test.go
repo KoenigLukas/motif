@@ -304,6 +304,7 @@ func countRecv(f *playbackFixture, sp simSpeaker, op string) int {
 // FR-AUDIO-010 (master volume reaches the nodes; a speaker session has none) against the real server
 // image and node-sim containers
 func TestPlaybackFlowsWithNodeSim(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	userB := f.newUser("e2e.user")
 	a := f.addSpeaker("Solo")
@@ -597,6 +598,7 @@ func TestPlaybackFlowsWithNodeSim(t *testing.T) {
 // mutes and clears), IR-PLAY-003 (source events reach the session through reportSessionEvent),
 // D-048 (a member that did not confirm the stop is reported unconfirmed and released)
 func TestPlaybackAuthorityWithNodeSim(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	a := f.addSpeaker("Solo")
 

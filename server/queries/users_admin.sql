@@ -1,7 +1,7 @@
 -- User administration and account deletion (FR-AUTH-005, FR-AUTH-008,
 -- FR-AUTH-009, FR-AUTH-013, FR-PERM-011, FR-PERM-012). Deleting a users row
--- removes everything the account owns through the foreign keys of
--- migrations/0001_initial.sql: its auth_sessions, recovery_links,
+-- removes everything the account owns through the foreign keys of the
+-- migrations: its auth_sessions, device_tokens, recovery_links,
 -- user_group_members and its permission_sets row with the speaker, room and
 -- speaker-group grants cascade away; invitations.created_by,
 -- invitations.redeemed_user_id, recovery_links.created_by and
@@ -90,9 +90,16 @@ SELECT username, is_admin, password_hash FROM users WHERE id = sqlc.arg(id);
 -- sign-in lock (LockUserForSignIn) and does not block foreign-key checks.
 SELECT id FROM users WHERE id = sqlc.arg(id) FOR NO KEY UPDATE;
 
--- name: DeleteAllUserSessions :many
--- Ends every session of an account at once: both tokens of each stop
--- working (FR-AUTH-005, ADR 0011). Returns the deleted session IDs, so
--- their open event streams can be ended (CON-APP-002).
-DELETE FROM auth_sessions WHERE user_id = sqlc.arg(user_id)
-RETURNING id;
+-- name: DeleteAllUserAccess :many
+-- Ends every session and every device token of an account at once: all their
+-- tokens stop working (FR-AUTH-005, FR-AUTH-017, ADR 0011, ADR 0161). Returns
+-- the deleted IDs of both kinds, so their open event streams can be ended
+-- (CON-APP-002).
+WITH sessions AS (
+    DELETE FROM auth_sessions s WHERE s.user_id = sqlc.arg(user_id) RETURNING s.id
+), tokens AS (
+    DELETE FROM device_tokens t WHERE t.user_id = sqlc.arg(user_id) RETURNING t.id
+)
+SELECT id FROM sessions
+UNION ALL
+SELECT id FROM tokens;

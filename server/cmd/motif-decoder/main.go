@@ -9,7 +9,7 @@
 // shared socket and FIFO volume.
 //
 //	motif-decoder -socket /run/motif-audio/decoder.sock -ffmpeg /usr/bin/ffmpeg \
-//	    -ffprobe /usr/bin/ffprobe -max-procs 16
+//	    -ffprobe /usr/bin/ffprobe -max-procs 20
 package main
 
 import (
@@ -50,8 +50,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	ffmpeg := fl.String("ffmpeg", "/usr/bin/ffmpeg", "path of ffmpeg")
 	ffprobe := fl.String("ffprobe", "/usr/bin/ffprobe", "path of ffprobe")
 	// One decode per playing session, plus one per concurrent next/previous
-	// while the old one closes (decoder.Helper.MaxProcs).
-	maxProcs := fl.Int("max-procs", 16, "decodes that may run at once (playing sessions plus concurrent switches); more are refused as busy")
+	// while the old one closes, plus the next items the server holds ready
+	// (httpapi's maxReadyItems; decoder.Helper.MaxProcs).
+	maxProcs := fl.Int("max-procs", 20, "decodes that may run at once (playing sessions, concurrent switches and the next items opened ahead); more are refused as busy")
 	logLevel := fl.String("log-level", "info", "debug, info, warn or error")
 	showVersion := fl.Bool("version", false, "print the version and exit")
 	if err := fl.Parse(args); err != nil {

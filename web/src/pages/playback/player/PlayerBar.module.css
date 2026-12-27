@@ -36,13 +36,6 @@
   margin-top: 6px;
 }
 
-.ask {
-  padding: 0 6px 4px;
-  color: var(--motif-soft);
-  font-size: 0.875rem;
-  line-height: var(--motif-line-height-snug);
-}
-
 /* The padding keeps the focus rings inside the scrolled box. */
 .row {
   display: flex;
@@ -283,9 +276,9 @@
   cursor: not-allowed;
 }
 
-/* Always there; its look is StopKey's. */
-.session .stop {
-  grid-column: 3;
+/* Apart from the key before it, so it is not pressed in its place; its look is StopKey's. */
+.controls > :not(:first-child).stop {
+  margin-inline-start: 6px;
 }
 
 .skip svg {
@@ -347,6 +340,12 @@
     display: none;
   }
 
+  /* Next is right beside it here: a raised key keeps them apart. */
+  .session .stop:not([data-hovered], [data-pressed]) {
+    background: var(--motif-fill-2);
+    box-shadow: inset 0 0 0 1px var(--motif-line), var(--motif-shadow-1);
+  }
+
   .session {
     column-gap: 0;
   }
@@ -376,17 +375,6 @@
 }
 
 /* ---------- Notices ---------- */
-.alert {
-  grid-column: 1 / -1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--motif-space-2);
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-}
-
 .cue {
   grid-column: 1 / -1;
   margin: 0;
@@ -411,7 +399,7 @@
   white-space: nowrap;
 }
 
-/* ---------- From 768 px: song, controls over the time, volume and Stop ---------- */
+/* ---------- From 768 px: song, keys with Stop over the time, volume (D-266) ---------- */
 @media (min-width: 768px) {
   .player {
     margin: 0 var(--motif-space-4) var(--motif-space-4);
@@ -430,13 +418,9 @@
     flex-basis: 10.5rem;
   }
 
-  .session .stop {
-    margin-inline-start: 6px;
-  }
-
-  /* No transport: the song takes the width, the volume and Stop stand at the end. */
+  /* The keys keep their place in the middle, also when only Stop is there. */
   .session {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 14.375rem) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.9fr);
     column-gap: 8px;
   }
 
@@ -446,38 +430,26 @@
     margin-inline-end: 12px;
   }
 
-  .volume {
+  .session .volume {
     grid-row: 1;
-    grid-column: 2;
-    min-width: 0;
-  }
-
-  .session .stop {
-    grid-row: 1;
-  }
-
-  /* Previous, play and next stand in the middle; the time below them, when there is one. */
-  .session[data-has-transport] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.9fr) auto;
-  }
-
-  [data-has-transport] .controls {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  [data-has-transport] .volume {
     grid-column: 3;
     justify-self: end;
     width: min(100%, 14.375rem);
+    min-width: 0;
     padding-inline-start: 10px;
   }
 
-  [data-has-transport] .stop {
-    grid-column: 4;
+  /* Six keys, the largest 48 px, and the gaps between them. */
+  .session[data-has-transport] {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 1.25fr) minmax(0, 0.9fr);
   }
 
-  [data-has-progress] :is(.song, .volume, .stop) {
+  .controls {
+    grid-row: 1;
+  }
+
+  /* The time stands below the keys, when there is one. */
+  [data-has-progress] :is(.song, .volume) {
     grid-row: 1 / span 2;
   }
 
@@ -532,8 +504,9 @@
     gap: 14px;
   }
 
+  .session,
   .session[data-has-transport] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
   }
 }
 

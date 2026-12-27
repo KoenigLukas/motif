@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import type { LiveFailureKind, LiveStatus } from '../live';
-import { noticeViewFor } from './LiveConnectionNotice';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MessagePlaceProvider, ToastProvider } from '../components';
+import type { LiveConnection, LiveFailureKind, LiveListener, LiveStatus } from '../live';
+import { failures } from '../test/mockApp';
+import { LiveConnectionNotice, noticeViewFor } from './LiveConnectionNotice';
 
 function status(
   kind: LiveFailureKind | null,
@@ -51,5 +55,85 @@ describe('noticeViewFor (live-updates.md E3 to E10)', () => {
     expect(
       noticeViewFor(status('rate_limited', { code: 'rate_limited', waitingForOnline: true })),
     ).toEqual({ state: 'interrupted', kind: 'offline' });
+  });
+});
+
+afterEach(cleanup);
+
+/** A connection whose status the test sets. */
+function heldConnection() {
+  let now = status(null, { state: 'open', noticeShown: false });
+  const listeners = new Set<LiveListener>();
+  const retry = vi.fn();
+  const connection = {
+    retry,
+    getStatus: () => now,
+    subscribe: (listener: LiveListener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  } as unknown as LiveConnection;
+  const turn = (next: LiveStatus) =>
+    act(() => {
+      now = next;
+      listeners.forEach((listener) => listener.onStatus?.(next));
+    });
+  render(
+    <ToastProvider>
+      <MessagePlaceProvider value="row">
+        <LiveConnectionNotice connection={connection} />
+      </MessagePlaceProvider>
+    </ToastProvider>,
+  );
+  return { turn, retry };
+}
+
+describe('The message of a lost connection (live-updates.md section 7, D-277)', () => {
+  const OPEN = status(null, { state: 'open', noticeShown: false });
+
+  // Verifies: CON-APP-002, NFR-APP-001
+  it('stands in the row of messages with Retry, and says when live updates are back', async () => {
+    const user = userEvent.setup();
+    const { turn, retry } = heldConnection();
+    expect(failures()).toHaveLength(0);
+    turn(status('network'));
+    expect(failures()).toHaveLength(1);
+    expect(failures()[0]).toHaveTextContent("Can't reach the motif server.What you see may be out of date.");
+    const button = within(failures()[0]!).getByRole('button', { name: 'Retry' });
+    await user.click(button);
+    expect(retry).toHaveBeenCalledTimes(1);
+    turn(status('network', { state: 'connecting' }));
+    await user.click(within(failures()[0]!).getByRole('button', { name: /Retry/ }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    turn(OPEN);
+    expect(failures()).toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('Live updates are back.');
+  });
+
+  // Verifies: CON-APP-002, NFR-APP-002
+  it('stays closed until the connection was back', async () => {
+    const user = userEvent.setup();
+    const { turn } = heldConnection();
+    turn(status('network'));
+    await user.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+    turn(status('watchdog', { state: 'reconnecting' }));
+    expect(failures()).toHaveLength(0);
+    turn(OPEN);
+    turn(status('network'));
+    expect(failures()).toHaveLength(1);
+  });
+
+  // Verifies: NFR-APP-001
+  it.each([
+    ['too_many_streams', null, 'motif is open in too many tabs.', true],
+    ['rate_limited', 'rate_limited', 'The server is busy. Live updates are paused.', true],
+    ['server_error', 'internal_error', 'The server had a problem. Live updates are paused.', true],
+    ['offline', null, 'This device is offline. What you see may be out of date.', true],
+    ['origin_rejected', 'origin_rejected', "This page was opened from an address the server doesn't accept.", false],
+  ] as const)('has its own words for %s', (kind, code, text, hasRetry) => {
+    const { turn } = heldConnection();
+    turn(status(kind, { code }));
+    expect(failures()[0]).toHaveTextContent(text);
+    expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(hasRetry ? 1 : 0);
   });
 });

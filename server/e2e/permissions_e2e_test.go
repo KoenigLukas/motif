@@ -94,6 +94,7 @@ func memberCount(a answer) int {
 // FR-PERM-008 (user group membership), CON-APP-002 (rights events about the user, room and speaker
 // events only for holders), ADR 0019 (the A4 flows against node-sim in the Compose stack)
 func TestPermissionFlows(t *testing.T) {
+	t.Parallel()
 	const (
 		adminName, adminPass = "e2eadmin", "admin-pass-1"
 		bertName, bertPass   = "bert", "bert-pass-one"

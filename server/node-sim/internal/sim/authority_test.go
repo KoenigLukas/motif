@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -230,16 +231,18 @@ func TestAuthorityGrantUnmutesAndRenews(t *testing.T) {
 	}
 }
 
-// Verifies: FR-AUDIO-008 (409 session_not_active, failures until the deadline, offline)
+// Verifies: FR-AUDIO-008 (409 session_not_active, failures until the deadline, offline),
+// FR-PLAY-011 (D-268: a node whose authority expired reports local_session_cleared)
 func TestAuthorityEndsSession(t *testing.T) {
 	cases := []struct {
-		name  string
-		after func(t *testing.T, n *Node, f *fakeServer)
+		name    string
+		reports bool // local_session_cleared, at the deadline
+		after   func(t *testing.T, n *Node, f *fakeServer)
 	}{
-		{"409 session_not_active mutes and clears at once", func(_ *testing.T, _ *Node, f *fakeServer) {
+		{"409 session_not_active mutes and clears at once", false, func(_ *testing.T, _ *Node, f *fakeServer) {
 			f.set(func() { f.auth.status = 409 })
 		}},
-		{"network or server failures retry until the deadline, then clear", func(t *testing.T, n *Node, f *fakeServer) {
+		{"network or server failures retry until the deadline, then clear", true, func(t *testing.T, n *Node, f *fakeServer) {
 			deadline := n.State().LocalSession.AuthorityDeadline
 			before := len(f.authReqs())
 			f.set(func() { f.auth.status = 500 })
@@ -251,7 +254,7 @@ func TestAuthorityEndsSession(t *testing.T) {
 				t.Fatal("no retry between the failure and the deadline")
 			}
 		}},
-		{"no_renewal sends no renewal while the node stays online and the deadline expires", func(t *testing.T, n *Node, f *fakeServer) {
+		{"no_renewal sends no renewal while the node stays online and the deadline expires", true, func(t *testing.T, n *Node, f *fakeServer) {
 			deadline := n.State().LocalSession.AuthorityDeadline
 			if err := n.SetFault("renewPlaybackAuthority", simclient.Fault{Kind: simclient.FaultNoRenewal}); err != nil {
 				t.Fatal(err)
@@ -272,7 +275,7 @@ func TestAuthorityEndsSession(t *testing.T) {
 				t.Fatal("the rule was consumed: it must stay until cleared")
 			}
 		}},
-		{"going offline stops calls but the deadline still expires", func(t *testing.T, n *Node, f *fakeServer) {
+		{"going offline stops calls but the deadline still expires", true, func(t *testing.T, n *Node, f *fakeServer) {
 			deadline := n.State().LocalSession.AuthorityDeadline
 			if err := n.Lifecycle(simclient.LifecycleRequest{Action: simclient.ActionOffline}, nil); err != nil {
 				t.Fatal(err)
@@ -295,6 +298,17 @@ func TestAuthorityEndsSession(t *testing.T) {
 			c.after(t, n, f)
 			waitSession(t, n, "cleared", gone)
 			loopEnded(t, n)
+			if !c.reports {
+				if got := eventTypes(f); len(got) != 0 {
+					t.Fatalf("events = %v, want none", got)
+				}
+				return
+			}
+			// A node that was offline delivers it once it is back.
+			if err := n.Lifecycle(simclient.LifecycleRequest{Action: simclient.ActionOnline}, nil); err != nil {
+				t.Fatal(err)
+			}
+			waitEvents(t, f, "local_session_cleared")
 		})
 	}
 }
@@ -490,5 +504,33 @@ func TestAnswerBluetoothPairing(t *testing.T) {
 	}
 	if rec := receivedWith(n, "answerBluetoothPairing"); len(rec) == 0 || rec[len(rec)-1].Session == nil || rec[len(rec)-1].Session.SessionID != sidA {
 		t.Fatalf("received journal: %+v", rec)
+	}
+}
+
+// Verifies: NFR-AUDIO-006 (D-268: a session with no grant by the hard bound
+// is cleared and reported, as the agent does)
+func TestAuthorityNeverGranted(t *testing.T) {
+	n, key, f := authNode(t, false, 200*time.Millisecond, 1500, 300)
+	f.set(func() { f.auth.status = 500 })
+	apiCall(t, n, key, "POST", "/sessions", prepareBody(sidA, rtA, 1, "output"))
+	n.mu.Lock()
+	if left := time.Until(n.sess.grantBy); left < 34*time.Second || left > 35*time.Second {
+		t.Errorf("a session without a grant is kept for %s, want 35 s", left)
+	}
+	n.sess.grantBy = time.Now()
+	n.mu.Unlock()
+	waitSession(t, n, "cleared", gone)
+	waitEvents(t, f, "local_session_cleared")
+}
+
+// waitEvents waits until the server has seen exactly the events of these types.
+func waitEvents(t *testing.T, f *fakeServer, types ...string) {
+	t.Helper()
+	end := time.Now().Add(10 * time.Second)
+	for !slices.Equal(eventTypes(f), types) {
+		if time.Now().After(end) {
+			t.Fatalf("events = %v, want %v", eventTypes(f), types)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }

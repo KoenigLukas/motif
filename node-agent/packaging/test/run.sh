@@ -118,7 +118,7 @@ took "Image" "$start"
 start=$SECONDS
 # No network: everything is in the image. The tmpfs mounts are what systemd
 # expects of a container manager.
-docker run -d --name "$name" --platform "linux/$arch" \
+docker run -d --name "$name" --platform "linux/$arch" ${MOTIF_RUN_ID:+--label "motif.run=$MOTIF_RUN_ID"} \
 	--privileged --cgroupns=private --network none \
 	--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
 	"$name" >/dev/null || die "the container did not start"

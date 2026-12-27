@@ -68,7 +68,7 @@ const refusal = (code: string, status: number, details?: object) =>
 
 describe('usePlaybackPlaces', { timeout: 30_000 }, () => {
   // Verifies: FR-PLAY-013, FR-PLAY-005
-  it('asks before a takeover and repeats the request with takeOver', async () => {
+  it('asks before a takeover and repeats the request with takeOver for the playbacks it named', async () => {
     await open(MOCK_IDS.kitchenRoom);
     expect(row(MOCK_IDS.patioRoom).state.kind).toBe('elsewhere');
     await press(MOCK_IDS.patioRoom);
@@ -78,11 +78,29 @@ describe('usePlaybackPlaces', { timeout: 30_000 }, () => {
     expect(patio()).toBeDefined();
     await press(MOCK_IDS.patioRoom);
     await waitFor(() => expect(hook().question).not.toBeNull(), WAIT);
+    const named = patio()!.id;
     await act(async () => hook().confirm());
     await waitFor(() => expect(row(MOCK_IDS.patioRoom).action).toBe('remove'), WAIT);
-    expect(writes).toEqual([false, false, true].map((takeOver) => ({ target, takeOver })));
+    const asked = { target, takeOver: false };
+    expect(writes).toEqual([asked, asked, { target, takeOver: true, takeOverSessionIds: [named] }]);
     expect(patio()).toBeUndefined();
     expect(hook().errors.size).toBe(0);
+  });
+
+  // Verifies: FR-PLAY-013
+  it('asks again when a confirmed takeover is refused, instead of taking more than was named', async () => {
+    await open(MOCK_IDS.kitchenRoom);
+    await press(MOCK_IDS.patioRoom);
+    await waitFor(() => expect(hook().question).not.toBeNull(), WAIT);
+    const other = patio()!.id;
+    writes.length = 0;
+    server.use(
+      http.post('*/targets', () => refusal('speaker_busy', 409, { speakerIds: [MOCK_IDS.deckSpeaker], sessionIds: [other] }), { once: true }),
+    );
+    await act(async () => hook().confirm());
+    await waitFor(() => expect(hook().question?.playbacks.map(({ outcome }) => outcome)).toEqual(['ends']), WAIT);
+    expect(writes).toEqual([{ target, takeOver: true, takeOverSessionIds: [other] }]);
+    expect(patio()).toBeDefined();
   });
 
   // Verifies: FR-PLAY-013, FR-PLAY-007

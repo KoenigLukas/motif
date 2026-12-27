@@ -261,7 +261,7 @@ test.describe('Rooms list and creation', () => {
       await settle(page);
       const boxes = await cards.evaluateAll((els) => els.map((el) => {
         const box = el.getBoundingClientRect();
-        const foot = el.querySelector('button:is([aria-label^="Play"], [aria-label^="Stop"])')?.getBoundingClientRect();
+        const foot = el.querySelector('button[aria-label^="Play"], [class*="_foot_"] > [class*="_volume_"]')?.getBoundingClientRect();
         const clipped = Array.from(el.querySelectorAll('p, h2 span')).some((text) => text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).overflow !== 'visible');
         return { top: Math.round(box.top), height: box.height, middle: foot ? foot.top + foot.height / 2 : null, clipped };
       }));
@@ -389,6 +389,31 @@ test.describe('A room and what stands on its page', () => {
           };
         });
         expect(found).toEqual({ outside: [], small: [], overlaps: [], cut: 0, page: 0 });
+      }, `at ${width} px`).toPass({ timeout: 5_000 });
+    }
+  });
+
+  // Mock-only: the seeded playing room.
+  // Verifies: FR-PLAY-010 (a card's Stop stands with Play, above the volume, D-266)
+  test('a playing card keeps Stop beside or under Play and off its volume, from a phone to a wide window', async ({ page, driver }) => {
+    const admin = await actor(driver, { role: 'admin' });
+    await open(page, driver, admin, '/rooms', 'queue-covers');
+    const card = placeCard(page, 'Patio');
+    const stop = card.getByRole('button', { name: 'Stop playback on Patio' });
+    const play = card.getByRole('button', { name: /^(Pause|Resume) playback on Patio/ });
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        const boxes = await Promise.all(
+          [card, stop, play, card.locator('[class*="_volume_"]').first()].map((part) => part.boundingBox()),
+        );
+        const [frame, stopBox, playBox, volumeBox] = [boxes[0]!, boxes[1]!, boxes[2]!, boxes[3]!];
+        const isLeft = stopBox.x + stopBox.width + 4 <= playBox.x;
+        const isUnder = playBox.y + playBox.height + 4 <= stopBox.y;
+        expect(width === 320 ? isUnder : isLeft).toBe(true);
+        expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(volumeBox.y);
+        expect(playBox.x + playBox.width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
       }, `at ${width} px`).toPass({ timeout: 5_000 });
     }
   });

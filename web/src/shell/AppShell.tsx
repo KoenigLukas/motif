@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import type { Me, PlaybackSession } from '../api';
-import { SkipLink, ToastRegion, VisitProvider } from '../components';
+import { MessagePlaceProvider, SkipLink, ToastRegion, VisitProvider } from '../components';
 import type { LiveConnection } from '../live';
 import { LiveConnectionNotice } from './LiveConnectionNotice';
 import { Nav } from './Nav';
@@ -17,7 +17,7 @@ export interface AppShellProps {
   readonly pendingCount: number;
   readonly isSigningOut: boolean;
   readonly onSignOut: () => void;
-  /** The tab's live-updates stream; its status notice is shown before `<main>` (CD2 section 7). */
+  /** The tab's live-updates stream; a lost connection is told in the row of messages (CD2 section 7). */
   readonly liveConnection?: LiveConnection | null;
   readonly children: ReactNode;
 }
@@ -31,7 +31,10 @@ export function AppShell(props: AppShellProps) {
     <SeesLibraryProvider isAdmin={props.me.isAdmin}>
       <PlaybackChoiceProvider sessions={props.sessions} userId={props.me.id}>
         <VisitProvider>
-          <ShellFrame {...props} />
+          {/* What fails in the shell and its pages is told in the row of messages (D-277). */}
+          <MessagePlaceProvider value="row">
+            <ShellFrame {...props} />
+          </MessagePlaceProvider>
         </VisitProvider>
       </PlaybackChoiceProvider>
     </SeesLibraryProvider>
@@ -66,7 +69,7 @@ function ShellFrame({
           isSigningOut={isSigningOut}
           onSignOut={onSignOut}
         />
-        {liveConnection ? <LiveConnectionNotice connection={liveConnection} className={styles.notice} /> : null}
+        {liveConnection ? <LiveConnectionNotice connection={liveConnection} /> : null}
         <main className={styles.main} id="main" tabIndex={-1}>
           <div className={styles.content}>{children}</div>
         </main>

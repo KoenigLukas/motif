@@ -47,6 +47,7 @@ describe('C3.6 output selection', { timeout: 20_000 }, () => {
     const session = store.getPlaybackSessions()[0]!;
     session.members.push({
       speaker: { id: KITCHEN, name: 'Kitchen', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 40,
       outputVolume: 40,
@@ -164,6 +165,23 @@ describe('C3.6 output selection', { timeout: 20_000 }, () => {
     expect(sent()).toBe(2);
   });
 
+  // Verifies: FR-PLAY-008, FR-APP-006 (D-276: an output on its way is marked busy, no text says it is being saved)
+  it('marks the outputs as busy without a word until the server has answered', async () => {
+    const user = userEvent.setup();
+    renderDetail('speakers-manage', KITCHEN);
+    await heading('Kitchen');
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(http.put('*/speakers/*/outputs', () => held, { once: true }));
+    await choose(user, 'HDMI');
+    const row = screen.getByRole('radiogroup', { name: 'Output' }).closest('li')!;
+    await waitFor(() => expect(row.querySelector('[aria-busy="true"]')).not.toBeNull());
+    expect(row).not.toHaveTextContent(/saving/i);
+    answer();
+    await waitFor(() => expect(chosenOutput()).toHaveAccessibleName('HDMI'));
+    expect(row.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
   // Verifies: FR-PLAY-008, FR-APP-003 (Live: a playbackSession event disables the outputs)
   it('disables the outputs when a playback session event shows the speaker is no longer idle', async () => {
     renderDetail('speakers-manage', KITCHEN);
@@ -172,6 +190,7 @@ describe('C3.6 output selection', { timeout: 20_000 }, () => {
     const session = store.getPlaybackSessions()[0]!;
     session.members.push({
       speaker: { id: KITCHEN, name: 'Kitchen', online: true },
+      canSetVolume: true,
       status: 'playing',
       individualVolume: 40,
       outputVolume: 40,

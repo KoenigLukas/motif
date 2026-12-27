@@ -2,8 +2,10 @@
 
 import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
 import json
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import time
@@ -14,6 +16,7 @@ import urllib.request
 import aiohttp
 from fake_motif import PASSWORD, USERNAME, FakeMotif
 import pytest
+from zeroconf.asyncio import AsyncServiceInfo, AsyncZeroconf
 
 _URL = "http://127.0.0.1:8123"
 _FLOWS = "/api/config/config_entries/flow"
@@ -23,10 +26,26 @@ http:
   server_host: 127.0.0.1
 api:
 config:
+zeroconf:
+motif_test:
 onboarding:
 websocket_api:
 logger:
   default: warning
+"""
+
+# What no user can do: bring a set-up from before the device tokens back.
+_HELPER = """
+async def async_setup(hass, config):
+    async def age(call):
+        [entry] = hass.config_entries.async_entries("motif")
+        await hass.config_entries.async_unload(entry.entry_id)
+        data = {k: v for k, v in entry.data.items() if k != "token"}
+        hass.config_entries.async_update_entry(entry, data={**data, **call.data})
+        await hass.config_entries.async_setup(entry.entry_id)
+
+    hass.services.async_register("motif_test", "age", age)
+    return True
 """
 
 
@@ -46,13 +65,21 @@ def ha_process(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, 
     """Start Home Assistant with the integration; yield a token and its log."""
     config = tmp_path_factory.mktemp("config")
     (config / "configuration.yaml").write_text(_CONFIGURATION)
-    (config / "custom_components").symlink_to(
-        Path(__file__).parents[1] / "custom_components"
+    components = config / "custom_components"
+    (components / "motif_test").mkdir(parents=True)
+    (components / "motif").symlink_to(
+        Path(__file__).parents[1] / "custom_components" / "motif"
+    )
+    (components / "motif_test" / "__init__.py").write_text(_HELPER)
+    (components / "motif_test" / "manifest.json").write_text(
+        json.dumps({"domain": "motif_test", "name": "Test", "version": "0"})
     )
     log = config / "output.log"
     with log.open("w") as output:
         process = subprocess.Popen(
             [sys.executable, "-m", "homeassistant", "-c", str(config)],
+            # Python looks here first, and would find only the folder of the checkout.
+            cwd=config,
             stdout=output,
             stderr=subprocess.STDOUT,
         )
@@ -81,10 +108,13 @@ def _onboard(process: subprocess.Popen[bytes], log: Path) -> str:
 class HomeAssistant:
     """What a user does in Home Assistant, over its own API."""
 
-    def __init__(self, session: aiohttp.ClientSession, socket: Any) -> None:
+    def __init__(
+        self, session: aiohttp.ClientSession, connection: Any, config: Path
+    ) -> None:
         """Take a signed-in session and WebSocket."""
+        self._config = config
         self._session = session
-        self._socket = socket
+        self._socket = connection
         self._id = 0
 
     async def rest(self, method: str, path: str, **body: Any) -> Any:
@@ -151,6 +181,29 @@ class HomeAssistant:
         path = "/api/config/config_entries/entry?domain=motif"
         return await self.rest("GET", path)
 
+    async def reload(self) -> None:
+        """Load motif again, as a restart does."""
+        entry = (await self.entries())[0]
+        path = f"/api/config/config_entries/entry/{entry['entry_id']}/reload"
+        await self.rest("POST", path)
+
+    async def age_entry(self, **data: str) -> None:
+        """Replace the token by what a set-up stored before there were tokens."""
+        await self.command(
+            "call_service", domain="motif_test", service="age", service_data=data
+        )
+
+    async def stored(self) -> str:
+        """Return what Home Assistant wrote about motif once a token is in it."""
+        file = self._config / ".storage" / "core.config_entries"
+        for _ in range(200):
+            # Written a moment after a change, for the first time as well.
+            text = file.read_text() if file.exists() else ""
+            if '"token"' in text:
+                return text
+            await asyncio.sleep(0.05)
+        raise AssertionError("no token was stored")
+
     async def start_flow(self, **context: Any) -> dict[str, Any]:
         """Open the set-up form."""
         return await self.rest("POST", _FLOWS, handler="motif", **context)
@@ -163,12 +216,19 @@ class HomeAssistant:
         """Open a form again, as a reload of the page does."""
         return await self.rest("GET", f"{_FLOWS}/{flow['flow_id']}")
 
-    async def open_flow(self) -> dict[str, Any]:
-        """Wait for the form that Home Assistant opens when a sign-in failed."""
+    async def flows(self, motif: FakeMotif) -> list[dict[str, Any]]:
+        """Return the open forms of one server; others may announce themselves too."""
+        return [
+            flow
+            for flow in await self.command("config_entries/flow/progress")
+            if flow["context"].get("unique_id") == motif.url
+        ]
+
+    async def open_flow(self, motif: FakeMotif) -> dict[str, Any]:
+        """Wait for a form that Home Assistant opens by itself."""
         for _ in range(200):
-            for flow in await self.command("config_entries/flow/progress"):
-                if flow["handler"] == "motif":
-                    return await self.show_again(flow)
+            for flow in await self.flows(motif):
+                return await self.show_again(flow)
             await asyncio.sleep(0.05)
         raise AssertionError("no form was opened")
 
@@ -196,6 +256,24 @@ def sign_in(motif: FakeMotif, **values: str) -> dict[str, str]:
     }
 
 
+@asynccontextmanager
+async def announced(origin: str, name: str = "motif test") -> AsyncIterator[None]:
+    """Announce an App API on the network, as motif's announcer does (ADR 0161)."""
+    kind = "_motif-app._tcp.local."
+    service = AsyncServiceInfo(
+        kind,
+        f"{name}.{kind}",
+        parsed_addresses=[socket.gethostbyname(socket.gethostname())],
+        port=443,
+        properties={"path": "/api/v1", "origin": origin},
+        server="motif-test.local.",
+    )
+    async with AsyncZeroconf() as responder:
+        await (await responder.async_register_service(service))
+        yield
+        await (await responder.async_unregister_service(service))
+
+
 @pytest.fixture
 async def motif() -> AsyncIterator[FakeMotif]:
     """Run a motif server; every message must follow the App API."""
@@ -216,12 +294,12 @@ async def empty_ha(
     headers = {"Authorization": f"Bearer {token}"}
     async with (
         aiohttp.ClientSession(headers=headers) as session,
-        session.ws_connect(f"{_URL}/api/websocket") as socket,
+        session.ws_connect(f"{_URL}/api/websocket") as connection,
     ):
-        await socket.receive_json()
-        await socket.send_json({"type": "auth", "access_token": token})
-        await socket.receive_json()
-        ha = HomeAssistant(session, socket)
+        await connection.receive_json()
+        await connection.send_json({"type": "auth", "access_token": token})
+        await connection.receive_json()
+        ha = HomeAssistant(session, connection, log.parent)
         yield ha
         await ha.clean_up()
     assert "Traceback" not in log.read_text()[before:]

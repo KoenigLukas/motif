@@ -93,6 +93,7 @@ func noSecretFields(t *testing.T, raw []byte) {
 // username, avatar and user groups, no secret field; ordered by username),
 // FR-APP-008, NFR-PERM-001 (standard user 403, no credential 401)
 func TestListUsersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("carl", "carl password", false, nil)
 	f.account("Bert", "bert password", false, nil)
@@ -137,6 +138,7 @@ func TestListUsersWithPostgreSQL(t *testing.T) {
 // administrators read any profile with user groups), IR-AUTH-001 (unknown
 // ID 404, malformed ID 400), NFR-PERM-001 (no credential 401)
 func TestGetUserWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	bertID := f.account("bert", "bert password", false, nil)
 	carlID := f.account("carl", "carl password", false, nil)
@@ -183,6 +185,7 @@ func TestGetUserWithPostgreSQL(t *testing.T) {
 // IR-AUTH-001 (unknown ID 404), NFR-PERM-001 (standard user 403, no
 // credential 401)
 func TestSetAdministratorStatusWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "anna password", true, nil)
 	bertID := f.account("bert", "bert password", false, nil)
@@ -265,6 +268,7 @@ func (f *authFixture) waitForLockWaiters(n int) {
 // deleting locks all admin rows first and refuses removing the last one,
 // under concurrency)
 func TestConcurrentLastAdministratorRemoval(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		action func(f *authFixture, d device, self, other pgtype.UUID) *http.Response
@@ -335,6 +339,7 @@ func TestConcurrentLastAdministratorRemoval(t *testing.T) {
 // IR-AUTH-001 (Forbidden is not unauthenticated; Consistent not-found for
 // get, delete and administrator logout), FR-APP-008, NFR-PERM-001
 func TestDeleteUserWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "anna password", true, nil)
 	bertID := f.account("Bert", "bert password", false, nil)
@@ -428,6 +433,7 @@ func TestDeleteUserWithPostgreSQL(t *testing.T) {
 // nothing; unknown target 404; it applies to the caller's own account
 // too), FR-APP-008 (End another user's sessions), NFR-PERM-001
 func TestEndUserSessionsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "anna password", true, nil)
 	bertID := f.account("bert", "bert password", false, nil)
@@ -473,6 +479,7 @@ func TestEndUserSessionsWithPostgreSQL(t *testing.T) {
 // count toward the pause: a paused username's self-deletion is refused with
 // 429 throttled and the account stays; an administrator still gets 409)
 func TestDeleteMyAccountWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "anna password", true, nil)
 	bertID := f.account("bert", "bert password", false, nil)

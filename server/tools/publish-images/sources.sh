@@ -6,8 +6,8 @@
 #   server/tools/publish-images/sources.sh <audio image> <new file.tar>
 #
 # The image is the uploaded one, with both platforms: each has a few packages
-# that the other lacks. Runs on the host and needs only Docker, which must run
-# both platforms. apt checks each file against Debian's
+# that the other lacks. Runs on the host and needs only Docker: of the other
+# platform's image only dpkg's list is read. apt checks each file against Debian's
 # signed lists. It asks the present mirror and, for what that has dropped, the
 # archive of the day on which the base image was made.
 set -eu
@@ -23,10 +23,19 @@ file=$2
 	exit 1
 }
 
+container=
+trap '[ -z "$container" ] || docker rm "$container" >/dev/null' EXIT
 packages=
 for platform in linux/amd64 linux/arm64; do
-	list=$(docker run --rm --platform "$platform" --entrypoint dpkg-query "$image" \
-		--show --showformat='${source:Package}=${source:Version}\n')
+	container=$(docker create --platform "$platform" "$image")
+	# shellcheck disable=SC2016 # the container's shell expands it
+	list=$(docker cp "$container:/var/lib/dpkg/status" - |
+		docker run --rm --interactive --entrypoint sh "$image" -euc '
+			mkdir /tmp/dpkg && tar -xf - -C /tmp/dpkg
+			dpkg-query --admindir=/tmp/dpkg --show --showformat='"'"'${source:Package}=${source:Version}\n'"'"'')
+	[ -n "$list" ] || { echo "sources.sh: the $platform image lists no packages" >&2 && exit 1; }
+	docker rm "$container" >/dev/null
+	container=
 	packages="$packages$list
 "
 done

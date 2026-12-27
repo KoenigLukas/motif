@@ -116,6 +116,22 @@
   text-wrap: balance;
 }
 
+/* Stop, then Play (D-266). */
+.keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* A narrow card leaves the words their room: Stop goes under Play. */
+@container (max-width: 21rem) {
+  .keys {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
+}
+
 /* The gem while it sounds, gray with a coloured symbol while it is paused. */
 .card .play {
   inline-size: 48px;
@@ -151,11 +167,6 @@
   background: var(--motif-fill);
   box-shadow: inset 0 0 0 1px var(--motif-line);
   color: var(--motif-ink);
-}
-
-/* Under the middle of Play; its look is StopKey's. */
-.card .stop {
-  margin-inline: auto 2px;
 }
 
 .note,
@@ -194,14 +205,6 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-}
-
-.alert {
-  display: grid;
-  justify-items: start;
-  gap: var(--motif-space-2);
-  padding-block-end: 8px;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 580px) {

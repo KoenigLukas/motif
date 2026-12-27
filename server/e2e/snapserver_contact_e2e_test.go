@@ -37,6 +37,7 @@ import (
 )
 
 func TestSnapserverGroupSetClients(t *testing.T) {
+	t.Parallel()
 	docker(t, "image", "inspect", audioImage)
 	docker(t, "image", "inspect", receiverImage)
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -46,7 +47,7 @@ func TestSnapserverGroupSetClients(t *testing.T) {
 	t.Cleanup(func() { _ = exec.Command("docker", "network", "rm", network).Run() }) // #nosec G204 -- a name made here.
 
 	srv := "motif-snapsplit-srv-" + suffix
-	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", srv).Run() }) // #nosec G204 -- a name made here.
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", "-v", srv).Run() }) // #nosec G204 -- a name made here.
 	docker(t, "run", "-d", "--name", srv, "--network", network, "--user", "65532:65532", "--read-only",
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
 		"--tmpfs", "/run/motif-audio:uid=65532,gid=65532", "--tmpfs", "/var/lib/snapserver:uid=65532,gid=65532",
@@ -92,7 +93,7 @@ func TestSnapserverGroupSetClients(t *testing.T) {
 	const a, b = "0123456789abcdef0123456789abcd01", "0123456789abcdef0123456789abcd02"
 	for _, id := range []string{a, b} {
 		name := "motif-snapsplit-" + id[len(id)-2:] + "-" + suffix
-		t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() }) // #nosec G204 -- a name made here.
+		t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", "-v", name).Run() }) // #nosec G204 -- a name made here.
 		docker(t, "run", "-d", "--name", name, "--network", network, "--read-only", "--cap-drop", "ALL",
 			"--security-opt", "no-new-privileges:true", "--entrypoint", "snapclient", receiverImage,
 			"--hostID", id, "-h", srv, "-p", "1704", "--player", "file:filename=/dev/null", "--logsink", "stderr")

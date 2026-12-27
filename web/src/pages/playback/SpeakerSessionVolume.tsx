@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, type Speaker } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Link, VolumeSlider } from '../../components';
+import { Link, Message, VolumeSlider } from '../../components';
 import { apiErrorTexts } from '../../errors';
 import { useVolumeDraft } from './SessionVolumeDraft';
 import {
@@ -36,7 +36,8 @@ export function SpeakerSessionVolume({ speaker, onRefresh, onSaved }: SpeakerSes
   const { api, refreshMe } = useSession();
   const headingId = useId();
   const [problem, setProblem] = useState<SessionVolumeProblem | null>(null);
-  const [removed, setRemoved] = useState(false);
+  // E7: the slider goes until the next read says what this user may do.
+  const [refusedFor, setRefusedFor] = useState<Speaker | null>(null);
   const sessionVolume = speaker.playback.sessionVolume;
   const individual = sessionVolume?.individualVolume ?? 0;
 
@@ -79,7 +80,7 @@ export function SpeakerSessionVolume({ speaker, onRefresh, onSaved }: SpeakerSes
         onRefresh();
         return;
       case 'forbidden':
-        setRemoved(true);
+        setRefusedFor(speaker);
         setProblem({ variant: 'danger', title: T.FORBIDDEN_TEXT });
         void refreshMe();
         onRefresh();
@@ -117,9 +118,9 @@ export function SpeakerSessionVolume({ speaker, onRefresh, onSaved }: SpeakerSes
       </h2>
       {state === 'busy' ? <p className={styles.note}>{T.IN_USE_ELSEWHERE_TEXT}</p> : null}
       {problem ? (
-        <Alert variant={problem.variant} title={problem.title} onDismiss={() => setProblem(null)} />
+        <Message variant={problem.variant} title={problem.title} onDismiss={() => setProblem(null)} />
       ) : null}
-      {removed ? null : (
+      {refusedFor === speaker ? null : (
         <div {...draft.inputProps}>
           <VolumeSlider
             label={levelLabel(intl, speaker.name)}
@@ -128,8 +129,6 @@ export function SpeakerSessionVolume({ speaker, onRefresh, onSaved }: SpeakerSes
             onChangeEnd={draft.onChangeEnd}
             isDisabled={offlineReason !== null}
             disabledReason={offlineReason ?? undefined}
-            isSaving={draft.isSaving}
-            savingText={draft.savingText}
           />
         </div>
       )}

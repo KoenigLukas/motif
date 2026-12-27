@@ -10,10 +10,11 @@ import (
 const MaxInstanceNameBytes = 63
 
 // Discovery holds the settings of the DNS-SD announcement (ADR 0022,
-// ADR 0042, FR-DISC-006).
+// ADR 0042, ADR 0161, FR-DISC-006, FR-DISC-008).
 type Discovery struct {
-	// Enabled announces the Client API as _motif-client._tcp over multicast
-	// DNS while the server is ready (default true). Turn it off where the
+	// Enabled announces the Client API as _motif-client._tcp and the App API,
+	// with public_origin, as _motif-app._tcp over multicast DNS while the
+	// server is ready (default true). Turn it off where the
 	// host network has no LAN multicast, such as a bridged Docker network.
 	Enabled bool `yaml:"enabled"`
 	// InstanceName is the service instance name speakers see. Empty uses

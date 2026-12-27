@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, type MotifApiClient } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, PageHeader, SkeletonList } from '../../components';
+import { Message, PageHeader, SkeletonList } from '../../components';
 import { AppearanceCard } from './AppearanceCard';
 import { DeleteAccountCard } from './DeleteAccountCard';
 import { DeviceCard } from './DeviceCard';
@@ -11,6 +11,7 @@ import { PasswordPane } from './PasswordPane';
 import { PhonesPane } from './PhonesPane';
 import { PicturePane, type PickedFace } from './PicturePane';
 import { ProfileHead } from './ProfileHead';
+import { ProgramsPane } from './ProgramsPane';
 import { RightsCard } from './RightsCard';
 import { SessionsPane } from './SessionsPane';
 import styles from './Profile.module.css';
@@ -21,7 +22,7 @@ import { useResource } from '../../hooks/useResource';
 
 /**
  * /profile (CD1: flows/profile-and-admin-accounts.md PA-1 to PA-10, E1 to E6, E16, E18). One page: the
- * head, the picture, the look, "This device", "Signed in on", "Phones", the password, "You may use" and the deletion. The page
+ * head, the picture, the look, "This device", "Signed in on", "Phones", "Connected programs", the password, "You may use" and the deletion. The page
  * reads getMe, listAvatars and getUserRights itself and shows data only as the server confirmed it
  * (FR-APP-006), but for a picture just picked (ADR 0145). `/profile/sessions` is the same page with the focus on the "Signed in on" heading.
  */
@@ -108,7 +109,7 @@ function ProfileContent({
   if (meResource.state.status === 'loading') {
     content = <SkeletonList shape="hero" statusText={intl.formatMessage({ id: 'profile.page.loading' })} onRetry={meResource.retry} />;
   } else if (meResource.state.status === 'error') {
-    content = <ErrorNotice error={meResource.state.error} onRetry={meResource.retry} />;
+    content = <ErrorNotice error={meResource.state.error} onRetry={meResource.retry} fills />;
   } else {
     const profile = meResource.state.data;
     content = (
@@ -129,10 +130,11 @@ function ProfileContent({
           <DeviceCard />
           <SessionsPane api={api} meId={meId} headingRef={sessionsHeading} focusHeading={focusSessions} reloadKey={rereads} />
           <PhonesPane api={api} meId={meId} />
+          <ProgramsPane api={api} />
           <PasswordPane api={api} onReread={reread} />
           <RightsCard state={rights.state} isAdmin={profile.isAdmin} onRetry={rights.retry} />
           {adminNotice ? (
-            <Alert
+            <Message
               variant="danger"
               title={intl.formatMessage({ id: 'profile.page.adminDeleteTitle' })}
               body={intl.formatMessage({ id: 'profile.page.adminDeleteBody' })}

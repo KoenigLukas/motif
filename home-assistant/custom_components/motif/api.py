@@ -1,13 +1,12 @@
 """Client of the motif App API (contracts/openapi/app-api.yaml).
 
-It signs in like a browser: two cookies, an `Origin` header on every change and
-a rotated session after `401 access_expired`. It holds the cookies in memory
-only and signs in again with the password when the session is gone. Nothing here
-depends on Home Assistant.
+It swaps the username and the password for a device token once (ADR 0161) and
+sends that token from then on. Nothing here depends on Home Assistant.
 """
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import hashlib
 from http import HTTPStatus
@@ -43,7 +42,11 @@ class MotifCertificateError(MotifConnectionError):
 
 
 class MotifAuthError(MotifError):
-    """The username or the password is wrong."""
+    """motif does not accept the password, or no longer accepts the token."""
+
+
+class MotifOutdatedError(MotifError):
+    """The server is older than device tokens (App API 2.1.0)."""
 
 
 class MotifApiError(MotifError):
@@ -83,18 +86,21 @@ class Certificate:
     authority: str | None = None
 
 
-async def fetch_certificate(base_url: str) -> Certificate:
+async def fetch_certificate(
+    session: aiohttp.ClientSession, base_url: str
+) -> Certificate:
     """Return what the server shows, without trusting it.
 
     That is the authority it sends along (motif's home authority, ADR 0149 and 0153), if
     this one vouches for the server under this address, or else the server's
     certificate itself.
     """
-    server, *others = await _handshake(base_url, _unchecked())
+    shown = await _look(session, base_url)
+    server, *others = shown.chain
     if others:
         authority = ssl.DER_cert_to_PEM_cert(others[-1])
         try:
-            await _handshake(base_url, _trusting(authority))
+            await _verify(base_url, shown.address, _trusting(authority))
         except MotifCertificateError:
             _LOGGER.debug("The certificate authority does not vouch for %s", base_url)
         else:
@@ -102,30 +108,55 @@ async def fetch_certificate(base_url: str) -> Certificate:
     return Certificate(hashlib.sha256(server).hexdigest())
 
 
-async def _handshake(base_url: str, context: ssl.SSLContext) -> list[bytes]:
-    """Connect once and return the certificates the server sent, its own first."""
+class _Shown(aiohttp.Fingerprint):
+    """Accepts any certificate and keeps what the server showed, and where."""
+
+    chain: list[bytes]
+    address: str
+
+    def __init__(self) -> None:
+        """Expect nothing."""
+        super().__init__(bytes(32))
+
+    def check(self, transport: asyncio.Transport) -> None:
+        """Take the certificates, the server's own first, instead of comparing."""
+        self.chain = transport.get_extra_info("ssl_object").get_unverified_chain()
+        self.address = transport.get_extra_info("peername")[0]
+
+
+async def _look(session: aiohttp.ClientSession, base_url: str) -> _Shown:
+    """Connect once without trust and without a credential.
+
+    The session finds the host, because it also knows names such as motif.local
+    that the system it runs on may not resolve.
+    """
+    shown = _Shown()
+    try:
+        async with session.get(
+            f"{base_url}{API_PATH}/health/ready",
+            headers={"Connection": "close"},
+            timeout=aiohttp.ClientTimeout(total=10),
+            ssl=shown,
+            allow_redirects=False,
+        ):
+            return shown
+    except (aiohttp.ClientError, TimeoutError) as err:
+        raise MotifConnectionError(str(err) or type(err).__name__) from err
+
+
+async def _verify(base_url: str, address: str, context: ssl.SSLContext) -> None:
+    """Check the certificate at one address; raises when it is not trusted."""
     url = URL(base_url)
     try:
         async with asyncio.timeout(10):
             _, writer = await asyncio.open_connection(
-                url.host, url.port, ssl=context, server_hostname=url.host
+                address, url.port, ssl=context, server_hostname=url.host
             )
     except ssl.SSLCertVerificationError as err:
         raise MotifCertificateError(str(err)) from err
     except (OSError, TimeoutError) as err:
         raise MotifConnectionError(str(err)) from err
-    try:
-        return writer.get_extra_info("ssl_object").get_unverified_chain()
-    finally:
-        writer.close()
-
-
-def _unchecked() -> ssl.SSLContext:
-    """Accept any certificate, to look at it."""
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    return context
+    writer.close()
 
 
 def _trusting(authority: str) -> ssl.SSLContext:
@@ -139,21 +170,19 @@ def _trusting(authority: str) -> ssl.SSLContext:
 
 
 class MotifClient:
-    """One signed-in session on a motif server."""
+    """The App API of one motif server, as the user of a device token."""
 
     def __init__(
         self,
         session: aiohttp.ClientSession,
         base_url: str,
-        username: str,
-        password: str,
         trust: ssl.SSLContext | Certificate,
+        token: str | None = None,
     ) -> None:
-        """Take a session without a cookie jar of its own; the cookies stay here."""
+        """Take a session; without a token only a sign-in works."""
         self.base_url = base_url
+        self.token = token
         self._session = session
-        self._username = username
-        self._password = password
         self._ssl: aiohttp.Fingerprint | ssl.SSLContext
         if isinstance(trust, ssl.SSLContext):
             self._ssl = trust
@@ -161,14 +190,8 @@ class MotifClient:
             self._ssl = _trusting(trust.authority)
         else:
             self._ssl = aiohttp.Fingerprint(bytes.fromhex(trust.fingerprint))
-        self._cookies: dict[str, str] = {}
-        self._sign_in_lock = asyncio.Lock()
-        # Counts the renewals, so that requests that failed together renew once.
-        self._generation = 0
-        self._refused: str | None = None
-        self._closed = False
 
-    # ---- Session -------------------------------------------------------------
+    # ---- Sign-in -------------------------------------------------------------
 
     async def check_server(self) -> None:
         """Reach the server without sending a credential; a trust problem raises."""
@@ -179,99 +202,50 @@ class MotifClient:
             if not isinstance(answer, dict) or "ready" not in answer:
                 raise MotifConnectionError("not a motif server")
 
-    async def login(self) -> None:
-        """Start a new session with the username and the password.
-
-        A refused sign-in is final for this client: a second try would only bring
-        the account closer to the pause that motif sets after wrong passwords.
-        """
-        if self._refused:
-            raise MotifAuthError(self._refused)
-        self._cookies = {}
-        async with self._send(
-            "POST",
-            "/auth/login",
-            {"username": self._username, "password": self._password},
-        ) as response:
+    async def sign_in(self, username: str, password: str, name: str) -> str:
+        """Swap the password for a token (createDeviceToken), and use it."""
+        body = {"username": username, "password": password, "name": name}
+        async with self._send("POST", "/auth/device-tokens", body) as response:
             try:
                 await self._raise_for_error(response)
             except MotifApiError as err:
-                if err.code == "invalid_credentials":
-                    self._refused = str(err)
-                    raise MotifAuthError(str(err)) from err
+                if err.status == HTTPStatus.NOT_FOUND:
+                    raise MotifOutdatedError("motif is too old") from err
                 raise
-            self._keep_cookies(response)
-        self._generation += 1
+            token: str = (await self._json(response))["token"]
+        self.token = token
+        return token
 
-    async def logout(self) -> None:
-        """End the session, so that it takes none of the account's five places.
-
-        It is the client's last request: one still under way must not sign in again.
-        """
-        self._closed = True
-        # A sign-in under way ends first, so that its session is signed out too.
-        async with self._sign_in_lock:
-            if not self._cookies:
-                return
-            try:
-                if not await self._sign_out() and await self._refresh():
-                    await self._sign_out()
-            except MotifError as err:
-                _LOGGER.debug("Sign-out failed: %s", err)
-            self._cookies = {}
-
-    async def _sign_out(self) -> bool:
-        """Return False when the access cookie has expired."""
-        async with self._send("POST", "/auth/logout") as response:
-            try:
-                await self._raise_for_error(response)
-            except MotifApiError as err:
-                if err.code != "access_expired":
-                    raise
-                return False
+    async def sign_out(self) -> bool:
+        """Give the token back (revokeCurrentDeviceToken); False: it may still work."""
+        try:
+            await self._request("POST", "/auth/device-tokens/revoke-current")
+        except MotifAuthError:
+            return True  # It had ended before.
+        except MotifError as err:
+            _LOGGER.debug("Sign-out failed: %s", err)
+            return False
         return True
-
-    async def _refresh(self) -> bool:
-        """Rotate the cookies; return False when the session is gone."""
-        async with self._send("POST", "/auth/refresh") as response:
-            if response.status == HTTPStatus.UNAUTHORIZED:
-                return False
-            await self._raise_for_error(response)
-            self._keep_cookies(response)
-        self._generation += 1
-        return True
-
-    async def _renew(self, generation: int, *, rotate: bool) -> None:
-        """Renew the session once for all requests that saw the same one fail."""
-        async with self._sign_in_lock:
-            if self._closed:
-                raise MotifConnectionError("signed out")
-            if generation != self._generation or (rotate and await self._refresh()):
-                return
-            # Never signed in, revoked, or the answer to a rotation was lost.
-            await self.login()
 
     # ---- Requests --------------------------------------------------------------
 
     async def _request(
         self, method: str, path: str, body: Any = None, params: Any = None
     ) -> Any:
-        """Send a request, renewing the session once when it has ended."""
+        """Send a request and read its JSON answer."""
         async with self._authorized(method, path, body, params) as response:
             if response.status == HTTPStatus.NO_CONTENT:
                 return None
             return await self._json(response)
 
-    def _authorized(
-        self,
-        method: str,
-        path: str,
-        body: Any = None,
-        params: Any = None,
-        headers: dict[str, str] | None = None,
-        timeout: aiohttp.ClientTimeout = _TIMEOUT,
-    ) -> _Authorized:
-        return _Authorized(self, method, path, body, params, headers, timeout)
+    @asynccontextmanager
+    async def _authorized(
+        self, *request: Any, **values: Any
+    ) -> AsyncIterator[aiohttp.ClientResponse]:
+        """Send a request; an error of the catalogue raises."""
+        async with self._send(*request, **values) as response:
+            await self._raise_for_error(response)
+            yield response
 
     def _send(
         self,
@@ -283,8 +257,8 @@ class MotifClient:
         timeout: aiohttp.ClientTimeout = _TIMEOUT,
     ) -> _Exchange:
         headers = dict(headers or {})
-        if self._cookies:
-            headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in self._cookies.items())
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         if method != "GET":
             headers["Origin"] = self.base_url
         return _Exchange(
@@ -308,18 +282,15 @@ class MotifClient:
         reports only the last failure, often an IPv6 address nobody listens on.
         """
         try:
+            shown = await _look(self._session, self.base_url)
             if isinstance(self._ssl, ssl.SSLContext):
-                await _handshake(self.base_url, self._ssl)
+                await _verify(self.base_url, shown.address, self._ssl)
                 return False
-            server, *_ = await _handshake(self.base_url, _unchecked())
-            return hashlib.sha256(server).digest() != self._ssl.fingerprint
+            return hashlib.sha256(shown.chain[0]).digest() != self._ssl.fingerprint
         except MotifCertificateError:
             return True
         except MotifConnectionError:
             return False
-
-    def _keep_cookies(self, response: aiohttp.ClientResponse) -> None:
-        self._cookies.update({k: v.value for k, v in response.cookies.items()})
 
     @staticmethod
     async def _json(response: aiohttp.ClientResponse) -> Any:
@@ -337,6 +308,8 @@ class MotifClient:
             code, message = error["code"], error["message"]
         except MotifConnectionError, KeyError, TypeError:
             raise MotifConnectionError(f"unexpected answer {response.status}") from None
+        if response.status == HTTPStatus.UNAUTHORIZED:
+            raise MotifAuthError(message)
         raise MotifApiError(response.status, code, message)
 
     # ---- Reads -----------------------------------------------------------------
@@ -405,10 +378,22 @@ class MotifClient:
     # ---- Playback ----------------------------------------------------------------
 
     async def start(
-        self, room_id: str, library_id: str, item_id: str | None
+        self,
+        room_id: str,
+        library_id: str,
+        item_id: str | None,
+        *,
+        continue_folder: bool,
     ) -> dict[str, Any]:
-        """Play a file, a folder or a whole library in a room (startPlayback)."""
-        source = {"kind": "file", "libraryId": library_id}
+        """Play a file, a folder or a whole library in a room (startPlayback).
+
+        With continue_folder the songs after a file in its folder follow it.
+        """
+        source: dict[str, Any] = {
+            "kind": "file",
+            "libraryId": library_id,
+            "continueFolder": continue_folder,
+        }
         if item_id:
             source["itemId"] = item_id
         return await self._request(
@@ -534,36 +519,3 @@ class _Exchange:
 
     async def __aexit__(self, *exc: object) -> None:
         await self._request.__aexit__(*exc)
-
-
-class _Authorized:
-    """A request with the session's cookies; renews the session once on a 401."""
-
-    def __init__(self, client: MotifClient, *request: Any) -> None:
-        self._client = client
-        self._request = request
-        self._exchange: _Exchange | None = None
-
-    async def __aenter__(self) -> aiohttp.ClientResponse:
-        client = self._client
-        for attempt in (1, 2):
-            generation = client._generation
-            self._exchange = client._send(*self._request)
-            response = await self._exchange.__aenter__()
-            try:
-                await client._raise_for_error(response)
-            except MotifApiError as err:
-                await self._exchange.__aexit__(None, None, None)
-                if err.status != HTTPStatus.UNAUTHORIZED or attempt == 2:
-                    raise
-                await client._renew(generation, rotate=err.code == "access_expired")
-            except BaseException:
-                await self._exchange.__aexit__(None, None, None)
-                raise
-            else:
-                return response
-        raise AssertionError("unreachable")
-
-    async def __aexit__(self, *exc: object) -> None:
-        if self._exchange is not None:
-            await self._exchange.__aexit__(*exc)

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
-import { type ApiResult, callApi, type Library } from '../../api';
+import { type ApiResult, callApi, type EntitySymbol, type Library } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import { ConfirmDialog, FormAlert, Switch, TextField } from '../../components';
 import { blockingSessionIds, LibraryInUseSessions } from './LibraryInUseSessions';
 import { apiErrorTexts, catalogueMessage, catalogueRecovery, type NormalizedApiError } from '../../errors';
 import { errorTextFor } from '../shared/errorText';
+import { SymbolPicker } from '../shared/SymbolPicker';
 import styles from './LibraryDialogs.module.css';
 import {
   isForeignClientError,
@@ -101,6 +102,7 @@ export function LibraryFormDialog({ mode, libraries, onClose, onSaved, onReload 
   const [rootPath, setRootPath] = useState(opened?.rootPath ?? '');
   const [mountSource, setMountSource] = useState(opened?.expectedMountSource ?? '');
   const [enabled, setEnabled] = useState(true);
+  const [symbol, setSymbol] = useState<EntitySymbol | null>(opened?.symbol ?? null);
   const [errors, setErrors] = useState<LibraryFieldErrors>({});
   // Read by the focus effect, which must see the errors of the submit that triggered it.
   const errorsRef = useRef(errors);
@@ -170,7 +172,7 @@ export function LibraryFormDialog({ mode, libraries, onClose, onSaved, onReload 
     let request: () => Promise<ApiResult<Library>>;
     let toast: (saved: Library) => string;
     if (opened) {
-      const body: { name?: string; rootPath?: string; expectedMountSource?: string } = {};
+      const body: { name?: string; rootPath?: string; expectedMountSource?: string; symbol?: EntitySymbol | null } = {};
       if (trimmedName !== opened.name) {
         body.name = trimmedName;
       }
@@ -180,11 +182,14 @@ export function LibraryFormDialog({ mode, libraries, onClose, onSaved, onReload 
       if (isNas && mount !== (opened.expectedMountSource ?? '')) {
         body.expectedMountSource = mount;
       }
+      if (symbol !== (opened.symbol ?? null)) {
+        body.symbol = symbol;
+      }
       if (Object.keys(body).length === 0) {
         onClose();
         return;
       }
-      const nameOnly = body.name !== undefined && body.rootPath === undefined && body.expectedMountSource === undefined;
+      const nameOnly = body.name !== undefined && Object.keys(body).length === 1;
       toast = (saved) => (nameOnly ? libraryToast(intl, 'renamed', saved.name) : libraryToast(intl, 'updated', saved.name));
       request = () =>
         callApi(() =>
@@ -204,6 +209,7 @@ export function LibraryFormDialog({ mode, libraries, onClose, onSaved, onReload 
               ...(path === '' ? {} : { rootPath: path }),
               ...(isNas ? { expectedMountSource: mount } : {}),
               enabled,
+              ...(symbol === null ? {} : { symbol }),
             },
           }),
         );
@@ -325,6 +331,7 @@ export function LibraryFormDialog({ mode, libraries, onClose, onSaved, onReload 
           help={intl.formatMessage({ id: 'admin.libraries.form.nameHelp' })}
           autoComplete="off"
         />
+        <SymbolPicker kind="library" name={name} value={symbol} onChange={setSymbol} isDisabled={isSaving} />
         {isEdit ? (
           <div className={styles.typeText}>
             <span className={styles.typeLabel}>{intl.formatMessage({ id: 'admin.libraries.form.type' })}</span>

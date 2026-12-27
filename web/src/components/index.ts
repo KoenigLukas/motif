@@ -19,6 +19,7 @@ export { DetailsDisclosure } from './DetailsDisclosure';
 export type { DetailsDisclosureProps } from './DetailsDisclosure';
 
 export { ErrorAlert } from './ErrorAlert';
+export { Message, MessagePlaceProvider, useMessagePlace, type MessagePlace } from './Message';
 export type { ErrorAlertProps } from './ErrorAlert';
 
 export { FullPageState } from './FullPageState';
@@ -65,6 +66,7 @@ export type { SkipLinkProps } from './SkipLink';
 
 export {
   DEFAULT_TOAST_DURATION_MS,
+  PLAIN_SUCCESS_TOAST_DURATION_MS,
   TOAST_MERGE_WINDOW_MS,
   ToastProvider,
   ToastRegion,
@@ -86,12 +88,6 @@ export type { AvatarProps } from './Avatar';
 export { BackLink, VisitProvider, useCameFrom } from './BackLink';
 export type { BackLinkProps } from './BackLink';
 
-export { ConnectionNotice } from './ConnectionNotice';
-export type {
-  ConnectionNoticeKind,
-  ConnectionNoticeProps,
-  ConnectionNoticeState,
-} from './ConnectionNotice';
 
 export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogError, ConfirmDialogProps } from './ConfirmDialog';
@@ -184,6 +180,8 @@ export type { CoverImageProps, CoverImageSize } from './CoverImage';
 export { sessionCoverUrl } from './sessionCover';
 export { CoverTile } from './CoverTile';
 export type { CoverTileProps, PlayAction } from './CoverTile';
+export { RowContent, RowContents } from './RowContent';
+export type { RowContentsProps } from './RowContent';
 export { FolderGrid, FOLDER_WINDOW_THRESHOLD } from './FolderGrid';
 export type { FolderGridProps } from './FolderGrid';
 export { SongRow, SONG_ROW_HEIGHT } from './SongRow';

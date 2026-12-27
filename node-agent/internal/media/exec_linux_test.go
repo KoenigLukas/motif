@@ -90,8 +90,8 @@ func TestRealProcessDiesWithAgent(t *testing.T) {
 		return
 	}
 	pidFile := filepath.Join(t.TempDir(), "client.pid")
-	agent := exec.Command(os.Args[0], "-test.run=^TestRealProcessDiesWithAgent$") // #nosec G204 G702 -- the test binary itself
-	agent.Env = append(os.Environ(), "MOTIF_TEST_AGENT_PIDFILE="+pidFile)
+	agent := exec.Command(os.Args[0], "-test.run=^TestRealProcessDiesWithAgent$")                // #nosec G204 G702 -- the test binary itself
+	agent.Env = append(os.Environ(), "MOTIF_TEST_AGENT_PIDFILE="+pidFile, "TMPDIR="+t.TempDir()) // killed, it cannot remove its own
 	if err := agent.Start(); err != nil {
 		t.Fatal(err)
 	}

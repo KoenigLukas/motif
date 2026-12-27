@@ -89,6 +89,7 @@ func (f *authorityFixture) wantPhones(what string, speaker pgtype.UUID, known, s
 // node starts without them), FR-PLAY-004 (a room start receives on the
 // speaker that remembers the starter's last used phone, else the first)
 func TestStartNamesRememberedPhonesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhonesFixture(t)
 	patio := f.rdb.room("Patio")
 	speakers := []pgtype.UUID{f.speaker("Deck", patio), f.speaker("Lamp", patio), f.speaker("Shed", patio)}
@@ -164,6 +165,7 @@ func (f *authorityFixture) wantNoPhoneName() {
 // source_connected and keeps the contract's bounds), NFR-OPS-002 (no phone
 // name in the log)
 func TestSourceConnectedRemembersPhoneWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newPhonesFixture(t)
 	party := f.rdb.speakerGroup("Party", f.speaker("Deck", pgtype.UUID{}), f.speaker("Grill", pgtype.UUID{}))
 	f.rdb.speakerGroupGrant(f.bertID, party, false)
@@ -201,11 +203,7 @@ func TestSourceConnectedRemembersPhoneWithPostgreSQL(t *testing.T) {
 
 	s := decodeStarted(t, f.start("speakerGroup", party, f.bert))
 	deck = f.capture(s.ID)
-	i := slices.IndexFunc(s.Members, func(m struct {
-		Speaker                        struct{ ID, Name string }
-		Status                         string
-		IndividualVolume, OutputVolume int
-	}) bool {
+	i := slices.IndexFunc(s.Members, func(m memberJSON) bool {
 		return m.Speaker.ID != deck.String()
 	})
 	var receiver pgtype.UUID

@@ -5,22 +5,21 @@ import styles from './FigureBars.module.css';
 export interface FigureBarsProps {
   /** The figure of the place that plays (`usePlaceFigure`). */
   readonly figure: Figure;
-  /** The bars are lit one after another while music sounds; at rest the third stays lit. Reduced motion always rests. */
-  readonly moving?: boolean;
   readonly className?: string | undefined;
 }
 
 /**
  * The mark of a place that plays (ADR 0144): its figure as five small bars in the colour of the text. A song
- * or the state of a speaker has the LevelMeter. Decorative; the text beside it says the state.
+ * or the state of a speaker has the LevelMeter. The bars are lit one after another, always, so the mark is
+ * drawn only while the music sounds (ADR 0160); reduced motion holds it still. Decorative; the text beside it says the state.
  */
-export function FigureBars({ figure, moving = false, className }: FigureBarsProps) {
+export function FigureBars({ figure, className }: FigureBarsProps) {
   return (
     <svg
       viewBox="0 0 84 72"
       className={joinClasses(styles.bars, className)}
       data-icon="playing"
-      data-active={moving || undefined}
+      data-active=""
       aria-hidden="true"
       focusable="false"
     >

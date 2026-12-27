@@ -67,6 +67,14 @@ describe('MemberPicker', () => {
     expect(screen.getByText('2 selected.')).toBeInTheDocument();
   });
 
+  // Verifies: FR-ROOM-008 (BUG-134: the status stands beside the name, not on a line of its own)
+  it('draws the badge in the line of the name', () => {
+    render(<PickerHarness />);
+    const line = screen.getByText('Deck').parentElement;
+    expect(line).toContainElement(screen.getByText('Online'));
+    expect(line).not.toContainElement(screen.getByText('No room'));
+  });
+
   // Verifies: NFR-APP-002 (labelled search; selection survives narrowing)
   it('filters locally by name and extra text and keeps hidden selections', async () => {
     const user = userEvent.setup();

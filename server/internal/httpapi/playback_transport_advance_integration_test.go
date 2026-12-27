@@ -76,6 +76,7 @@ func wantDuration(t *testing.T, name string, s transportJSON, ms int) {
 // FR-AUDIO-022 (the duration of an item that becomes current), FR-AUDIO-014
 // (the items passed are pending again)
 func TestPreviousQueueItemWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, deck, _, dir := f.fileRoomSession("a.wav", "b.wav", "c.wav", "d.wav")
 	write(t, filepath.Join(dir, "album", "a.wav"), wavOf(5*time.Second))
@@ -203,6 +204,7 @@ func TestPreviousQueueItemWithPostgreSQL(t *testing.T) {
 // readable ends normally), IR-AUDIO-003, DR-AUDIO-003 (repeat mode outcomes:
 // incarnation, unchanged revision, event, no change for the same mode)
 func TestRepeatModeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, deck, den, dir := f.fileRoomSession("a.wav", "b.wav")
 	sid := sessionUUID(t, s.ID)

@@ -406,7 +406,7 @@ function UserDetail({ userId }: { readonly userId: string }) {
       return (
         <div className={styles.stack}>
           <PageHeader back={{ to: '/admin/users', label: intl.formatMessage({ id: 'admin.nav.users' }) }} title={intl.formatMessage({ id: 'admin.userDetail.title' })} />
-          <AdminErrorAlert error={userError} onRetry={() => void user.reload()} />
+          <AdminErrorAlert error={userError} onRetry={() => void user.reload()} fills />
         </div>
       );
     }

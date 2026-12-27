@@ -155,6 +155,7 @@ func wantCall(t *testing.T, name string, got []volumeCall, volume int, session s
 // found), FR-PLAY-007 (the speaker answer hides the session without Use on
 // its origin)
 func TestSetVolumesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -268,6 +269,7 @@ func TestSetVolumesWithPostgreSQL(t *testing.T) {
 // 400 validation_failed), IR-AUDIO-001 (the output of a speaker session is
 // its individual level)
 func TestSetVolumeSpeakerSessionWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	f.rdb.speakerGrant(f.bertID, deck, false)
@@ -309,6 +311,7 @@ func (f *startFixture) savedVolume(speaker pgtype.UUID) int {
 // leaves the stored value accepted), FR-AUDIO-009 (Session end restores the
 // current saved volume), BUG-087
 func TestSaveVolumeDuringPlaybackWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -377,6 +380,7 @@ func TestSaveVolumeDuringPlaybackWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-005 (a value saved while the session starts is its
 // individual level once it is active), BUG-087
 func TestSaveVolumeDuringStartWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	v := f.volumeNodes(deck)
@@ -400,8 +404,10 @@ func TestSaveVolumeDuringStartWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-010 and FR-PLAY-013 (a member whose node does not hold
 // the session yet fails no master change: its rejoin brings the stored level;
 // the same answer of a playing member, and any other failure, is reported),
-// FR-AUDIO-009 (an individual change that was not delivered is reported)
+// FR-AUDIO-009 (D-268: the same holds for that member's own level, which is
+// stored and answered; a playing member's undelivered change is reported)
 func TestMasterVolumeWhileMemberJoinsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck, lamp := f.speaker("Deck", patio, true), f.speaker("Lamp", patio, true)
@@ -441,5 +447,13 @@ func TestMasterVolumeWhileMemberJoinsWithPostgreSQL(t *testing.T) {
 	v.faults[lamp] = notActive
 	v.mu.Unlock()
 	f.rdb.exec(`UPDATE session_members SET member_status = 'starting' WHERE speaker_id = $1`, lamp)
-	checkSpeakersError(t, f.speakerVolume(lamp, 30, f.admin), 502, errcode.NodeRefused, lamp)
+	checkAnswer(t, f.speakerVolume(lamp, 30, f.admin), 200, "")
+	if _, levels := f.storedLevels(s.ID); levels[lamp.String()] != 30 {
+		t.Errorf("stored levels %v, want Lamp at 30", levels)
+	}
+	f.rdb.exec(`UPDATE session_members SET member_status = 'playing' WHERE speaker_id = $1`, lamp)
+	v.mu.Lock()
+	v.faults[lamp] = notActive
+	v.mu.Unlock()
+	checkSpeakersError(t, f.speakerVolume(lamp, 31, f.admin), 502, errcode.NodeRefused, lamp)
 }

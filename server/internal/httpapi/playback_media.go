@@ -525,6 +525,8 @@ func (s *appServer) releaseMedia(ctx context.Context, id pgtype.UUID) {
 	sid := store.UUIDOf(id)
 	s.media.StopFeed(sid)
 	s.tokens.forget(sid)
+	s.next.Forget(sid) // before the drop: it stops the preparation from adding
+	s.ready.drop(sid)
 	s.pauseHolds.take(sid)
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), store.QueryTimeout)
 	defer cancel()

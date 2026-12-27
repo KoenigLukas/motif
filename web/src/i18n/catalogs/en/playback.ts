@@ -20,7 +20,7 @@ export const playback = {
   'playback.session.startedBy': '{name}, since {time}',
   'playback.session.startedAt': 'Since {time}',
   'playback.source.bluetooth': 'Bluetooth',
-  'playback.source.file': 'File',
+  'playback.source.file': 'Songs',
   'playback.source.spotify': 'Spotify',
   'playback.memberCount.head': '{count, plural, one {# speaker} other {# speakers}}',
   'playback.memberCount.line': '{head}: {parts}.',
@@ -46,7 +46,7 @@ export const playback = {
   'playback.ended.ended': 'This playback has already ended.',
   'playback.ended.gone': 'This playback has ended or is no longer available to you.',
   'playback.ended.finished': 'Playback finished.',
-  'playback.ended.fileError': 'Playback ended because a file could not be read.',
+  'playback.ended.fileError': 'Playback ended because a song could not be read.',
   'playback.ended.sourceError': 'Playback ended because the source failed.',
   'playback.ended.sourceLost': 'The phone did not come back, so playback ended.',
 
@@ -68,22 +68,21 @@ export const playback = {
   'playback.places.askPlaysOn': 'Playback on {playback} loses these speakers and plays on in {places}.',
   'playback.places.askUnknown': 'Another playback holds speakers of {name}. Adding it takes them from that playback.',
   'playback.places.handedOver': "{name}: the music plays on in a place you can't control.",
-  'playback.volume.joining': '{name} is still joining. Its level can be changed when it plays.',
 
   // Session volume
-  'playback.volume.master': 'Master volume',
+  'playback.volume.master': 'All speakers',
   'playback.volume.level': 'Session volume of {speaker}',
   'playback.volume.speakerSection': 'Volume in this playback',
   'playback.volume.rangeText': 'Volume must be a whole number from 0 to 100.',
-  'playback.volume.noMasterText': 'A single speaker has no master volume.',
+  'playback.volume.noMasterText': 'This playback has only one speaker.',
   'playback.volume.staleText': 'The playback changed while you were looking at it.',
   'playback.volume.endedText': 'This playback has already ended.',
   'playback.volume.forbiddenText': 'You do not have permission to do that.',
   'playback.volume.inUseElsewhere': 'This speaker is in use by another session.',
   'playback.volume.output': 'Volume {output}',
   'playback.volume.outputUnconfirmed': 'Volume {output}, not confirmed',
-  'playback.volume.outputWithMaster': 'Volume {output} (Master at {master})',
-  'playback.volume.outputUnconfirmedWithMaster': 'Volume {output}, not confirmed (Master at {master})',
+  'playback.volume.outputWithMaster': 'Volume {output} (All speakers at {master})',
+  'playback.volume.outputUnconfirmedWithMaster': 'Volume {output}, not confirmed (All speakers at {master})',
   'playback.volume.notConfirmedUnnamed':
     "The speakers didn't confirm the new volume. They may still be playing at the old level.",
   'playback.volume.notConfirmed':
@@ -133,19 +132,19 @@ export const playback = {
   'playback.start.networkBody': 'The sheet checks again as soon as the server answers.',
 
   // Files source of the play sheet
-  'playback.files.description': 'Play audio files that an administrator has published.',
+  'playback.files.description': 'Play songs that an administrator has published.',
   'playback.files.loadFailed': 'Libraries could not be loaded.',
-  'playback.files.chooseReason': 'Choose a file or a folder to play.',
-  'playback.files.noRight': "You don't have permission to play files from libraries.",
+  'playback.files.chooseReason': 'Choose a song or a folder to play.',
+  'playback.files.noRight': "You don't have permission to play songs from libraries.",
   'playback.files.noRightBody': 'Bluetooth is still available.',
   'playback.files.itemUnsupported': 'That item is not a supported audio file or folder.',
   'playback.files.itemUnsupportedBody': 'Choose another item.',
   'playback.files.libraryUnavailable': 'The library is not available right now.',
   'playback.files.libraryUnavailableBody': 'Ask an administrator to check it.',
-  'playback.files.gone': 'That library or file no longer exists. Choose again.',
-  'playback.files.count': '{count, plural, one {# file} other {# files}}',
+  'playback.files.gone': 'That library or song no longer exists. Choose again.',
+  'playback.files.count': '{count, plural, one {# song} other {# songs}}',
   'playback.files.withFolders': 'with all folders inside',
-  'playback.files.limited': 'Only the first {count, number} files are in the queue.',
+  'playback.files.limited': 'Only the first {count, number} songs are in the queue.',
   'playback.files.sortedBy': '{sort, select, name {Sorted by name.} newest {Sorted by newest first.} other {}}',
   'playback.files.shuffleLabel': 'Shuffle',
   'playback.files.wholeLibrary': 'The whole library',
@@ -160,15 +159,15 @@ export const playback = {
   'playback.file.refused': 'The server refused this request.',
   'playback.file.queueFailed': 'The queue could not be loaded.',
   'playback.file.blockedReason': 'Available again once the server answers.',
-  'playback.file.position': 'File {position} of {length}',
+  'playback.file.position': 'Song {position} of {length}',
   'playback.file.pausedNoPosition': 'Paused. The speakers stay reserved.',
   'playback.file.pausedLine': 'Paused at {position}. The speakers stay reserved.',
-  'playback.file.sourceLibrary': 'Files · {library}',
+  'playback.file.sourceFolder': '{library} · {folder}',
   'playback.file.skippedUnsupported': 'Skipped {name}: it is not a supported audio file.',
   'playback.file.skippedCorrupt': 'Skipped {name}: the file looks damaged.',
   'playback.file.skippedUnreadable': 'Skipped {name}: it could not be read.',
   'playback.file.skippedSummary':
-    'Skipped in this playback: {count, plural, one {# file} other {# files}}',
+    'Skipped in this playback: {count, plural, one {# song} other {# songs}}',
   'playback.file.sourceFailedNamed': 'Playback ended because {name} could not be read.',
   'playback.file.successPaused': 'Paused.',
   'playback.file.successPlaying': 'Playing.',
@@ -186,7 +185,7 @@ export const playback = {
   'playback.file.notConfirmedResume':
     "{who} didn't confirm. Playback may still be paused.",
   'playback.file.notConfirmedNext':
-    "{who} didn't confirm the change. The file may not have changed.",
+    "{who} didn't confirm the change. The song may not have changed.",
   'playback.file.notConfirmedRepeat':
     "{who} didn't confirm the change. Repeat may not have changed.",
   'playback.file.notConfirmedSeek':
@@ -203,17 +202,17 @@ export const playback = {
   'playback.queue.newerDrag': 'A newer queue is available. It will show when you finish dragging.',
   'playback.queue.newerMenu': 'A newer queue is available. It will show when you close the menu.',
   'playback.queue.count':
-    '{total, plural, one {# file} other {# files}}, {upNext} up next',
+    '{total, plural, one {# song} other {# songs}}, {upNext} up next',
   'playback.queue.conflictMove': 'The queue below is the current one. Nothing was moved.',
   'playback.queue.conflictRemove': 'The queue below is the current one. Nothing was removed.',
   'playback.queue.conflictShuffle': 'The queue below is the current one. Shuffle was not changed.',
   'playback.queue.conflictPlay': 'The queue below is the current one. Nothing was played.',
-  'playback.queue.unplayable': "This file can't be played.",
+  'playback.queue.unplayable': "This song can't be played.",
   'playback.queue.shuffleOff': 'Shuffle off',
   'playback.queue.shuffleOn': 'Shuffle on',
   'playback.queue.shuffleNameOff': 'Shuffle is off on {target}. Switch it on',
   'playback.queue.shuffleNameOn': 'Shuffle is on for {target}. Switch it off',
-  'playback.queue.shuffleTooFew': 'Shuffle needs at least two files in the queue',
+  'playback.queue.shuffleTooFew': 'Shuffle needs at least two songs in the queue',
   'playback.queue.shuffledOn': 'Shuffle on. Up next shuffled.',
   'playback.queue.shuffledOff': 'Shuffle off. Up next in the original order.',
   'playback.queue.moved': 'Moved {name} to position {place} of {upNext} up next.',
@@ -222,19 +221,19 @@ export const playback = {
   'playback.queue.removed': 'Removed {name} from the queue.',
 
   // Append dialog
-  'playback.append.addFilesLabel': 'Add files to the queue',
-  'playback.append.addFilesButton': 'Add files',
-  'playback.append.title': 'Add files to the queue in {place}',
-  'playback.append.reason': 'Pick a file or open a folder.',
+  'playback.append.addFilesLabel': 'Add songs to the queue',
+  'playback.append.addFilesButton': 'Add songs',
+  'playback.append.title': 'Add songs to the queue in {place}',
+  'playback.append.reason': 'Pick a song or open a folder.',
   'playback.append.forbidden':
-    "You don't have permission to add files from libraries. The queue is unchanged.",
+    "You don't have permission to add songs from libraries. The queue is unchanged.",
   'playback.append.close': 'Close',
   'playback.append.conflict': 'The queue changed while you were editing it.',
   'playback.append.conflictBody':
     'Your selection is still here. Try again to add it to the queue as it is now.',
   'playback.append.unsupported': 'That item is not a supported audio file or folder.',
   'playback.append.unsupportedBody': 'Choose another item.',
-  'playback.append.gone': 'That library or file no longer exists.',
+  'playback.append.gone': 'That library or song no longer exists.',
   'playback.append.goneBody': 'Choose again.',
   'playback.append.unavailable': 'The library is not available right now.',
   'playback.append.unavailableBody': 'Ask an administrator to check it.',
@@ -243,9 +242,9 @@ export const playback = {
   'playback.append.adding': 'Adding...',
   'playback.append.addedFile': 'Added {name} to the end of the queue.',
   'playback.append.addedFolder':
-    'Added {added, plural, one {# file} other {# files}} to the end of the queue.',
+    'Added {added, plural, one {# song} other {# songs}} to the end of the queue.',
   'playback.append.addedFolderSkipped':
-    '{added, plural, one {# file} other {# files}} added, {skipped, plural, one {# skipped because it cannot be played} other {# skipped because they cannot be played}}.',
+    '{added, plural, one {# song} other {# songs}} added, {skipped, plural, one {# skipped because it cannot be played} other {# skipped because they cannot be played}}.',
 
   // Sessions list and the legacy session summary page
   'playback.list.loading': 'Loading playback.',
@@ -261,7 +260,6 @@ export const playback = {
   'playback.pairing.requestEnded': 'That pairing request has ended.',
   'playback.pairing.starterOnly': 'Only the person who started this playback can confirm pairing.',
   'playback.pairing.stale': 'The playback changed while you were answering. Check the number again.',
-  'playback.volume.setting': 'Setting to {value}...',
 
   // Session view
   'playback.session.titleNotFound': 'Page not found - motif',

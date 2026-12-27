@@ -14,6 +14,7 @@ import (
 // administrator's link succeeds despite the pause and the next login is
 // evaluated, not refused with 429)
 func TestLinkRecoveryClearsThrottle(t *testing.T) {
+	t.Parallel()
 	f := newRecoveryFixture(t)
 	f.account("admin", "admin-password", true, nil)
 	admin, _ := f.signIn("admin", "admin-password", "")

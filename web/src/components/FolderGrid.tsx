@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import {
   GridLayout,
   GridList,
@@ -10,6 +10,8 @@ import {
 } from 'react-aria-components';
 import { CoverTile, type PlayAction } from './CoverTile';
 import type { LibraryEntryItem } from './LibraryBrowser';
+import { RowContent, RowContents } from './RowContent';
+import { useLatest } from '../hooks/useTimers';
 import styles from './FolderGrid.module.css';
 
 /** From this many folders on only the tiles near the visible part are in the page. */
@@ -65,6 +67,8 @@ export interface FolderGridProps {
   readonly selectedId?: string | null;
   /** The folder whose songs play in the chosen place. */
   readonly currentId?: string | null;
+  /** The songs of the current folder are heard now, not paused. */
+  readonly sounds?: boolean;
   /** Moves the focus to this folder once, wherever it stands (going up, or after a removal). */
   readonly focusItemId?: string | null;
 }
@@ -82,38 +86,46 @@ export function FolderGrid({
   menu,
   selectedId = null,
   currentId = null,
+  sounds = false,
   focusItemId = null,
 }: FolderGridProps) {
-  const items = useMemo(() => folders.map((folder) => ({ ...folder, id: folder.itemId })), [folders]);
+  const open = useLatest(onOpen);
   const windowed = folders.length >= FOLDER_WINDOW_THRESHOLD;
   const grid = (
     <GridList
       aria-label={label}
       layout="grid"
-      items={items}
-      // The tiles come from the items; what else they show has to be named (the list keeps them by item).
-      dependencies={[libraryId, onOpen, play, menu, selectedId, currentId]}
+      // The list keeps a tile as long as its folder is the same object; what a tile shows comes from RowContents.
+      items={folders}
       className={windowed ? styles.window : styles.grid}
       render={(props, { state }) => <GridRoot {...props} state={state} focusItemId={focusItemId} />}
     >
       {(folder) => (
-        <GridListItem id={folder.id} textValue={folder.name} className={styles.cell} onAction={() => onOpen(folder)}>
-          <CoverTile
-            isInGrid
-            libraryId={libraryId}
-            name={folder.name}
-            coverItemId={folder.coverItemId}
-            onOpen={() => onOpen(folder)}
-            play={play?.(folder)}
-            menu={menu?.(folder)}
-            isSelected={folder.itemId === selectedId}
-            isCurrent={folder.itemId === currentId}
-          />
+        <GridListItem id={folder.itemId} textValue={folder.name} className={styles.cell} onAction={() => open.current(folder)}>
+          <RowContent item={folder} />
         </GridListItem>
       )}
     </GridList>
   );
-  return <div className={styles.frame}>{windowed ? <Virtualizer layout={CoverLayout}>{grid}</Virtualizer> : grid}</div>;
+  const tile = (folder: LibraryEntryItem) => (
+    <CoverTile
+      isInGrid
+      libraryId={libraryId}
+      name={folder.name}
+      coverItemId={folder.coverItemId}
+      onOpen={() => onOpen(folder)}
+      play={play?.(folder)}
+      menu={menu?.(folder)}
+      isSelected={folder.itemId === selectedId}
+      isCurrent={folder.itemId === currentId}
+      sounds={sounds}
+    />
+  );
+  return (
+    <RowContents render={tile}>
+      <div className={styles.frame}>{windowed ? <Virtualizer layout={CoverLayout}>{grid}</Virtualizer> : grid}</div>
+    </RowContents>
+  );
 }
 
 type GridRootProps = JSX.IntrinsicElements['div'] & Pick<GridListRenderProps, 'state'> & { readonly focusItemId: string | null };

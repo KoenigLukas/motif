@@ -525,7 +525,12 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
             return
         await self._leave()
         await self.coordinator.client.start(
-            self._room_id, media.library_id, media.item_id
+            self._room_id,
+            media.library_id,
+            media.item_id,
+            # As in motif, a song goes on with its album. "Replace" names the whole
+            # queue, and "add" and "next" add one song, also to an empty queue.
+            continue_folder=enqueue in (None, MediaPlayerEnqueue.PLAY),
         )
         # The next step of an automation may already set the volume.
         await self.coordinator.async_refresh()

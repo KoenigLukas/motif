@@ -7,7 +7,7 @@ import { OriginSymbol } from '../OriginSymbol';
 import { sessionWave } from '../playbackPresentation';
 import { sessionTrack, trackLine } from '../sessionText';
 import { litProps, usePlaceLight } from '../../../theme';
-import { PlaybackCover, PlaybackLevelMark, playbackWords } from './PlaybackBarSong';
+import { PlaybackCover, playbackWords } from './PlaybackBarSong';
 import styles from './PlayerBar.module.css';
 
 /** Why a playback does not sound, as a sign over its picture. */
@@ -58,7 +58,6 @@ function Entry({
         <span className={styles.entryPlace}>
           <OriginSymbol origin={session.origin} name={name} />
           <b>{name}</b>
-          <PlaybackLevelMark session={session} />
         </span>
         <span className={styles.entrySong}>{sounds ? words.title : words.state}</span>
       </span>
@@ -98,11 +97,6 @@ export function PlaybackBarRow({
 
   return (
     <div className={styles.rowBox}>
-      {waits ? (
-        <p className={styles.ask} aria-hidden="true">
-          {asked}
-        </p>
-      ) : null}
       <div
         ref={rowRef}
         role="group"

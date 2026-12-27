@@ -41,11 +41,11 @@ async function openSheet(
   return { user: userEvent.setup(), dialog };
 }
 
-const filesRadio = (dialog: HTMLElement) => within(dialog).queryByRole('radio', { name: /Files from a library/ });
+const filesRadio = (dialog: HTMLElement) => within(dialog).queryByRole('radio', { name: /Songs from a library/ });
 
 /** Selects Files once it is offered. */
 async function selectFiles(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
-  const radio = await within(dialog).findByRole('radio', { name: /Files from a library/ }, WAIT);
+  const radio = await within(dialog).findByRole('radio', { name: /Songs from a library/ }, WAIT);
   await user.click(radio);
   return radio;
 }
@@ -58,8 +58,8 @@ const chosen = (dialog: HTMLElement) => within(dialog).queryByRole('group', { na
 /** Opens Rock among the covers, which chooses it. */
 async function chooseFolder(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   await user.click(await within(dialog).findByRole('button', { name: 'Open Rock' }, WAIT));
-  await grid('Files in Rock');
-  await waitFor(() => expect(chosen(dialog)).toHaveTextContent('3 files'), WAIT);
+  await grid('Songs in Rock');
+  await waitFor(() => expect(chosen(dialog)).toHaveTextContent('3 songs'), WAIT);
 }
 
 /** Chooses Rock/Night Drive.ogg (a file). */
@@ -86,12 +86,24 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     expect(bluetooth).not.toBeChecked();
     // Initial focus waited for the libraries: it sits on the checked radio.
     await waitFor(() => expect(files).toHaveFocus(), WAIT);
-    expect(files).toHaveAccessibleDescription('Play audio files that an administrator has published.');
+    expect(files).toHaveAccessibleDescription('Play songs that an administrator has published.');
     // The covers are there at once, without a step in between.
     expect(await within(dialog).findByRole('grid', { name: 'Folders in Music' }, WAIT)).toBeTruthy();
     expect(chosen(dialog)).toBeNull();
     expect(files).toHaveFocus();
-    expect(within(dialog).getByRole('button', { name: 'Play' })).toHaveAccessibleDescription('Choose a file or a folder to play.');
+    expect(within(dialog).getByRole('button', { name: 'Play' })).toHaveAccessibleDescription('Choose a song or a folder to play.');
+  });
+
+  // Verifies: NFR-APP-002, FR-AUDIO-013 (SP-5: the focus stays on the selected source)
+  it('a library published while the sheet is open takes the focus along with the preselection', async () => {
+    const { dialog } = await openSheet('libraries-user', () => {
+      controls.setLibraryPublishedExternally(LIBRARY_IDS.musicLibrary, false);
+    });
+    const bluetooth = within(dialog).getByRole('radio', { name: /Bluetooth/ });
+    await waitFor(() => expect(bluetooth).toHaveFocus(), WAIT);
+    act(() => controls.setLibraryPublishedExternally(LIBRARY_IDS.musicLibrary, true));
+    await waitFor(() => expect(filesRadio(dialog)).toBeChecked(), WAIT);
+    expect(filesRadio(dialog)).toHaveFocus();
   });
 
   // Verifies: FR-APP-006 (Failed save), NFR-APP-001
@@ -102,7 +114,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     const { user, dialog } = await openSheet('libraries-user', () => {
       server.use(http.get('*/libraries', () => (failing ? HttpResponse.error() : undefined)));
     });
-    const files = await within(dialog).findByRole('radio', { name: /Files from a library/ }, WAIT);
+    const files = await within(dialog).findByRole('radio', { name: /Songs from a library/ }, WAIT);
     expect(files).toBeDisabled();
     expect(within(dialog).getByText('Libraries could not be loaded.')).toBeTruthy();
     expect(within(dialog).getByRole('radio', { name: /Bluetooth/ })).toBeChecked();
@@ -124,7 +136,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     });
     await selectFiles(user, dialog);
     await chooseFolder(user, dialog);
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await user.click(within(dialog).getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(latestLocation().pathname).toMatch(SESSION_PATH), WAIT);
     expect(bodies).toEqual([
@@ -146,7 +158,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
       );
     });
     await selectFiles(user, dialog);
-    await grid('Files in Music');
+    await grid('Songs in Music');
     await user.click(screen.getByRole('button', { name: 'The whole library' }));
     await sortByNewest(user);
     await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Music.*The whole library.*newest first/), WAIT);
@@ -168,10 +180,10 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     expect(alert.textContent).toContain('Choose another item.');
     expect(chosen(dialog)).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Play' })).toHaveAccessibleDescription(
-      'Choose a file or a folder to play.',
+      'Choose a song or a folder to play.',
     );
     expect(latestLocation().pathname).toBe(`/rooms/${MOCK_IDS.patioRoom}/play`);
-    expect(within(dialog).getByRole('radio', { name: /Files from a library/ })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: /Songs from a library/ })).toBeChecked();
   });
 
   // Verifies: FR-AUDIO-014, FR-APP-017
@@ -220,7 +232,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     await chooseFile(user, dialog);
     await user.click(within(dialog).getByRole('button', { name: 'Play' }));
     const alert = await within(dialog).findByRole('alert', {}, WAIT);
-    expect(alert.textContent).toContain("You don't have permission to play files from libraries.");
+    expect(alert.textContent).toContain("You don't have permission to play songs from libraries.");
     expect(alert.textContent).toContain('Bluetooth is still available.');
     expect(filesRadio(dialog)).toBeNull();
     expect(within(dialog).getByRole('radio', { name: /Bluetooth/ })).toBeChecked();
@@ -251,9 +263,9 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     await waitFor(() => expect(rereadStarted).toBe(true), WAIT);
     await delay(50);
     expect(within(dialog).getByRole('button', { name: 'Starting...' })).toBeTruthy();
-    expect(within(dialog).queryByText('That library or file no longer exists. Choose again.')).toBeNull();
+    expect(within(dialog).queryByText('That library or song no longer exists. Choose again.')).toBeNull();
     release();
-    expect(await within(dialog).findByText('That library or file no longer exists. Choose again.', {}, WAIT)).toBeTruthy();
+    expect(await within(dialog).findByText('That library or song no longer exists. Choose again.', {}, WAIT)).toBeTruthy();
     expect(chosen(dialog)).toBeNull();
   });
 
@@ -271,11 +283,38 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     await chooseFolder(user, dialog);
     await sortByNewest(user);
     await waitFor(() => expect(chosen(dialog)).toHaveTextContent('newest first'), WAIT);
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await user.click(within(dialog).getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(bodies).toHaveLength(1), WAIT);
     expect(bodies[0]).toMatchObject({ source: { kind: 'file', sort: 'newest' } });
     // The mock's startPlayback does not know `sort` yet and refuses it: only the request is checked.
+  });
+
+  // Verifies: FR-AUDIO-014, FR-AUDIO-020 (a song continues in the order on screen, also when played again)
+  it('a chosen song takes a new sort and continues its folder, also from the remembered choice', async () => {
+    const bodies: { source: object }[] = [];
+    const capture = () => {
+      server.use(
+        http.post('*/playback/sessions', async ({ request }) => {
+          bodies.push((await request.clone().json()) as { source: object });
+        }),
+      );
+    };
+    const first = await openSheet('libraries-user', capture);
+    await chooseFile(first.user, first.dialog);
+    await sortByNewest(first.user);
+    await waitFor(() => expect(chosen(first.dialog)).toHaveTextContent(/Night Drive.*newest first/), WAIT);
+    await first.user.click(within(first.dialog).getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(latestLocation().pathname).toMatch(SESSION_PATH), WAIT);
+    cleanup();
+
+    // The request listener of the first sheet is still in place.
+    const second = await openSheet();
+    await waitFor(() => expect(chosen(second.dialog)).toHaveTextContent(/Night Drive.*newest first/), WAIT);
+    await second.user.click(within(second.dialog).getByRole('button', { name: 'Play' }));
+    await waitFor(() => expect(bodies).toHaveLength(2), WAIT);
+    const source = { kind: 'file', libraryId: LIBRARY_IDS.musicLibrary, itemId: expect.any(String), sort: 'newest', continueFolder: true };
+    expect(bodies.map((body) => body.source)).toEqual([source, source]);
   });
 
   // Verifies: FR-AUDIO-020, FR-AUDIO-014, FR-APP-016
@@ -292,7 +331,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     await chooseFolder(user, dialog);
     await sortByNewest(user);
     await waitFor(() => expect(chosen(dialog)).toHaveTextContent('newest first'), WAIT);
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await user.click(within(dialog).getByRole('button', { name: 'Shuffle' }));
     await waitFor(() => expect(bodies).toHaveLength(1), WAIT);
     expect(bodies[0]!.source).toMatchObject({ kind: 'file', sort: 'newest', shuffle: true });
@@ -310,7 +349,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     });
     await selectFiles(user, dialog);
     await chooseFolder(user, dialog);
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     expect(within(dialog).queryByRole('switch')).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(within(dialog).queryByText(/random order/)).toBeNull();
@@ -333,7 +372,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     });
     await selectFiles(user, dialog);
     await chooseFolder(user, dialog);
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await user.click(within(dialog).getByRole('button', { name: 'Shuffle' }));
     await within(dialog).findByRole('button', { name: 'Retry' }, WAIT);
     expect(within(dialog).getAllByRole('button', { name: 'Retry' })).toHaveLength(1);
@@ -351,7 +390,7 @@ describe('C6.8 Files source of the play sheet', { timeout: 40_000 }, () => {
     expect(within(dialog).getByRole('button', { name: 'Play' })).toBeTruthy();
     // Decision: Retry does not come back when the same folder is chosen again; the buttons read Play and Shuffle.
     await user.click(within(dialog).getByText('Night Drive.ogg', { selector: '[role="row"] *' }));
-    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     expect(within(dialog).queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Shuffle' })).toBeTruthy();
@@ -374,15 +413,15 @@ describe('FEAT-084.4 sheet defaults and memory', { timeout: 40_000 }, () => {
     await waitFor(() => expect(within(second.dialog).getAllByRole('radio')).toHaveLength(2), WAIT);
     expect(within(second.dialog).getByRole('radio', { name: /Bluetooth/ })).toBeChecked();
     // An explicit pick always wins over the default.
-    await second.user.click(within(second.dialog).getByRole('radio', { name: /Files from a library/ }));
-    expect(within(second.dialog).getByRole('radio', { name: /Files from a library/ })).toBeChecked();
+    await second.user.click(within(second.dialog).getByRole('radio', { name: /Songs from a library/ }));
+    expect(within(second.dialog).getByRole('radio', { name: /Songs from a library/ })).toBeChecked();
   });
 
   // Verifies: FR-PLAY-009, FR-AUDIO-013, FR-AUDIO-014
   it('a file start is remembered: the next sheet shows it chosen among the covers around it', async () => {
     const first = await openSheet();
     await chooseFolder(first.user, first.dialog);
-    await waitFor(() => expect(chosen(first.dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(first.dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await first.user.click(within(first.dialog).getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(latestLocation().pathname).toMatch(SESSION_PATH), WAIT);
     expect(readPlayMemory(MOCK_IDS.annaUser, patio)).toMatchObject({
@@ -394,13 +433,13 @@ describe('FEAT-084.4 sheet defaults and memory', { timeout: 40_000 }, () => {
 
     const second = await openSheet();
     await waitFor(() => expect(within(second.dialog).getAllByRole('radio')).toHaveLength(2), WAIT);
-    expect(within(second.dialog).getByRole('radio', { name: /Files from a library/ })).toBeChecked();
+    expect(within(second.dialog).getByRole('radio', { name: /Songs from a library/ })).toBeChecked();
     // Seen from outside, chosen among the other covers; one press opens it.
     const rock = await within(second.dialog).findByRole('button', { name: 'Open Rock, chosen' }, WAIT);
-    expect(chosen(second.dialog)).toHaveTextContent(/Rock.*3 files/);
-    expect(within(second.dialog).getByRole('radio', { name: /Files from a library/ })).toHaveFocus();
+    expect(chosen(second.dialog)).toHaveTextContent(/Rock.*3 songs/);
+    expect(within(second.dialog).getByRole('radio', { name: /Songs from a library/ })).toHaveFocus();
     await second.user.click(rock);
-    expect(await grid('Files in Rock')).toBeTruthy();
+    expect(await grid('Songs in Rock')).toBeTruthy();
   });
 
   // Verifies: FR-PLAY-009, FR-AUDIO-013 (Eligibility changes)
@@ -415,7 +454,7 @@ describe('FEAT-084.4 sheet defaults and memory', { timeout: 40_000 }, () => {
     const second = await openSheet('libraries-user', () => {
       server.use(http.post('*/playback/sessions', () => createErrorResponse('library_unavailable')));
     });
-    await waitFor(() => expect(chosen(second.dialog)).toHaveTextContent(/Rock.*3 files/), WAIT);
+    await waitFor(() => expect(chosen(second.dialog)).toHaveTextContent(/Rock.*3 songs/), WAIT);
     await second.user.click(within(second.dialog).getByRole('button', { name: 'Play' }));
     await within(second.dialog).findByRole('alert', {}, WAIT);
     expect(readPlayMemory(MOCK_IDS.annaUser, patio)).toBeNull();

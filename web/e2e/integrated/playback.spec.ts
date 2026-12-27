@@ -111,7 +111,8 @@ test.describe('Playback against the real server (I5)', () => {
     await nowPlaying(page).getByRole('button', { name: `Stop playback on ${first.room.name}` }).click();
     // The controlled session is gone: the bar asks for another choice and keeps no controls,
     // even with one session left.
-    await expect(nowPlaying(page)).toContainText('Choose another playback');
+    // It says so as the name of the row, which has the focus when the pressed Stop still had it.
+    await expect(nowPlaying(page).getByRole('group', { name: 'Choose another playback' })).toBeVisible();
     await expect(nowPlaying(page).getByRole('button', { name: /^Stop/ })).toHaveCount(0);
     await expect(rowEntry(page, second.room.name)).toBeVisible();
     await expect.poll(async () => (await api(page, 'GET', `/playback/sessions/${first.session.id}`)).status).toBe(404);

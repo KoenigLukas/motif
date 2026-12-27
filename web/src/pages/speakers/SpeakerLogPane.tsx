@@ -1,6 +1,5 @@
 import { useIntl } from 'react-intl';
-import { Alert, Link, SectionPane, SkeletonList } from '../../components';
-import { apiErrorTexts } from '../../errors';
+import { ErrorAlert, Link, SectionPane, SkeletonList } from '../../components';
 import { SpeakerLogList } from './SpeakerLogList';
 import { useSpeakerLogs } from './useSpeakerLogs';
 import styles from './SpeakerDetail.module.css';
@@ -36,12 +35,7 @@ export function SpeakerLogPane({ speakerId, speakerName }: { readonly speakerId:
           onRetry={() => load(PANE_LINES, true)}
         />
       ) : logs.status === 'error' ? (
-        <Alert
-          variant="danger"
-          title={apiErrorTexts(intl, logs.error).message}
-          body={apiErrorTexts(intl, logs.error).recovery ?? undefined}
-          action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: () => load(PANE_LINES, true) }}
-        />
+        <ErrorAlert error={logs.error} onRetry={() => load(PANE_LINES, true)} fills />
       ) : logs.lines.length === 0 ? (
         <p className={styles.muted}>{intl.formatMessage({ id: 'speakers.logs.empty' }, { name: speakerName })}</p>
       ) : (

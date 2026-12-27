@@ -66,6 +66,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/device-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a program in and give it a token of its own
+         * @description Checks the username and the password as `login` does, with the same
+         *     answers and the same throttle (NFR-AUTH-005), but starts no session
+         *     and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+         *     the token and forgets the password.
+         */
+        post: operations["createDeviceToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/device-tokens/revoke-current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the presented device token back
+         * @description The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+         */
+        post: operations["revokeCurrentDeviceToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -208,6 +251,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/device-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the programs signed in with a device token of the caller
+         * @description Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+         */
+        get: operations["listMyDeviceTokens"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/device-tokens/{deviceTokenId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceTokenId: components["parameters"]["DeviceTokenId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign one of these programs out
+         * @description The token stops working at once and its event streams close; what
+         *     plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+         *     or an unknown one, answers `404 not_found`.
+         */
+        delete: operations["revokeMyDeviceToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/bluetooth-phones": {
         parameters: {
             query?: never;
@@ -313,7 +400,8 @@ export interface paths {
         /**
          * Change the caller's password
          * @description Requires the current password (FR-AUTH-007). On success all of the
-         *     caller's other sessions end; the current one stays.
+         *     caller's other sessions end; the current one stays, and so do the
+         *     device tokens (D-272).
          *     A wrong current password counts toward the per-username throttle
          *     shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
          *     While the caller's username is paused the request answers
@@ -440,7 +528,7 @@ export interface paths {
         put?: never;
         /**
          * End all sessions of another user
-         * @description Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+         * @description Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
          */
         post: operations["endUserSessions"];
         delete?: never;
@@ -853,44 +941,14 @@ export interface paths {
          *
          *     Errors: `409 speaker_offline` (the speaker is offline),
          *     `409 session_not_active` (the speaker is in no active session, or
-         *     its session is stopping or ending). A refused or undelivered change
+         *     its session is stopping or ending). For a speaker that was just
+         *     added and is not prepared yet, the level is stored, the answer is
+         *     `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
          *     is never reported as applied.
          */
         put: operations["setSpeakerSessionVolume"];
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/speakers/{speakerId}/position": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                speakerId: components["parameters"]["SpeakerId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set or move a speaker's position on its room's plan (deprecated)
-         * @deprecated
-         * @description Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-         *     the room (D-206). Behaviour unchanged. The speaker must be assigned
-         *     to a room that has a plan, and the position must lie inside the plan
-         *     (`400 validation_failed`) (FR-SPKR-009).
-         */
-        put: operations["setSpeakerPosition"];
-        post?: never;
-        /**
-         * Clear a speaker's plan position (deprecated)
-         * @deprecated
-         * @description Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-         *     Behaviour unchanged.
-         */
-        delete: operations["clearSpeakerPosition"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1185,7 +1243,9 @@ export interface paths {
          *     folder is queued in the order `sort` names, or in a random order
          *     with `shuffle: true`, which also starts the session with shuffle on;
          *     the order `sort` names is then the original order (FR-AUDIO-014,
-         *     FR-AUDIO-020).
+         *     FR-AUDIO-020). A file is queued alone, or with
+         *     `continueFolder: true` followed by the files after it in its folder
+         *     (1.26.0, D-264).
          */
         post: operations["startPlayback"];
         delete?: never;
@@ -1271,7 +1331,11 @@ export interface paths {
          *     `details.sessionIds` the caller may take the speakers over: repeat
          *     the request with `takeOver: true`. Without it at least one of them
          *     belongs to a playback the caller may not stop, or that is starting or
-         *     stopping, and `details.speakerIds` lists those. After a takeover the
+         *     stopping, and `details.speakerIds` lists those. With
+         *     `takeOverSessionIds` only the playbacks the user was asked about
+         *     lose speakers (2.0.0, D-268): when another one holds a speaker of
+         *     the place by now, the answer is `409 speaker_busy` again, with every
+         *     playback concerned in `details.sessionIds`. After a takeover the
          *     other playback goes on in its remaining speakers; it ends when no
          *     online one remains or it loses the speaker that receives its phone.
          *
@@ -2101,6 +2165,17 @@ export interface components {
             username: string;
             password: components["schemas"]["Password"];
         };
+        DeviceTokenRequest: {
+            username: string;
+            password: components["schemas"]["Password"];
+            /** @description What the user sees in their profile, such as "Home Assistant". Trimmed; a blank one is `400 validation_failed`. */
+            name: string;
+        };
+        IssuedDeviceToken: {
+            id: components["schemas"]["Id"];
+            /** @description The credential. The server keeps only a keyed hash of it (ADR 0010). */
+            readonly token: string;
+        };
         SignupRequest: {
             token: components["schemas"]["LinkToken"];
             username: components["schemas"]["Username"];
@@ -2152,6 +2227,15 @@ export interface components {
             lastRefreshedAt: components["schemas"]["Timestamp"];
             current: boolean;
         };
+        /** @description A program signed in with a token of its own (2.1.0, D-272, FR-AUTH-017). Carries no credential. */
+        DeviceToken: {
+            id: components["schemas"]["Id"];
+            /** @description The name the program gave itself. Render as text. */
+            name: string;
+            createdAt: components["schemas"]["Timestamp"];
+            /** @description Exact to about an hour; the creation time if never used. */
+            lastUsedAt: components["schemas"]["Timestamp"];
+        };
         /** @description A phone the caller paired with one speaker (1.24.0, D-253, FR-AUDIO-024). Carries no Bluetooth address. */
         RememberedPhone: {
             id: components["schemas"]["Id"];
@@ -2166,8 +2250,14 @@ export interface components {
         MeUpdate: {
             avatar?: components["schemas"]["Avatar"];
         };
+        InvitationCreate: {
+            /** @description Trimmed; at least one character that is not white space (2.0.0, D-271). */
+            note?: string;
+        };
         Invitation: {
             id: components["schemas"]["Id"];
+            /** @description What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none. */
+            note?: string;
             /** @description Issuing administrator; null if that account was deleted. */
             createdBy?: components["schemas"]["UserRef"] | null;
             createdAt: components["schemas"]["Timestamp"];
@@ -2264,7 +2354,7 @@ export interface components {
             online: boolean;
         };
         /**
-         * @description A symbol from the fixed set for rooms and speaker groups (1.14.0, D-236, ADR 0118). The value names the drawn
+         * @description A symbol from the fixed set for rooms, speaker groups and (2.0.0, D-269) libraries (1.14.0, D-236, ADR 0118). The value names the drawn
          *     object; the web interface owns the drawing.
          * @enum {string}
          */
@@ -2523,6 +2613,14 @@ export interface components {
              * @default false
              */
             takeOver: boolean;
+            /**
+             * @description Only with `takeOver: true`, else `400 validation_failed` with
+             *     `not_allowed`. The playbacks that may lose speakers: the
+             *     `details.sessionIds` of the refusal the user confirmed
+             *     (2.0.0, D-268). Omitted: every playback the caller may stop. An
+             *     ended or unknown session in the list is ignored.
+             */
+            takeOverSessionIds?: components["schemas"]["Id"][];
         };
         RemovePlaybackTargetRequest: {
             target: components["schemas"]["Target"];
@@ -2544,10 +2642,16 @@ export interface components {
                 libraryId: components["schemas"]["Id"];
                 /** @description A file or a folder. Absent means the library root. */
                 itemId?: components["schemas"]["ItemId"];
-                /** @description Folders and the root only. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`. */
+                /** @description Folders, the root, and a file with `continueFolder`. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`. */
                 sort?: components["schemas"]["LibrarySort"];
                 /** @description Folders and the root only. `true` queues the files in a random order and starts with shuffle on; `sort` is then the original order. Absent means false. */
                 shuffle?: boolean;
+                /**
+                 * @description A file only (1.26.0, D-264); ignored for a folder and the root. `true` queues the file and the
+                 *     supported files after it directly in its folder, in the order `sort` names, without subfolders
+                 *     and at most 5000 in all. The files before it are not queued. Absent means false: the file alone.
+                 */
+                continueFolder?: boolean;
             } | {
                 /** @constant */
                 kind: "spotify";
@@ -2599,6 +2703,8 @@ export interface components {
         };
         SessionMember: {
             speaker: components["schemas"]["SpeakerRef"];
+            /** @description Whether the caller has Use on the speaker, which `setSpeakerSessionVolume` needs (2.0.0, D-268). It says nothing about whether the speaker can take a level now. */
+            readonly canSetVolume: boolean;
             /**
              * @description Member status (FR-PLAY-007, FR-PLAY-011, FR-PLAY-012).
              *     `starting`: also a speaker that was just added (FR-PLAY-013).
@@ -2613,6 +2719,8 @@ export interface components {
         };
         PlaybackSession: {
             id: components["schemas"]["Id"];
+            /** @description Whether the caller has Use on the session's origin, which the operations on the session need, `setMasterVolume` included (2.0.0, D-268). */
+            readonly canControl: boolean;
             /** @description Increases on every session state change (D-067). A new Bluetooth song is none (`bluetoothTrack`). */
             incarnation: number;
             /** @description The place whose Use rights count for the session. The place it was started on, until that is taken out (1.19.0, D-245). */
@@ -2678,6 +2786,10 @@ export interface components {
                 queueRevision: number;
                 currentPosition: number;
                 currentFileName: string;
+                /** @description The name of the library that holds the current file (2.0.0, D-270). Present when the caller has effective Use on the library. */
+                readonly libraryName?: string;
+                /** @description The names of the folders that hold the current file, outermost first; empty for a file in the library root (2.0.0, D-270). Present when the caller has effective Use on the library. */
+                readonly folderNames?: string[];
                 /** @description The title tag of the current file, taken when it was queued (1.11.0, D-228, ADR 0096). Absent when the file has none the server could read; show the file name then. */
                 currentTitle?: string;
                 /** @description The artist tag of the current file, taken when it was queued (1.11.0, D-228). Absent when the file has none the server could read. */
@@ -2687,7 +2799,7 @@ export interface components {
                 repeatMode: components["schemas"]["RepeatMode"];
                 /** @description Whether shuffle is on (FR-AUDIO-014). */
                 shuffle: boolean;
-                /** @description Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise. */
+                /** @description Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library, or the folder a file continues with (1.26.0), holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise. */
                 readonly limited?: boolean;
                 /** @description The current file's cover (FR-AUDIO-021). Present when it has one and the caller has effective Use on the library. Read it with `getLibraryCover`. */
                 cover?: {
@@ -2829,6 +2941,8 @@ export interface components {
             id: components["schemas"]["Id"];
             name: components["schemas"]["Name"];
             published: boolean;
+            /** @description The symbol an administrator chose; `null` while none is chosen, absent means the same (2.0.0, D-269). */
+            symbol?: components["schemas"]["EntitySymbol"] | null;
             rights: components["schemas"]["CallerRights"];
             /**
              * @description Whether the caller can upload, create folders and remove items now: the caller has
@@ -2874,12 +2988,16 @@ export interface components {
             expectedMountSource?: string | null;
             /** @default true */
             enabled: boolean;
+            /** @description Optional; `null` or absent chooses none (2.0.0, D-269). */
+            symbol?: components["schemas"]["EntitySymbol"] | null;
         };
         LibraryUpdate: {
             name?: components["schemas"]["Name"];
             rootPath?: string;
             expectedMountSource?: string | null;
             enabled?: boolean;
+            /** @description `null` clears the choice (2.0.0, D-269). */
+            symbol?: components["schemas"]["EntitySymbol"] | null;
             /**
              * @description Unpublish. Publishing goes through `publishLibrary`.
              * @constant
@@ -2903,7 +3021,8 @@ export interface components {
             /**
              * @description The entry's cover (FR-AUDIO-021). For a folder, that folder's cover. For a file, the
              *     image of the folder it is in, otherwise the file's own embedded picture. Omitted when
-             *     there is none, or when the listing's probe budget was used up before this entry.
+             *     there is none, or when the time for covers ran out before this entry; the folder's
+             *     `coversIncomplete` is then true.
              */
             coverItemId?: components["schemas"]["ItemId"];
         };
@@ -2963,6 +3082,11 @@ export interface components {
              * @enum {string}
              */
             coverKind?: "image" | "embedded";
+            /**
+             * @description True when the time for covers ran out, so entries may lack a cover they have (1.26.0, D-265,
+             *     FR-AUDIO-021, ADR 0158). Reading the folder again continues the search. Absent otherwise.
+             */
+            coversIncomplete?: boolean;
             entries: components["schemas"]["LibraryEntry"][];
         };
         /**
@@ -3034,6 +3158,9 @@ export interface components {
                  *     accept), `session_mismatch` (a transport naming another session), `unsupported_host` (a media host
                  *     the node cannot reach).
                  *     A client treats an unknown value as a generic problem of the field.
+                 *     A node answers a string outside its length with `invalid_format` when the field has a pattern and
+                 *     with `out_of_range` when it has none (1.10.1, D-268). `field` is a JSON pointer into the body; for a
+                 *     query parameter it is the parameter's name, such as `limit`.
                  */
                 problem: string;
             }[];
@@ -3209,6 +3336,7 @@ export interface components {
         SpeakerGroupId: components["schemas"]["Id"];
         /** @description A sign-in session, not a playback session. */
         AuthSessionId: components["schemas"]["Id"];
+        DeviceTokenId: components["schemas"]["Id"];
         /** @description A phone remembered for the caller on one speaker. */
         RememberedPhoneId: components["schemas"]["Id"];
         SessionId: components["schemas"]["Id"];
@@ -3304,6 +3432,62 @@ export interface operations {
             204: {
                 headers: {
                     "Set-Cookie": components["headers"]["ClearSessionCookies"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createDeviceToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description The token, shown only here. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedDeviceToken"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description `invalid_credentials`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    revokeCurrentDeviceToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3488,6 +3672,53 @@ export interface operations {
             204: {
                 headers: {
                     "Set-Cookie": components["headers"]["ClearSessionCookies"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyDeviceTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's device tokens, most recently used first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DeviceToken"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    revokeMyDeviceToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceTokenId: components["parameters"]["DeviceTokenId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3892,7 +4123,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
         responses: {
             /** @description Invitation issued. */
             201: {
@@ -3903,6 +4138,7 @@ export interface operations {
                     "application/json": components["schemas"]["Invitation"] & components["schemas"]["IssuedLink"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
         };
@@ -4423,60 +4659,6 @@ export interface operations {
             409: components["responses"]["Conflict"];
             502: components["responses"]["BadGateway"];
             504: components["responses"]["GatewayTimeout"];
-        };
-    };
-    setSpeakerPosition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                speakerId: components["parameters"]["SpeakerId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanPosition"];
-            };
-        };
-        responses: {
-            /** @description Stored position. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanPosition"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    clearSpeakerPosition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                speakerId: components["parameters"]["SpeakerId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cleared, or there was no position. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
         };
     };
     getSpeakerLogs: {

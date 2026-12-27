@@ -39,7 +39,7 @@ export interface FileAppendProps {
 }
 
 /**
- * "Add files" (CD6 queue QU-11, E11 to E16): the button in the queue header and the dialog with the
+ * "Add songs" (CD6 queue QU-11, E11 to E16): the button in the queue header and the dialog with the
  * library browser in `append` mode. Drawn only while a usable library exists (the button's presence
  * is the `library_browse` check). The dialog stays open at the same folder after an add and is
  * never closed by an event; a lost right replaces the browser with one message (E13).
@@ -62,7 +62,7 @@ export function FileAppend({ context }: FileAppendProps) {
   const [open, setOpen] = useState(false);
   /** E13: the dialog shows the lost-right text instead of the browser. */
   const [lost, setLost] = useState(false);
-  /** Add files stays away after a lost right until the libraries answer offered again (QU-14). */
+  /** Add songs stays away after a lost right until the libraries answer offered again (QU-14). */
   const [hidden, setHidden] = useState(false);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState('');
@@ -78,7 +78,7 @@ export function FileAppend({ context }: FileAppendProps) {
   const shuffleRef = useLatest(shuffle);
 
   useEffect(() => {
-    // The libraries answer offered again after not being offered: Add files reappears.
+    // The libraries answer offered again after not being offered: Add songs reappears.
     if (prevStatus.current !== 'offered' && libs.status === 'offered') {
       setHidden(false);
     }
@@ -140,7 +140,7 @@ export function FileAppend({ context }: FileAppendProps) {
     setLost(true);
     setHidden(true);
     void refreshMe();
-    // Add files comes back only if the re-read still shows a usable library (QU-14).
+    // Add songs comes back only if the re-read still shows a usable library (QU-14).
     void libsLatest.current.refresh().then((list) => {
       if (list?.some(isUsableLibrary)) {
         setHidden(false);

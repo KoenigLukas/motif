@@ -316,21 +316,20 @@
     background: var(--motif-line);
   }
 
-  .profileItem {
-    gap: 2px;
-  }
-
   .nav .signOut {
-    flex: none;
-    border: 0;
-    background: transparent;
     box-shadow: none;
     color: var(--motif-soft);
   }
 
   .nav .signOut[data-hovered] {
-    background: var(--motif-fill);
     color: var(--motif-ink);
+  }
+
+  /* The button sets its symbol and its words like those of an entry. */
+  .nav .signOut > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: inherit;
   }
 
   .nav .navLink {

@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -114,7 +116,25 @@ func invitationOf(r db.GetInvitationRow, now time.Time) appapi.Invitation {
 		ExpiresAt:  r.ExpiresAt.UTC(),
 		State:      invitationState(r.RevokedAt, r.RedeemedAt, r.ExpiresAt, now),
 		RedeemedBy: userRef(r.RedeemedUserID, r.RedeemedUsername),
+		Note:       r.Note,
 	}
+}
+
+// invitationNote checks the optional body of createInvitation: the trimmed
+// note to store, nil without one, and a /note problem when it is empty after
+// trimming or longer than the column takes.
+func invitationNote(body *appapi.InvitationCreate) (*string, []FieldProblem) {
+	if body == nil || body.Note == nil {
+		return nil, nil
+	}
+	note := strings.TrimSpace(*body.Note)
+	switch n := utf8.RuneCountInString(note); {
+	case n < appapi.RuleInvitationCreateNoteMinLength:
+		return nil, []FieldProblem{{Field: "/note", Problem: ProblemTooShort}}
+	case n > appapi.RuleInvitationCreateNoteMaxLength:
+		return nil, []FieldProblem{{Field: "/note", Problem: ProblemTooLong}}
+	}
+	return &note, nil
 }
 
 // ListInvitations lists every invitation, newest first, with its state at
@@ -140,13 +160,19 @@ func (s *appServer) ListInvitations(ctx context.Context, _ appapi.ListInvitation
 // CreateInvitation issues a signup invitation valid for
 // auth.invitation_lifetime (FR-AUTH-014, D-007, D-044) and returns it with
 // its single-use link, the only answer that carries the token. A failing
-// random source stores nothing and answers 500 (FR-AUTH-012). After the
+// random source stores nothing and answers 500 (FR-AUTH-012). The optional
+// note is stored trimmed, is for administrators only and is never logged
+// (D-271). After the
 // commit the administrators get a resource_changed invitation event
 // (CON-APP-002).
-func (s *appServer) CreateInvitation(ctx context.Context, _ appapi.CreateInvitationRequestObject) (appapi.CreateInvitationResponseObject, error) {
+func (s *appServer) CreateInvitation(ctx context.Context, req appapi.CreateInvitationRequestObject) (appapi.CreateInvitationResponseObject, error) {
 	caller, ok := CallerFrom(ctx)
 	if !ok || s.pool == nil || s.keyed == nil {
 		return errUnauthenticated, nil
+	}
+	note, problems := invitationNote(req.Body)
+	if len(problems) > 0 {
+		return fieldErrors(errcode.ValidationFailed, "The note needs 1 to 100 characters.", problems...), nil
 	}
 	token, tokenHMAC, err := s.newLinkToken()
 	if err != nil {
@@ -171,6 +197,7 @@ func (s *appServer) CreateInvitation(ctx context.Context, _ appapi.CreateInvitat
 		CreatedBy: caller.UserID,
 		CreatedAt: now,
 		ExpiresAt: now.Add(s.auth.InvitationLifetime.Std()),
+		Note:      note,
 	}); err != nil {
 		return s.storeFailure(ctx, "createInvitation", err), nil
 	}
@@ -190,6 +217,7 @@ func (s *appServer) CreateInvitation(ctx context.Context, _ appapi.CreateInvitat
 		ExpiresAt:  inv.ExpiresAt,
 		State:      appapi.CreateInvitation201JSONResponseBodyState(inv.State),
 		RedeemedBy: inv.RedeemedBy,
+		Note:       inv.Note,
 		Link:       s.issuedLink(signupLinkPath, token),
 	}}, nil
 }

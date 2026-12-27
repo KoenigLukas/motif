@@ -13,8 +13,86 @@ import (
 
 	"github.com/KoenigLukas/motif/server/internal/store"
 	"github.com/KoenigLukas/motif/server/internal/store/migrate"
+	"github.com/KoenigLukas/motif/server/internal/store/storetest"
 	"github.com/KoenigLukas/motif/server/migrations"
 )
+
+// databaseIs gives the installation a real database container; everything else
+// of Docker stays the stub, which the test has moved to docker-stub.
+func (m *machine) databaseIs(id string) {
+	m.t.Helper()
+	m.write(m.bin+"/docker", `#!/bin/sh
+case "$*" in
+"exec --interactive motif-db-1 "*) shift 3; exec /usr/local/bin/docker exec --interactive `+id+` "$@" ;;
+esac
+exec docker-stub "$@"
+`)
+}
+
+// earlierPostgres is the major version before the pinned one.
+const earlierPostgres = "postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc"
+
+// backup.sh between two real major versions, as install.sh calls it for a move.
+//
+// Verifies: FR-OPS-015, FR-OPS-002 (a dump of the earlier PostgreSQL fills the empty database of the pinned
+// one: rows, schema version and the plain owner are there; a database with data is never overwritten)
+func TestMoveToAnotherPostgres(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	const password = "a test value" // #nosec G101
+	open := func(endpoint string) *pgxpool.Pool {
+		t.Helper()
+		u := url.URL{Scheme: "postgres", Host: endpoint, Path: "/motif", RawQuery: "sslmode=disable", User: url.UserPassword("motif", password)}
+		pool, err := pgxpool.New(ctx, u.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(pool.Close)
+		return pool
+	}
+	oldCtr, oldEndpoint := installedDatabase(ctx, t, earlierPostgres, password)
+	newCtr, newEndpoint := installedDatabase(ctx, t, storetest.PostgresImage, password)
+	before := open(oldEndpoint)
+	db := store.SQLDB(before)
+	defer db.Close()
+	if _, err := migrate.Up(ctx, db, migrate.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := before.Exec(ctx, "INSERT INTO rooms (id, name, created_at, updated_at) VALUES (gen_random_uuid(), 'Küche', now(), now())"); err != nil {
+		t.Fatal(err)
+	}
+
+	m := newMachine(t)
+	m.write(m.bin+"/docker-stub", read(t, m.bin+"/docker"))
+	m.databaseIs(oldCtr.GetContainerID())
+	m.installed()
+	out, code := m.backup("create")
+	if code != 0 {
+		t.Fatalf("create: exit %d\n%s", code, out)
+	}
+	saved := strings.TrimSpace(out)
+	m.databaseIs(newCtr.GetContainerID())
+	if out, code := m.backup("restore", "--into-new-database", saved); code != 0 {
+		t.Fatalf("the move: exit %d\n%s", code, out)
+	}
+	after := open(newEndpoint)
+	if err := migrate.Check(ctx, after, migrations.FS); err != nil {
+		t.Errorf("schema after the move: %v", err)
+	}
+	var got string
+	if err := after.QueryRow(ctx, `SELECT (SELECT string_agg(name, ',') FROM rooms) || ' ' ||
+		(SELECT string_agg(datname || ' ' || pg_get_userbyid(datdba), ',') FROM pg_database WHERE datname LIKE 'motif%') || ' ' ||
+		(SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> 'motif')`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != "Küche motif motif 0" {
+		t.Errorf("rooms, databases and tables of another owner: %q", got)
+	}
+	if out, code := m.backup("restore", "--into-new-database", saved); code != 2 || !strings.Contains(out, "holds data already") {
+		t.Errorf("a second move: exit %d\n%s", code, out)
+	}
+}
 
 // backup.sh against the pinned PostgreSQL with its real pg_dump and pg_restore;
 // everything else of Docker is the stub of install_test.go.
@@ -22,10 +100,11 @@ import (
 // Verifies: FR-OPS-011, FR-OPS-002 (a restore brings rows and schema version back although a client is
 // connected, the server's role stays the plain owner, and a dump that cannot be restored changes nothing)
 func TestBackupAndRestoreOnPostgres(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	const password = "a test value" // #nosec G101
-	ctr, endpoint := installedDatabase(ctx, t, password)
+	ctr, endpoint := installedDatabase(ctx, t, storetest.PostgresImage, password)
 	u := url.URL{Scheme: "postgres", Host: endpoint, Path: "/motif", RawQuery: "sslmode=disable", User: url.UserPassword("motif", password)}
 	pool, err := pgxpool.New(ctx, u.String())
 	if err != nil {
@@ -58,12 +137,7 @@ func TestBackupAndRestoreOnPostgres(t *testing.T) {
 
 	m := newMachine(t)
 	m.write(m.bin+"/docker-stub", read(t, m.bin+"/docker"))
-	m.write(m.bin+"/docker", `#!/bin/sh
-case "$*" in
-"exec --interactive motif-db-1 "*) shift 3; exec /usr/local/bin/docker exec --interactive `+ctr.GetContainerID()+` "$@" ;;
-esac
-exec docker-stub "$@"
-`)
+	m.databaseIs(ctr.GetContainerID())
 	m.installed()
 	out, code := m.backup("create")
 	if code != 0 {

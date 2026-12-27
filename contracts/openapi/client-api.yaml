@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: motif Client API
-  version: 1.6.0
+  version: 1.6.1
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -12,6 +12,9 @@ info:
     playback operations are final under the audio pipeline of ADR 0069
     (D-183); the shapes are unchanged from 1.0.0. The points settled before
     acceptance are listed at the end of this description (D-126).
+
+    **1.6.1 (D-268):** `registerNode` states the limit of pending speakers
+    and their expiry (ADR 0117). No shape changes.
 
     **1.6.0 (D-261):** what bears the product's name is renamed, among it
     the `x-motif-*` extensions. No shape changes.
@@ -191,6 +194,12 @@ paths:
         A node removed by an administrator (FR-SPKR-004) has no record left,
         so its next registration creates a new pending speaker. Its old
         credential stays invalid (D-028).
+
+        The server keeps at most 100 pending speakers by default (ADR 0117).
+        At that limit an unknown identity is answered `429 rate_limited`
+        with `Retry-After`; a known one never is. A pending speaker whose
+        last registration is 7 days old is removed; its next call creates
+        a new one.
       security:
         - nodeKey: []
       x-motif-authorization: {kind: node_key}

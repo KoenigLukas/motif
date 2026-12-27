@@ -49,6 +49,7 @@ func (d *rightsDB) libraryRights(c Caller, library pgtype.UUID) ItemRights {
 // unpublished one, not a disabled one, which also admits no listLibraries;
 // FEAT-021), FR-PERM-011 (administrators), D-176
 func TestLibraryRightsGrantPathsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	d := newRightsDB(t)
 	room := d.room("Office")
 	public := d.library("Public", true, true)
@@ -144,6 +145,7 @@ func (f *speakerFixture) libraryRightsList(dev device) []rightsLibraryJSON {
 // caller's effective rights), NFR-PERM-001 (denials of every use:library
 // and manage:library operation), D-176
 func TestLibraryRulesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	d.roomGrant(f.bertID, d.room("Office"), false) // bert: Use on a playback target only

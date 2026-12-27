@@ -4,11 +4,12 @@ import { callApi, type Library, noClient } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
   Alert,
-  EntityIcon,
-  ErrorAlert,
   Button,
   EmptyState,
+  EntityIcon,
+  ErrorAlert,
   LibraryTile,
+  Message,
   SectionPane,
   SettingRow,
   SettingRows,
@@ -99,7 +100,7 @@ function LibraryLead({ library }: { readonly library: Library }) {
       <AlertWarningIcon />
     </span>
   ) : (
-    <LibraryTile libraryId={library.id} covers={library.newestCovers} className={libraryStyles.tile} />
+    <LibraryTile libraryId={library.id} covers={library.newestCovers} symbol={library.symbol} className={libraryStyles.tile} />
   );
 }
 
@@ -147,30 +148,24 @@ function RowFailureAlert({
   }
   if (code === 'not_found') {
     return (
-      <div className={libraryStyles.rowAlert}>
-        <Alert
-          variant="danger"
-          title={blocked.gone}
-          action={{ label: intl.formatMessage({ id: 'common.action.close' }), onPress: onClose }}
-        />
-      </div>
+      <Message
+        variant="danger"
+        title={blocked.gone}
+        action={{ label: intl.formatMessage({ id: 'common.action.close' }), onPress: onClose }}
+      />
     );
   }
   if (code === 'forbidden') {
     return (
-      <div className={libraryStyles.rowAlert}>
-        <ErrorAlert error={error} title={blocked.forbidden} body={blocked.forbiddenAction} />
-      </div>
+      <ErrorAlert error={error} title={blocked.forbidden} body={blocked.forbiddenAction} />
     );
   }
   return (
-    <div className={libraryStyles.rowAlert}>
-      <AdminErrorAlert
-        error={error}
-        onRetry={() => onToggle(library, failure.enabled)}
-        onDismiss={onClose}
-      />
-    </div>
+    <AdminErrorAlert
+      error={error}
+      onRetry={() => onToggle(library, failure.enabled)}
+      onDismiss={onClose}
+    />
   );
 }
 
@@ -406,7 +401,7 @@ export function AdminLibrariesPage({ actions = {}, renderDialogs }: AdminLibrari
           onRetry={() => void libraries.reload()}
         />
       ) : libraries.error ? (
-        <AdminErrorAlert error={libraries.error} onRetry={() => void libraries.reload()} />
+        <AdminErrorAlert error={libraries.error} onRetry={() => void libraries.reload()} fills />
       ) : (
         <>
           {live.failure ? <AdminErrorAlert error={live.failure} onRetry={live.retry} /> : null}

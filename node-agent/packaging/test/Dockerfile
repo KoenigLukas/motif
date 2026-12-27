@@ -7,6 +7,8 @@ FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b50
 # The package's dependencies are installed here, so the test container needs
 # no network. /etc/dpkg/dpkg.cfg.d/docker drops documentation and
 # /usr/sbin/policy-rc.d forbids service starts: a real device has neither.
+# force-unsafe-io: dpkg waits for the disk after every file, which tests nothing here and holds up
+# whatever else runs on the host.
 RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
 	&& apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -14,7 +16,8 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
 		bluez bluez-alsa-utils snapclient \
 		lintian openssl \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& rm -f /usr/sbin/policy-rc.d
+	&& rm -f /usr/sbin/policy-rc.d \
+	&& echo force-unsafe-io >/etc/dpkg/dpkg.cfg.d/unsafe-io
 
 # There is no Bluetooth controller, so bluetoothd never runs, and with BlueZ's
 # D-Bus activation file every call to it waits (25 s for each restart of BlueALSA).

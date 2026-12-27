@@ -81,6 +81,7 @@ func wantState(t *testing.T, what string, pb map[string]any, state, session stri
 // origin), IR-PLAY-003 (a Bluetooth session waiting for its source is
 // starting), NFR-PERM-001 (denial)
 func TestPlaybackReadsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -227,6 +228,7 @@ func TestPlaybackReadsWithPostgreSQL(t *testing.T) {
 // refuses naming it; a speaker busy in a session that targets no affected
 // room can still change room)
 func TestRoomChangesRefusedWhileRoomPlaysWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	hall := f.rdb.room("Hall")
@@ -289,6 +291,7 @@ func TestRoomChangesRefusedWhileRoomPlaysWithPostgreSQL(t *testing.T) {
 // that starts to play while the session is read never appears with the
 // incarnation from before, which the next change would be refused for, D-067)
 func TestSessionReadIsOneSnapshotWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	s := decodeStarted(t, f.start("speaker", deck, f.admin))

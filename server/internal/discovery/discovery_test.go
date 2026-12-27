@@ -12,7 +12,7 @@ import (
 //
 // Verifies: FR-DISC-006
 func TestServiceTypePortAndTXT(t *testing.T) {
-	srv, err := Service(Options{Port: 9443, InstanceName: "motif test", Hostname: func() (string, error) { return "h", nil }})
+	srv, err := Service(Options{Port: 9443, Origin: "https://motif.local", InstanceName: "motif test", Hostname: func() (string, error) { return "h", nil }})
 	if err != nil {
 		t.Fatal(err)
 	}

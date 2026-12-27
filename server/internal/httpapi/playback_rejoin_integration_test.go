@@ -210,6 +210,7 @@ func (f *rejoinFixture) mediaClientID(id pgtype.UUID) string {
 // master changed while it was away: individual 80, master 50 -> 40),
 // ADR 0078 points 2, 3 and 7 (local_session_cleared triggers the rejoin)
 func TestRejoinPreparesLostMemberWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	rec := f.receivers[0]
 	f.lose(rec)
@@ -252,6 +253,7 @@ func TestRejoinPreparesLostMemberWithPostgreSQL(t *testing.T) {
 // ended the session is undone with stopNodeSession; no registry state is
 // created again), ADR 0078 point 4
 func TestRejoinCompensatesAfterStopWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	rec := f.receivers[0]
 	f.lose(rec)
@@ -271,6 +273,7 @@ func TestRejoinCompensatesAfterStopWithPostgreSQL(t *testing.T) {
 // stopping session's member, of the capture node, of a skipped speaker, or of
 // an offline member; none of them gets a node call)
 func TestRejoinEligibilityWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	rec := f.receivers[0]
 
@@ -314,6 +317,7 @@ func TestRejoinEligibilityWithPostgreSQL(t *testing.T) {
 // the rejoin, one just added too; a
 // speaker in no session is not)
 func TestNodeReconcileHandOverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newReconcileFixture(t)
 	var handed []uuid.UUID
 	var mu sync.Mutex
@@ -449,6 +453,7 @@ func (c *fakeRejoinCaller) holds(speaker pgtype.UUID, session string, volume int
 // for it with its own media client ID and plays with its first grant), FR-PLAY-012
 // (a node that refuses shows output_fault; a later attempt recovers it)
 func TestRejoinPreparesAddedMemberWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	for _, refused := range []bool{false, true} {
 		name := map[bool]string{false: "Attic", true: "Loft"}[refused]
@@ -489,6 +494,7 @@ func TestRejoinPreparesAddedMemberWithPostgreSQL(t *testing.T) {
 // no node while the session starts, and neither prepares, stops nor sets a
 // node of the active session that waits for its first grant), FR-PLAY-013
 func TestRejoinLeavesOrdinaryStartAloneWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	deck, grill := f.speaker("Deck", pgtype.UUID{}), f.speaker("Grill", pgtype.UUID{})
 	s := decodeStarted(t, f.start("speakerGroup", f.rdb.speakerGroup("Party", deck, grill), f.admin))
@@ -521,6 +527,7 @@ func TestRejoinLeavesOrdinaryStartAloneWithPostgreSQL(t *testing.T) {
 // never stops the new session, and the new membership is served at once, not
 // after a backoff)
 func TestRejoinOvertakenByMoveWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	busy := &nodes.CallError{Kind: nodes.FailNodeError, Operation: "prepareNodeSession", Status: 409, Code: "speaker_busy"}
 	for _, tc := range []struct {
 		name string
@@ -621,6 +628,7 @@ func (f *rejoinFixture) startWithoutSweep(t *testing.T) context.CancelFunc {
 // Verifies: FR-AUDIO-010 (a master volume stored while a speaker joins
 // reaches its node although the answer of the prepare was lost)
 func TestRejoinSendsLevelAfterLostAnswerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRejoinFixture(t)
 	added := f.speaker("Barn", pgtype.UUID{})
 	f.putMember(f.s.ID, added)
@@ -642,6 +650,7 @@ func TestRejoinSendsLevelAfterLostAnswerWithPostgreSQL(t *testing.T) {
 // member that left and came back before it prepares it, and leaves the node of
 // an unchanged member alone)
 func TestRejoinAfterUnsettledPrepareWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, back := range []bool{true, false} {
 		t.Run(fmt.Sprintf("back %t", back), func(t *testing.T) {
 			f := newRejoinFixture(t)

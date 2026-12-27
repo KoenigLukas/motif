@@ -9,6 +9,7 @@ export const speakers = {
   'speakers.list.offlineNever': 'Offline, no heartbeat recorded',
   'speakers.list.inUse': 'In use',
   'speakers.list.playing': 'Playing',
+  'speakers.list.paused': 'Paused',
   'speakers.list.online': 'Online',
   'speakers.list.withoutRoom': 'Without a room',
   'speakers.list.filterOn': 'On',
@@ -80,7 +81,6 @@ export const speakers = {
   'speakers.savedVolume.offlineBody': 'Check its power and network, then try again.',
   'speakers.savedVolume.disabledReason':
     "{name} is offline. Its saved volume can't be changed right now.",
-  'speakers.savedVolume.saving': 'Saving...',
 
   // Room assignment
   'speakers.room.label': 'Room',
@@ -149,7 +149,6 @@ export const speakers = {
   'speakers.output.none': 'This speaker offers no outputs.',
   'speakers.output.notIdle':
     'The output can only be changed while the speaker is idle. Stop the playback first.',
-  'speakers.output.saving': 'Saving...',
   'speakers.output.noneSelected': 'None selected',
   'speakers.output.chosenOutput': 'the chosen output',
   'speakers.output.toastSet': 'Output of {name} set to {label}.',

@@ -1,6 +1,7 @@
 """The state of a motif server: its rooms and what plays in them."""
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -19,8 +20,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-# Changes arrive over the event stream; the poll only covers a stream that is
-# down, and keeps the sign-in alive.
+# Changes arrive over the event stream; the poll only covers a stream that is down.
 _POLL_INTERVAL = timedelta(minutes=1)
 # One change in motif causes several events; one read answers them all.
 _EVENT_COOLDOWN = 0.3
@@ -60,6 +60,8 @@ class MotifCoordinator(DataUpdateCoordinator[MotifState]):
             ),
         )
         self.client = client
+        # What the entry held when this sign-in began to be used.
+        self.signed_in: Mapping[str, Any] = {}
         self._changes = 0
 
     async def async_note_change(self) -> None:
@@ -82,7 +84,7 @@ class MotifCoordinator(DataUpdateCoordinator[MotifState]):
                 self.client.rooms(), self.client.sessions()
             )
         except (MotifAuthError, MotifCertificateError) as err:
-            # Both need the user: a new password, or a look at the certificate.
+            # Both need the user: a new sign-in, or a look at the certificate.
             raise ConfigEntryAuthFailed(str(err)) from err
         except MotifError as err:
             raise UpdateFailed(str(err)) from err
@@ -123,6 +125,6 @@ class MotifCoordinator(DataUpdateCoordinator[MotifState]):
                 return
             except MotifError as err:
                 _LOGGER.debug("The event stream broke off: %s", err)
-            # Closed by the server too: a restart, or the sign-in session ended.
+            # Closed by the server too: a restart, or the token was removed.
             await asyncio.sleep(delay)
             delay = min(delay * 2, _RECONNECT_MAX)

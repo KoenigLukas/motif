@@ -39,6 +39,7 @@ func (f *startFixture) itemErrors(sessionID string) int {
 // error and the lastItemError are cleared), IR-AUDIO-003 (one incarnation
 // step, playbackSession changed)
 func TestPlayQueueItemWhileConnectedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second, 4*time.Second)
 	sid := sessionUUID(t, f.s.ID)
 	for _, c := range []struct {
@@ -72,6 +73,7 @@ func TestPlayQueueItemWhileConnectedWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-017 (a chosen item of a paused session plays and the
 // pause's hold is given back)
 func TestPlayQueueItemWhilePausedWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	f.clock.Advance(time.Second)
 	f.control("pause")
@@ -90,6 +92,7 @@ func TestPlayQueueItemWhilePausedWithPostgreSQL(t *testing.T) {
 // with 400 item_unsupported; the current item keeps playing or stays paused,
 // no client is held, no other item is tried and nothing is stored)
 func TestPlayQueueItemThatDoesNotOpenWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"connected", "paused"} {
 		t.Run(status, func(t *testing.T) {
 			f := newEndsFixture(t, 5*time.Second, 3*time.Second, 4*time.Second)
@@ -120,6 +123,7 @@ func TestPlayQueueItemThatDoesNotOpenWithPostgreSQL(t *testing.T) {
 // 500 internal_error, the media it started is undone and the pause keeps its
 // one hold)
 func TestPlayQueueItemCommitFailureKeepsThePauseHoldWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 5*time.Second, 3*time.Second)
 	f.control("pause")
 	inc, holds := f.incarnation(f.s.ID), f.heldClients(f.s.ID)
@@ -146,6 +150,7 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse_choice()`)
 // or outside the queue changes nothing, as do no Use on the origin and
 // checks out of time), FR-AUDIO-017, NFR-PERM-001
 func TestPlayQueueItemRefusalsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	s, _, _, _ := f.fileRoomSession("a.wav", "b.wav")
 	inc := f.incarnation(s.ID)

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
-import { Button, RowMenu, UploadDropZone, type RowMenuItem, type UploadDropZoneProps } from '../../components';
+import { Button, type PlayAction, RowMenu, UploadDropZone, type RowMenuItem, type UploadDropZoneProps } from '../../components';
 import { joinClasses } from '../../components/classNames';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
 import styles from './FolderTools.module.css';
@@ -9,6 +9,8 @@ import { useFileDrag } from './useFileDrag';
 /** What this user may do in the open folder; an absent tool is not offered. */
 export interface FolderToolsProps {
   readonly upload?: UploadDropZoneProps | undefined;
+  /** "Add to queue" of the open folder, where a phone has no room for its button. */
+  readonly append?: PlayAction | undefined;
   readonly onNewFolder?: (() => void) | undefined;
   readonly arrange?: { readonly isOn: boolean; readonly onChange: (isOn: boolean) => void } | undefined;
   readonly reset?: { readonly isDisabled: boolean; readonly onPress: () => void } | undefined;
@@ -21,11 +23,11 @@ export interface FolderToolsProps {
 export const toolsMenuButton = () => document.querySelector<HTMLElement>('[data-folder-menu]');
 
 /**
- * The tools of those who manage the library, in the row of the heading: Upload, and a menu with the rest;
+ * The tools of the open folder, for most of them of those who manage the library: Upload, and a menu with the rest;
  * while the folder is arranged, "Done" stands in place of the menu. The drop zone of LF-6 is the Upload
  * button at rest; while files are dragged over the window it covers the page.
  */
-export function FolderTools({ upload, onNewFolder, arrange, reset, onRemoveCover, isEmpty = false }: FolderToolsProps) {
+export function FolderTools({ upload, append, onNewFolder, arrange, reset, onRemoveCover, isEmpty = false }: FolderToolsProps) {
   const intl = useIntl();
   const isDragging = useFileDrag(upload !== undefined);
   const { focusAfterDialog } = useFocusHelpers();
@@ -45,7 +47,10 @@ export function FolderTools({ upload, onNewFolder, arrange, reset, onRemoveCover
   };
 
   const tools: RowMenuItem[] = [];
-  if (onNewFolder) tools.push({ id: 'newFolder', label: intl.formatMessage({ id: 'libraries.files.newFolder' }) });
+  if (append) {
+    tools.push({ id: 'append', label: intl.formatMessage({ id: 'libraryPlay.addToQueue' }), isDisabled: Boolean(append.isDisabled || append.isPending) });
+  }
+  if (onNewFolder) tools.push({ id: 'newFolder', label: intl.formatMessage({ id: 'libraries.files.newFolder' }), separatorBefore: tools.length > 0 });
   if (arrange) tools.push({ id: 'arrange', label: intl.formatMessage({ id: 'libraries.files.arrange' }) });
   if (reset) {
     tools.push({ id: 'reset', label: intl.formatMessage({ id: 'libraries.files.resetOrder' }), isDisabled: reset.isDisabled });
@@ -54,7 +59,8 @@ export function FolderTools({ upload, onNewFolder, arrange, reset, onRemoveCover
     tools.push({ id: 'removeCover', label: intl.formatMessage({ id: 'libraries.files.removeCover' }), separatorBefore: true, destructive: true });
   }
   const run = (id: string) => {
-    if (id === 'newFolder') onNewFolder?.();
+    if (id === 'append') append?.onPress();
+    else if (id === 'newFolder') onNewFolder?.();
     else if (id === 'arrange') setArranging(true);
     else if (id === 'reset') reset?.onPress();
     else onRemoveCover?.();

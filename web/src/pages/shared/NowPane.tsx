@@ -2,7 +2,7 @@ import { useId, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { GridList, GridListItem, ListLayout, Virtualizer } from 'react-aria-components';
 import { shownTitle, type PlaybackSession, type Queue } from '../../api';
-import { Alert, CoverImage, ErrorAlert, LevelMeter, Pane, sessionCoverUrl, SkeletonBlock } from '../../components';
+import { CoverImage, ErrorAlert, LevelMeter, Message, Pane, sessionCoverUrl, SkeletonBlock } from '../../components';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSessionLight } from '../../theme';
 import { queueItemErrorText, queueText } from '../playback/fileQueueText';
@@ -10,7 +10,7 @@ import { OriginSymbol } from '../playback/OriginSymbol';
 import { originNameOf } from '../playback/originNames';
 import { sessionWave } from '../playback/playbackPresentation';
 import { useChosenPlayback } from '../playback/player/ChosenPlayback';
-import { PlaybackLevelMark, playbackWords } from '../playback/player/PlaybackBarSong';
+import { playbackWords } from '../playback/player/PlaybackBarSong';
 import { SessionCover } from './SessionCover';
 import { useCurrentRowInView, useSessionQueue, type SessionQueue } from './useSessionQueue';
 import vhStyles from '../../components/visuallyHidden.module.css';
@@ -63,7 +63,7 @@ function Songs({ queue, songs, sounds }: { readonly queue: Queue; readonly songs
               {item.artist ? <span className={styles.songLine}>{item.artist}</span> : null}
               {skipped ? <span className={styles.songLine}>{skipped}</span> : null}
             </span>
-            {current ? <LevelMeter active={sounds} className={styles.mark} /> : null}
+            {current && sounds ? <LevelMeter className={styles.mark} /> : null}
           </GridListItem>
         );
       }}
@@ -104,7 +104,6 @@ function PlaybackPane({ session }: { readonly session: PlaybackSession }) {
         <p className={styles.place}>
           <OriginSymbol origin={session.origin} name={name} />
           <span>{name}</span>
-          <PlaybackLevelMark session={session} />
         </p>
         <p className={styles.title}>{words.title}</p>
         {words.line ? <p className={styles.line}>{words.line}</p> : null}
@@ -114,12 +113,12 @@ function PlaybackPane({ session }: { readonly session: PlaybackSession }) {
         <section className={styles.queue} aria-labelledby={headingId}>
           <h2 id={headingId} className={styles.heading}>{queueText(intl).QUEUE_HEADING}</h2>
           {problem ? (
-            <Alert variant={problem.variant} title={problem.title} body={problem.body} onDismiss={songs.dismissProblem} />
+            <Message variant={problem.variant} title={problem.title} body={problem.body} onDismiss={songs.dismissProblem} />
           ) : null}
           {queue ? (
             <Songs queue={queue} songs={songs} sounds={sounds} />
           ) : error ? (
-            <ErrorAlert error={error} onRetry={songs.retry} />
+            <ErrorAlert error={error} onRetry={songs.retry} fills />
           ) : (
             <div className={styles.loading}>
               <SkeletonBlock />

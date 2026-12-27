@@ -127,7 +127,7 @@ export async function queueWorld(
 
 /** The labels of the transport buttons of a session. */
 export const transportLabels = (world: QueueWorld): { next: string; pause: string; resume: string } => ({
-  next: `Play next file on ${world.patio}`,
+  next: `Play next song on ${world.patio}`,
   pause: `Pause playback on ${world.patio}`,
   resume: `Resume playback on ${world.patio}`,
 });
@@ -172,7 +172,7 @@ export async function openQueue(
   }
   if (options.path === undefined) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Playback on ${world.patio}`);
-    await expect(queueSection(page).getByText(/^\d+ files?, \d+ up next$/)).toBeVisible();
+    await expect(queueSection(page).getByText(/^\d+ songs?, \d+ up next$/)).toBeVisible();
   }
   return {
     ...world,
@@ -185,7 +185,7 @@ export async function openRoute(page: Page, driver: Driver, world: QueueWorld, p
   await gotoSignedIn(page, driver, world.user, path, world.scenario);
 }
 
-/** Moves the session to the next file as the worker administrator: the mock's source reaching it, or Next. */
+/** Moves the session to the next song as the worker administrator: the mock's source reaching it, or Next. */
 export async function advanceElsewhere(page: Page, driver: Driver, world: QueueWorld): Promise<void> {
   if (driver.kind === 'mock') {
     await callMock(page, 'advanceQueue', PATIO_SESSION);
@@ -230,6 +230,7 @@ declare global {
   interface Window {
     __holdWritesMs?: number;
     __writeGate?: Promise<void>;
+    __heldWrites?: number;
     __releaseWriteGate?: () => void;
     __writes?: Array<{ url: string; body: string; status: number }>;
   }
@@ -250,6 +251,7 @@ export async function installWriteHold(page: Page): Promise<void> {
         return original(input, init);
       }
       if (window.__writeGate) {
+        window.__heldWrites = (window.__heldWrites ?? 0) + 1;
         await window.__writeGate;
       }
       if (hold > 0) {
@@ -269,6 +271,9 @@ export const holdWrites = (page: Page, ms: number): Promise<void> =>
   page.evaluate((value) => {
     window.__holdWritesMs = value;
   }, ms);
+
+/** How many writes `holdWritesUntilReleased` has held so far. */
+export const heldWrites = (page: Page): Promise<number> => page.evaluate(() => window.__heldWrites ?? 0);
 
 /**
  * Holds the next POSTs and PUTs of the page until the returned function is called (needs `installWriteHold`).
@@ -299,7 +304,7 @@ const handleOf = (page: Page, name: string): Locator =>
 const menuButtonOf = (page: Page, name: string): Locator =>
   page.getByRole('button', { name: `Actions for ${name}`, exact: true });
 export const addFilesButton = (page: Page): Locator =>
-  page.getByRole('button', { name: 'Add files to the queue', exact: true });
+  page.getByRole('button', { name: 'Add songs to the queue', exact: true });
 export const transport = (page: Page, name: string): Locator =>
   page.locator('main').getByRole('button', { name, exact: true });
 
@@ -307,7 +312,7 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The Up next file names, in the order the list shows them. */
+/** The Up next song names, in the order the list shows them. */
 export async function upNextNames(page: Page): Promise<string[]> {
   const labels = await queueRows(page)
     .evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label') ?? ''));

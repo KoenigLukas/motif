@@ -1,6 +1,7 @@
-// Package discovery announces the Client API on the local network with
-// DNS-SD over multicast DNS, so a new speaker node can find the server
-// (FR-DISC-006, ADR 0022, ADR 0042).
+// Package discovery announces the server on the local network with DNS-SD
+// over multicast DNS: the Client API, so a new speaker node can find the
+// server (FR-DISC-006, ADR 0022, ADR 0042), and the App API, so Home
+// Assistant can (FR-DISC-008, ADR 0161).
 //
 // A failed announcement is never fatal: a host without multicast, or an
 // interface that goes away, must still serve the web interface and the
@@ -72,7 +73,10 @@ type Options struct {
 	// host name.
 	InstanceName string
 	// Port is the Client API port.
-	Port   int
+	Port int
+	// Origin is the public origin of the App API, which is announced too
+	// (FR-DISC-008); empty announces the Client API only.
+	Origin string
 	Logger *slog.Logger
 	// Hostname reads the host name; os.Hostname when nil.
 	Hostname func() (string, error)
@@ -87,15 +91,20 @@ type Options struct {
 // Service builds the DNS-SD service of the Client API: on Options.Link with
 // only its IPv4 address, else on all suitable interfaces with all of theirs.
 func Service(o Options) (dnssd.Service, error) {
+	return service(o, ServiceType, o.Port, TXT())
+}
+
+// service builds a DNS-SD service under the instance name, host and link of o.
+func service(o Options, typ string, port int, txt map[string]string) (dnssd.Service, error) {
 	h := o.Hostname
 	if h == nil {
 		h = os.Hostname
 	}
 	cfg := dnssd.Config{
 		Name: InstanceName(o.InstanceName, h),
-		Type: ServiceType,
-		Port: o.Port,
-		Text: TXT(),
+		Type: typ,
+		Port: port,
+		Text: txt,
 		Host: o.Host,
 	}
 	if o.Link != (Link{}) {
@@ -155,6 +164,15 @@ func (a *Announcer) start(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("discovery service: %w", err)
 	}
+	var app *dnssd.Service
+	if a.opts.Origin != "" {
+		// A fault of the App API service never stops the Client API one.
+		if s, err := AppService(a.opts); err != nil {
+			a.appNotAnnounced(err)
+		} else {
+			app = &s
+		}
+	}
 	r, err := dnssd.NewResponder()
 	if err != nil {
 		// No usable multicast socket: serve without the announcement.
@@ -162,6 +180,12 @@ func (a *Announcer) start(ctx context.Context) error {
 	}
 	if _, err := r.Add(srv); err != nil {
 		return &multicastError{"cannot add service", err}
+	}
+	if app != nil {
+		if _, err := r.Add(*app); err != nil {
+			a.appNotAnnounced(err)
+			app = nil
+		}
 	}
 	rctx, cancel := context.WithCancel(ctx)
 	a.cancel = cancel
@@ -174,12 +198,23 @@ func (a *Announcer) start(ctx context.Context) error {
 			a.opts.Logger.Warn("discovery stopped", slog.String("error", err.Error()))
 		}
 	}()
-	attrs := []any{slog.String("service", ServiceType), slog.String("instance", srv.Name), slog.Int("port", a.opts.Port)}
+	a.announcing(srv)
+	if app != nil {
+		a.announcing(*app)
+	}
+	return nil
+}
+
+func (a *Announcer) announcing(srv dnssd.Service) {
+	attrs := []any{slog.String("service", srv.Type), slog.String("instance", srv.Name), slog.Int("port", srv.Port)}
 	if l := a.opts.Link; l != (Link{}) {
 		attrs = append(attrs, slog.String("host", srv.Host+".local"), slog.String("interface", l.Interface), slog.String("address", l.Addr.String()))
 	}
 	a.opts.Logger.Info("announcing", attrs...)
-	return nil
+}
+
+func (a *Announcer) appNotAnnounced(err error) {
+	a.opts.Logger.Warn("App API not announced", slog.String("error", err.Error()))
 }
 
 // alive reports whether the responder runs: false before Start, after Stop

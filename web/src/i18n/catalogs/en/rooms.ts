@@ -125,7 +125,6 @@ export const rooms = {
   // Moving speakers
   'rooms.plan.notPlaced': 'Not placed',
   'rooms.plan.exactPosition': 'Exact position',
-  'rooms.plan.saving': 'Saving',
   'rooms.plan.unsaved': 'Not saved',
   'rooms.plan.undo': 'Undo',
   'rooms.plan.undone': 'Undone. {name} is back at {position}.',

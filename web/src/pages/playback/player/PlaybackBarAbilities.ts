@@ -25,10 +25,10 @@ export interface PlaybackAbilities {
  * file (QU-15), and what a phone takes. Only a file has a time to show and to seek in.
  */
 export function playbackAbilities(session: PlaybackSession): PlaybackAbilities {
-  const { controls, file, lifecycle, sourceStatus } = session;
+  const { canControl, controls, file, lifecycle, sourceStatus } = session;
   const running = lifecycle === 'active' || lifecycle === 'starting';
   const state =
-    lifecycle !== 'active' ? null : sourceStatus === 'connected' ? 'pause' : sourceStatus === 'paused' ? 'resume' : null;
+    !canControl || lifecycle !== 'active' ? null : sourceStatus === 'connected' ? 'pause' : sourceStatus === 'paused' ? 'resume' : null;
   const offers = (control: NonNullable<typeof controls>[number]) =>
     state !== null && (controls?.includes(control) ?? file !== undefined);
   const transport = state !== null && file !== undefined;
@@ -43,6 +43,6 @@ export function playbackAbilities(session: PlaybackSession): PlaybackAbilities {
     repeat: transport,
     position,
     volume: running && (session.masterVolume != null || session.members.length === 1),
-    stop: true,
+    stop: canControl,
   };
 }

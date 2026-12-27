@@ -223,6 +223,14 @@ ORDER BY m.joined_at, m.speaker_id;
 UPDATE session_members SET joined_kind = 'speaker', joined_id = speaker_id
 WHERE session_id = sqlc.arg(session_id) AND speaker_id = sqlc.arg(speaker_id);
 
+-- name: ClearReleasedCapture :exec
+-- Forgets the capture node of a stopping session when it is among the
+-- speakers a refused stop released, so it no longer counts as taking part
+-- (BusySessionSpeakers, SpeakerPlaybackRows, SpeakerSessions). The
+-- incarnation stays: the stop raised it. Take LockPlaybackSession first.
+UPDATE playback_sessions SET capture_speaker_id = NULL
+WHERE id = sqlc.arg(id) AND capture_speaker_id = ANY (sqlc.arg(speaker_ids)::uuid[]);
+
 -- name: SessionStopTargets :many
 -- The members of a session with where their nodes are called, in speaker ID
 -- order: the targets of a stop (FR-PLAY-002). Take LockPlaybackSession

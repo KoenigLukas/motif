@@ -181,7 +181,9 @@ check_arm64_package() {
 			-rw-r--r-- root/root ./usr/share/doc/motif-node/copyright
 			-rw-r--r-- root/root ./usr/share/lintian/overrides/motif-node
 			-rw-r--r-- root/root ./usr/share/motif-node/bluetooth-main.conf
+			-rw-r--r-- root/root ./usr/share/motif-node/motif-node.yaml
 			-rwxr-xr-x root/root ./usr/bin/motif-node
+			-rwxr-xr-x root/root ./usr/libexec/motif-node/go-back
 			-rwxr-xr-x root/root ./usr/sbin/motif-node-setup
 		EOF
 	)
@@ -486,13 +488,47 @@ check_broken_config() {
 
 running_binary_version() { "/proc/$(main_pid)/exe" version 2>/dev/null | cut -d' ' -f2; }
 
-check_failed_upgrade() {
-	begin "7 failed upgrade"
-	local key config pid failing=/pkg/failing.deb broken=/pkg/broken.deb
-	repack "$NEW_DEB" $failing 'printf "#!/bin/sh\nexit 1\n" >DEBIAN/preinst && chmod 755 DEBIAN/preinst'
-	repack "$NEW_DEB" $broken 'sed -i "s/^Version:.*/Version: 0.0.3/" DEBIAN/control && printf "#!/bin/sh\nexit 1\n" >usr/bin/motif-node'
+PREVIOUS=/var/lib/motif-node-previous
+
+# shipped_config: the checksum by which dpkg tells an edited configuration.
+shipped_config() { dpkg-query -W -f '${Conffiles}' motif-node | awk -v file="$CONFIG" '$1 == file { print $2 }'; }
+
+# went_back: the previous version is installed, and its folder is gone.
+went_back() { [ "$(installed_version)" = "installed $PREV_VERSION" ] && [ ! -e $PREVIOUS ]; }
+
+# goes_back <broken deb> <what it replaces>: installs a version that does not
+# start and spoils the state; everything returns to what it was.
+goes_back() {
+	local key config shipped start
 	key=$(sum "$KEY")
 	config=$(sum "$CONFIG")
+	shipped=$(shipped_config)
+	echo kept >$STATE/kept
+	chown motif-node: $STATE/kept
+	start=$(now_ms)
+	run_apt install "$1" || bad "a version that does not start leaves dpkg with an error"
+	expect "the upgrade from $2 says that the new version does not start" grep -q '^motif-node: could not start' <<<"$APT_OUT"
+	expect "the upgrade says that $2 comes back" grep -q "^motif-node: version $PREV_VERSION comes back by itself" <<<"$APT_OUT"
+	wait_for 60 went_back || bad "$2 did not come back: $(journalctl -u motif-node-go-back -n 20 --no-pager -o cat | tr '\n' ' ')"
+	wait_for 20 is_active "$UNIT" || bad "$UNIT is not active after going back to $2"
+	note "$2 back after $(seconds $(($(now_ms) - start))) s"
+	same "running version after going back to $2" "$(running_binary_version)" "$PREV_VERSION"
+	same "checksum of node.key after going back to $2" "$(sum "$KEY")" "$key"
+	same "state after going back to $2" "$(cat $STATE/kept)" kept
+	same "checksum of the configuration after going back to $2" "$(sum "$CONFIG")" "$config"
+	same "checksum of the shipped configuration in dpkg's records" "$(shipped_config)" "$shipped"
+	same "dpkg's check of the files of $2" "$(dpkg --verify motif-node | grep -v " c $CONFIG")" ""
+	rm $STATE/kept
+}
+
+check_failed_upgrade() {
+	begin "7 failed upgrade"
+	local key pid failing=/pkg/failing.deb broken=/pkg/broken.deb older=/pkg/older.deb
+	repack "$NEW_DEB" $failing 'printf "#!/bin/sh\nexit 1\n" >DEBIAN/preinst && chmod 755 DEBIAN/preinst'
+	repack "$NEW_DEB" $broken 'sed -i "s/^Version:.*/Version: 0.0.3/" DEBIAN/control && printf "#!/bin/sh\necho spoiled >/var/lib/motif-node/kept\nexit 1\n" >usr/bin/motif-node'
+	# As 0.1.0: no way back of its own and no second copy of the configuration.
+	repack "$PREV_DEB" $older 'rm -r DEBIAN/preinst usr/libexec usr/share/motif-node/motif-node.yaml && sed -i "/libexec\|share.motif-node.motif-node.yaml/d" DEBIAN/md5sums'
+	key=$(sum "$KEY")
 	pid=$(main_pid)
 
 	# Before the new version is unpacked: dpkg goes back to the old one.
@@ -502,18 +538,39 @@ check_failed_upgrade() {
 	same "running version after the failed upgrade" "$(running_binary_version)" "$PREV_VERSION"
 	same "checksum of node.key after the failed upgrade" "$(sum "$KEY")" "$key"
 
-	# After it: the administrator is told how to go back.
+	refute "the failed upgrade left a saved version" test -e $PREVIOUS
+
+	# After it: the previous version comes back.
+	goes_back $broken "the version before"
+	apt install --reinstall $older
+	refute "a version that starts left a saved version" test -e $PREVIOUS
+	cp -p "$CONFIG" /tmp/config.saved
+	printf '\nlog:\n  level: info\n' >>"$CONFIG"
+	goes_back $broken "an older package with an edited configuration"
+	cat /tmp/config.saved >"$CONFIG"
+
+	# A package that cannot be unpacked leaves the way back of the broken version.
+	systemctl mask --runtime motif-node-go-back.service >/dev/null 2>&1
+	run_apt install $broken
+	head -c 1000000 "$NEW_DEB" >/pkg/truncated.deb
+	if dpkg --install /pkg/truncated.deb >/dev/null 2>&1; then bad "a truncated package installs"; fi
+	expect "the saved version stays after a failed unpacking" grep -qx "Version: $PREV_VERSION" $PREVIOUS/package/DEBIAN/control
+	run_apt install $broken
+	systemctl unmask --runtime motif-node-go-back.service >/dev/null 2>&1
+	expect "going back after a failed unpacking" /usr/libexec/motif-node/go-back
+	expect "the previous version is back after a failed unpacking" went_back
+
+	# By hand, when the device lost its power before the way back.
+	systemctl mask --runtime motif-node-go-back.service >/dev/null 2>&1
 	run_apt install $broken || bad "a version that does not start leaves dpkg with an error"
-	same "package status with the broken version" "$(installed_version)" "installed 0.0.3"
-	expect "the upgrade says that the new version does not start" grep -q '^motif-node: could not start' <<<"$APT_OUT"
-	expect "the upgrade names the downgrade command" grep -qF \
-		"sudo apt install --allow-downgrades ./${PREV_DEB##*/}" <<<"$APT_OUT"
-	apt install --allow-downgrades "$PREV_DEB"
-	same "package status after the downgrade" "$(installed_version)" "installed $PREV_VERSION"
-	wait_for 20 is_active "$UNIT" || bad "$UNIT is not active after the downgrade"
-	same "running version after the downgrade" "$(running_binary_version)" "$PREV_VERSION"
-	same "checksum of node.key after the downgrade" "$(sum "$KEY")" "$key"
-	same "checksum of the configuration after the downgrade" "$(sum "$CONFIG")" "$config"
+	systemctl unmask --runtime motif-node-go-back.service >/dev/null 2>&1
+	expect "without the service the upgrade names the command" grep -q 'run: sudo /usr/libexec/motif-node/go-back' <<<"$APT_OUT"
+	same "the version that does not start stays until then" "$(installed_version)" "installed 0.0.3"
+	expect "going back by hand" /usr/libexec/motif-node/go-back
+	expect "the previous version is back by hand" went_back
+	apt install --reinstall "$PREV_DEB"
+	wait_for 20 is_active "$UNIT" || bad "$UNIT is not active at the end"
+	same "checksum of node.key at the end" "$(sum "$KEY")" "$key"
 	end
 }
 
@@ -561,9 +618,11 @@ distribution_units() {
 }
 
 check_remove_and_purge() {
-	begin "9 remove, purge, reinstall"
+	begin "9 remove, purge, reinstall, restore"
 	local key pid u left
 	key=$(sum "$KEY")
+	# The backup and the restore of docs/speaker.md.
+	expect "the backup by hand" tar -czf /pkg/speaker.tar.gz -C / var/lib/motif-node etc/motif/motif-node.yaml
 	pid=$(main_pid)
 	expect "a running agent before the removal" test "$pid" != 0
 	# The administrator's own masks, of our unit and of another.
@@ -612,6 +671,11 @@ check_remove_and_purge() {
 	expect "a fresh configuration" test -s "$CONFIG"
 	refute "the reinstall has an old identity" test -e "$KEY"
 	refute "the agent runs without an identity" is_active "$UNIT"
+	systemctl stop "$UNIT"
+	expect "the restore by hand" tar -xzf /pkg/speaker.tar.gz -C /
+	systemctl start "$UNIT"
+	expect "the agent runs with the restored identity" is_active "$UNIT"
+	same "checksum of the restored node.key" "$(sum "$KEY")" "$key"
 	end
 }
 

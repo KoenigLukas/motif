@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { MOCK_IDS } from '../mock/scenarios';
-import { mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
+import { failures, findFailure, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
 
 const { server, controls } = mockServerLifecycle('playback-cover');
 
@@ -39,12 +39,12 @@ describe('A phone in the player bar', { timeout: 20_000 }, () => {
     const bar = await openBar();
     controls.setBluetoothPhone(KITCHEN, { mode: 'silent', timeoutMs: 100 });
     await userEvent.click(await button(bar, /^Pause /));
-    expect(await bar.findByText('The phone did not react in time.', undefined, WAIT)).toBeInTheDocument();
+    expect(await findFailure('The phone did not react in time.')).toBeInTheDocument();
     await button(bar, /^Pause /);
     controls.setBluetoothPhone(KITCHEN, { mode: 'obey' });
     await userEvent.click(await button(bar, /^Pause /));
     await button(bar, /^Resume /);
-    expect(bar.queryByText('The phone did not react in time.')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
     controls.setBluetoothPlayback(KITCHEN, 'playing');
     await button(bar, /^Pause /);
   });
@@ -68,7 +68,7 @@ describe('A phone in the player bar', { timeout: 20_000 }, () => {
     await waitFor(async () => expect(await button(bar, /^Next /)).not.toHaveAttribute('aria-disabled'), WAIT);
     expect(calls).toBe(1);
     // The new song says enough.
-    expect(bar.queryByRole('alert')).not.toBeInTheDocument();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-AUDIO-023 (a phone that reacts late is still followed)
@@ -76,9 +76,9 @@ describe('A phone in the player bar', { timeout: 20_000 }, () => {
     const bar = await openBar();
     controls.setBluetoothPhone(KITCHEN, { mode: 'silent', timeoutMs: 100 });
     await userEvent.click(await button(bar, /^Next /));
-    await bar.findByText('The phone did not react in time.', undefined, WAIT);
+    await findFailure('The phone did not react in time.');
     controls.setBluetoothTrack(KITCHEN, { title: 'Paper Moons' });
     await bar.findByText('Paper Moons', undefined, WAIT);
-    expect(bar.queryByText('The phone did not react in time.')).not.toBeInTheDocument();
+    await waitFor(() => expect(failures()).toHaveLength(0));
   });
 });

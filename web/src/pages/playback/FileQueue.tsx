@@ -5,9 +5,10 @@ import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
 import { callApi, type components, type Queue, type QueueItem, shownTitle } from '../../api';
 import { useSession } from '../../session/SessionContext';
+import { sessionWave } from './playbackPresentation';
 import {
-  Alert,
   CoverImage,
+  Message,
   QueueList,
 } from '../../components';
 import { apiErrorTexts, type NormalizedApiError } from '../../errors';
@@ -143,7 +144,7 @@ function ShuffleFocusGuard({ host }: { readonly host: HTMLElement }) {
 
 export interface FileQueueProps {
   readonly context: FileQueueSlotContext;
-  /** The header's "Add files" button (C6.11, QU-11); absent until that task fills it. */
+  /** The header's "Add songs" button (C6.11, QU-11); absent until that task fills it. */
   readonly addFiles?: ReactNode;
 }
 
@@ -272,7 +273,7 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
         menuButton.focus();
         return;
       }
-      // Add files when C6.11 draws it, else the heading.
+      // Add songs when C6.11 draws it, else the heading.
       const fallback = headerRef.current?.querySelector<HTMLElement>('button') ?? headingRef.current;
       fallback?.focus();
     }, 0);
@@ -632,7 +633,7 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
   const notices = (
     <>
       {notice ? (
-        <Alert
+        <Message
           variant={notice.variant}
           title={notice.title}
           body={notice.body}
@@ -640,7 +641,7 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
           onDismiss={notice.retry ? undefined : () => setNotice(null)}
         />
       ) : null}
-      {rateLimited ? <Alert variant="warning" title={rateLimitedText(intl, remaining)} /> : null}
+      {rateLimited ? <Message variant="warning" title={rateLimitedText(intl, remaining)} /> : null}
     </>
   );
 
@@ -670,6 +671,7 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
         <QueueList
           items={items}
           currentPosition={shown.currentPosition}
+          sounds={sessionWave(session) === 'moving'}
           skippedPosition={skippedPosition}
           readOnly={!canEdit}
           isBusy={canEdit && (transportPending || rateLimited || shuffling)}

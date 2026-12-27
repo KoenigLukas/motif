@@ -2,14 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { callApi, type Invitation, noClient } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
-  Alert,
   Button,
   ConfirmDialog,
   EmptyState,
+  Message,
   SecretDialog,
   SectionPane,
   SettingRow,
   SettingRows,
+  TextField,
   useToast,
 } from '../../components';
 import { MailIcon, PlusIcon } from '../../icons';
@@ -33,6 +34,9 @@ import { SETUP_PATH, useSetupPage } from '../shared/useSetupPage';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { mainHeading, useFocusHelpers } from '../../hooks/useFocusHelpers';
 import { useFocusRequest } from '../../hooks/useFocusRequest';
+
+/** `InvitationCreate.note` holds at most this many characters. */
+const NOTE_MAX = 100;
 
 interface IssuedInvitation {
   readonly link: string;
@@ -104,6 +108,8 @@ export function AdminInvitationsPage() {
   // is local state that no event, reconnect or resync touches (N5, P4).
   const live = useLiveRead({ resourceTypes: ['invitation'], read: invitations.refresh });
 
+  const [isAsking, setIsAsking] = useState(false);
+  const [note, setNote] = useState('');
   const [isIssuing, setIsIssuing] = useState(false);
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const [issueError, setIssueError] = useState<NormalizedApiError | null>(null);
@@ -112,6 +118,7 @@ export function AdminInvitationsPage() {
   const [isRevoking, setIsRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<NormalizedApiError | null>(null);
   const issueButtonRef = useRef<HTMLButtonElement>(null);
+  const noteFieldRef = useRef<HTMLInputElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const requestFocus = useFocusRequest();
   const { focusAfterDialog } = useFocusHelpers();
@@ -125,17 +132,25 @@ export function AdminInvitationsPage() {
     }
   }, [isForbidden, leave]);
 
+  function askForNote() {
+    setNote('');
+    setIssueError(null);
+    setNotice(null);
+    setIsAsking(true);
+  }
+
   async function issueInvitation() {
     if (!api || isIssuing) {
       return;
     }
     setIsIssuing(true);
     setIssueError(null);
-    setNotice(null);
-    const result = await callApi(() => api.client.POST('/invitations'));
+    const written = note.trim();
+    const result = await callApi(() => api.client.POST('/invitations', written === '' ? {} : { body: { note: written } }));
     setIsIssuing(false);
     if (!result.ok) {
       if (result.error.code === 'forbidden') {
+        setIsAsking(false);
         leave();
         return;
       }
@@ -144,6 +159,7 @@ export function AdminInvitationsPage() {
       void reload(true);
       return;
     }
+    setIsAsking(false);
     setIssued({ link: result.data.link, expiresAt: result.data.expiresAt });
     void reload(true);
   }
@@ -180,7 +196,7 @@ export function AdminInvitationsPage() {
       // E13: redeemed or expired in the meantime; the re-read shows the new badge.
       setRevokeTarget(null);
       setNotice(adminText(intl, 'invitationNotRevocable'));
-      requestFocus(() => noticeRef.current);
+      requestFocus(() => noticeRef.current ?? issueButtonRef.current);
       void reload(true);
       return;
     }
@@ -188,7 +204,7 @@ export function AdminInvitationsPage() {
       // E14: the invitation is gone.
       setRevokeTarget(null);
       setNotice(catalogueMessage(intl, 'not_found'));
-      requestFocus(() => noticeRef.current);
+      requestFocus(() => noticeRef.current ?? issueButtonRef.current);
       void reload(true);
       return;
     }
@@ -206,10 +222,7 @@ export function AdminInvitationsPage() {
         <Button
           ref={issueButtonRef}
           variant="primary"
-          isPending={isIssuing}
-          onPress={() => {
-            void issueInvitation();
-          }}
+          onPress={askForNote}
         >
           <PlusIcon />
           {intl.formatMessage({ id: 'admin.invitations.issue' })}
@@ -217,13 +230,8 @@ export function AdminInvitationsPage() {
       }
     >
       {live.failure ? <AdminErrorAlert error={live.failure} onRetry={live.retry} /> : null}
-      {issueError ? (
-        <AdminErrorAlert error={issueError} onDismiss={() => setIssueError(null)} />
-      ) : null}
       {notice ? (
-        <div ref={noticeRef} tabIndex={-1}>
-          <Alert variant="warning" title={notice} onDismiss={() => setNotice(null)} />
-        </div>
+        <Message ref={noticeRef} focusable variant="warning" title={notice} onDismiss={() => setNotice(null)} />
       ) : null}
       {issued ? (
         <SecretDialog
@@ -261,9 +269,7 @@ export function AdminInvitationsPage() {
               body={intl.formatMessage({ id: 'admin.invitations.emptyBody' })}
               action={{
                 label: intl.formatMessage({ id: 'admin.invitations.issue' }),
-                onPress: () => {
-                  void issueInvitation();
-                },
+                onPress: askForNote,
               }}
             />
           ) : (
@@ -277,17 +283,18 @@ export function AdminInvitationsPage() {
                     key={row.id}
                     lead={<MailIcon />}
                     leadTile
-                    title={intl.formatMessage({ id: STATE_LABEL[row.state] })}
-                    note={noteText(intl, row)}
+                    title={row.note ?? intl.formatMessage({ id: STATE_LABEL[row.state] })}
+                    note={row.note === undefined ? noteText(intl, row) : `${intl.formatMessage({ id: STATE_LABEL[row.state] })} · ${noteText(intl, row)}`}
                     tone={row.state === 'valid' ? undefined : 'quiet'}
                     end={
                       row.state === 'valid' ? (
                         <Button
                           variant="secondary"
-                          aria-label={intl.formatMessage(
-                            { id: 'admin.invitations.revokeAria' },
-                            { date: formatIsoDateTime(intl, row.createdAt) },
-                          )}
+                          aria-label={
+                            row.note === undefined
+                              ? intl.formatMessage({ id: 'admin.invitations.revokeAria' }, { date: formatIsoDateTime(intl, row.createdAt) })
+                              : intl.formatMessage({ id: 'admin.invitations.revokeNoted' }, { note: row.note })
+                          }
                           onPress={() => {
                             setRevokeError(null);
                             setRevokeTarget(row);
@@ -304,6 +311,33 @@ export function AdminInvitationsPage() {
           )
         ) : null}
       </AdminListState>
+      <ConfirmDialog
+        isOpen={isAsking}
+        title={intl.formatMessage({ id: 'admin.invitations.askTitle' })}
+        description={intl.formatMessage({ id: 'admin.invitations.askBody' })}
+        confirmLabel={intl.formatMessage({ id: 'admin.invitations.askConfirm' })}
+        confirmVariant="primary"
+        isConfirming={isIssuing}
+        error={
+          issueError
+            ? { message: errorTextFor(intl, issueError), details: apiErrorTexts(intl, issueError).detailsText ?? undefined }
+            : null
+        }
+        initialFocusRef={noteFieldRef}
+        onConfirm={() => void issueInvitation()}
+        onCancel={() => setIsAsking(false)}
+      >
+        <TextField
+          ref={noteFieldRef}
+          label={intl.formatMessage({ id: 'admin.invitations.noteLabel' })}
+          help={intl.formatMessage({ id: 'admin.invitations.noteHelp' })}
+          value={note}
+          onChange={setNote}
+          isDisabled={isIssuing}
+          maxLength={NOTE_MAX}
+          autoComplete="off"
+        />
+      </ConfirmDialog>
       <ConfirmDialog
         isOpen={revokeTarget !== null}
         title={intl.formatMessage({ id: 'admin.invitations.revokeTitle' })}

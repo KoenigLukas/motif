@@ -2,10 +2,10 @@ import { translation } from '../../catalogTypes';
 import type { libraryPlay as en } from '../en/libraryPlay';
 
 export const libraryPlay = translation<typeof en>()({
-  'libraryPlay.tile.open': '{name} öffnen{state, select, current {, spielt gerade} selected {, ausgewählt} other {}}',
+  'libraryPlay.tile.open': '{name} öffnen{state, select, current {, spielt gerade} paused {, pausiert} selected {, ausgewählt} other {}}',
 
   'libraryPlay.places.label': 'Abspielen in',
-  'libraryPlay.places.state': '{state, select, playing {, spielt} inUse {, in Benutzung} off {, Lautsprecher sind aus} other {}}',
+  'libraryPlay.places.state': '{state, select, playing {, spielt} paused {, pausiert} inUse {, in Benutzung} off {, Lautsprecher sind aus} other {}}',
   'libraryPlay.places.failed': 'Die Orte konnten nicht geladen werden.',
 
   'libraryPlay.reason.inUse': '{place} ist in Benutzung.',
@@ -23,7 +23,7 @@ export const libraryPlay = translation<typeof en>()({
 
   // Outcomes
   'libraryPlay.added':
-    '{name} ist in der Warteschlange in {place}.{skipped, plural, =0 {} one { # Datei ist nicht abspielbar.} other { # Dateien sind nicht abspielbar.}}',
+    '{name} ist in der Warteschlange in {place}.{skipped, plural, =0 {} one { # Song ist nicht abspielbar.} other { # Songs sind nicht abspielbar.}}',
   'libraryPlay.ended': 'Die Musik in {places} ist beendet.',
   'libraryPlay.notStarted': '{name} wurde nicht gestartet.',
   'libraryPlay.endedNotStarted': 'Die Musik in {places} ist beendet, aber {name} wurde nicht gestartet.',

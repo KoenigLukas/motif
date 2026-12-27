@@ -175,6 +175,7 @@ func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 // carries the configured heartbeat period), ADR 0015, NFR-PERM-001 (denial
 // cases)
 func TestRegisterNodeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRegFixture(t, config.Nodes{HeartbeatInterval: config.Duration(7 * time.Second)}, ClientOptions{})
 	certs := newNodeCerts(t)
 	admin, user := f.watch(true), f.watch(false)
@@ -297,6 +298,7 @@ var pairingCodePattern = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP
 // keyed hash stored), NFR-OPS-002 (the code is never logged), NFR-PERM-001
 // (denial cases)
 func TestRequestPairingCodeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	var buf strings.Builder
 	var mu sync.Mutex
 	f := newRegFixture(t, config.Nodes{PairingCodeValidity: config.Duration(5 * time.Minute)}, ClientOptions{Logger: lockedTextLogger(&mu, &buf)})
@@ -368,6 +370,7 @@ func TestRequestPairingCodeWithPostgreSQL(t *testing.T) {
 // credential_already_claimed), NFR-OPS-002 (never logged), NFR-PERM-001
 // (denial cases)
 func TestIssueNodeCredentialWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	var buf strings.Builder
 	var mu sync.Mutex
 	f := newRegFixture(t, config.Nodes{HeartbeatInterval: config.Duration(12 * time.Second)}, ClientOptions{Logger: lockedTextLogger(&mu, &buf)})
@@ -460,6 +463,7 @@ func TestIssueNodeCredentialWithPostgreSQL(t *testing.T) {
 // credential through the pairing exchange, and a heartbeat with it answers
 // adopted), FR-DISC-002
 func TestNodeLifecycleWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newRegFixture(t, config.Nodes{}, ClientOptions{})
 	cert := clientCert(t)
 	node := f.as(cert)
@@ -531,6 +535,7 @@ func (f *regFixture) pendingCount() int {
 // FR-DISC-001 (a known pending, adopted or rejected node, or a concurrent
 // first contact of the same key, is never refused by the cap)
 func TestRegisterNodePendingCapWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	const pendingMax = 3
 	var buf strings.Builder
 	var mu sync.Mutex

@@ -113,6 +113,7 @@ func names(l []speakerJSON) []string {
 // comes from the tracker, the heartbeat time only for administrators),
 // FR-SPKR-001 (room as the caller may see it), IR-SPKR-001
 func TestListAndGetSpeakersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	room := d.room("Ground floor")
@@ -221,6 +222,7 @@ func (f *speakerFixture) reachable(id pgtype.UUID) {
 // no Use 404), IR-SPKR-001, IR-SPKR-002 (400 validation_failed, 401, 403,
 // 404 and 409 rows), NFR-PERM-001 (a refused request changes nothing)
 func TestUpdateSpeakerFieldsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	sp := d.speaker("Kitchen", "adopted", pgtype.UUID{})
@@ -295,6 +297,7 @@ func repeat(s string, n int) string {
 // validation_failed unknown_room, also for a room the caller cannot use), IR-SPKR-002, FR-PERM-004 (users who lose Use through
 // the room change still get the event; users who gain it get it too)
 func TestUpdateSpeakerRoomWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	old, next := d.room("Old"), d.room("New")

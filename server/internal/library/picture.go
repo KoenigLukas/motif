@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
 
 // Limits of the embedded-picture locator (ADR 0064 point 3, NFR-SEC-001).
@@ -71,18 +73,19 @@ func (r *Root) PictureIn(ctx context.Context, f *os.File) (Picture, bool, error)
 
 // pictureError maps the error of a picture scan: the end of ctx is returned
 // as it is (a caller that stores the result must not take it for "no
-// picture"), a failing share is ErrUnavailable, and any other read problem
-// is nil, meaning "no picture".
+// picture"), a failing share is ErrUnavailable and any other read error is
+// returned too, so nothing is remembered after it. A panic of the parser on a
+// malformed file is nil, meaning "no picture".
 func pictureError(ctx context.Context, err error) error {
 	switch {
 	case ctx.Err() != nil, errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err
 	case IsShareError(err):
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
-	case errors.Is(err, ErrUnavailable):
-		return err
+	case errors.Is(err, supervise.ErrPanicked):
+		return nil
 	}
-	return nil
+	return err
 }
 
 // LocatePicture finds the embedded cover of the audio file of size bytes

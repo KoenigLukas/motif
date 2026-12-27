@@ -66,6 +66,7 @@ export interface MockInvitation {
   expiresAtMs: number;
   status: StoredInvitationStatus;
   redeemedBy: string | null;
+  note?: string;
 }
 
 export type StoredLinkStatus = 'valid' | 'revoked' | 'consumed';
@@ -117,6 +118,7 @@ export interface SeedInvitation {
   readonly expiresInMs: number;
   readonly status: StoredInvitationStatus;
   readonly redeemedBy?: string | null;
+  readonly note?: string;
 }
 
 export interface SeedThrottle {
@@ -144,7 +146,25 @@ export interface SeedPhone {
   readonly usedAgoMs: number;
 }
 
+/** A program that holds a device token of a user (FR-AUTH-017). The mock keeps no token. */
+export interface MockDeviceToken {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly createdAtMs: number;
+  readonly lastUsedAtMs: number;
+}
+
+export interface SeedDeviceToken {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly createdAgoMs: number;
+  readonly usedAgoMs: number;
+}
+
 export interface MockWorldSeed {
+  readonly deviceTokens?: readonly SeedDeviceToken[];
   readonly phones?: readonly SeedPhone[];
   readonly accounts: readonly SeedAccount[];
   readonly sessions: readonly SeedAuthSession[];
@@ -152,6 +172,14 @@ export interface MockWorldSeed {
   readonly throttles: readonly SeedThrottle[];
   /** Rooms, speaker groups, user groups (one default) and direct grants (C4.1). */
   readonly permissions: PermissionsSeed;
+}
+
+function removeWhere<T>(list: T[], matches: (item: T) => boolean): void {
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (matches(list[i]!)) {
+      list.splice(i, 1);
+    }
+  }
 }
 
 /* ---------------------------------- the world --------------------------------- */
@@ -166,6 +194,7 @@ export class MockWorld {
   readonly invitations: MockInvitation[] = [];
   readonly links: MockRecoveryLink[] = [];
   readonly phones: MockPhone[] = [];
+  readonly deviceTokens: MockDeviceToken[] = [];
   private readonly throttles = new Map<string, ThrottleEntry>();
   /** Rooms, speaker groups, user groups, grants and the effective-rights evaluator (C4.1). */
   readonly permissions: MockPermissions;
@@ -197,6 +226,15 @@ export class MockWorld {
       })),
       { speakers, accounts: () => this.accounts },
     );
+    for (const token of seed.deviceTokens ?? []) {
+      this.deviceTokens.push({
+        id: token.id,
+        userId: token.userId,
+        name: token.name,
+        createdAtMs: now - token.createdAgoMs,
+        lastUsedAtMs: now - token.usedAgoMs,
+      });
+    }
     for (const phone of seed.phones ?? []) {
       this.phones.push({
         id: phone.id,
@@ -228,6 +266,7 @@ export class MockWorld {
         expiresAtMs: now + invitation.expiresInMs,
         status: invitation.status,
         redeemedBy: invitation.redeemedBy ?? null,
+        ...(invitation.note === undefined ? {} : { note: invitation.note }),
       });
     }
     for (const throttle of seed.throttles) {
@@ -350,6 +389,7 @@ export class MockWorld {
     }
     this.permissions.forgetUser(id);
     this.dropPhones((phone) => phone.userId === id);
+    this.dropDeviceTokens((token) => token.userId === id);
   }
 
   /* ----------------------------------- phones ---------------------------------- */
@@ -372,11 +412,18 @@ export class MockWorld {
   }
 
   dropPhones(matches: (phone: MockPhone) => boolean): void {
-    for (let i = this.phones.length - 1; i >= 0; i -= 1) {
-      if (matches(this.phones[i]!)) {
-        this.phones.splice(i, 1);
-      }
-    }
+    removeWhere(this.phones, matches);
+  }
+
+  /* -------------------------------- device tokens ------------------------------ */
+
+  /** The user's connected programs, most recently used first. */
+  deviceTokensOf(userId: string): MockDeviceToken[] {
+    return this.deviceTokens.filter((token) => token.userId === userId).sort((a, b) => b.lastUsedAtMs - a.lastUsedAtMs);
+  }
+
+  dropDeviceTokens(matches: (token: MockDeviceToken) => boolean): void {
+    removeWhere(this.deviceTokens, matches);
   }
 
   verifyPassword(account: MockAccount, supplied: string): boolean {
@@ -535,6 +582,7 @@ export class MockWorld {
       createdAt: toIso(invitation.createdAtMs),
       expiresAt: toIso(invitation.expiresAtMs),
       state,
+      ...(invitation.note === undefined ? {} : { note: invitation.note }),
       ...(state === 'redeemed' ? { redeemedBy: this.userRef(invitation.redeemedBy) } : {}),
     };
   }
@@ -547,7 +595,7 @@ export class MockWorld {
       .map((entry) => entry.invitation);
   }
 
-  createInvitation(createdBy: string | null): MockInvitation {
+  createInvitation(createdBy: string | null, note?: string): MockInvitation {
     const now = this.now();
     const invitation: MockInvitation = {
       id: newId(now),
@@ -557,6 +605,7 @@ export class MockWorld {
       expiresAtMs: now + INVITATION_LIFETIME_MS,
       status: 'valid',
       redeemedBy: null,
+      ...(note === undefined ? {} : { note }),
     };
     this.invitations.push(invitation);
     return invitation;

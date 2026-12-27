@@ -385,7 +385,7 @@ func (a *seedAPI) inviteAndSignUp(ctx context.Context, admin, acct *seedAccount)
 		_, _ = a.client.LogoutWithResponse(context.WithoutCancel(ctx), withSession)
 	}()
 
-	inv, err := a.client.CreateInvitationWithResponse(ctx, withSession)
+	inv, err := a.client.CreateInvitationWithResponse(ctx, appapi.CreateInvitationJSONRequestBody{}, withSession)
 	if err != nil {
 		return "", fmt.Errorf("create an invitation: %w", err)
 	}

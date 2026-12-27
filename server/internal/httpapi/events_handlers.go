@@ -65,11 +65,14 @@ import (
 // it:
 //
 //   - the client goes away (request context): the subscription is closed;
-//   - the session ends (hub.EndSessions, hub.EndUserSessions): signed_out,
-//     then the stream closes;
+//   - the session or device token ends (hub.EndSessions,
+//     hub.EndUserSessions): signed_out, then the stream closes;
 //   - the keep-alive re-check finds the session deleted or past its refresh
-//     idle lifetime: signed_out, then close. The re-check only reads
-//     (GetStreamSession), so an open stream never extends the session;
+//     idle lifetime, or the device token deleted: signed_out, then close. The
+//     re-check only reads (GetStreamSession), so an open stream never extends
+//     the session. An open stream does count as use of a device token, which
+//     has no lifetime to extend: a program that only listens is not the least
+//     recently used one (GetStreamDeviceToken, deviceTokenUse);
 //   - a frame cannot be written within streamWriteTimeout (a vanished peer);
 //   - the subscriber fell behind (overflow) or the server shuts down: the
 //     stream closes without a frame and the browser reconnects with
@@ -86,7 +89,8 @@ import (
 //
 // # Limits
 //
-// The router admitted the request with a session, and the authenticator took
+// The router admitted the request with a session (or a device token, which
+// counts like one here), and the authenticator took
 // one request from the session's NFR-SEC-001 bucket for it; the stream takes
 // nothing more while it is open. The eleventh open stream of a session (the
 // hub's MaxStreamsPerSession) answers 429 too_many_streams with Retry-After
@@ -288,8 +292,8 @@ func (st *eventStream) aboutOwnRights(ev events.ChangeEvent) bool {
 		ev.ResourceId != nil && [16]byte(*ev.ResourceId) == st.caller.UserID.Bytes
 }
 
-// recheck reads the stream's session. It returns false when the session is
-// gone or past its refresh idle lifetime, and otherwise refreshes the
+// recheck reads the stream's session or device token. It returns false when
+// it is gone or past its refresh idle lifetime, and otherwise refreshes the
 // caller's administrator flag, unless SetUserAdmin changed it during the
 // read. Without a database (unit tests) and when the database cannot be
 // read in time, the session counts as alive.
@@ -300,7 +304,7 @@ func (st *eventStream) recheck() bool {
 	gen := st.sub.AdminGeneration()
 	ctx, cancel := context.WithTimeout(st.ctx, streamRecheckTimeout)
 	defer cancel()
-	row, err := st.s.queries.GetStreamSession(ctx, st.caller.SessionID)
+	alive, isAdmin, err := st.credential(ctx)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return false
@@ -312,11 +316,30 @@ func (st *eventStream) recheck() bool {
 		st.s.log.LogAttrs(st.ctx, level, "event stream session re-check failed",
 			slog.String("code", string(storeErrorCode(st.ctx, err))), slog.String("error", err.Error()))
 		return true
-	case !st.s.now().Before(row.RefreshIdleExpiresAt):
+	case !alive:
 		return false
 	}
-	st.sub.SetAdminIf(gen, row.IsAdmin)
+	st.sub.SetAdminIf(gen, isAdmin)
 	return true
+}
+
+// credential reads the stream's session or device token: whether it is still
+// within its lifetime, and its user's administrator grant. pgx.ErrNoRows
+// means it is gone.
+func (st *eventStream) credential(ctx context.Context) (alive, isAdmin bool, err error) {
+	if st.caller.DeviceToken {
+		row, err := st.s.queries.GetStreamDeviceToken(ctx, st.caller.SessionID)
+		if err != nil {
+			return false, false, err
+		}
+		st.s.tokenUse.record(ctx, st.caller.SessionID, row.LastUsedAt)
+		return true, row.IsAdmin, nil
+	}
+	row, err := st.s.queries.GetStreamSession(ctx, st.caller.SessionID)
+	if err != nil {
+		return false, false, err
+	}
+	return st.s.now().Before(row.RefreshIdleExpiresAt), row.IsAdmin, nil
 }
 
 // eventFrame is one SSE frame: the id line when id is not empty, the event

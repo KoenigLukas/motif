@@ -12,6 +12,9 @@ export function originNameOf(intl: IntlShape, session: Pick<PlaybackSession, 'or
   return session.originName || originNameAfterFailedRead(intl);
 }
 
+/** "Kitchen: the words" for what is told away from its playback; the words alone without a place. */
+export const placed = (place: string | undefined, words: string): string => (place === undefined ? words : `${place}: ${words}`);
+
 /**
  * The origin name of each session (see `originNameOf`), for the bar, the list and the toasts. The
  * sessions argument is kept for the callers; the name comes with each session read.

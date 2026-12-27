@@ -89,7 +89,7 @@ services:
       - -socket=/run/motif-audio/decoder.sock
       - -ffmpeg=/usr/bin/ffmpeg
       - -ffprobe=/usr/bin/ffprobe
-      - -max-procs=16
+      - -max-procs=20
     user: "65532:65532"
     network_mode: none
     volumes:

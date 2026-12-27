@@ -196,7 +196,7 @@ describe('Home', { timeout: 20_000 }, () => {
     });
     expect(await screen.findByText('Speaker group Garden was deleted.', undefined, WAIT)).toBeInTheDocument();
     expect(screen.getByText('Deck did not confirm the stop.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await user.click(screen.getByRole('button', { name: 'Dismiss alert' }));
     expect(screen.queryByText('Speaker group Garden was deleted.')).toBeNull();
   });
 });

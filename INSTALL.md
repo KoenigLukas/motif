@@ -58,16 +58,16 @@ A library without a path is stored by motif itself, and you upload to it in the 
 
 ## 5. Add speakers
 
-A speaker is a Raspberry Pi with Raspberry Pi OS Lite (64-bit, Trixie); the server's own Pi can be one too. Download `motif-node_<version>_arm64.deb` from the [latest release](https://github.com/KoenigLukas/motif/releases/latest) to it and run there:
+A speaker is a Raspberry Pi with Raspberry Pi OS Lite (64-bit, Trixie); the server's own Pi can be one too. Download `motif-node_<version>_arm64.deb` from the [latest release](https://github.com/KoenigLukas/motif/releases/latest). Copy it to the speaker and run there:
 
 ```sh
 sudo apt install ./motif-node_<version>_arm64.deb
 sudo motif-node-setup
 ```
 
-The speaker looks for the server and appears in the administration, where you accept it with the code it prints. If it finds none, give it the address: `sudo motif-node-setup -server https://<the server's IP address>:9443`. A Bluetooth keyboard or mouse stops working on a speaker and loses its pairing; the installation warns when one is paired. Use a USB one or SSH.
+The speaker looks for the server and appears in the administration, where you accept it with the code it prints. Keep the command running until then.
 
-To update a speaker, install the newer package the same way; it keeps its settings. To build the package yourself, run `./toolchain.sh go tool task package` in `node-agent/` on a machine with Docker. To remove the software: `sudo apt remove motif-node`, or `sudo apt purge motif-node` to delete its settings and its pairing too.
+[The speaker guide](SPEAKER.md) has every step, settings, updates, backups and help when something goes wrong.
 
 ## Install with an AI agent
 
@@ -87,7 +87,8 @@ https://github.com/KoenigLukas/motif. Read it completely first.
   and comparing the fingerprint there, and accepting the speaker with its code.
 - Do not open or forward ports, and do not delete data or Docker volumes.
 - At the end, check with "sudo docker compose -p motif ps" that every service
-  is healthy, and tell me the web address, the setup page and the fingerprint.
+  is healthy (announcer has no health check and only shows "Up"),
+  and tell me the web address, the setup page and the fingerprint.
 ```
 
 ## Update
@@ -100,7 +101,9 @@ sudo server/install.sh
 
 Keys, accounts, music and settings stay. `--address` and `--music` are remembered.
 
-The script asks first. Then it saves accounts, speakers, settings and keys in `/var/backups/motif` and keeps the three newest of these files. If the new version does not start, the script brings the previous one back with the saved data and says so. The messages of the failed version are in `/var/backups/motif/last-rollback.log`.
+Afterwards reload motif in every browser tab that is still open: an open tab keeps the old pages.
+
+The script asks first. Then it saves accounts, speakers, settings and keys in `/var/backups/motif` and keeps the three newest of these files. Sometimes a new version also brings a new PostgreSQL, the database program. The script says so before it asks. motif is then off for some minutes while the data moves, and the disk needs room for a second copy of it. If the new version does not start, the script brings the previous one back with the saved data and says so. The messages of the failed version are in `/var/backups/motif/last-rollback.log`.
 
 ## Back up and restore
 

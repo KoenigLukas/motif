@@ -41,18 +41,8 @@
   vertical-align: 1px;
 }
 
-/* A row whose faces lie outside its link: the link reaches over them. */
-.wholeRow {
-  position: relative;
-}
-
-.wholeRow a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
 .pile {
+  flex: none;
   display: flex;
 }
 

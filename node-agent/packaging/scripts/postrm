@@ -2,7 +2,14 @@
 set -e
 
 case "$1" in
+abort-upgrade)
+	# The version that preinst saved was not replaced. Another saved one is still
+	# the way back of the present version, which does not start.
+	saved=$(sed -n 's/^Version: //p' /var/lib/motif-node-previous/package/DEBIAN/control 2>/dev/null) || saved=
+	[ "$saved" != "$2" ] || rm -rf /var/lib/motif-node-previous
+	;;
 remove)
+	rm -rf /var/lib/motif-node-previous
 	# The drop-ins are gone: BlueZ and BlueALSA run as their packages ship them.
 	if [ -d /run/systemd/system ]; then
 		systemctl --system daemon-reload

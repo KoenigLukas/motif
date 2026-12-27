@@ -173,6 +173,7 @@ export function createUserRoutes(ctx: RouteContext): HttpHandler[] {
           return found.response;
         }
         store.getWorld().endAllSessions(found.account.id);
+        store.getWorld().dropDeviceTokens((token) => token.userId === found.account.id);
         store.reconcileAuth();
         return emptyNoContent();
       },

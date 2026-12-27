@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// sessionEndingQueries lists every sqlc query that deletes auth_sessions
-// rows, directly or through the ON DELETE CASCADE from users, with the place
+// sessionEndingQueries lists every sqlc query that deletes auth_sessions or
+// device_tokens rows, directly or through the ON DELETE CASCADE from users, with the place
 // that signals the event hub after its commit, so the deleted sessions'
 // open streams send signed_out and close (CON-APP-002, FR-AUTH-005). A new
 // session-deleting query fails TestSessionEndingQueriesSignalTheHub until it
@@ -22,16 +22,18 @@ var sessionEndingQueries = map[string]string{
 	"DeleteSession":           "logout, refreshSession (reuse or idle expiry): the session's ID",
 	"DeleteUserSession":       "endMySession: the ended session's ID",
 	"DeleteOtherUserSessions": "endMyOtherSessions, changeMyPassword: the IDs it returns",
-	"DeleteAllUserSessions":   "endUserSessions, both recoveries, deleteUser, deleteMyAccount: the IDs it returns",
-	"DeleteUserAccount":       "deleteUser, deleteMyAccount (deleteAccount): DeleteAllUserSessions runs first in the same transaction under the account's FOR UPDATE lock, so the cascade deletes no session",
+	"DeleteAllUserAccess":     "endUserSessions, both recoveries, deleteUser, deleteMyAccount: the IDs it returns",
+	"TrimUserDeviceTokens":    "createDeviceToken: the evicted IDs it returns",
+	"DeleteUserDeviceToken":   "revokeMyDeviceToken, revokeCurrentDeviceToken: the token's ID",
+	"DeleteUserAccount":       "deleteUser, deleteMyAccount (deleteAccount): DeleteAllUserAccess runs first in the same transaction under the account's FOR UPDATE lock, so the cascade deletes no session or device token",
 	"DeleteIdleSessions":      "server.runSessionCleanup: the IDs it returns",
 }
 
 // deletesSessions matches a statement that deletes or truncates
-// auth_sessions or users (whose sessions cascade away,
-// migrations/0001_initial.sql), with an optional ONLY, schema and quotes.
-var deletesSessions = regexp.MustCompile(`(?is)\bDELETE\s+FROM\s+(ONLY\s+)?("?\w+"?\.)?"?(auth_sessions|users)\b` +
-	`|\bTRUNCATE\s+(TABLE\s+)?(ONLY\s+)?(("?\w+"?\.)?"?\w+"?\s*,\s*)*("?\w+"?\.)?"?(auth_sessions|users)\b`)
+// auth_sessions, device_tokens or users (whose sessions and tokens cascade
+// away), with an optional ONLY, schema and quotes.
+var deletesSessions = regexp.MustCompile(`(?is)\bDELETE\s+FROM\s+(ONLY\s+)?("?\w+"?\.)?"?(auth_sessions|device_tokens|users)\b` +
+	`|\bTRUNCATE\s+(TABLE\s+)?(ONLY\s+)?(("?\w+"?\.)?"?\w+"?\s*,\s*)*("?\w+"?\.)?"?(auth_sessions|device_tokens|users)\b`)
 
 var queryName = regexp.MustCompile(`(?m)^--\s*name:\s*(\w+)\s+:\w+`)
 

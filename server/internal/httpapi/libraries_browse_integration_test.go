@@ -90,6 +90,7 @@ func write(t *testing.T, path string, data []byte) {
 // FR-AUDIO-015 (unavailable root is 409), NFR-PERM-001 (denials), FR-APP-016
 // (title and artist tags, ADR 0096)
 func TestBrowseLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	room := d.room("Office")

@@ -4,7 +4,7 @@ import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, type PlaybackSession, type SessionMember, type StopResult } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import { createPortal } from 'react-dom';
-import { Alert, Button, StopResultPanel, type StopResultMember } from '../../components';
+import { Button, Message, type StopResultMember, StopResultPanel } from '../../components';
 import { apiErrorTexts } from '../../errors';
 import { StopIcon } from '../../icons';
 import { StopKey } from './StopKey';
@@ -46,7 +46,7 @@ type StopNotice =
   | { readonly kind: 'error'; readonly message: string };
 
 /**
- * The Stop at the end of the volume row of the session view (stop-playback ST-1 to ST-6, E1 to E3, E7; playback-sessions
+ * The Stop with the keys of the session view (stop-playback ST-1 to ST-6, E1 to E3, E7; playback-sessions
  * PB-14, PB-15). No confirmation. A `200` turns the view to its ended state with the result
  * (confirmed, unconfirmed); a refusal keeps the session, so the panel stays here with Try stop
  * again. Nothing is claimed before the server answered.
@@ -199,13 +199,13 @@ export function SessionStop({
               }}
             />
           ) : notice.kind === 'no_answer' ? (
-            <Alert
+            <Message
               variant="warning"
               title={intl.formatMessage({ id: 'shell.stop.noAnswer' })}
               body={notice.detail ?? undefined}
             />
           ) : (
-            <Alert variant="danger" title={notice.message} />
+            <Message variant="danger" title={notice.message} />
           )}
         </div>,
         noticeHost,
@@ -280,7 +280,7 @@ export function OriginStop({ targetName, sessionId, layout, onPane = false, trai
           />
         </div>
       ) : (
-        <StopOutcomeAlert session={{ id: sessionId }} state={state} showOpenLink={false} />
+        <StopOutcomeAlert state={state} />
       )}
     </>
   );

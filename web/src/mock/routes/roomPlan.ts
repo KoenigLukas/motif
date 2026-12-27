@@ -58,8 +58,8 @@ function outsideProblems(plan: MockRoomPlan, values: Record<string, number>): Co
 }
 
 /**
- * getRoomPlan, putRoomPlan, deleteRoomPlan, setRoomSpeakerPosition, clearRoomSpeakerPosition and
- * the deprecated room-less setSpeakerPosition, clearSpeakerPosition: the room plan operations of A4 (server/docs/internals.md, "Rooms", room plans and speaker positions), against
+ * getRoomPlan, putRoomPlan, deleteRoomPlan, setRoomSpeakerPosition and clearRoomSpeakerPosition:
+ * the room plan operations of A4 (server/docs/internals.md, "Rooms", room plans and speaker positions), against
  * the mock store. Check order as the server does it: path ID, body (schema), then the item lookup
  * (`404`), then the rights (`403`), then the state rules.
  */
@@ -95,32 +95,6 @@ export function createRoomPlanRoutes(ctx: RouteContext): HttpHandler[] {
       return createErrorResponse('forbidden', 'You need Manage on this room.');
     }
     return null;
-  }
-
-  type SpeakerFound =
-    | { readonly speaker: MockSpeaker; readonly roomId: string }
-    | { readonly response: HttpResponse<ErrorResponse> };
-
-  /**
-   * `lockSpeakerForPosition`: unknown speaker or no Use `404`; Use without Manage `403`; no room
-   * `400` (field "", `unknown_room`); a room the caller cannot manage `403`.
-   */
-  function findPositionSpeaker(caller: Caller, speakerId: string): SpeakerFound {
-    const speaker = store.findSpeaker(speakerId);
-    const rights = speaker ? store.rightsOnSpeaker(caller.account, speakerId) : null;
-    if (!speaker || !rights?.use) {
-      return { response: createErrorResponse('not_found') };
-    }
-    if (!rights.manage) {
-      return { response: createErrorResponse('forbidden', 'You need Manage on this speaker.') };
-    }
-    if (speaker.roomId === null) {
-      return { response: validationFailed([{ field: '', problem: 'unknown_room' }]) };
-    }
-    if (!store.rightsOnRoom(caller.account, speaker.roomId).manage) {
-      return { response: createErrorResponse('forbidden', 'You need Manage on the speaker\'s room.') };
-    }
-    return { speaker, roomId: speaker.roomId };
   }
 
   type RoomSpeakerFound =
@@ -294,68 +268,5 @@ export function createRoomPlanRoutes(ctx: RouteContext): HttpHandler[] {
       store.deleteRoomPlanAndEmit(params.roomId);
       return new HttpResponse(null, { status: 204 });
     }),
-
-    http.put<SpeakerParams, never, PlanPosition | ErrorResponse>(
-      endpoint('/speakers/:speakerId/position'),
-      async ({ request, params }) => {
-        const guarded = guard(ctx, request);
-        if ('response' in guarded) {
-          return guarded.response;
-        }
-        const { caller } = guarded;
-        if (!isUuid(params.speakerId)) {
-          return createErrorResponse('invalid_request');
-        }
-        const parsed = await readJsonObject(request);
-        if ('response' in parsed) {
-          return parsed.response;
-        }
-        const { problems, values } = intProblems(parsed.body, ['x', 'y'], 0);
-        if (problems.length > 0) {
-          return validationFailed(problems);
-        }
-        if (await abortedAfterDelay(store, request)) {
-          return HttpResponse.error();
-        }
-        const found = findPositionSpeaker(caller, params.speakerId);
-        if ('response' in found) {
-          return found.response;
-        }
-        const plan = store.getRoomPlan(found.roomId);
-        if (plan === undefined) {
-          return validationFailed([{ field: '', problem: 'required' }]);
-        }
-        const outside = outsideProblems(plan, values);
-        if (outside.length > 0) {
-          return validationFailed(outside);
-        }
-        const position = { x: values.x!, y: values.y! };
-        store.setPositionAndEmit(found.speaker.id, found.roomId, position);
-        return HttpResponse.json<PlanPosition>(position, { status: 200 });
-      },
-    ),
-
-    http.delete<SpeakerParams, never, null | ErrorResponse>(
-      endpoint('/speakers/:speakerId/position'),
-      async ({ request, params }) => {
-        const guarded = guard(ctx, request);
-        if ('response' in guarded) {
-          return guarded.response;
-        }
-        if (!isUuid(params.speakerId)) {
-          return createErrorResponse('invalid_request');
-        }
-        if (await abortedAfterDelay(store, request)) {
-          return HttpResponse.error();
-        }
-        const found = findPositionSpeaker(guarded.caller, params.speakerId);
-        if ('response' in found) {
-          return found.response;
-        }
-        // Cleared, or there was no position (or no plan): 204 either way, an event only when something changed.
-        store.setPositionAndEmit(found.speaker.id, found.roomId, null);
-        return new HttpResponse(null, { status: 204 });
-      },
-    ),
   ];
 }

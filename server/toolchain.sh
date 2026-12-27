@@ -43,6 +43,11 @@ esac
 # engine's own path for the volume.
 for v in motif-go-mod motif-go-cache motif-go-tmp; do docker volume create "$v" >/dev/null; done
 tmp=$(docker volume inspect -f '{{.Mountpoint}}' motif-go-tmp)
+# The temporary folders of the test tasks, in memory: test programs, and many small files that the
+# tests copy and sync. On a slow disk they stall whatever else runs. It uses only what it holds,
+# 0.6 GB at most so far, and is empty whenever no toolchain container runs.
+docker volume create -o type=tmpfs -o device=tmpfs -o o=size=3g,mode=1777 motif-test-tmp >/dev/null
+test_tmp=$(docker volume inspect -f '{{.Mountpoint}}' motif-test-tmp)
 
 # Docker Desktop maps file ownership and offers host.docker.internal; a native
 # Linux engine does neither (TI-057). Ownership goes back to the host user
@@ -62,5 +67,6 @@ if ! docker info -f '{{.OperatingSystem}}' 2>/dev/null | grep -q 'Docker Desktop
 	export MOTIF_TESTCONTAINERS_HOST=localhost
 fi
 
-export MOTIF_REPO="$engine" MOTIF_TMP="$tmp" MOTIF_GIT_COMMON_DIR="$common" MOTIF_GIT_DIR_REL="$rel"
-exec docker compose -f toolchain/compose.yaml run --rm go "$@"
+export MOTIF_REPO="$engine" MOTIF_TMP="$tmp" MOTIF_TEST_TMP="$test_tmp" MOTIF_GIT_COMMON_DIR="$common" MOTIF_GIT_DIR_REL="$rel"
+# A gate run marks its containers, so that it can remove them when it is stopped.
+exec docker compose -f toolchain/compose.yaml run --rm ${MOTIF_RUN_ID:+--label "motif.run=$MOTIF_RUN_ID"} go "$@"

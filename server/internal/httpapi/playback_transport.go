@@ -326,7 +326,8 @@ func (s *appServer) openCurrent(ctx context.Context, op string, t lockedFile, st
 	return s.openAt(ctx, op, t, items, cur, startMs)
 }
 
-// openAt opens items[pos] of t from startMs on (openQueueItem: library,
+// openAt opens items[pos] of t from startMs on (the prepared item when it is
+// this one, takeReady; else openQueueItem: library,
 // probe, decoder; the probe within one check timeout, the decode within the
 // decoder's own, FirstPCMTimeout; transport sized the deadline).
 // openFailure's answers come back as a stepAnswer, and so does a decode that
@@ -334,9 +335,15 @@ func (s *appServer) openCurrent(ctx context.Context, op string, t lockedFile, st
 // comes back as over, its lastItemError, with a stepAnswer the caller
 // replaces by its own answer.
 func (s *appServer) openAt(ctx context.Context, op string, t lockedFile, items []db.ListQueueItemsRow, pos int, startMs int64) (opened openedItem, over *playback.ItemError, err error) {
+	roots := map[pgtype.UUID]*library.Root{}
 	pctx, pcancel := context.WithTimeout(ctx, s.checkTimeout())
 	defer pcancel()
-	opened, err = s.openQueueItem(ctx, pctx, op, t.q, map[pgtype.UUID]*library.Root{}, items[pos], startMs)
+	if startMs == 0 {
+		if opened, ok := s.takeReady(pctx, op, t.q, roots, t.id, items[pos]); ok {
+			return opened, nil, nil
+		}
+	}
+	opened, err = s.openQueueItem(ctx, pctx, op, t.q, roots, items[pos], startMs)
 	if answer := s.openFailure(ctx, op, t.id, pos, err); answer != nil {
 		return openedItem{}, nil, stepAnswer{answer: answer}
 	}
@@ -443,6 +450,7 @@ func (s *appServer) commitTransport(ctx context.Context, op string, tx pgx.Tx, t
 		}
 	}
 	committed = true
+	s.next.Kick(store.UUIDOf(t.id))
 	if queueChanged {
 		s.publish(ctx, events.Changed(events.ResourceQueue, store.UUIDOf(t.id)), aud)
 	}

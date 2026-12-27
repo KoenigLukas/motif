@@ -953,7 +953,7 @@ granted AS (
     JOIN user_sets us ON us.id = g.permission_set_id
     GROUP BY g.library_id
 )
-SELECT l.id, l.name, l.kind, l.root_path, l.expected_mount_source, l.enabled, l.published, l.availability, l.availability_checked_at, l.created_at, l.updated_at, l.server_created, l.writable, COALESCE(gr.can_manage, false)::boolean AS can_manage
+SELECT l.id, l.name, l.kind, l.root_path, l.expected_mount_source, l.enabled, l.published, l.availability, l.availability_checked_at, l.created_at, l.updated_at, l.server_created, l.writable, l.symbol, COALESCE(gr.can_manage, false)::boolean AS can_manage
 FROM audio_libraries l
 LEFT JOIN granted gr ON gr.library_id = l.id
 WHERE l.enabled
@@ -1001,6 +1001,7 @@ func (q *Queries) VisibleLibrariesOfUser(ctx context.Context, arg VisibleLibrari
 			&i.AudioLibrary.UpdatedAt,
 			&i.AudioLibrary.ServerCreated,
 			&i.AudioLibrary.Writable,
+			&i.AudioLibrary.Symbol,
 			&i.CanManage,
 		); err != nil {
 			return nil, err

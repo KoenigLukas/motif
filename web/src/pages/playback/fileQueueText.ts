@@ -35,7 +35,7 @@ export function newerQueueWaitingText(intl: IntlShape, gesture: 'drag' | 'menu')
   });
 }
 
-/** QU-7: "7 files, 4 up next" (from `items` and `currentPosition`). */
+/** QU-7: "7 songs, 4 up next" (from `items` and `currentPosition`). */
 export function countLine(intl: IntlShape, total: number, upNext: number): string {
   return intl.formatMessage({ id: 'playback.queue.count' }, { total, upNext });
 }

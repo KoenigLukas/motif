@@ -37,6 +37,8 @@ interface RowWords {
   readonly tone?: 'quiet' | 'bad';
   /** The control or value at the end: a switch, a button, a slider, a time. It drops below the words when there is no room. */
   readonly end?: ReactNode;
+  /** Something to look at before the arrow, for example the faces of a group; never a control. */
+  readonly glance?: ReactNode;
   readonly menu?: Pick<RowMenuProps, 'label' | 'items' | 'onAction' | 'onOpenChange' | 'isDisabled' | 'triggerProps'>;
   /** What opened from this row, over its whole width, for example the result of a check. */
   readonly below?: ReactNode;
@@ -52,7 +54,7 @@ export type SettingRowProps = RowWords &
   );
 
 /** One row of `SettingRows`. A row that opens something is one large target, with an arrow while no control stands at its end. */
-export function SettingRow({ lead, leadTile = false, title, note, tone, end, menu, below, className, to, onPress, opensRef }: SettingRowProps) {
+export function SettingRow({ lead, leadTile = false, title, note, tone, end, glance, menu, below, className, to, onPress, opensRef }: SettingRowProps) {
   const isOpener = to !== undefined || onPress !== undefined;
   const words = (
     <>
@@ -61,6 +63,7 @@ export function SettingRow({ lead, leadTile = false, title, note, tone, end, men
         <span className={styles.title}>{title}</span>
         {note ? <> <span className={styles.note}>{note}</span></> : null}
       </span>
+      {glance}
       {isOpener && !end ? <ChevronRightIcon size="sm" className={styles.chevron} /> : null}
     </>
   );

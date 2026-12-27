@@ -18,6 +18,7 @@ import (
 // rolled back before mediaLost, so failSource does not wait on its row lock
 // until store.QueryTimeout; review D-8 of FEAT-040.9)
 func TestTransportStoreFailureRollsBackFirstWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 4*time.Second, 4*time.Second)
 	f.rdb.exec(`CREATE FUNCTION refuse_pause() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused pause'; END $$`)
 	f.rdb.exec(`CREATE TRIGGER refuse_pause BEFORE UPDATE ON playback_sessions FOR EACH ROW WHEN (NEW.source_status = 'paused') EXECUTE FUNCTION refuse_pause()`)

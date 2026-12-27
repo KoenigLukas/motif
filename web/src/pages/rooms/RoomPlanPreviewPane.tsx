@@ -1,7 +1,7 @@
 import { useId, useMemo, type ButtonHTMLAttributes, type CSSProperties } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, noClient, type PlaybackSession, type Room, type RoomPlan, type SpeakerRef } from '../../api';
-import { Alert, Link, SectionPane, SkeletonBlock } from '../../components';
+import { ErrorAlert, Link, SectionPane, SkeletonBlock } from '../../components';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useResource } from '../../hooks/useResource';
 import { PencilIcon } from '../../icons';
@@ -148,11 +148,7 @@ function PlanOfRoom({ room }: { readonly room: Room }) {
   });
   if (state.status === 'error') {
     return (
-      <Alert
-        variant="danger"
-        title={intl.formatMessage({ id: 'rooms.detail.planFailed' })}
-        action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: retry }}
-      />
+      <ErrorAlert error={state.error} missing={intl.formatMessage({ id: 'rooms.detail.planFailed' })} onRetry={retry} fills />
     );
   }
   if (state.status !== 'ready') {

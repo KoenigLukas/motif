@@ -141,6 +141,7 @@ func sortedIDs(ids ...pgtype.UUID) []pgtype.UUID {
 // member speakers, Manage stays scoped to the granted item), FR-PERM-011
 // (direct administrator grant), D-014 (Manage implies Use)
 func TestSpeakerRightsGrantPathsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	d := newRightsDB(t)
 	livingRoom, kitchen := d.room("Living room"), d.room("Kitchen")
 	inLiving := d.speaker("Sofa", "adopted", livingRoom)
@@ -249,6 +250,7 @@ func TestSpeakerRightsGrantPathsWithPostgreSQL(t *testing.T) {
 // one grant"), FR-PERM-007 (Scenario "Removing one source of inherited Use
 // preserves other grants")
 func TestRightsFollowGrantAndMembershipChangesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	d := newRightsDB(t)
 	room := d.room("Den")
 	a := d.speaker("A", "adopted", room)
@@ -283,6 +285,7 @@ func newID() pgtype.UUID { return pgtype.UUID{Bytes: uuid.New(), Valid: true} }
 // FR-PERM-003 (user-group grants count), FR-PERM-007 (room Manage gives no
 // speaker Manage), FR-PERM-011 (administrators)
 func TestSpeakerSetRulesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	d := newRightsDB(t)
 	managedRoom, usedRoom, otherRoom := d.room("Managed"), d.room("Used"), d.room("Other")
 	direct := d.speaker("Direct", "adopted", managedRoom)     // direct Manage, room Manage

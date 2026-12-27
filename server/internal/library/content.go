@@ -3,6 +3,7 @@ package library
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -105,14 +106,18 @@ type FolderImage struct {
 	MediaType string
 	// Size is the file size in bytes.
 	Size int64
+	// Unread is set, with or without an image, when a candidate preferred to
+	// the answer could not be opened or read: the answer may change although
+	// the folder does not, so it must not be remembered.
+	Unread bool
 }
 
 // FindFolderImage looks for the image of the folder at folderRel ("" for the
 // root): a file named cover, folder or front (jpg, jpeg or png, any case)
 // that really is a JPEG or PNG by its magic bytes and not over MaxImageBytes.
 // Of several, cover wins over folder over front, then the displayed order. A
-// candidate that fails the content check is skipped. It returns false when
-// there is none. Errors: those of List, ErrUnavailable.
+// candidate that fails the content check or cannot be read is skipped, the
+// latter setting Unread. It returns false when there is none. Errors: those of List, ErrUnavailable.
 func (r *Root) FindFolderImage(ctx context.Context, folderRel string) (FolderImage, bool, error) {
 	if !ValidRel(folderRel) {
 		return FolderImage{}, false, ErrNotFound
@@ -151,12 +156,16 @@ func pickFolderImage(root *os.Root, entries []Entry) (FolderImage, bool) {
 		rb, _ := folderImageRank(b.Name)
 		return ra - rb
 	})
+	unread := false
 	for _, e := range cands {
-		if img, ok := imageOf(root, e); ok {
+		img, ok, err := imageOf(root, e)
+		if ok {
+			img.Unread = unread
 			return img, true
 		}
+		unread = unread || err != nil
 	}
-	return FolderImage{}, false
+	return FolderImage{Unread: unread}, false
 }
 
 // hideFolderImage removes the folder image from a listing: it is no entry
@@ -170,22 +179,33 @@ func hideFolderImage(root *os.Root, entries []Entry) []Entry {
 	return slices.DeleteFunc(entries, func(e Entry) bool { return e.Rel == img.Entry.Rel })
 }
 
-// imageOf checks the content of a candidate, opened confined.
-func imageOf(root *os.Root, e Entry) (FolderImage, bool) {
+// imageOf checks the content of a candidate, opened confined. The error is
+// that the candidate could not be opened or read; content that is no image is
+// none.
+func imageOf(root *os.Root, e Entry) (FolderImage, bool, error) {
 	f, err := openRegular(root, e.Rel)
+	if errors.Is(err, ErrNotFile) {
+		return FolderImage{}, false, nil
+	}
 	if err != nil {
-		return FolderImage{}, false
+		return FolderImage{}, false, err
 	}
 	defer f.Close()
 	fi, err := f.Stat()
-	if err != nil || fi.Size() > MaxImageBytes {
-		return FolderImage{}, false
+	if err != nil {
+		return FolderImage{}, false, err //nolint:wrapcheck // only its presence counts
+	}
+	if fi.Size() > MaxImageBytes {
+		return FolderImage{}, false, nil
 	}
 	head := make([]byte, len(pngMagic))
-	n, _ := io.ReadFull(f, head)
+	n, err := io.ReadFull(f, head)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return FolderImage{}, false, err //nolint:wrapcheck // only its presence counts
+	}
 	typ := ImageType(head[:n])
 	if typ == "" {
-		return FolderImage{}, false
+		return FolderImage{}, false, nil
 	}
-	return FolderImage{Entry: e, MediaType: typ, Size: fi.Size()}, true
+	return FolderImage{Entry: e, MediaType: typ, Size: fi.Size()}, true, nil
 }

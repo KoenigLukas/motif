@@ -89,7 +89,7 @@ type volumeApplied struct {
 	// unreachable are the offline members of a master change: not called, and
 	// reported as failed.
 	unreachable []pgtype.UUID
-	// joining are the targets of a master change whose node may not hold the
+	// joining are the targets whose node may not hold the
 	// session yet: the member is starting, recovering or output_fault.
 	joining map[uuid.UUID]bool
 	// body is the PlaybackSession (master change) or Speaker (individual).
@@ -291,7 +291,7 @@ func (s *appServer) applyVolume(ctx context.Context, op string, c Caller, r volu
 			a.unreachable = append(a.unreachable, m.ID)
 			continue
 		}
-		if !individual && m.MemberStatus != string(appapi.SessionMemberStatusPlaying) {
+		if m.MemberStatus != string(appapi.SessionMemberStatusPlaying) {
 			a.joining[store.UUIDOf(m.ID)] = true
 		}
 		a.targets = append(a.targets, playback.VolumeTarget{
@@ -390,9 +390,9 @@ func (s *appServer) speakerAfterVolume(ctx context.Context, q *db.Queries, c Cal
 // kept in either case (it is the level the user asked for, and the speakers
 // that failed take it with their next authority); the nodes that confirmed
 // already play it, and the failure is never reported as applied. A joining
-// member whose node answers session_not_active is no failure of a master
-// change: it is silent, and its rejoin prepares it at the stored level
-// (FR-PLAY-012, FR-PLAY-013). For a file
+// member whose node answers session_not_active is no failure, of a master or
+// an individual change: it is silent, and its rejoin prepares it at the stored
+// level (FR-PLAY-012, FR-PLAY-013, D-268). For a file
 // session, every target also gets its output level on its media client,
 // whatever its node answered (setMediaVolumes).
 func (s *appServer) sendVolumes(ctx context.Context, op string, a volumeApplied) volumeAnswer {

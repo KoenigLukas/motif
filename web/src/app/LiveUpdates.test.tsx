@@ -11,7 +11,7 @@ import { KITCHEN_PLAYBACK_SESSION, MOCK_IDS, type MockScenarioName } from '../mo
 import { SessionProvider, useSession } from '../session/SessionContext';
 import { createAppIntl } from '../i18n';
 import { ShellLiveViews, backgroundToastsFor } from './ShellLiveViews';
-import { latestLocation, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
+import { failures, latestLocation, mockServerLifecycle, renderMotifApp, WAIT } from '../test/mockApp';
 
 const { server, store, controls } = mockServerLifecycle('live', {
   afterEach: () => {
@@ -38,14 +38,6 @@ function renderApp({ scenario = 'live', path = '/speakers', beforeRender, fetch 
     },
   };
 }
-
-const notice = (): HTMLElement => {
-  const region = document.querySelector<HTMLElement>('[data-connection-notice]');
-  if (region === null) {
-    throw new Error('no connection notice region');
-  }
-  return region;
-};
 
 const openStreams = (): number => controls.getStreamObservation().total;
 const operations = (): string[] => controls.getRequestLog().map((entry) => entry.operationId);
@@ -174,7 +166,7 @@ describe('live updates in the app shell (C2.6)', { timeout: 30_000 }, () => {
     expect(log.filter((name) => name === 'streamEvents')).toHaveLength(2);
     expect(log.indexOf('refreshSession')).toBeGreaterThan(log.indexOf('streamEvents'));
     expect(screen.queryByText(SESSION_ENDED)).not.toBeInTheDocument();
-    expect(notice()).toBeEmptyDOMElement();
+    expect(failures()).toHaveLength(0);
   });
 
   // Verifies: FR-APP-002 (Exception: when the session ends, all sections are replaced by the sign-in screen)

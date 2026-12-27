@@ -51,10 +51,16 @@ const INTEGRATED_TRACE = 'retain-on-failure' as const;
 
 export default defineConfig({
   testDir: './e2e',
+  // A run empties its folder when it starts and ends. The gate runs the mock and the integrated suite
+  // side by side (ADR 0157), so each has its own.
+  outputDir: 'test-results/mock',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // ADR 0019: never retry flaky tests automatically; fix root causes instead.
   retries: 0,
+  // ADR 0062, point 4. Playwright's default is half of the host's CPUs, also where the container may
+  // use fewer. The integrated tests share one admin, who keeps at most 5 sign-in sessions.
+  workers: 4,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // Multi-screen axe and responsive checks start a fresh mock worker for each page.
   timeout: 60_000,
@@ -84,6 +90,7 @@ export default defineConfig({
     {
       // Tests tagged @integrated against the real stack (docs/integration.md); no mock, no webServer.
       name: 'integrated',
+      outputDir: 'test-results/integrated',
       grep: /@integrated/,
       grepInvert: /@stack-control/,
       use: {
@@ -97,6 +104,7 @@ export default defineConfig({
       // Tests that stop the database, restart the server or change shared library fixtures (tag @stack-control). They run one at a
       // time after the integrated project, so they never disturb a test that runs in parallel.
       name: 'integrated-stack-control',
+      outputDir: 'test-results/stack-control',
       grep: /@stack-control/,
       dependencies: ['integrated'],
       fullyParallel: false,

@@ -84,6 +84,7 @@ func uploadWAV() []byte {
 // library-data volume; FR-APP-016 (the listing names the title and artist
 // tags of the fixture library's tagged FLAC, ADR 0096)
 func TestLibraryUploadBrowseDeleteThroughTheStack(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	// The fixture library the stack mounts read-only (compose.sim.yaml).
 	fx := f.admin.send("POST", "/libraries", map[string]any{"name": "Fixture", "kind": "server_folder", "rootPath": "/srv/motif-library/Album"}, nil)

@@ -89,6 +89,10 @@ func start(ctx context.Context) (*environment, error) {
 	defer cancel()
 	ctr, err := postgres.Run(ctx, PostgresImage,
 		postgres.WithDatabase("postgres"),
+		// Its files in memory: every test makes and drops a database of some hundred files, and on a
+		// slow disk that also stalls whatever runs beside the tests. The write-ahead log stays small.
+		testcontainers.WithTmpfs(map[string]string{"/var/lib/postgresql": "rw,size=1g"}),
+		testcontainers.WithCmdArgs("-c", "max_wal_size=128MB", "-c", "min_wal_size=32MB"),
 		postgres.BasicWaitStrategies(),
 	)
 	if err != nil {

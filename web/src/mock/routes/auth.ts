@@ -237,6 +237,7 @@ export function createAuthRoutes(ctx: RouteContext): HttpHandler[] {
         account.password = body.newPassword as string;
         world.revokeLinksOf(account.id);
         world.endAllSessions(account.id);
+        world.dropDeviceTokens((token) => token.userId === account.id);
         store.reconcileAuth();
         const resetCode = world.rotateResetCode(account);
         return HttpResponse.json<ResetCodeOnly>({ resetCode }, { status: 200 });
@@ -289,6 +290,7 @@ export function createAuthRoutes(ctx: RouteContext): HttpHandler[] {
         world.revokeLinksOf(account.id);
         account.password = body.newPassword as string;
         world.endAllSessions(account.id);
+        world.dropDeviceTokens((token) => token.userId === account.id);
         store.reconcileAuth();
         const resetCode = world.rotateResetCode(account);
         return HttpResponse.json<ResetCodeOnly>({ resetCode }, { status: 200 });

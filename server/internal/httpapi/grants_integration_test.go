@@ -158,6 +158,7 @@ func (f *grantsFixture) library(name string, published bool) pgtype.UUID {
 // change nothing; an unknown user is 404; libraries as a fourth kind, D-176),
 // FR-PERM-001 (administrator only), FR-APP-014, D-014 (every item carries Use, manage adds Manage)
 func TestReplaceUserGrantsEqualsSubmittedSetWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGrantsFixture(t)
 	room := f.d.room("Hall")
 	kinds := []struct {
@@ -232,6 +233,7 @@ func TestReplaceUserGrantsEqualsSubmittedSetWithPostgreSQL(t *testing.T) {
 // (Bert's direct Use on "Garage" revoked: his speaker list no longer shows
 // it; Manage added on room "Kitchen": Bert has Manage on it)
 func TestReplacedGrantsTakeEffectWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGrantsFixture(t)
 	one := f.d.speaker("One", "adopted", pgtype.UUID{})
 	garage := f.d.speaker("Garage", "adopted", pgtype.UUID{})
@@ -265,6 +267,7 @@ func TestReplacedGrantsTakeEffectWithPostgreSQL(t *testing.T) {
 // replaceUserGroupGrants (equals the submitted set, 400 for unknown items,
 // 404 for an unknown group, 403 and 401), FR-PERM-001
 func TestUserGroupGrantsReachMembersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGrantsFixture(t)
 	unknownID := pgtype.UUID{Bytes: uuid.MustParse(unknownUserID), Valid: true}
 	s1 := f.d.speaker("One", "adopted", pgtype.UUID{})
@@ -341,6 +344,7 @@ func TestUserGroupGrantsReachMembersWithPostgreSQL(t *testing.T) {
 // with the room), FR-PERM-011 (an administrator has both rights on every
 // item), NFR-PERM-001 (401, 404)
 func TestGetUserRightsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newGrantsFixture(t)
 	patio := f.d.room("Patio")
 	deck := f.d.speaker("Deck", "adopted", patio)

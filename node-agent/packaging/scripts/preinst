@@ -1,0 +1,55 @@
+#!/bin/sh
+# Saves the version that an upgrade replaces, with the node's identity and
+# settings: go-back installs it again when the new one does not start (ADR 0163).
+set -e
+
+SAVED=/var/lib/motif-node-previous
+CONFIG=/etc/motif/motif-node.yaml
+
+# dpkg keeps no package file, so the package is put together from its installed
+# files and dpkg's records. Every step counts: a part is not a way back.
+save() {
+	rm -rf "$SAVED.new"
+	mkdir -m 0700 "$SAVED.new" && mkdir -p "$SAVED.new/package/DEBIAN" || return 1
+	chmod 0755 "$SAVED.new/package" "$SAVED.new/package/DEBIAN" || return 1
+	dpkg-query -L motif-node >"$SAVED.new/files" || return 1
+	while IFS= read -r file; do
+		if [ -d "$file" ] || [ ! -e "$file" ]; then continue; fi
+		cp -p --parents "$file" "$SAVED.new/package" || return 1
+	done <"$SAVED.new/files"
+	for name in md5sums preinst postinst prerm postrm; do
+		file=$(dpkg-query --control-path motif-node "$name") || return 1
+		[ -z "$file" ] || cp -p "$file" "$SAVED.new/package/DEBIAN/$name" || return 1
+	done
+	dpkg-query -s motif-node >"$SAVED.new/status" || return 1
+	# dpkg does not hand out its list of configuration files; an obsolete one has a third field.
+	dpkg-query -W -f '${Conffiles}\n' motif-node >"$SAVED.new/conffiles" || return 1
+	awk 'NF == 2 { print $1 }' "$SAVED.new/conffiles" >"$SAVED.new/package/DEBIAN/conffiles" || return 1
+	awk '/^[^ ]/ { skip = /^(Status|Config-Version|Conffiles):/ } !skip' "$SAVED.new/status" >"$SAVED.new/package/DEBIAN/control" || return 1
+	[ ! -f "$CONFIG" ] || cp -p "$CONFIG" "$SAVED.new/config" || return 1
+	[ ! -d /var/lib/motif-node ] || cp -a /var/lib/motif-node "$SAVED.new/state" || return 1
+	# Found out now and not when it is needed: whether it makes a package.
+	dpkg-deb -Znone --build "$SAVED.new/package" "$SAVED.new/try.deb" >/dev/null || return 1
+	rm "$SAVED.new/try.deb"
+	sync
+	rm -rf "$SAVED" && mv "$SAVED.new" "$SAVED" && sync
+}
+
+# keep <installed version>: whether the saved version must stay. postinst removes
+# it once a version starts, so while it is there, the installed one did not. A
+# saved copy of the installed version itself is old, unless an unpacking that was
+# cut off has changed the installed files.
+keep() {
+	saved=$(sed -n 's/^Version: //p' "$SAVED/package/DEBIAN/control" 2>/dev/null) || return 1
+	[ -n "$saved" ] || return 1
+	[ "$saved" != "$1" ] || dpkg --verify motif-node 2>/dev/null | grep -qv " c $CONFIG\$"
+}
+
+case "$1" in
+upgrade)
+	if ! keep "$2" && ! save; then
+		rm -rf "$SAVED.new" "$SAVED"
+		echo "motif-node: version $2 could not be saved: if the new version does not start, it does not come back by itself" >&2
+	fi
+	;;
+esac

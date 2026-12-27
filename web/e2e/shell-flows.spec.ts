@@ -9,7 +9,7 @@ import {
   fieldByLabel,
   gotoMocked,
 } from './helpers';
-import { sessionBar, showInBar } from './playbackHelpers';
+import { rowEntry, SESSION_IDS, sessionBar, showInBar } from './playbackHelpers';
 
 test.describe('Shell, routing, session lifecycle, and global UI states', () => {
   // Verifies: FR-APP-002
@@ -240,15 +240,19 @@ test('a short desktop window keeps Playing clear of the fade and its last speake
 test('the phone player bar shows the song, a 48 px play button, Next and a raised 44 px Stop on one line', async ({ page, driver }) => {
   test.skip(driver.kind !== 'mock', 'mock scenarios');
   await page.setViewportSize({ width: 360, height: 800 });
-  await gotoMocked(page, '/rooms?mockScenario=queue');
+  // Home has every playback as a card, so there the bar leaves its row of playbacks out.
+  await gotoMocked(page, '/libraries?mockScenario=queue');
   await showInBar(page, 'Patio');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Home/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(rowEntry(page, 'Kitchen')).toHaveCount(0);
   await settle(page);
   const bar = sessionBar(page, 'Patio');
   // Previous is on the page of the playback; below 360 px Next goes too.
   await expect(bar.getByRole('button')).toHaveCount(3);
   const song = bar.getByRole('link', { name: /Patio.*Stadium Lights.*Playing/ });
   const play = bar.getByRole('button', { name: 'Pause playback on Patio' });
-  const next = bar.getByRole('button', { name: /^Play next file/ });
+  const next = bar.getByRole('button', { name: /^Play next song/ });
   const stop = bar.getByRole('button', { name: 'Stop playback on Patio' });
   const [songBox, playBox, nextBox, stopBox] = (await Promise.all([song, play, next, stop].map((part) => part.boundingBox()))).map((box) => box!);
   for (const [box, size] of [[playBox!, 48], [nextBox!, 44], [stopBox!, 44]] as const) {
@@ -263,6 +267,71 @@ test('the phone player bar shows the song, a 48 px play button, Next and a raise
   await expect(stop, 'Stop has a surface of its own').not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.setViewportSize({ width: 340, height: 800 });
   await expect(next).toBeHidden();
+});
+
+// Verifies: FR-PLAY-010 (Stop is not pressed by accident: it stands with the play keys, away from the volume, D-266)
+test('the player bar keeps Stop behind the play keys from 768 px, with and without transport', async ({ page, driver }) => {
+  test.skip(driver.kind !== 'mock', 'mock scenarios');
+  await page.setViewportSize({ width: 768, height: 800 });
+  await gotoMocked(page, '/rooms?mockScenario=queue');
+  // A phone that takes no control leaves the bar without transport.
+  await callMock(page, 'setBluetoothPhone', SESSION_IDS.kitchen, { controls: [] });
+  for (const [place, hasTransport] of [['Patio', true], ['Kitchen', false]] as const) {
+    await showInBar(page, place);
+    const bar = sessionBar(page, place);
+    await expect(bar.getByRole('button', { name: /^(Pause|Resume) playback/ })).toHaveCount(hasTransport ? 1 : 0);
+    // The order of the keys is that of the line, so focus moves as the eye does.
+    await expect(bar.getByRole('button').last()).toHaveAccessibleName(`Stop playback on ${place}`);
+    for (const width of [768, 1024, 1180, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(async () => {
+        const found = await bar.evaluate((element) => {
+          const box = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
+          const frame = element.getBoundingClientRect();
+          const stop = box('button[aria-label^="Stop playback"]')!;
+          const volume = box('[class*="_volume_"]')!;
+          const keys = [...element.querySelectorAll('button')].map((key) => key.getBoundingClientRect());
+          const before = keys.at(-2);
+          const parts = [box('a')!, ...keys, volume, box('[class*="_progress_"]')].filter((part) => part !== undefined);
+          return {
+            apartFromKeys: before === undefined || stop.left - before.right >= 12,
+            apartFromVolume: volume.left - stop.right >= 8,
+            overlaps: parts.filter((one, index) =>
+              parts.slice(index + 1).some((other) =>
+                one.left < other.right - 1 && other.left < one.right - 1 && one.top < other.bottom - 1 && other.top < one.bottom - 1,
+              ),
+            ).length,
+            outside: parts.filter((part) => part.left < frame.left - 1 || part.right > frame.right + 1).length,
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        expect(found).toEqual({ apartFromKeys: true, apartFromVolume: true, overlaps: 0, outside: 0, page: 0 });
+      }, `${place} at ${width} px`).toPass({ timeout: 5_000 });
+    }
+    await page.setViewportSize({ width: 768, height: 800 });
+  }
+});
+
+// Verifies: FR-PLAY-010 (Playing: Stop stands behind the keys, on a phone beside the song, never next to the volume, D-266)
+test('Playing keeps Stop off the volume at every width', async ({ page, driver }) => {
+  test.skip(driver.kind !== 'mock', 'mock scenarios');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const session of [SESSION_IDS.patio, SESSION_IDS.kitchen]) {
+    await gotoMocked(page, `/playback/${session}?mockScenario=queue`);
+    const main = page.getByRole('main');
+    const stop = main.getByRole('button', { name: /^Stop playback/ });
+    const volume = main.locator('[data-region="volume"]');
+    for (const [width, height] of [[1280, 800], [768, 1024], [390, 844], [320, 640]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(async () => {
+        const [stopBox, volumeBox] = await Promise.all([stop.boundingBox(), volume.boundingBox()]);
+        expect(volumeBox!.y - (stopBox!.y + stopBox!.height)).toBeGreaterThanOrEqual(8);
+        expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      }, `${session} at ${width} px`).toPass({ timeout: 5_000 });
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
 });
 
 // Verifies: FR-APP-016, NFR-APP-002 (QU-15: Shuffle and Repeat stand at the ends of the key row wherever there is room for them)
@@ -284,7 +353,6 @@ test('Shuffle and Repeat frame the keys of the bar from 768 px and leave it on a
     const parts = [bar.getByRole('link').first(), ...(await bar.getByRole('button').all())];
     const boxes = (await Promise.all(parts.map((part) => part.boundingBox()))).map((box) => box!);
     expect(boxes).toHaveLength(7);
-    await expect(bar.getByText('Stop', { exact: true }), `the word at ${width} px`).toBeVisible({ visible: width > 1180 });
     boxes.slice(1).forEach((box, index) => {
       expect(box.width, `target at ${width} px`).toBeGreaterThanOrEqual(44);
       expect(box.x, `no overlap at ${width} px`).toBeGreaterThanOrEqual(boxes[index]!.x + boxes[index]!.width - 1);
@@ -307,12 +375,12 @@ test('a disabled playback bar control gets no hover tint', async ({ page, driver
   await settle(page);
   const background = (name: RegExp) =>
     bar.getByRole('button', { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
-  const next = bar.getByRole('button', { name: /^Play next file/ });
+  const next = bar.getByRole('button', { name: /^Play next song/ });
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await next.hover();
-  expect(await background(/^Play next file/)).toBe('rgba(0, 0, 0, 0)');
-  await bar.getByRole('button', { name: /^Previous file/ }).hover();
-  await expect.poll(() => background(/^Previous file/)).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await background(/^Play next song/)).toBe('rgba(0, 0, 0, 0)');
+  await bar.getByRole('button', { name: /^Previous song/ }).hover();
+  await expect.poll(() => background(/^Previous song/)).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 // Verifies: FR-APP-002, NFR-APP-002 (one way back per page: it opens the page it names, the room for somebody who came from it)
@@ -382,5 +450,36 @@ test('a short message covers no control', async ({ page, driver }) => {
     expect(box.x, where).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width, where).toBeLessThanOrEqual(width);
     expect(box.y + box.height, where).toBeLessThanOrEqual(height);
+  }
+});
+
+// Verifies: NFR-APP-002 (A22: messages on top of each other share one width, so glyphs and X buttons line up)
+test('messages on top of each other line up', async ({ page, driver }) => {
+  test.skip(driver.kind !== 'mock', 'mock scenarios');
+  for (const { width, height } of [
+    { width: 430, height: 800 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize({ width, height });
+    await gotoMocked(page, `/speakers/${SPEAKER_IDS.kitchen}?mockScenario=speakers-manage`);
+    const outputs = page.getByRole('radiogroup', { name: 'Output' });
+    const messages = page.locator('[data-messages] > * > *');
+    for (const label of ['HDMI', 'Analog (headphone jack)']) {
+      await outputs.getByText(label, { exact: true }).click();
+      const message = messages.filter({ hasText: `set to ${label}.` });
+      await expect(message).toBeVisible();
+      await message.dispatchEvent('mouseover'); // Held open, as under a pointer.
+    }
+    await settle(page);
+    await expect(messages).toHaveCount(2);
+    const [first, second] = await messages.evaluateAll((all) =>
+      all.map((message) => {
+        const { left, right } = message.getBoundingClientRect();
+        return { left, right };
+      }),
+    );
+    expect(second, `${width} px`).toEqual(first);
+    expect(first!.left, `${width} px`).toBeGreaterThanOrEqual(0);
+    expect(first!.right, `${width} px`).toBeLessThanOrEqual(width);
   }
 });

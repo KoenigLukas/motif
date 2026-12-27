@@ -1,4 +1,3 @@
-import { useIntl } from 'react-intl';
 import { useLatest } from '../../hooks/useTimers';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
@@ -8,9 +7,6 @@ export const KEY_SETTLE_MS = 300;
 export interface VolumeDraft {
   /** What the slider shows: the held or pending value, else the confirmed one. */
   readonly value: number;
-  readonly isSaving: boolean;
-  /** "Setting to 45..." while a request is in flight (CV-2). */
-  readonly savingText: string;
   readonly onChange: (value: number) => void;
   readonly onChangeEnd: (value: number) => void;
   /**
@@ -32,7 +28,7 @@ export interface VolumeDraft {
  * it; afterwards it shows the confirmed value again. One request at a time: a value chosen while one
  * is in flight is sent after the answer. When a send returns a number of seconds (E11, `rate_limited`),
  * later values are held until that wait ends and then the newest one is sent. The handle stays usable
- * while saving (recorded departure from "disabled", so keyboard focus is not lost).
+ * while saving, and nothing says that a value is on its way (D-263).
  *
  * `isDisabled`: the speaker cannot take a level now. A value that was only dragged to goes, because it was
  * never sent. React Aria still calls the handlers of the press when the user lets go; they do nothing then.
@@ -42,10 +38,7 @@ export function useVolumeDraft(
   send: (value: number) => Promise<void | number>,
   isDisabled = false,
 ): VolumeDraft {
-  const intl = useIntl();
   const [draft, setDraft] = useState<number | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [savingValue, setSavingValue] = useState(0);
   const lastInput = useRef<'pointer' | 'keyboard'>('pointer');
   const timer = useRef<number | undefined>(undefined);
   const inFlight = useRef(false);
@@ -94,14 +87,11 @@ export function useVolumeDraft(
       return;
     }
     inFlight.current = true;
-    setSavingValue(value);
-    setIsSaving(true);
     let holdSeconds = 0;
     try {
       holdSeconds = (await sendRef.current(value)) ?? 0;
     } finally {
       inFlight.current = false;
-      setIsSaving(false);
       if (holdSeconds > 0) {
         held.current = true;
         holdTimer.current = window.setTimeout(() => {
@@ -131,8 +121,6 @@ export function useVolumeDraft(
 
   return {
     value: draft ?? confirmed,
-    isSaving,
-    savingText: intl.formatMessage({ id: 'playback.volume.setting' }, { value: savingValue }),
     abandon,
     onChange: (value) => {
       if (disabledRef.current) return;

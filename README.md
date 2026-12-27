@@ -50,9 +50,9 @@ cd motif
 sudo server/install.sh --music /path/to/your/music
 ```
 
-The script checks your machine before it changes anything, downloads motif and starts it. At the end it tells you how to create your account and how to set up your phones and computers. Then add a speaker. **[The installation guide](INSTALL.md)** has every step, updates, backups and help when something goes wrong.
+The script checks your machine before it changes anything, downloads motif and starts it. At the end it tells you how to create your account and how to set up your phones and computers. Then add a speaker. **[The installation guide](INSTALL.md)** has every step, updates, backups and help when something goes wrong; [the speaker guide](SPEAKER.md) has the same for a speaker.
 
-**Updates are safe to try:** the script saves accounts, speakers and settings first and brings the old version back if the new one does not start.
+**Updates are safe to try:** the script saves accounts, speakers and settings first and brings the old version back if the new one does not start. A speaker does the same.
 
 **With an AI agent:** if you use a coding agent that can reach your machine, give it [the text in the guide](INSTALL.md#install-with-an-ai-agent).
 

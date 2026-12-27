@@ -15,11 +15,11 @@ import type { PlaceError } from './usePlaybackPlaces';
 import vhStyles from '../../../components/visuallyHidden.module.css';
 import styles from './SessionSpeakers.module.css';
 
-/** The figure of the place whose music this one plays, one that sounds first; its bars move while it does. */
+/** The figure of the place whose music this one plays, while it sounds. */
 function ElsewhereMark({ playbacks }: { readonly playbacks: readonly PlaybackSession[] }) {
   const sounding = playbacks.find((playback) => sessionWave(playback) === 'moving');
-  const figure = usePlaceFigure((sounding ?? playbacks[0])?.origin.id);
-  return figure ? <FigureBars figure={figure} moving={sounding !== undefined} /> : null;
+  const figure = usePlaceFigure(sounding?.origin.id);
+  return figure && sounding ? <FigureBars figure={figure} /> : null;
 }
 
 /** What stands beside the name of a place that has no level. */

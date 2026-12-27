@@ -35,7 +35,7 @@ describe('Covers in the playback bar and the session view', { timeout: 20_000 },
     // The large cover of the view asks for the stored picture.
     expect(art.getAttribute('src')).toBe(barSrc!.replace('?size=small', ''));
     expect(art.className).toContain('large');
-    // Now playing: the title, the artist as a second line; the queue row of the next file likewise.
+    // Now playing: the title, the artist as a second line; the queue row of the next song likewise.
     expect(within(view as HTMLElement).getByText('Morning Light')).toBeTruthy();
     expect(within(view as HTMLElement).getByText('The Mock Quartet')).toBeTruthy();
     expect(await screen.findByRole('row', { name: /Evening Tide/ }, WAIT)).toHaveTextContent('The Mock Quartet · Uploads / Album');

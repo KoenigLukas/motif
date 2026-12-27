@@ -27,7 +27,7 @@ func (q *Queries) DeleteLibrary(ctx context.Context, id pgtype.UUID) (int64, err
 }
 
 const getLibrary = `-- name: GetLibrary :one
-SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable FROM audio_libraries WHERE id = $1
+SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol FROM audio_libraries WHERE id = $1
 `
 
 func (q *Queries) GetLibrary(ctx context.Context, id pgtype.UUID) (AudioLibrary, error) {
@@ -47,6 +47,7 @@ func (q *Queries) GetLibrary(ctx context.Context, id pgtype.UUID) (AudioLibrary,
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 	)
 	return i, err
 }
@@ -54,14 +55,14 @@ func (q *Queries) GetLibrary(ctx context.Context, id pgtype.UUID) (AudioLibrary,
 const insertLibrary = `-- name: InsertLibrary :one
 INSERT INTO audio_libraries (
     id, name, kind, root_path, expected_mount_source, enabled, published,
-    availability, availability_checked_at, server_created, writable, created_at, updated_at
+    availability, availability_checked_at, server_created, writable, created_at, updated_at, symbol
 ) VALUES (
     $1, $2, $3, $4,
     $5, $6, false,
     $7, $8,
-    $9, $10, $11, $11
+    $9, $10, $11, $11, $12
 )
-RETURNING id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable
+RETURNING id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol
 `
 
 type InsertLibraryParams struct {
@@ -76,6 +77,7 @@ type InsertLibraryParams struct {
 	ServerCreated         bool
 	Writable              bool
 	Now                   time.Time
+	Symbol                *string
 }
 
 // A new library, always unpublished (D-075). server_created: the server made
@@ -93,6 +95,7 @@ func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (A
 		arg.ServerCreated,
 		arg.Writable,
 		arg.Now,
+		arg.Symbol,
 	)
 	var i AudioLibrary
 	err := row.Scan(
@@ -109,6 +112,7 @@ func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (A
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 	)
 	return i, err
 }
@@ -165,7 +169,7 @@ func (q *Queries) LibraryQueueSessions(ctx context.Context, id pgtype.UUID) ([]p
 
 const listLibraries = `-- name: ListLibraries :many
 
-SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable FROM audio_libraries
+SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol FROM audio_libraries
 ORDER BY lower(name), id
 `
 
@@ -195,6 +199,7 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]AudioLibrary, error) {
 			&i.UpdatedAt,
 			&i.ServerCreated,
 			&i.Writable,
+			&i.Symbol,
 		); err != nil {
 			return nil, err
 		}
@@ -207,7 +212,7 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]AudioLibrary, error) {
 }
 
 const listReadableLibraries = `-- name: ListReadableLibraries :many
-SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable FROM audio_libraries
+SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol FROM audio_libraries
 WHERE published AND enabled AND availability = 'available'
 ORDER BY lower(name), id
 `
@@ -237,6 +242,7 @@ func (q *Queries) ListReadableLibraries(ctx context.Context) ([]AudioLibrary, er
 			&i.UpdatedAt,
 			&i.ServerCreated,
 			&i.Writable,
+			&i.Symbol,
 		); err != nil {
 			return nil, err
 		}
@@ -249,7 +255,7 @@ func (q *Queries) ListReadableLibraries(ctx context.Context) ([]AudioLibrary, er
 }
 
 const lockLibrary = `-- name: LockLibrary :one
-SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable FROM audio_libraries WHERE id = $1 FOR UPDATE
+SELECT id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol FROM audio_libraries WHERE id = $1 FOR UPDATE
 `
 
 // Reads a library and holds its row lock until the transaction ends, so a
@@ -272,6 +278,7 @@ func (q *Queries) LockLibrary(ctx context.Context, id pgtype.UUID) (AudioLibrary
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 	)
 	return i, err
 }
@@ -287,7 +294,7 @@ FROM old
 WHERE a.id = old.id
 RETURNING a.id, a.name, a.kind, a.root_path, a.expected_mount_source, a.enabled, a.published,
           a.availability, a.availability_checked_at, a.created_at, a.updated_at,
-          a.server_created, a.writable,
+          a.server_created, a.writable, a.symbol,
           old.published AS was_published
 `
 
@@ -310,6 +317,7 @@ type PublishLibraryRow struct {
 	UpdatedAt             time.Time
 	ServerCreated         bool
 	Writable              bool
+	Symbol                *string
 	WasPublished          bool
 }
 
@@ -333,6 +341,7 @@ func (q *Queries) PublishLibrary(ctx context.Context, arg PublishLibraryParams) 
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 		&i.WasPublished,
 	)
 	return i, err
@@ -353,7 +362,7 @@ WHERE a.id = old.id
   AND a.expected_mount_source IS NOT DISTINCT FROM $6
 RETURNING a.id, a.name, a.kind, a.root_path, a.expected_mount_source, a.enabled, a.published,
           a.availability, a.availability_checked_at, a.created_at, a.updated_at,
-          a.server_created, a.writable,
+          a.server_created, a.writable, a.symbol,
           old.availability AS was_availability, old.writable AS was_writable
 `
 
@@ -381,6 +390,7 @@ type SetLibraryAvailabilityRow struct {
 	UpdatedAt             time.Time
 	ServerCreated         bool
 	Writable              bool
+	Symbol                *string
 	WasAvailability       string
 	WasWritable           bool
 }
@@ -416,6 +426,7 @@ func (q *Queries) SetLibraryAvailability(ctx context.Context, arg SetLibraryAvai
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 		&i.WasAvailability,
 		&i.WasWritable,
 	)
@@ -432,9 +443,10 @@ SET name = $1,
     availability = $6,
     availability_checked_at = $7,
     writable = $8,
-    updated_at = $9
-WHERE id = $10
-RETURNING id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable
+    symbol = $9,
+    updated_at = $10
+WHERE id = $11
+RETURNING id, name, kind, root_path, expected_mount_source, enabled, published, availability, availability_checked_at, created_at, updated_at, server_created, writable, symbol
 `
 
 type UpdateLibraryParams struct {
@@ -446,6 +458,7 @@ type UpdateLibraryParams struct {
 	Availability          string
 	AvailabilityCheckedAt *time.Time
 	Writable              bool
+	Symbol                *string
 	Now                   time.Time
 	ID                    pgtype.UUID
 }
@@ -461,6 +474,7 @@ func (q *Queries) UpdateLibrary(ctx context.Context, arg UpdateLibraryParams) (A
 		arg.Availability,
 		arg.AvailabilityCheckedAt,
 		arg.Writable,
+		arg.Symbol,
 		arg.Now,
 		arg.ID,
 	)
@@ -479,6 +493,7 @@ func (q *Queries) UpdateLibrary(ctx context.Context, arg UpdateLibraryParams) (A
 		&i.UpdatedAt,
 		&i.ServerCreated,
 		&i.Writable,
+		&i.Symbol,
 	)
 	return i, err
 }

@@ -16,7 +16,6 @@ import { originNameOf } from './originNames';
 import { OriginSymbol } from './OriginSymbol';
 import type { ReceivedSession } from './FileSessionStale';
 import { SESSION_SLOTS, type SessionSlotContext } from './PlaybackSessionSlots';
-import { PlaybackLevelMark } from './player/PlaybackBarSong';
 import { PlainPlayer } from './player/PlainPlayer';
 import { QueueLines, SheetKey } from './player/PlayerKeys';
 import { PlayerSheet } from './player/PlayerSheet';
@@ -232,6 +231,7 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
   const [openSheet, setOpenSheet] = useState<'speakers' | 'queue' | null>(null);
   const sheet = isPhone ? openSheet : null;
   const { host: speakersHost, attach: attachSpeakers } = useMovableHost(undefined);
+  const { host: stopHost, attach: attachStop } = useMovableHost(undefined);
   const { host: queueHost, attach: attachQueue } = useMovableHost(styles.queue);
   const [stopNotices, setStopNotices] = useState<HTMLElement | null>(null);
   const [libraryHost, setLibraryHost] = useState<HTMLElement | null>(null);
@@ -239,7 +239,7 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
   const [endedBy, setEndedBy] = useState<EndedReason | null>(null);
   const [stopResult, setStopResult] = useState<StopResult | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  // Queue QU-5: this tab's Next at the last file was accepted; the end that follows is "finished".
+  // Queue QU-5: this tab's Next at the last song was accepted; the end that follows is "finished".
   const [finishing, setFinishing] = useState(false);
   // Queue QU-6: the last file was over when the end was seen.
   const { byItself, note, markStopped, reasonNow } = useOwnEnd();
@@ -401,7 +401,6 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
               }}
             />
           </span>
-          {ended ? null : <PlaybackLevelMark session={session} />}
         </>
       ) : (
         intl.formatMessage({ id: 'playback.session.heading' })
@@ -416,7 +415,7 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
           {liveRegion}
           {title}
           {state.status === 'error' ? (
-            <ErrorAlert error={state.error} onRetry={resource.retry} />
+            <ErrorAlert error={state.error} onRetry={resource.retry} fills />
           ) : (
             <SkeletonList
               statusText={intl.formatMessage({ id: 'playback.list.loading' })}
@@ -437,7 +436,8 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
         <div className={styles.player} data-ended="">
           {liveRegion}
           {title}
-          {stopResult && slots.stopResult ? (
+          {/* The speakers are listed only when one of them did not stop. */}
+          {stopResult?.members.some(({ result }) => result !== 'confirmed') && slots.stopResult ? (
             slots.stopResult({
               result: stopResult,
               originName,
@@ -497,6 +497,7 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
     markUnconfirmed: (ids, incarnation) => setUnconfirmed({ ids, incarnation }),
     announce: (text) => setAnnouncement((shown) => repeatable(shown, text)),
     isPhone,
+    attachStop,
     keyStart: isPhone ? (
       <SheetKey
         icon={<SpeakerCabinet />}
@@ -558,10 +559,10 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
             {intl.formatMessage({ id: 'playback.session.stoppingWait' })}
           </p>
         ) : null}
+        {createPortal(slots.stop?.(context, stopNotices), stopHost)}
         <div ref={setStopNotices} className={styles.stopNotices} />
         <div className={styles.volumeRow}>
           <div data-region="volume">{volume}</div>
-          {slots.stop?.(context, stopNotices)}
         </div>
       </div>
 

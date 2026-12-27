@@ -216,6 +216,41 @@ describe('folders with subfolders (D-251)', () => {
   });
 });
 
+describe('startPlayback of a song with continueFolder', () => {
+  const startSong = (source: object) =>
+    call('startPlayback', 'POST', '/playback/sessions', {
+      target: { kind: 'room', id: MOCK_IDS.atticRoom },
+      source: { kind: 'file', libraryId: MUSIC, itemId: item(MUSIC, 'Rock', 'Night Drive.ogg'), ...source },
+    });
+  const queuedBy = async (source: object) => {
+    const session = (await startSong(source)).body as PlaybackSession;
+    return { names: queueOf(await getQueue(session.id)).items.map((entry) => entry.fileName), limited: session.file?.limited };
+  };
+
+  // Verifies: FR-AUDIO-014 (the songs after a pressed one, in the order named, D-264)
+  it.each([
+    ['nothing more without the field', {}, ['Night Drive.ogg'], undefined],
+    ['the later files of its folder', { continueFolder: true }, ['Night Drive.ogg', 'Stadium Lights.m4a'], undefined],
+    ['up to the limit', { continueFolder: true, limit: 1 }, ['Night Drive.ogg'], true],
+    ['up to a limit that counts an unplayable file', { continueFolder: true, limit: 2, itemId: 'cut' }, ['a.mp3'], true],
+  ])('queues %s', async (_, { limit, ...source }: { continueFolder?: boolean; limit?: number; itemId?: string }, names, limited) => {
+    if (limit !== undefined) store.libraries.queueLimit = limit;
+    if (source.itemId === 'cut') {
+      store.libraries.addEntries(MUSIC, null, [
+        { type: 'folder', name: 'Cut', children: [{ type: 'file', name: 'a.mp3' }, { type: 'file', name: 'bad.mp3', supported: false }, { type: 'file', name: 'c.mp3' }] },
+      ]);
+      source.itemId = item(MUSIC, 'Cut', 'a.mp3');
+    }
+    expect(await queuedBy(source)).toEqual({ names, limited });
+  });
+
+  // Verifies: FR-AUDIO-014 (the field is a boolean)
+  it('refuses a continueFolder that is no boolean', async () => {
+    allowInvalidRequests();
+    expect((await startSong({ continueFolder: 'yes' })).status).toBe(400);
+  });
+});
+
 describe('editQueue', () => {
   // Verifies: FR-AUDIO-014, FR-AUDIO-013, IR-AUDIO-003; append a file and a folder
   it('appends a file and the supported files of a folder with a new revision and events', async () => {

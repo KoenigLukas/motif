@@ -1,39 +1,15 @@
-/* Raised like a paused Play and smaller than it: clearly a key, and the gem stays Play's (ADR 0124). */
+/* One of the play keys: plain, so the gem stays Play's (ADR 0124). */
 .key.key {
   flex: none;
   width: 44px;
   height: 44px;
   min-width: 44px;
   min-height: 44px;
+  border-radius: 50%;
   color: var(--motif-ink);
 }
 
 .key svg {
   width: 22px;
   height: 22px;
-}
-
-.word {
-  display: none;
-}
-
-@media (min-width: 1181px) {
-  .withWord.withWord {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: auto;
-    /* As wide while it waits for its answer. */
-    min-width: 5.75rem;
-    padding-inline: 12px 16px;
-    border-radius: var(--motif-radius-full);
-  }
-
-  .word {
-    display: inline;
-    font-size: 0.9375rem;
-    font-weight: var(--motif-font-weight-semibold);
-    white-space: nowrap;
-  }
 }

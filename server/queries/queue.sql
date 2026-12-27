@@ -23,13 +23,18 @@ FOR SHARE;
 -- Writes the queue of a file session: item i of the arrays at position i
 -- (0-based), all from one library, each with its place in the order without
 -- shuffle (FR-AUDIO-014), and its title and artist tags (empty: none,
--- D-228). The arrays have the same length.
+-- D-228). The arrays have the same length. They are unnested side by side: a
+-- subscript walks its text array from the start, for every row again.
 INSERT INTO queue_items (session_id, position, library_id, item_ref, file_name, title, artist, cover_ref, original_position)
-SELECT sqlc.arg(session_id)::uuid, (i - 1)::integer, sqlc.arg(library_id)::uuid,
-       (sqlc.arg(item_refs)::text[])[i], (sqlc.arg(file_names)::text[])[i],
-       NULLIF((sqlc.arg(titles)::text[])[i], ''), NULLIF((sqlc.arg(artists)::text[])[i], ''),
-       NULLIF((sqlc.arg(cover_refs)::text[])[i], ''), (sqlc.arg(original_positions)::integer[])[i]
-FROM generate_subscripts(sqlc.arg(item_refs)::text[], 1) AS i;
+SELECT sqlc.arg(session_id)::uuid, i.position, sqlc.arg(library_id)::uuid, i.item_ref, i.file_name,
+       NULLIF(i.title, ''), NULLIF(i.artist, ''), NULLIF(i.cover_ref, ''), i.original_position
+FROM (
+    SELECT generate_series(0, cardinality(sqlc.arg(item_refs)::text[]) - 1)::integer AS position,
+           unnest(sqlc.arg(item_refs)::text[]) AS item_ref, unnest(sqlc.arg(file_names)::text[]) AS file_name,
+           unnest(sqlc.arg(titles)::text[]) AS title, unnest(sqlc.arg(artists)::text[]) AS artist,
+           unnest(sqlc.arg(cover_refs)::text[]) AS cover_ref,
+           unnest(sqlc.arg(original_positions)::integer[]) AS original_position
+) AS i;
 
 -- name: StartFileSessionQueue :one
 -- Marks the queue of an activating file session: revision 0, the first item
@@ -78,14 +83,19 @@ WHERE session_id = sqlc.arg(session_id) AND position > sqlc.arg(position)::integ
 -- arrays (1-based) at first_position + i - 1. The arrays have the same
 -- length. Items may come from different libraries. An empty title, artist
 -- or item error is none, so a rewritten item keeps the tags and the error it
--- had.
+-- had. Unnested side by side for the reason given at InsertQueueItems.
 INSERT INTO queue_items (session_id, position, library_id, item_ref, file_name, title, artist, cover_ref, original_position, item_error)
-SELECT sqlc.arg(session_id)::uuid, sqlc.arg(first_position)::integer + i - 1,
-       (sqlc.arg(library_ids)::uuid[])[i], (sqlc.arg(item_refs)::text[])[i], (sqlc.arg(file_names)::text[])[i],
-       NULLIF((sqlc.arg(titles)::text[])[i], ''), NULLIF((sqlc.arg(artists)::text[])[i], ''),
-       NULLIF((sqlc.arg(cover_refs)::text[])[i], ''), (sqlc.arg(original_positions)::integer[])[i],
-       NULLIF((sqlc.arg(item_errors)::text[])[i], '')
-FROM generate_subscripts(sqlc.arg(item_refs)::text[], 1) AS i;
+SELECT sqlc.arg(session_id)::uuid, sqlc.arg(first_position)::integer + i.position, i.library_id, i.item_ref, i.file_name,
+       NULLIF(i.title, ''), NULLIF(i.artist, ''), NULLIF(i.cover_ref, ''), i.original_position, NULLIF(i.item_error, '')
+FROM (
+    SELECT generate_series(0, cardinality(sqlc.arg(item_refs)::text[]) - 1)::integer AS position,
+           unnest(sqlc.arg(library_ids)::uuid[]) AS library_id,
+           unnest(sqlc.arg(item_refs)::text[]) AS item_ref, unnest(sqlc.arg(file_names)::text[]) AS file_name,
+           unnest(sqlc.arg(titles)::text[]) AS title, unnest(sqlc.arg(artists)::text[]) AS artist,
+           unnest(sqlc.arg(cover_refs)::text[]) AS cover_ref,
+           unnest(sqlc.arg(original_positions)::integer[]) AS original_position,
+           unnest(sqlc.arg(item_errors)::text[]) AS item_error
+) AS i;
 
 -- name: SetQueueItemErrors :exec
 -- Sets the item error of the items at positions (D-207): the code of an item

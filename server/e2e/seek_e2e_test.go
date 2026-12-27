@@ -4,6 +4,8 @@ package e2e
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -43,9 +45,11 @@ func (f *playbackFixture) resumeHearing(sid, mc string) {
 
 // Verifies: FR-AUDIO-017, IR-AUDIO-003 (seekPlayback on the real decoder: a seek while paused keeps the session
 // paused at the new position and the resume plays from there; a seek to the last second of the first file ends
-// it early and the second tone follows)
-// Expected run time: about 90 s for the stack and 20 s for the files.
+// it early and the second tone follows; ADR 0165: in a session that goes on by itself the server takes an
+// item it had prepared)
+// Expected run time: about 90 s for the stack and 30 s for the files.
 func TestFileSeek(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	sp := f.addSpeaker("Seek speaker")
 	lib := f.newLibrary("Seek library")
@@ -54,7 +58,7 @@ func TestFileSeek(t *testing.T) {
 	f.uploadTone(lib, folder, "tone-659hz-24bit.wav", "02-659.wav")
 
 	sid, mc := f.startFileOK(sp, lib, folder)
-	defer f.release(sp, sid)
+	defer func() { f.release(sp, sid) }()
 	f.awaitCapture(mc, heardWithin, "the first tone", func(pcm []byte) bool { return runsAre(pcm, minToneWindows, 587) })
 
 	// Paused: the answer stays paused at the chosen position, one incarnation step.
@@ -85,5 +89,16 @@ func TestFileSeek(t *testing.T) {
 	f.awaitCapture(mc, heardWithin, "the second tone after the seek", func(pcm []byte) bool {
 		runs := runFreqs(toneRuns(pcm, minToneWindows))
 		return len(runs) > 0 && runs[len(runs)-1] == 659
+	})
+
+	// Around the queue again and again: a change of song comes every 3 s, so a slow look misses one, not all.
+	f.release(sp, sid)
+	sid, _ = f.startFileOK(sp, lib, folder)
+	f.admin.want(f.admin.send("PUT", "/playback/sessions/"+sid+"/repeat", map[string]any{"incarnation": f.incarnationOf(sid), "mode": "all"}, nil),
+		http.StatusOK, "", "setPlaybackRepeat")
+	waitFor(t, heardWithin, "a prepared item taken by the server", func() bool {
+		return slices.ContainsFunc(f.logLines("server"), func(l string) bool {
+			return strings.Contains(l, "prepared item taken") && strings.Contains(l, sid)
+		})
 	})
 }

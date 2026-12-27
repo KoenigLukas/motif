@@ -32,6 +32,14 @@ var RuleAvatar = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
 const RuleLoginRequestUsernameMinLength = 1
 const RuleLoginRequestUsernameMaxLength = 64
 
+// RuleDeviceTokenRequestUsername...: /components/schemas/DeviceTokenRequest/properties/username
+const RuleDeviceTokenRequestUsernameMinLength = 1
+const RuleDeviceTokenRequestUsernameMaxLength = 64
+
+// RuleDeviceTokenRequestName...: /components/schemas/DeviceTokenRequest/properties/name
+const RuleDeviceTokenRequestNameMinLength = 1
+const RuleDeviceTokenRequestNameMaxLength = 100
+
 // RuleResetCodeRecoveryRequestUsername...: /components/schemas/ResetCodeRecoveryRequest/properties/username
 const RuleResetCodeRecoveryRequestUsernameMinLength = 1
 const RuleResetCodeRecoveryRequestUsernameMaxLength = 64
@@ -47,8 +55,18 @@ const RuleMeSessionCountMaximum = 5
 // RuleAuthSessionDeviceLabel...: /components/schemas/AuthSession/properties/deviceLabel
 const RuleAuthSessionDeviceLabelMaxLength = 100
 
+// RuleDeviceTokenName...: /components/schemas/DeviceToken/properties/name
+const RuleDeviceTokenNameMaxLength = 100
+
 // RuleRememberedPhoneName...: /components/schemas/RememberedPhone/properties/name
 const RuleRememberedPhoneNameMaxLength = 100
+
+// RuleInvitationCreateNote...: /components/schemas/InvitationCreate/properties/note
+const RuleInvitationCreateNoteMinLength = 1
+const RuleInvitationCreateNoteMaxLength = 100
+
+// RuleInvitationNote...: /components/schemas/Invitation/properties/note
+const RuleInvitationNoteMaxLength = 100
 
 // RuleInvitationState...: /components/schemas/Invitation/properties/state
 var RuleInvitationStateEnum = []string{"valid", "expired", "revoked", "redeemed"}
@@ -130,6 +148,9 @@ var RulePlaybackSummaryStateEnum = []string{"idle", "starting", "playing", "busy
 
 // RuleSourceKind...: /components/schemas/SourceKind
 var RuleSourceKindEnum = []string{"bluetooth", "file", "spotify"}
+
+// RuleAddPlaybackTargetRequestTakeOverSessionIds...: /components/schemas/AddPlaybackTargetRequest/properties/takeOverSessionIds
+const RuleAddPlaybackTargetRequestTakeOverSessionIdsMaxItems = 100
 
 // RuleIncarnationBindingIncarnation...: /components/schemas/IncarnationBinding/properties/incarnation
 const RuleIncarnationBindingIncarnationMinimum = 0

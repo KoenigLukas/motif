@@ -82,6 +82,7 @@ func (f *speakerFixture) roomCount(name string) int {
 // IR-ROOM-002 (400, 401, 403, 409), NFR-PERM-001 (denials). DR-ROOM-001
 // (an optional symbol from the fixed set; omitted or null stores none)
 func TestCreateRoomWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	existing := d.room("Office")
@@ -144,6 +145,7 @@ func TestCreateRoomWithPostgreSQL(t *testing.T) {
 // FR-ROOM-004 (members with online state, other rooms' speakers absent),
 // IR-ROOM-001, IR-ROOM-002 (400 on a malformed ID, 401), NFR-PERM-001
 func TestListAndGetRoomsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	patio := d.room("Patio")
@@ -215,6 +217,7 @@ func TestListAndGetRoomsWithPostgreSQL(t *testing.T) {
 // kept when omitted, cleared by null, an unknown value refused, Manage needed,
 // a symbol-only change re-read like a rename)
 func TestUpdateRoomWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	patio := d.room("Patio")
@@ -343,6 +346,7 @@ func TestUpdateRoomWithPostgreSQL(t *testing.T) {
 // the room read), IR-ROOM-002, NFR-PERM-001. FR-ROOM-009 (stop the room's
 // session first) waits for A5: no session can exist yet.
 func TestDeleteRoomWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	patio := d.room("Patio")

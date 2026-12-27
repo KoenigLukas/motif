@@ -85,6 +85,7 @@ type services struct {
 	sessions    *playback.Registry
 	deadlines   *playback.Deadlines
 	itemEnds    *playback.ItemEnds
+	nextItems   *playback.Preparations
 	endRetries  *playback.EndRetries
 	presence    *jobs.PlaybackPresence
 	lapses      *playback.Lapses
@@ -152,10 +153,10 @@ func Run(ctx context.Context, opts Options) error {
 	serveErr := startServers(set)
 	addrs := reportServing(log, set)
 	stopAnnouncer := func() {}
-	// Announce the Client API only now that it is ready; a failure is logged,
-	// never fatal (FR-DISC-006, ADR 0042).
+	// Announce the Client API and the App API only now that the server is ready;
+	// a failure is logged, never fatal (FR-DISC-006, FR-DISC-008, ADR 0042).
 	if tcp, ok := addrs.ClientAPI.(*net.TCPAddr); ok && cfg.Discovery.Enabled {
-		announcer := discovery.New(discovery.Options{InstanceName: cfg.Discovery.InstanceName, Port: tcp.Port, Logger: logging.Component(opts.Logger, "discovery")})
+		announcer := discovery.New(discovery.Options{InstanceName: cfg.Discovery.InstanceName, Port: tcp.Port, Origin: cfg.PublicOrigin, Logger: logging.Component(opts.Logger, "discovery")})
 		if err := announcer.Start(ctx); err != nil {
 			log.Warn("discovery not started", slog.String("error", err.Error()))
 		}
@@ -297,6 +298,7 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 	// that ended, the end of a session whose source failed (FR-AUDIO-017,
 	// ADR 0073 point 5). The media bridge's ends go to it (BrowserOptions).
 	sv.itemEnds = playback.NewItemEnds()
+	sv.nextItems = playback.NewPreparations(playback.PreparationDelay)
 	sv.presence = jobs.NewPlaybackPresence(jobs.PresenceOptions{
 		Pool: pool, Liveness: liveness, Events: hub, Deadlines: sv.deadlines,
 		Logger: logging.Component(opts.Logger, "playback"),
@@ -315,6 +317,8 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 		Timeout: cfg.Library.CheckTimeout.Std(),
 		Logger:  logging.Component(opts.Logger, "library"),
 		Refused: library.NewRefusedRoots(cfg.SpeakerLogs.Directory, cfg.Audio.FIFODir, filepath.Dir(cfg.Audio.DecoderSocket)),
+		Probes:  library.NewProbeMemory(),
+		Covers:  library.NewCoverMemory(),
 	}
 	// The covers of the libraries' newest albums (ADR 0141): the browser
 	// listener asks for looks and shows the results, a job does the looks.
@@ -443,6 +447,7 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 			Deadlines:          sv.deadlines,
 			DeadlineStore:      jobs.SessionDeadlines{Queries: sv.queries, RuntimeID: sv.runtimeID},
 			ItemEnds:           sv.itemEnds,
+			NextItems:          sv.nextItems,
 			EndRetries:         sv.endRetries,
 			Rejoin:             func(id uuid.UUID) { sv.rejoin.Trigger(id) },
 			Library:            sv.libraryOpts,
@@ -489,6 +494,7 @@ func startJobs(jobCtx context.Context, pool *pgxpool.Pool, sv *services, library
 	})
 	job(playbackLog, "session deadlines", func(ctx context.Context) { sv.deadlines.Run(ctx, time.Now, playbackLog) })
 	job(playbackLog, "item ends", func(ctx context.Context) { sv.itemEnds.Run(ctx, time.Now, playbackLog) })
+	job(playbackLog, "next items", func(ctx context.Context) { sv.nextItems.Run(ctx, playbackLog) })
 	job(playbackLog, "end retries", func(ctx context.Context) { sv.endRetries.Run(ctx, playbackLog) })
 	job(playbackLog, "authority lapses", sv.lapses.Run)
 	job(logging.Component(opts.Logger, "nodes"), "pending expiry", func(ctx context.Context) {

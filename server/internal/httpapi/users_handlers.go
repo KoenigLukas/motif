@@ -351,7 +351,7 @@ func (s *appServer) DeleteUser(ctx context.Context, req appapi.DeleteUserRequest
 }
 
 // accountGone is what a committed account deletion changed, for
-// accountDeleted: the ended sessions, the invitations that named the account
+// accountDeleted: the ended sessions and device tokens, the invitations that named the account
 // and the user groups it belonged to.
 type accountGone struct {
 	sessions, invitations, groups []pgtype.UUID
@@ -378,7 +378,7 @@ func (s *appServer) deleteAccount(ctx context.Context, q *db.Queries, userID pgt
 	for _, g := range refs {
 		gone.groups = append(gone.groups, g.ID)
 	}
-	if gone.sessions, err = q.DeleteAllUserSessions(ctx, userID); err != nil {
+	if gone.sessions, err = q.DeleteAllUserAccess(ctx, userID); err != nil {
 		return fail(err)
 	}
 	if gone.invitations, err = q.DetachUserInvitations(ctx, userID); err != nil {
@@ -408,9 +408,9 @@ func (s *appServer) accountDeleted(ctx context.Context, userID pgtype.UUID, gone
 	}
 }
 
-// EndUserSessions ends every session of an account at once, the caller's
-// own included (FR-AUTH-005, FR-APP-008): both tokens of each session stop
-// working on the next request. An unknown ID answers 404 not_found. The
+// EndUserSessions ends every session and device token of an account at once,
+// the caller's own included (FR-AUTH-005, FR-AUTH-017, FR-APP-008): their
+// tokens stop working on the next request. An unknown ID answers 404 not_found. The
 // account row is locked like a sign-in locks it, so a sign-in running at
 // the same time ends up either ended or after this call.
 func (s *appServer) EndUserSessions(ctx context.Context, req appapi.EndUserSessionsRequestObject) (appapi.EndUserSessionsResponseObject, error) {
@@ -432,7 +432,7 @@ func (s *appServer) EndUserSessions(ctx context.Context, req appapi.EndUserSessi
 	} else if err != nil {
 		return s.storeFailure(ctx, "endUserSessions", err), nil
 	}
-	ended, err := q.DeleteAllUserSessions(dctx, target)
+	ended, err := q.DeleteAllUserAccess(dctx, target)
 	if err != nil {
 		return s.storeFailure(ctx, "endUserSessions", err), nil
 	}

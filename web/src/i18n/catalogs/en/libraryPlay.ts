@@ -2,10 +2,10 @@ import type { AreaMessages } from '../../catalogTypes';
 
 /** Starting music from the Library (FEAT-162, D-244). */
 export const libraryPlay = {
-  'libraryPlay.tile.open': 'Open {name}{state, select, current {, playing} selected {, chosen} other {}}',
+  'libraryPlay.tile.open': 'Open {name}{state, select, current {, playing} paused {, paused} selected {, chosen} other {}}',
 
   'libraryPlay.places.label': 'Play in',
-  'libraryPlay.places.state': '{state, select, playing {, playing} inUse {, in use} off {, speakers are off} other {}}',
+  'libraryPlay.places.state': '{state, select, playing {, playing} paused {, paused} inUse {, in use} off {, speakers are off} other {}}',
   'libraryPlay.places.failed': 'The places could not be loaded.',
 
   'libraryPlay.reason.inUse': '{place} is in use.',
@@ -23,7 +23,7 @@ export const libraryPlay = {
 
   // Outcomes
   'libraryPlay.added':
-    '{name} is in the queue in {place}.{skipped, plural, =0 {} one { # file cannot be played.} other { # files cannot be played.}}',
+    '{name} is in the queue in {place}.{skipped, plural, =0 {} one { # song cannot be played.} other { # songs cannot be played.}}',
   'libraryPlay.ended': 'The music in {places} has ended.',
   'libraryPlay.notStarted': '{name} did not start.',
   'libraryPlay.endedNotStarted': 'The music in {places} has ended, but {name} did not start.',

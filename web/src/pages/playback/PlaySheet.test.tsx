@@ -111,7 +111,7 @@ describe('C5.4 play sheet', { timeout: 20_000 }, () => {
     const chosen = within(dialog).getByRole('group', { name: 'Chosen from the library' });
     await waitFor(() => expect(chosen).toHaveTextContent('with all folders inside'), { timeout: 10_000 });
     await user.click(startButton(dialog, 'Play'));
-    expect(await screen.findByText('Only the first 5,000 files are in the queue.', {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByText('Only the first 5,000 songs are in the queue.', {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   // Verifies: FR-PLAY-006 (Some members offline)

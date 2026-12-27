@@ -38,6 +38,7 @@ func (c *countingDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.
 // item), FR-PERM-011 (administrators), FR-SPKR-001 (the room only with Use
 // on it): a list gives each item the rights that reading it alone gives
 func TestListedRightsEqualSingleReadsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	den, attic := d.room("Den"), d.room("Attic")
@@ -107,6 +108,7 @@ func TestListedRightsEqualSingleReadsWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PERM-004 (the lists within the caller's rights cost the same
 // number of queries however many speakers, rooms and groups they hold)
 func TestListQueryCountIsIndependentOfItemsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	add := func(from, to int) {

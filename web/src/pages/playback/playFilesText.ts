@@ -72,7 +72,7 @@ export function choiceDetail(intl: IntlShape, choice: PlayChoice): string {
     hasFolders ? intl.formatMessage({ id: 'playback.files.withFolders' }) : '',
     isCounted && count > 0 ? intl.formatMessage({ id: 'playback.files.count' }, { count }) : '',
     isCounted && skipped > 0 ? intl.formatMessage({ id: 'playback.files.skipped' }, { count: skipped }) : '',
-    choice.kind === 'file' || choice.sort === 'default' ? '' : intl.formatMessage({ id: 'playback.files.order' }, { sort: choice.sort }),
+    choice.sort === 'default' ? '' : intl.formatMessage({ id: 'playback.files.order' }, { sort: choice.sort }),
   ]
     .filter((part) => part !== '')
     .join(' \u00b7 ');

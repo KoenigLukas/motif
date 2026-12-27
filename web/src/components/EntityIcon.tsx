@@ -100,8 +100,8 @@ const SYMBOL_ICONS: Record<EntitySymbol, ComponentType<NamedIconProps>> = {
 export interface EntityIconProps extends NamedIconProps {
   kind: EntityKind;
   /**
-   * The given room or speaker group (ADR 0118): its chosen symbol, else the one suggested by its
-   * name, else the kind's own icon. Leave it out for a section (navigation, a list's heading, an
+   * The given room, speaker group or library (ADR 0118, D-269): its chosen symbol, else the one suggested by
+   * its name (not for a library), else the kind's own icon. Leave it out for a section (navigation, a list's heading, an
    * empty state, a rights category), which keeps the house and the layers.
    */
   entity?: SymbolBearer | undefined;
@@ -120,7 +120,9 @@ export function EntityIcon({ kind, section = false, entity, ...props }: EntityIc
   if (kind === 'speaker' && !section) {
     return <SpeakerCabinet size={props.size} className={props.className} />;
   }
-  const symbol = entity && (kind === 'room' || kind === 'speakerGroup') ? shownSymbol(entity, kind) : null;
+  // The name of a library suggests nothing: without a chosen symbol it shows its records.
+  const symbol =
+    entity === undefined ? null : kind === 'library' ? (entity.symbol ?? null) : kind === 'room' || kind === 'speakerGroup' ? shownSymbol(entity, kind) : null;
   if (symbol) {
     const Drawn = SYMBOL_ICONS[symbol];
     return <Drawn data-entity={kind} data-symbol={symbol} {...props} />;

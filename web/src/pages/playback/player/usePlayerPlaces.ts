@@ -6,6 +6,9 @@ export function useIsPhonePlayer(): boolean {
   return useMediaQuery('(max-width: 767.98px)');
 }
 
+/** Ref of a place that shows a movable region while it is mounted. */
+export type AttachPlace = (place: HTMLElement | null) => (() => void) | undefined;
+
 /**
  * An element of its own that a region is portaled into. Whoever has room attaches it (a pane, an open
  * sheet); without a place it waits outside the page, and the region keeps its state and its requests.
@@ -13,7 +16,7 @@ export function useIsPhonePlayer(): boolean {
 export function useMovableHost(className: string | undefined): {
   readonly host: HTMLElement;
   /** Ref of the place that shows the region now. */
-  readonly attach: (place: HTMLElement | null) => (() => void) | undefined;
+  readonly attach: AttachPlace;
 } {
   const [host] = useState(() => {
     const element = document.createElement('div');

@@ -167,13 +167,14 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
     setPending(null);
   };
 
-  const add = ({ key, target }: Request, takeOver: boolean) =>
+  /** `confirmed`: the playbacks the user was asked about; no other one loses speakers. */
+  const add = ({ key, target }: Request, confirmed: readonly string[] | null) =>
     run(key, async () => {
       if (!api) return;
       const result = await callApi(() =>
         api.client.POST('/playback/sessions/{sessionId}/targets', {
           params: { path: { sessionId: session.id } },
-          body: { target, takeOver },
+          body: confirmed ? { target, takeOver: true, takeOverSessionIds: [...confirmed] } : { target, takeOver: false },
         }),
       );
       if (!late.isSameUser()) return;
@@ -191,7 +192,7 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
         const sessionIds = error.details.sessionIds ?? [];
         if (sessionIds.length === 0) show(key, error, { kind: 'inUse' });
         // Nobody is left to ask once the view has gone: the refusal is told instead.
-        else if (!takeOver && late.isHere()) setAsked({ key, sessionIds });
+        else if (late.isHere()) setAsked({ key, sessionIds });
         else show(key, error);
         return;
       }
@@ -229,13 +230,13 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
   const toggle = (row: PlaceRow) => {
     if (question || row.action === null || row.blocked !== null) return;
     const request: Request = { key: row.key, target: { kind: row.kind, id: row.id } };
-    void (row.action === 'add' ? add(request, false) : takeOut(request));
+    void (row.action === 'add' ? add(request, null) : takeOut(request));
   };
   const confirm = () => {
-    if (!question) return;
+    if (!question || !asked) return;
     const { key, kind, id } = question.row;
     setAsked(null);
-    void add({ key, target: { kind, id } }, true);
+    void add({ key, target: { kind, id } }, asked.sessionIds);
   };
   const cancel = () => setAsked(null);
 

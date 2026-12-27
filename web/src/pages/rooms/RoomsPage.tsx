@@ -2,7 +2,7 @@ import { useIntl } from 'react-intl';
 import { useId, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Button, EmptyState, EntityIcon, ErrorAlert, Link, PageHeader, Pane, SearchField, SkeletonBlock, SkeletonList } from '../../components';
+import { Button, EmptyState, EntityIcon, ErrorAlert, Link, Message, PageHeader, Pane, SearchField, SkeletonBlock, SkeletonList } from '../../components';
 import { usePlaySheet } from '../playback/PlaySheet';
 import { NowPane } from '../shared/NowPane';
 import { PlaceCard, type HomePlace } from '../shared/PlaceCard';
@@ -151,24 +151,21 @@ export function RoomsPage() {
           ) : null}
         </div>
         {warning ? (
-          <Alert
+          <Message
             variant="warning"
             title={warning.title}
             body={warning.lines.join(' ')}
-            action={{
-              label: intl.formatMessage({ id: 'common.action.dismiss' }),
-              onPress: () => {
-                setWarning(null);
-                void navigate('/rooms', { replace: true, state: null });
-              },
+            onDismiss={() => {
+              setWarning(null);
+              void navigate('/rooms', { replace: true, state: null });
             }}
           />
         ) : null}
         {failed.length === 3 ? (
-          <ErrorAlert error={failed[0]!.error} onRetry={retry} />
+          <ErrorAlert error={failed[0]!.error} onRetry={retry} fills />
         ) : (
           failed.map(({ kind, error, retry: retryList }) => (
-            <ErrorAlert key={kind} error={error} title={intl.formatMessage({ id: `home.error.${kind}` })} onRetry={retryList} />
+            <ErrorAlert key={kind} error={error} missing={intl.formatMessage({ id: `home.error.${kind}` })} onRetry={retryList} fills />
           ))
         )}
         {stale?.failure ? <ErrorAlert error={stale.failure} onRetry={stale.retry} /> : null}

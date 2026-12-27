@@ -69,8 +69,8 @@ export function PlaybackCover({
 }
 
 /**
- * The mark of a place that plays: its own figure as five small bars, which move while its music sounds and
- * rest while it is paused (ADR 0144). Left out where the picture beside it shows the hills, so for a
+ * The mark of a place that plays: its own figure as five small moving bars (ADR 0144), only while its music
+ * sounds (ADR 0160). Left out where the picture beside it shows the hills, so for a
  * playback without a cover; one whose image fails to load keeps both. Decorative: the words beside it say the state, with or without the mark.
  */
 export function PlaybackLevelMark({
@@ -82,7 +82,6 @@ export function PlaybackLevelMark({
   readonly besideHills?: boolean;
 }) {
   const figure = usePlaceFigure(session.origin.id);
-  const wave = sessionWave(session);
-  if (figure === null || wave === 'flat' || (besideHills && sessionCoverUrl(session) === null)) return null;
-  return <FigureBars figure={figure} moving={wave === 'moving'} className={styles.mark} />;
+  if (figure === null || sessionWave(session) !== 'moving' || (besideHills && sessionCoverUrl(session) === null)) return null;
+  return <FigureBars figure={figure} className={styles.mark} />;
 }

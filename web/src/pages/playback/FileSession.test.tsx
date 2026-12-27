@@ -1,10 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MOCK_IDS, type MockScenarioName } from '../../mock/scenarios';
 import { createStreamEmitter } from '../shared/liveStreamTesting';
 import { mockServerLifecycle, renderPage, WAIT } from '../../test/mockApp';
+import type { PlaybackSession } from '../../api';
+import { useSession, useWishedPlayback } from '../../session/SessionContext';
+import { FileSession } from './FileSession';
 import { PlaybackSessionPage } from './PlaybackSessionPage';
 
 /** Unsubscribes the request listeners of `recordNextBodies`, run after each test. */
@@ -30,10 +34,32 @@ function renderAt(scenario: MockScenarioName, sessionId: string = PATIO) {
   return renderPage(`/playback/${sessionId}`, { '/playback/:sessionId': <PlaybackSessionPage /> });
 }
 
+const nothing = () => undefined;
+
+/** The file view on a playback as it was first drawn: the page never draws what the server answers later. */
+function FileSessionNeverDrawnAgain({ drawn }: { readonly drawn: PlaybackSession }) {
+  const [first] = useState(drawn);
+  const session = useWishedPlayback(first);
+  return (
+    <FileSession
+      context={{
+        session, originName: 'Patio', headingId: 'patio', isStarter: false, refresh: nothing, setSession: nothing, endAfterStop: nothing,
+        markGone: nothing, markEnded: nothing, markFinishing: nothing, markStopRefused: nothing, markUnconfirmed: nothing, announce: nothing,
+      }}
+    />
+  );
+}
+
+function PatioNeverDrawnAgain() {
+  const { sessions, wishes } = useSession();
+  const drawn = sessions.find((session) => session.id === PATIO);
+  return drawn ? <FileSessionNeverDrawnAgain drawn={wishes.confirmed(drawn)} /> : null;
+}
+
 async function openPatio(scenario: MockScenarioName = 'queue') {
   renderAt(scenario);
   await screen.findByRole('heading', { level: 1, name: 'Playback on Patio' }, WAIT);
-  await screen.findByText(/^File \d of \d$/, undefined, WAIT);
+  await screen.findByText(/^Song \d of \d$/, undefined, WAIT);
 }
 
 const main = () => screen.getByRole('main');
@@ -133,10 +159,10 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
         { once: true },
       ),
     );
-    await user.click(await button('Play next file on Patio'));
+    await user.click(await button('Play next song on Patio'));
     await waitFor(() => expect(liveRegionText()).toContain('The playback moved on to A Night in Tunisia.flac.'), WAIT);
     expect(posts('nextQueueItem')).toBe(0);
-    expect(within(nowPlaying()).getByText('File 4 of 6')).toBeInTheDocument();
+    expect(within(nowPlaying()).getByText('Song 4 of 6')).toBeInTheDocument();
   });
 
   /** The page has been open for `ms` since its last read; `played`: the server's position moved as far. */
@@ -181,12 +207,12 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     const user = userEvent.setup();
     await openPatio();
     staleOnce('next', () => setRepeatElsewhere('all'));
-    await user.click(await button('Play next file on Patio'));
-    await within(nowPlaying()).findByText('File 4 of 6', undefined, WAIT);
+    await user.click(await button('Play next song on Patio'));
+    await within(nowPlaying()).findByText('Song 4 of 6', undefined, WAIT);
     elapse(60_000, 60_000);
     staleOnce('next', () => controls.bumpIncarnation(PATIO));
-    await user.click(await button('Play next file on Patio'));
-    await within(nowPlaying()).findByText('File 5 of 6', undefined, WAIT);
+    await user.click(await button('Play next song on Patio'));
+    await within(nowPlaying()).findByText('Song 5 of 6', undefined, WAIT);
     expect(posts('nextQueueItem')).toBe(2);
   });
 
@@ -197,8 +223,8 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     const bodies = recordNextBodies();
     // Another user reorders (same count): Next still applies, so it is sent again with the new revision.
     staleOnce('next', () => controls.editQueueElsewhere(PATIO, { op: 'move', fromPosition: 4, toPosition: 5 }), 'stale_queue_revision');
-    await user.click(await button('Play next file on Patio'));
-    await within(nowPlaying()).findByText('File 4 of 6', undefined, WAIT);
+    await user.click(await button('Play next song on Patio'));
+    await within(nowPlaying()).findByText('Song 4 of 6', undefined, WAIT);
     await waitFor(() => expect(bodies).toHaveLength(2));
     const [first, second] = bodies as [{ queueRevision?: number }, { queueRevision?: number }];
     expect(typeof first.queueRevision).toBe('number');
@@ -219,7 +245,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
       'stale_queue_revision',
     );
     const bodies = recordNextBodies();
-    await user.click(await button('Play next file on Patio'));
+    await user.click(await button('Play next song on Patio'));
     await screen.findByText('The playback changed while you were looking at it.', undefined, WAIT);
     expect(bodies).toHaveLength(1);
     expect(screen.queryByText('Playback finished.')).not.toBeInTheDocument();
@@ -267,7 +293,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     expect(repeat).toHaveFocus();
     expect(posts('setRepeatMode')).toBe(3);
     // No track change: the same file at the same place, nothing said about it.
-    expect(within(nowPlaying()).getByText('File 3 of 6')).toBeInTheDocument();
+    expect(within(nowPlaying()).getByText('Song 3 of 6')).toBeInTheDocument();
     expect(liveRegionText()).not.toContain('Now playing');
   });
 
@@ -295,6 +321,27 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     expect(repeat).toHaveAttribute('data-repeat', 'one');
   });
 
+  // Verifies: FR-AUDIO-017, FR-APP-016 (BUG-118: an answer counts for the next press before it is drawn)
+  it('sends a second Repeat with the first answer while the page still draws the old state', async () => {
+    renderPage('/rooms', { '/rooms': <PatioNeverDrawnAgain /> }, { scenario: 'queue' });
+    const modes: string[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.put(`*${SESSION_PATH}/repeat`, async ({ request }) => {
+        modes.push(((await request.clone().json()) as { mode: string }).mode);
+        if (modes.length === 1) await held;
+        return undefined;
+      }),
+    );
+    const repeat = await screen.findByRole('button', { name: /^Repeat is off/ }, WAIT);
+    await userEvent.click(repeat);
+    await userEvent.click(repeat);
+    release();
+    await waitFor(() => expect(store.getPlaybackSessions().find((s) => s.id === PATIO)?.file?.repeatMode).toBe('one'), WAIT);
+    expect(modes).toEqual(['all', 'one']);
+  });
+
   // Verifies: FR-AUDIO-017, FR-APP-006 (QU-5: Next ends the playback only when its key said so)
   it('does not end the playback with a Next pressed under a Repeat that is refused', async () => {
     const user = userEvent.setup();
@@ -308,20 +355,20 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
       }),
     );
     await user.click(await button('Repeat is off on Patio. Switch to repeat all'));
-    await user.click(await button('Play next file on Patio'));
+    await user.click(await button('Play next song on Patio'));
     release();
     await within(main()).findByText(/Something went wrong on the server/, undefined, WAIT);
-    await button('Finish playback on Patio: there is no next file');
+    await button('Finish playback on Patio: there is no next song');
     expect(posts('nextQueueItem')).toBe(0);
   });
 
   // Verifies: FR-AUDIO-017 (Next at end)
-  it('QU-5 Next at the last file reads "Finish playback", ends the playback and says "Playback finished."', async () => {
+  it('QU-5 Next at the last song reads "Finish playback", ends the playback and says "Playback finished."', async () => {
     const user = userEvent.setup();
     await openPatio('queue-last-item');
     await live.whenOpen();
-    const finish = await button('Finish playback on Patio: there is no next file');
-    expect(within(nowPlaying()).queryByText(/This is the last file/)).not.toBeInTheDocument();
+    const finish = await button('Finish playback on Patio: there is no next song');
+    expect(within(nowPlaying()).queryByText(/This is the last song/)).not.toBeInTheDocument();
     await user.click(finish);
     await screen.findByText('Playback finished.', undefined, WAIT);
     expect(screen.getByRole('heading', { level: 1, name: 'Playback on Patio' })).toBeInTheDocument();
@@ -330,7 +377,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
   });
 
   // Verifies: FR-AUDIO-017 (Natural end)
-  describe('QU-6 the last file ends by itself', () => {
+  describe('QU-6 the last song ends by itself', () => {
     const FINISHED = 'Playback finished.';
     const GONE = 'This playback has ended or is no longer available to you.';
     const LENGTH = 60_000;
@@ -363,7 +410,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     const queue = within(main()).getByRole('region', { name: 'Queue' });
     expect(await within(queue).findAllByText('Music / Jazz / Live', undefined, WAIT)).toHaveLength(3);
     const skipped = within(queue).getByRole('row', {
-      name: 'Skipped: it could not be read, Night Drive.ogg, file 2 of 6',
+      name: 'Skipped: it could not be read, Night Drive.ogg, song 2 of 6',
     });
     expect(within(skipped).getByText('Skipped: it could not be read')).toBeInTheDocument();
     expect(within(skipped).getByText('Music / Rock')).toBeInTheDocument();
@@ -401,7 +448,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
   // Verifies: IR-AUDIO-003, FR-AUDIO-017 (a chosen song, queue unchanged)
   it('a press on a song is sent once more after a stale incarnation when the queue is the same', async () => {
     const bodies = await pressStale(() => controls.bumpIncarnation(PATIO), 0);
-    await within(nowPlaying()).findByText('File 1 of 6', undefined, WAIT);
+    await within(nowPlaying()).findByText('Song 1 of 6', undefined, WAIT);
     expect(bodies).toHaveLength(2);
     const [first, second] = bodies as [{ queueRevision: number; incarnation: number }, { queueRevision: number; incarnation: number }];
     expect(second.queueRevision).toBe(first.queueRevision);
@@ -414,7 +461,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     const bodies = await pressStale(() => controls.editQueueElsewhere(PATIO, { op: 'remove', position: 3 }), 4);
     await screen.findByText('The queue below is the current one. Nothing was played.', undefined, WAIT);
     expect(bodies).toHaveLength(1);
-    expect(within(nowPlaying()).getByText('File 3 of 5')).toBeInTheDocument();
+    expect(within(nowPlaying()).getByText('Song 3 of 5')).toBeInTheDocument();
   });
 
   // Verifies: FR-AUDIO-017 (a chosen song that cannot be opened changes nothing)
@@ -424,7 +471,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     controls.failQueueItem(PATIO, 3, 'corrupt');
     const queue = within(main()).getByRole('region', { name: 'Queue' });
     await user.click(await queueRow(queue, 3));
-    expect(await within(queue).findByText("This file can't be played.", undefined, WAIT)).toBeInTheDocument();
+    expect(await within(queue).findByText("This song can't be played.", undefined, WAIT)).toBeInTheDocument();
     expect(within(queue).getByText('Nothing was changed.')).toBeInTheDocument();
     expect(await queueRow(queue, 2)).toHaveAttribute('aria-current', 'true');
   });
@@ -441,22 +488,33 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     expect(screen.queryByText('This playback has already ended.')).not.toBeInTheDocument();
   });
 
+  // Verifies: FR-PLAY-007
+  it('D-270 names the folder of the current song beside its library', async () => {
+    const user = userEvent.setup();
+    await openPatio();
+    const queue = within(main()).getByRole('region', { name: 'Queue' });
+    await user.click(await queueRow(queue, 0));
+    expect(await within(main()).findByText('Music · Rock', undefined, WAIT)).toBeInTheDocument();
+    await user.click(await queueRow(queue, 3));
+    expect(await within(main()).findByText('Music · Live', undefined, WAIT)).toBeInTheDocument();
+  });
+
   it('QU-13 a failing source: "Source failed", no transport, Stop stays', async () => {
     await openPatio();
     await live.whenOpen();
     controls.setSessionState(PATIO, { sourceStatus: 'source_error' });
-    await screen.findByText('Playback ended because a file could not be read.', undefined, WAIT);
-    expect(within(main()).queryByRole('button', { name: /Pause playback|Play next file/ })).not.toBeInTheDocument();
+    await screen.findByText('Playback ended because a song could not be read.', undefined, WAIT);
+    expect(within(main()).queryByRole('button', { name: /Pause playback|Play next song/ })).not.toBeInTheDocument();
     expect(within(main()).getByRole('button', { name: 'Stop playback on Patio' })).toBeInTheDocument();
     expect(within(main()).getByText('Source failed')).toBeInTheDocument();
   });
 
   // Verifies: FR-APP-003 (Rights change while the page is open)
   it('QU-14 no right: the session answers 404 and the page is "Page not found" with no file control', async () => {
-    renderAt('queue');
     server.use(
       http.get(`*${SESSION_PATH}`, () => HttpResponse.json(errorBody('not_found', 'Not found.'), { status: 404 })),
     );
+    renderAt('queue');
     await screen.findByRole('heading', { level: 1, name: 'Page not found' }, WAIT);
     // The shell's dock may still control another listed session; the page itself has no file control.
     expect(within(main()).queryByRole('button', { name: /Pause playback/ })).not.toBeInTheDocument();
@@ -571,7 +629,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
       staleOnce('seek', () => controls.advanceQueue(PATIO));
       (await slider()).focus();
       await user.keyboard('{End}');
-      await within(nowPlaying()).findByText('File 4 of 6', undefined, WAIT);
+      await within(nowPlaying()).findByText('Song 4 of 6', undefined, WAIT);
       await screen.findByText('The playback changed while you were looking at it.', undefined, WAIT);
       expect(posts('seekPlayback')).toBe(1);
     });
@@ -589,7 +647,7 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
       );
       (await slider()).focus();
       await user.keyboard('{PageUp}');
-      await screen.findByText('This file cannot be moved within, because its length is not known.', undefined, WAIT);
+      await screen.findByText('This song cannot be moved within, because its length is not known.', undefined, WAIT);
       await shownAt('1:23');
     });
 

@@ -27,10 +27,6 @@ export interface VolumeSliderProps {
   isDisabled?: boolean;
   /** Reason shown as text under a disabled slider. */
   disabledReason?: string;
-  /** True while the request is in flight: shows "Saving..." next to the value (announced politely). */
-  isSaving?: boolean;
-  /** Text shown while saving; default "Saving...". The session sliders pass "Setting to 45...". */
-  savingText?: string;
   /** The id of a text that describes the slider (read after its name), for example a row's output note. */
   descriptionId?: string;
   className?: string;
@@ -49,8 +45,6 @@ export function VolumeSlider({
   onChangeEnd,
   isDisabled = false,
   disabledReason,
-  isSaving = false,
-  savingText,
   descriptionId,
   className,
 }: VolumeSliderProps) {
@@ -117,9 +111,6 @@ export function VolumeSlider({
                 ? intl.formatMessage({ id: 'components.slider.muted' })
                 : intl.formatNumber((state.values[0] ?? 0) / 100, { style: 'percent' })}
           </SliderOutput>
-          <span role="status" className={styles.status}>
-            {isSaving ? (savingText ?? intl.formatMessage({ id: 'components.slider.saving' })) : ''}
-          </span>
         </span>
       </div>
       <SliderTrack className={styles.track} data-slider-track="">

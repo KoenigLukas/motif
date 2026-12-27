@@ -34,17 +34,9 @@ var (
 	nodeSimImage = "motif-node-sim:" + imageTag()
 )
 
-const (
-	// devImage is the tag the development stack builds in the tests, so they
-	// never overwrite a developer's motif-server:dev.
-	devImage = "motif-server:e2e-dev"
-	// Ports distinct from the development (18xxx) and staging (28xxx) ones, so
-	// the tests run next to a developer's stacks. All stay below 49152: Windows
-	// reserves ranges of the dynamic ports above it at boot, and Docker cannot
-	// publish a reserved port (BUG-016).
-	devHTTPS, devHTTP, devClient, devDB = 38443, 38080, 39443, 35432
-	prodHTTPS, prodHTTP, prodClient     = 48443, 48080, 47443
-)
+// devImage is the tag the development stack builds in the tests, so they
+// never overwrite a developer's motif-server:dev.
+const devImage = "motif-server:e2e-dev"
 
 // stack is one Compose project started by a test.
 type stack struct {
@@ -192,7 +184,9 @@ func (e *statusError) Error() string { return "status " + strconv.Itoa(e.code) +
 // Verifies: CON-SYS-003, CON-OPS-001, FR-OPS-008 (the development stack with the app profile reaches
 // readiness: the server migrated the database and answers getReadiness over HTTPS)
 func TestDevStackReadiness(t *testing.T) {
+	t.Parallel()
 	dir := secrets(t, "dev")
+	devHTTPS, devHTTP, devClient, devDB := freePort(t), freePort(t), freePort(t), freePort(t)
 	s := &stack{
 		t: t, project: "motif-e2e-dev",
 		files: []string{"compose.yaml", "compose.dev.yaml"},
@@ -252,10 +246,12 @@ func (s *stack) psql(sql string) string {
 // data survives recreating both containers; the release image serves the built web interface, not the
 // placeholder page of internal/web/dist, BUG-074)
 func TestProductionShape(t *testing.T) {
+	t.Parallel()
 	if out, err := exec.Command("docker", "image", "inspect", releaseImage).CombinedOutput(); err != nil {
 		t.Fatalf("image %s missing (run `go tool task image:host`): %v\n%s", releaseImage, err, out)
 	}
 	dir := secrets(t, "staging") // release secrets: no development marks
+	prodHTTPS, prodHTTP, prodClient, prodAudio := freePort(t), freePort(t), freePort(t), freePort(t)
 	s := &stack{
 		t: t, project: "motif-e2e-prod",
 		files: []string{"compose.yaml"},
@@ -263,7 +259,7 @@ func TestProductionShape(t *testing.T) {
 			"MOTIF_SERVER_IMAGE=" + releaseImage, "MOTIF_SECRETS_DIR=" + dir,
 			"MOTIF_PUBLIC_ORIGIN=https://localhost:" + strconv.Itoa(prodHTTPS),
 			"MOTIF_HTTPS_PORT=" + strconv.Itoa(prodHTTPS), "MOTIF_HTTP_PORT=" + strconv.Itoa(prodHTTP),
-			"MOTIF_CLIENT_PORT=" + strconv.Itoa(prodClient),
+			"MOTIF_CLIENT_PORT=" + strconv.Itoa(prodClient), "MOTIF_AUDIO_PORT=" + strconv.Itoa(prodAudio),
 		},
 	}
 	s.up()
@@ -389,6 +385,7 @@ func TestProductionShape(t *testing.T) {
 // Verifies: ADR 0021, NFR-SEC-005 (the release server started from the production compose.yaml, whose
 // per-file secrets carry no DEVELOPMENT-ONLY marker, refuses development secrets by their own marks)
 func TestReleaseServerRefusesDevelopmentSecrets(t *testing.T) {
+	t.Parallel()
 	if out, err := exec.Command("docker", "image", "inspect", releaseImage).CombinedOutput(); err != nil {
 		t.Fatalf("image %s missing (run `go tool task image:host`): %v\n%s", releaseImage, err, out)
 	}
@@ -398,7 +395,7 @@ func TestReleaseServerRefusesDevelopmentSecrets(t *testing.T) {
 		files: []string{"compose.yaml"},
 		env: []string{
 			"MOTIF_SERVER_IMAGE=" + releaseImage, "MOTIF_SECRETS_DIR=" + dir,
-			"MOTIF_PUBLIC_ORIGIN=https://localhost:" + strconv.Itoa(prodHTTPS),
+			"MOTIF_PUBLIC_ORIGIN=https://localhost:" + strconv.Itoa(freePort(t)),
 		},
 	}
 	t.Cleanup(func() {

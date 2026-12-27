@@ -22,6 +22,7 @@ import {
   EntityIcon,
   ErrorAlert,
   FolderGrid,
+  Message,
   Pane,
   SearchField,
   SkeletonBlock,
@@ -32,7 +33,6 @@ import {
 } from '../../components';
 import { LIBRARY_FILTER_THRESHOLD } from '../../components/LibraryBrowser';
 import vhStyles from '../../components/visuallyHidden.module.css';
-import { apiErrorTexts } from '../../errors';
 import { normalizeNetworkError } from '../../errors/catalogue';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
@@ -56,7 +56,9 @@ import { RemoveCoverDialog } from './RemoveCoverDialog';
 import { groupRange, stepEntry } from './reorder';
 import { allLibrariesHref, LibrarySwitch, SortSwitch } from './Segments';
 import { SongList } from './SongList';
+import { sessionWave } from '../playback/playbackPresentation';
 import { useCurrentSong } from './useCurrentSong';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useFolderListing } from './useFolderListing';
 import { useLateNotice } from '../shared/useLateNotice';
 import { useFolderOrder } from './useFolderOrder';
@@ -82,6 +84,9 @@ function focusWhenPresent(find: () => HTMLElement | null, tries = 30): void {
   }
 }
 
+/** On a phone, up to this many songs are an album whose order needs no choice. */
+const SHORT_ALBUM = 20;
+
 const countOf = (entries: readonly LibraryEntry[], type: LibraryEntry['type']) => entries.filter((entry) => entry.type === type).length;
 
 /**
@@ -102,6 +107,8 @@ export function LibraryFilesPage() {
   const sortParam = search.get('sort');
   const sort: LibrarySort = sortParam === 'name' || sortParam === 'newest' ? sortParam : 'default';
   const { me, sessions, refreshMe, endLocalSession, api } = useSession();
+  // The width at which the head of the folder and the row of places change too (FolderHeader.module.css).
+  const isPhone = useMediaQuery('(max-width: 700px)');
   const libraries = useLibraryList();
   const listing = useFolderListing(libraryId, folderId, sort);
   const [status, setStatus] = useState('');
@@ -336,11 +343,16 @@ export function LibraryFilesPage() {
     onStarted: switchPlayback,
   });
   const { chosen: place } = places;
-  const currentSong = useCurrentSong(place ? sessions.find((session) => playsIn(session, place)) : undefined);
+  const placeSession = place ? sessions.find((session) => playsIn(session, place)) : undefined;
+  const currentSong = useCurrentSong(placeSession);
+  const sounds = placeSession !== undefined && sessionWave(placeSession) === 'moving';
 
   const openName = folderId === null ? library?.name : crumbs[crumbs.length - 1]?.name;
   const usable = libraries.state.status === 'ready' ? libraries.state.data.filter((l) => l.rights.use) : [];
-  const { ruler, fits: rowFits } = useSegmentsFit(usable.map((l) => l.name));
+  const { ruler, fits: rowFits } = useSegmentsFit(
+    usable.map((l) => l.name),
+    usable.filter((l) => l.symbol).length,
+  );
   // More libraries than the row holds: they are tiles on a page of their own (LF-1a).
   const hasTiles = usable.length > 1 && rowFits === false;
 
@@ -462,14 +474,16 @@ export function LibraryFilesPage() {
       }
     : undefined;
 
-  const sortSwitch = !isArranging && (list.length > 1 || sort !== 'default') ? <SortSwitch value={sort} onChange={changeSort} /> : null;
+  // An album is seen at once: on a phone its songs come before a choice of their order.
+  const isShortAlbum = isPhone && sort === 'default' && countOf(list, 'folder') === 0 && list.length <= SHORT_ALBUM;
+  const sortSwitch = !isArranging && !isShortAlbum && (list.length > 1 || sort !== 'default') ? <SortSwitch value={sort} onChange={changeSort} /> : null;
 
   let body;
   const libraryLoading = intl.formatMessage({ id: 'libraries.files.loadingLibrary' });
   if (libraries.state.status === 'loading') {
     body = <LoadingTiles statusText={libraryLoading} onRetry={libraries.retry} />;
   } else if (libraries.state.status === 'error') {
-    body = <ErrorAlert error={libraries.state.error} onRetry={libraries.retry} />;
+    body = <ErrorAlert error={libraries.state.error} onRetry={libraries.retry} fills />;
   } else if (listing.state.status === 'loading') {
     body = <LoadingTiles statusText={intl.formatMessage({ id: 'libraries.files.loading' }, { name: libraryName })} onRetry={listing.retry} />;
   } else if (listing.state.status === 'error') {
@@ -487,7 +501,7 @@ export function LibraryFilesPage() {
       // `onNotFound` leads on.
       body = <LoadingTiles statusText={intl.formatMessage({ id: 'libraries.files.loading' }, { name: libraryName })} />;
     } else {
-      body = <ErrorAlert error={error} onRetry={listing.retry} />;
+      body = <ErrorAlert error={error} onRetry={listing.retry} fills />;
     }
   } else if (list.length === 0) {
     body = (
@@ -543,6 +557,7 @@ export function LibraryFilesPage() {
               return found && menuOf(found);
             }}
             currentId={currentFolder?.itemId ?? null}
+            sounds={sounds}
             focusItemId={view.focusFolder}
           />
         ) : null}
@@ -560,6 +575,7 @@ export function LibraryFilesPage() {
                 play={(song) => music.playAction(itemOf(song))}
                 menu={menuOf}
                 currentId={isOnPath ? (currentSong?.itemId ?? null) : null}
+                sounds={sounds}
               />
             ) : (
               <p className={styles.note}>{intl.formatMessage({ id: 'components.library.noMatch' })}</p>
@@ -586,8 +602,9 @@ export function LibraryFilesPage() {
           cover={folder?.coverItemId !== undefined ? { libraryId, itemId: folder.coverItemId } : null}
           mark={isReadOnly && (usable.length < 2 || hasTiles) && folderId === null ? <ReadOnlyMark /> : null}
           tools={
-            hasTools ? (
+            hasTools || (isPhone && appendOpen) ? (
               <FolderTools
+                append={isPhone && appendOpen ? appendOpen : undefined}
                 upload={upload}
                 onNewFolder={canWrite ? () => setNewFolderOpen(true) : undefined}
                 arrange={
@@ -613,7 +630,7 @@ export function LibraryFilesPage() {
                       }
                     : undefined
                 }
-                onRemoveCover={canWrite && folder.coverKind === 'image' && folder.coverItemId !== undefined ? () => setRemovingCover(true) : undefined}
+                onRemoveCover={canWrite && folder?.coverKind === 'image' && folder.coverItemId !== undefined ? () => setRemovingCover(true) : undefined}
                 isEmpty={list.length === 0}
               />
             ) : null
@@ -621,7 +638,7 @@ export function LibraryFilesPage() {
           actions={
             playOpen ? (
               <>
-                {appendOpen ? (
+                {appendOpen && !isPhone ? (
                   <Button
                     variant="onPane"
                     aria-label={intl.formatMessage({ id: 'libraries.files.addOpen' }, { name: openName ?? libraryName, place: place?.name ?? '' })}
@@ -645,7 +662,7 @@ export function LibraryFilesPage() {
                   }}
                 >
                   {playOpen.isPending ? null : <PlayIcon size="sm" />}
-                  {intl.formatMessage({ id: 'common.action.play' })}
+                  <span data-word="">{intl.formatMessage({ id: 'common.action.play' })}</span>
                 </Button>
               </>
             ) : null
@@ -660,7 +677,7 @@ export function LibraryFilesPage() {
         ) : null}
         {/* Someone who may play nowhere is refused the lists: there is no place to choose, and nothing to say. */}
         {showsPlaces && places.error && places.error.code !== 'forbidden' ? (
-          <ErrorAlert error={places.error} title={intl.formatMessage({ id: 'libraryPlay.places.failed' })} onRetry={places.retry} />
+          <ErrorAlert error={places.error} missing={intl.formatMessage({ id: 'libraryPlay.places.failed' })} onRetry={places.retry} fills />
         ) : null}
         {showsPlaces ? <PlaceChips places={places} reason={music.reason} reasonId={music.reasonId} /> : null}
         {ruler}
@@ -688,21 +705,17 @@ export function LibraryFilesPage() {
           {status}
         </p>
         {itemGone ? (
-          <Alert
+          <Message
             variant="danger"
             title={intl.formatMessage({ id: 'libraries.files.itemGone' })}
             onDismiss={() => void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })}
           />
         ) : null}
         {live.failure ? (
-          <Alert
-            variant="danger"
-            title={apiErrorTexts(intl, live.failure).message}
-            action={live.retry ? { label: intl.formatMessage({ id: 'common.action.retry' }), onPress: live.retry } : undefined}
-          />
+          <ErrorAlert error={live.failure} onRetry={live.retry} />
         ) : null}
         {order.error ? (
-          <Alert
+          <Message
             variant="danger"
             title={order.error.message}
             body={order.error.details}
@@ -718,11 +731,7 @@ export function LibraryFilesPage() {
           />
         ) : null}
         {sortReadFailed && listing.readFailure ? (
-          <Alert
-            variant="danger"
-            title={apiErrorTexts(intl, listing.readFailure.error).message}
-            action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: () => void refreshListing() }}
-          />
+          <ErrorAlert error={listing.readFailure.error} onRetry={() => void refreshListing()} />
         ) : null}
         <UploadList
           items={queueItems}

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent
 import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, noClient, type Speaker, type SpeakerOutputs } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Segments, Select, SettingRow, useToast } from '../../components';
+import { ErrorAlert, Message, Segments, Select, SettingRow, useToast } from '../../components';
 import { apiErrorTexts, type NormalizedApiError } from '../../errors';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useResource } from '../../hooks/useResource';
@@ -241,21 +241,17 @@ export function SpeakerOutputRow({ speaker, onGone, onReload }: SpeakerOutputRow
     note = <span role="status">{intl.formatMessage({ id: 'speakers.output.loading' })}</span>;
   } else if (!shownData) {
     const shown = state.status === 'error' ? problemOf(intl, state.error, speaker.name) : null;
-    below = shown ? (
-      <Alert
-        variant="danger"
-        title={shown.title}
-        body={shown.body}
-        action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: resource.retry }}
-      />
-    ) : null;
+    below =
+      state.status === 'error' && shown ? (
+        <ErrorAlert error={state.error} title={shown.title} body={shown.body} onRetry={resource.retry} fills />
+      ) : null;
   } else {
     const selected = shownData.outputs.find((o) => o.id === shownData.selectedOutputId);
     const failure = live.failure ? problemOf(intl, live.failure, speaker.name) : null;
     const notIdle = speaker.playback.state !== 'idle';
     if (problem || failure) {
       below = (
-        <Alert
+        <Message
           variant="danger"
           title={(problem ?? failure)!.title}
           body={(problem ?? failure)!.body}
@@ -275,8 +271,6 @@ export function SpeakerOutputRow({ speaker, onGone, onReload }: SpeakerOutputRow
       // The select tells its own reason; the segments are told it by the line under the title.
       note = notIdle && asSegments ? (
         <span id={reasonId}>{intl.formatMessage({ id: 'speakers.output.notIdle' })}</span>
-      ) : isSaving ? (
-        <span role="status">{intl.formatMessage({ id: 'speakers.output.saving' })}</span>
       ) : shownData.selectedOutputId === null ? (
         intl.formatMessage({ id: 'speakers.output.placeholder' })
       ) : null;

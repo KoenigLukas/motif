@@ -12,7 +12,6 @@ export const profile = {
 
   'profile.avatar.title': 'Picture',
   'profile.avatar.loading': 'Loading avatars.',
-  'profile.avatar.saving': 'Saving picture.',
   'profile.avatar.saved': 'Picture saved.',
   'profile.avatar.choose': 'Choose a picture',
 
@@ -47,8 +46,8 @@ export const profile = {
   'profile.sessions.title': 'Signed in on',
   'profile.sessions.loading': 'Loading sign-in sessions.',
   'profile.sessions.unknownDevice': 'Unknown device',
-  'profile.sessions.timesCurrent': 'This device · Created {created} · Refreshed {refreshed}',
-  'profile.sessions.times': 'Created {created} · Refreshed {refreshed}',
+  'profile.sessions.timesCurrent': 'This device · Last used {time}',
+  'profile.sessions.times': 'Last used {time}',
   'profile.sessions.endSession': 'Sign out',
   'profile.sessions.endSessionOn': 'Sign out on {name}',
   'profile.sessions.allOthers': 'All others',
@@ -81,6 +80,16 @@ export const profile = {
   'profile.phones.removed': 'Phone removed.',
   'profile.phones.alreadyRemoved': 'That phone was already removed.',
   'profile.phones.empty': 'A phone appears here after it was paired for a Bluetooth playback.',
+
+  'profile.programs.title': 'Connected programs',
+  'profile.programs.note': 'They control music with your rights. A new password does not disconnect them.',
+  'profile.programs.times': 'Connected {connected} · Last used {used}',
+  'profile.programs.remove': 'Remove',
+  'profile.programs.removeNamed': 'Remove {name}',
+  'profile.programs.removeTitle': 'Remove {name}?',
+  'profile.programs.removeBody': '{name} can no longer control music until you connect it again. Music that plays goes on.',
+  'profile.programs.removed': 'Program removed.',
+  'profile.programs.alreadyRemoved': 'That program was already removed.',
 
   'profile.device.title': 'This device',
   'profile.device.warning': 'Browser warning',

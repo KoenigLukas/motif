@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -165,7 +166,8 @@ export function useRoomPlanMoves({ view, positions, setData, refresh, refreshSpe
   const announceTimer = useRef<number | undefined>(undefined);
   const viewRef = useRef(view);
   const positionsRef = useRef(positions);
-  useEffect(() => {
+  // In the commit, like the effect on a re-read below: the pointer can be let go before a passive effect runs.
+  useLayoutEffect(() => {
     viewRef.current = view;
     positionsRef.current = positions;
   });
@@ -767,7 +769,7 @@ export function useRoomPlanMoves({ view, positions, setData, refresh, refreshSpe
   });
 
   // Concurrent changes (RP-19, RP-20, E12): only re-reads change what is shown, and what the user holds is kept.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!view) {
       return;
     }

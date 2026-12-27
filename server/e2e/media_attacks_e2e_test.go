@@ -69,6 +69,7 @@ func (f *playbackFixture) lostSound(mediaClient string, window time.Duration, at
 // Verifies: NFR-AUDIO-005 (scenarios "An unknown receiver gets silence", "A receiver of another session
 // stays apart" and "An ended session's ID admits nothing", and what a captured ID can do to its speaker)
 func TestMediaAdmission(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	a, b := f.addSpeaker("Admitted"), f.addSpeaker("Neighbour")
 	lib := f.newLibrary("Attack library")
@@ -187,6 +188,7 @@ func TestMediaAdmission(t *testing.T) {
 // Verifies: FR-AUDIO-008, NFR-AUDIO-005 (removing a playing speaker ends the audio at every client with its
 // media client ID, also at one that ignores the node's stop, and the old ID admits nothing on a reconnect)
 func TestRemovedSpeakerFallsSilent(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixture(t)
 	sp := f.addSpeaker("Removed")
 	lib := f.newLibrary("Removal library")
@@ -216,6 +218,7 @@ func TestRemovedSpeakerFallsSilent(t *testing.T) {
 // is reported as itself, the stages after it are not tested; the test makes no sound, disturbs no session
 // and leaves no client in snapserver)
 func TestMediaPathDiagnostic(t *testing.T) {
+	t.Parallel()
 	// node-sim's test takes 2.5 s: the node-call limit is the shipped one.
 	f := newPlaybackFixtureWith(t, 0, 0, "MOTIF_SIM_NODE_CALL_TIMEOUT=5s")
 	sp := f.addSpeaker("Diagnosed")
@@ -322,6 +325,7 @@ func TestMediaPathDiagnostic(t *testing.T) {
 // service of the production compose.yaml, probed from a container on another Docker network, which reaches
 // the host's published ports only)
 func TestOnlyMediaPortAnswersOnLAN(t *testing.T) {
+	t.Parallel()
 	docker(t, "image", "inspect", audioImage)
 	docker(t, "image", "inspect", receiverImage)
 	port := strconv.Itoa(freePort(t))

@@ -207,7 +207,6 @@ func recordIdentityConflict(ctx context.Context, st NodeStore, hub *events.Hub, 
 //
 // The admitted node is in the request context (NodeFrom).
 type nodeAuthenticator struct {
-	api        operations.API
 	store      NodeStore // nil: no speaker is ever found
 	keyed      *auth.KeyedHash
 	maxBody    int64
@@ -221,8 +220,8 @@ type nodeAuthenticator struct {
 	log        *slog.Logger
 }
 
-func (a *nodeAuthenticator) Admit(w http.ResponseWriter, r *http.Request, kind string) *http.Request {
-	op, _ := a.api.ByPattern(r.Pattern)
+func (a *nodeAuthenticator) Admit(w http.ResponseWriter, r *http.Request, op operations.Operation) *http.Request {
+	kind := op.Authorization.Kind
 	limit := a.maxBody
 	switch op.ID {
 	case logUploadOperation:

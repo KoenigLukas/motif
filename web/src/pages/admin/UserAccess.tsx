@@ -45,7 +45,7 @@ export function UserAccess({
     <SectionPane title={intl.formatMessage({ id: 'admin.access.heading' })}>
       {rights === null ? (
         error && !isLoading ? (
-          <AdminErrorAlert error={error} onRetry={onRetry} />
+          <AdminErrorAlert error={error} onRetry={onRetry} fills />
         ) : (
           <SkeletonList
             statusText={intl.formatMessage({ id: 'admin.effective.loading' })}

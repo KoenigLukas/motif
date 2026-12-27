@@ -46,6 +46,8 @@ export class MockTargets {
     session: PlaybackSession,
     target: PlaybackTarget,
     takeOver: boolean,
+    /** `takeOverSessionIds`: the playbacks that may lose speakers; undefined: every one the caller may stop. */
+    confirmed?: readonly string[],
   ): PlaybackRefusal | null {
     if (session.lifecycle !== 'active' || session.sourceStatus === 'source_error') {
       return notActive;
@@ -83,7 +85,7 @@ export class MockTargets {
       return busy(blocked.map(({ speaker }) => speaker));
     }
     const losing = [...new Set(taken.map(({ from }) => from))];
-    if (taken.length > 0 && !takeOver) {
+    if (losing.some((from) => !takeOver || (confirmed !== undefined && !confirmed.includes(from.id)))) {
       return busy(taken.map(({ speaker }) => speaker), losing.map((from) => from.id));
     }
     if (joining.length === 0 && skipped.length === 0) {
@@ -102,6 +104,7 @@ export class MockTargets {
       places.set(speaker.id, { place: target, order: ++this.order });
       session.members.push({
         speaker: { id: speaker.id, name: speaker.name, online: true },
+        canSetVolume: true,
         status: 'starting',
         individualVolume: speaker.savedVolume,
         outputVolume: Math.round((speaker.savedVolume * (session.masterVolume ?? 100)) / 100),

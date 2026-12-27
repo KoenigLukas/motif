@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { PlaybackSession } from '../../api';
 
 /** A fresh position this far below the expected one means the file started again (ms). */
@@ -22,6 +22,34 @@ export function useReceivedSession(session: PlaybackSession): { readonly current
     ref.current = { session, at: Date.now() };
   }, [session]);
   return ref;
+}
+
+/** Whether `a` is an earlier state of the same playback than `b`. */
+function isEarlier(a: PlaybackSession, b: PlaybackSession): boolean {
+  return (
+    a.id === b.id &&
+    (a.incarnation < b.incarnation ||
+      (a.incarnation === b.incarnation && (a.file?.queueRevision ?? 0) < (b.file?.queueRevision ?? 0)))
+  );
+}
+
+export interface NewestSession {
+  readonly newest: { readonly current: PlaybackSession };
+  /** Takes the state of an answer or a read; an earlier state than the known one is ignored. */
+  readonly note: (session: PlaybackSession) => void;
+}
+
+/**
+ * The newest state of a playback the server returned to this tab, for the next request: an answer is
+ * known before it is drawn (BUG-118). `read` is the drawn one as it was read, without wishes.
+ */
+export function useNewestSession(read: PlaybackSession): NewestSession {
+  const newest = useRef(read);
+  const note = useCallback((session: PlaybackSession) => {
+    if (!isEarlier(session, newest.current)) newest.current = session;
+  }, []);
+  useEffect(() => note(read), [note, read]);
+  return { newest, note };
 }
 
 /**

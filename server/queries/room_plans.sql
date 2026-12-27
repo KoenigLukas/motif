@@ -1,5 +1,5 @@
 -- App API room plans and speaker positions (getRoomPlan, putRoomPlan,
--- deleteRoomPlan, setSpeakerPosition, clearSpeakerPosition; FR-ROOM-010,
+-- deleteRoomPlan, setRoomSpeakerPosition, clearRoomSpeakerPosition; FR-ROOM-010,
 -- FR-SPKR-009, D-105).
 
 -- name: GetRoomPlan :one
@@ -43,11 +43,6 @@ SET room_id = EXCLUDED.room_id, x = EXCLUDED.x, y = EXCLUDED.y;
 -- name: DeleteSpeakerPosition :execrows
 -- Clears a speaker's position.
 DELETE FROM speaker_positions WHERE speaker_id = sqlc.arg(speaker_id);
-
--- name: SpeakerRoomOf :one
--- The room of an adopted speaker, read without a lock (room first, then the
--- speaker row); NULL room_id when it has none, no row when it is not adopted.
-SELECT room_id FROM speakers WHERE id = sqlc.arg(id) AND adoption_state = 'adopted';
 
 -- name: LockRoomShared :one
 -- Locks a room FOR NO KEY UPDATE: it excludes deleteRoom and other room

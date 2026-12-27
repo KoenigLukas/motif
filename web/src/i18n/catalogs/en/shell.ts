@@ -55,7 +55,7 @@ export const shell = {
 
   'shell.playback.originFallback': 'Playback',
   'shell.playback.sourceBluetooth': 'Bluetooth',
-  'shell.playback.sourceFile': 'Files',
+  'shell.playback.sourceFile': 'Songs',
   'shell.playback.status.starting': 'Starting',
   'shell.playback.status.stopping': 'Stopping',
   'shell.playback.status.ending': 'Ending',
@@ -79,16 +79,16 @@ export const shell = {
   'shell.fileControl.name.resume':
     '{hasOrigin, select, true {Resume playback on {origin}} other {Resume playback}}',
   'shell.fileControl.unconfirmedNext':
-    "{who} didn't confirm the skip. It may still play the same file.",
+    "{who} didn't confirm the skip. It may still play the same song.",
   'shell.fileControl.unconfirmedSeek':
     "{who} didn't confirm the new position. It may still play from where it was.",
   'shell.fileControl.label.next': 'Next',
   'shell.fileControl.label.nexting': 'Skipping...',
   'shell.fileControl.name.next':
-    '{hasOrigin, select, true {Play next file on {origin}} other {Play next file}}',
+    '{hasOrigin, select, true {Play next song on {origin}} other {Play next song}}',
   'shell.fileControl.name.nexting':
-    '{hasOrigin, select, true {Going to the next file on {origin}} other {Going to the next file}}',
-  'shell.playbackBar.lastFile': 'This is the last file',
+    '{hasOrigin, select, true {Going to the next song on {origin}} other {Going to the next song}}',
+  'shell.playbackBar.lastFile': 'This is the last song',
 
   'shell.stop.ended': 'This playback has ended or is no longer available to you.',
   'shell.stop.stopped':

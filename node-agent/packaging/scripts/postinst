@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 
+SAVED=/var/lib/motif-node-previous # by preinst
+
 running_systemd() {
 	[ -d /run/systemd/system ]
 }
@@ -22,6 +24,27 @@ bluetooth_input_paired() {
 		fi
 	done
 	return 1
+}
+
+# go_back <previous version>: installs the saved version again once dpkg has
+# ended (ADR 0163). A saved version that does not start either stays installed.
+go_back() {
+	saved=$(sed -n 's/^Version: //p' "$SAVED/package/DEBIAN/control" 2>/dev/null) || saved=
+	if [ -z "$1" ] || [ -z "$saved" ]; then return 0; fi
+	if [ "$saved" = "$(dpkg-query -W -f '${Version}' motif-node)" ]; then
+		# go-back installs it just now and removes it itself.
+		[ -e "$SAVED/going-back" ] || rm -rf "$SAVED"
+		return 0
+	fi
+	if systemd-run --quiet --collect --unit=motif-node-go-back --description="Go back to motif-node $saved" \
+		/usr/libexec/motif-node/go-back; then
+		cat >&2 <<-EOF
+			motif-node: version $saved comes back by itself in about a minute, with its pairing and settings.
+			motif-node: To follow it: journalctl -f -u motif-node-go-back
+		EOF
+	else
+		echo "motif-node: to go back to version $saved, run: sudo /usr/libexec/motif-node/go-back" >&2
+	fi
 }
 
 case "$1" in
@@ -58,14 +81,12 @@ configure)
 		invoke try-restart bluetooth.service bluealsa.service
 		if ! deb-systemd-invoke start motif-node.service >/dev/null; then
 			echo "motif-node: could not start motif-node.service: this version does not run; see journalctl -u motif-node" >&2
-			if [ -n "$2" ] && [ "$2" != "$(dpkg-query -W -f '${Version}' motif-node)" ]; then
-				cat >&2 <<-EOF
-					motif-node: the previous version is not restored by itself. To go back to it, with identity and settings kept:
-					motif-node:   sudo apt install --allow-downgrades ./motif-node_$2_$(dpkg --print-architecture).deb
-				EOF
-			fi
+			go_back "$2"
+			exit 0
 		fi
 	fi
+	# This version runs, or nothing here can tell: it needs no way back.
+	rm -rf "$SAVED"
 	;;
 abort-upgrade | abort-remove)
 	if running_systemd; then

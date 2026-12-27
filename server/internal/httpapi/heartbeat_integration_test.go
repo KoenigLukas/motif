@@ -64,6 +64,7 @@ func readSpeaker(t *testing.T, d speakerDB, id pgtype.UUID) speakerRow {
 // NFR-DISC-001, NFR-DISC-002, NFR-DISC-003, NFR-DISC-005 (bounded writes),
 // NFR-PERM-001 (denial cases)
 func TestSendHeartbeatWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	pool := storetest.MigratedPool(t)
 	keyed := testKeyed(t)
 	d := speakerDB{t: t, pool: pool, keyed: keyed}

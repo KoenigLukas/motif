@@ -9,6 +9,7 @@ import { originNameOf } from '../pages/playback/originNames';
 import { hasPairingCue, sortSessionsNewestFirst } from '../pages/playback/playbackPresentation';
 import { litProps, useSessionLight } from '../theme';
 import { playingAddress, useChosenPlayback, useSwitchPlayback } from '../pages/playback/player/ChosenPlayback';
+import { useIsPhonePlayer } from '../pages/playback/player/usePlayerPlaces';
 import { PlaybackBarRow } from '../pages/playback/player/PlaybackBarRow';
 import { PlaybackBarSession } from './PlaybackBarSession';
 import noticeStyles from '../pages/playback/player/PlaybackBarNotice.module.css';
@@ -32,13 +33,16 @@ function PairingCue({ session }: { readonly session: PlaybackSession }) {
 /**
  * The player bar (ADR 0124 point 5): the controls of one chosen playback and, from two playbacks up,
  * a row that names each and chooses. The bar wears the light of the chosen one. On Playing
- * only its notices and the pairing cue are left; it stays mounted, so no answer to a request is lost.
+ * only its notices and the pairing cue are left; it stays mounted, so no answer to a request is lost. On Home
+ * a phone gets no row: each playback has its own card there.
  */
 export function PlaybackBar({ sessions }: PlaybackBarProps) {
   const intl = useIntl();
   const { me } = useSession();
   // Playing is the player itself: the bar is not drawn there, only what happened to a playback appears.
-  const onPlaying = playingAddress(useLocation().pathname) !== null;
+  const { pathname } = useLocation();
+  const onPlaying = playingAddress(pathname) !== null;
+  const amongCards = useIsPhonePlayer() && pathname === '/rooms';
   const { chosen } = useChosenPlayback();
   const switchTo = useSwitchPlayback();
   const { light } = useSessionLight(chosen, chosen && sessionCoverUrl(chosen));
@@ -60,8 +64,8 @@ export function PlaybackBar({ sessions }: PlaybackBarProps) {
     }
   });
   useLayoutEffect(() => {
-    setAsks(waits && !onPlaying && !sectionRef.current?.contains(document.activeElement));
-  }, [waits, onPlaying]);
+    setAsks(waits && !onPlaying && !amongCards && !sectionRef.current?.contains(document.activeElement));
+  }, [waits, onPlaying, amongCards]);
 
   const [noticesPlace, setNoticesPlace] = useState<HTMLElement | null>(null);
   const [alertCounts, setAlertCounts] = useState<Readonly<Record<string, number>>>({});
@@ -72,14 +76,14 @@ export function PlaybackBar({ sessions }: PlaybackBarProps) {
 
   const byStart = [...sortSessionsNewestFirst(sessions)].reverse();
   const nameOf = (session: PlaybackSession) => originNameOf(intl, session);
-  const showsRow = !onPlaying && (sessions.length > 1 || waits);
+  const showsRow = !onPlaying && !amongCards && (sessions.length > 1 || waits);
   if (sessions.length === 0) {
     return null;
   }
   // Playing shows the code of the chosen one itself.
   const pairing = sessions.find((session) => !(onPlaying && session === chosen) && hasPairingCue(session, me?.id));
   const cue = pairing ? <PairingCue session={pairing} /> : null;
-  const isEmpty = onPlaying && cue === null && !sessions.some((session) => (alertCounts[session.id] ?? 0) > 0);
+  const isEmpty = (onPlaying || (amongCards && waits)) && cue === null && !sessions.some((session) => (alertCounts[session.id] ?? 0) > 0);
 
   return (
     <section

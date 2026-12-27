@@ -121,7 +121,8 @@ func (s *appServer) UpdateMe(ctx context.Context, req appapi.UpdateMeRequestObje
 //     answers 429 rate_limited (errHashingBusy) and counts nothing;
 //   - otherwise the new password is hashed with Argon2id, and in one
 //     transaction the hash is replaced, matching only the verified hash
-//     (ChangeUserPassword), and all of the caller's other sessions end. The
+//     (ChangeUserPassword), and all of the caller's other sessions end;
+//     device tokens stay (FR-AUTH-017, D-272). The
 //     current session stays, so its cookies are not touched. Only the
 //     committed change clears the throttle streak. When the hash changed
 //     meanwhile, the current password is verified once more against the

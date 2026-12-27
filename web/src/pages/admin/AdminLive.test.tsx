@@ -136,6 +136,7 @@ describe('C2.7 administration screens follow events', { timeout: 25_000 }, () =>
       await open('/admin/invitations', 'Administration');
       const user = userEvent.setup({ delay: null });
       await user.click(screen.getAllByRole('button', { name: 'Invite' })[0]!);
+      await user.click(await screen.findByRole('button', { name: 'Create link' }));
       await screen.findByRole('heading', { level: 2, name: 'Invitation issued' });
       const panelText = () => screen.getByRole('dialog', { name: 'Invitation issued' }).textContent;
       const before = panelText();

@@ -8,6 +8,7 @@ import {
   expectAnnounced,
   failQueuedFile,
   focusRowControl,
+  heldWrites,
   holdWritesUntilReleased,
   openQueue,
   openRoute,
@@ -73,13 +74,13 @@ test.describe('C6.14 file session view (QU-1 to QU-4)', () => {
     const main = page.locator('main');
     // FEAT-085: the h1 shows the room, the source line the library, and the stage is lit by what plays.
     await expect(main.getByRole('heading', { level: 1 })).toContainText(q.patio);
-    await expect(main.getByText(`Files · ${q.libraryPath[0]}`)).toBeVisible();
+    await expect(main.getByText(new RegExp(`^${q.libraryPath[0]}( · .+)?$`)).first()).toBeVisible();
     const stage = main.locator('[data-surface="pane"][data-lit]').first();
     await expect(stage).toBeVisible();
     await expect(playerOnPage(page).getByText(q.current, { exact: true })).toBeVisible();
-    await expect(main.getByText('File 3 of 6')).toBeVisible();
+    await expect(main.getByText('Song 3 of 6')).toBeVisible();
     await expect(main.getByText(`Skipped ${q.skipped}: it could not be read.`)).toBeVisible();
-    await expect(queueSection(page).getByText('6 files, 3 up next')).toBeVisible();
+    await expect(queueSection(page).getByText('6 songs, 3 up next')).toBeVisible();
     expect(await upNextNames(page)).toEqual([q.tunisia, q.blue, q.soWhat]);
     // D-207: a row names where its file comes from, the library and its folders.
     await expect(queueSection(page).getByText(q.libraryPath.join(' / '), { exact: true }).first()).toBeVisible();
@@ -123,7 +124,7 @@ test.describe('C6.14 file session view (QU-1 to QU-4)', () => {
       cleanups.push(() => driver.stopPlayback(started));
     }
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Playback on ${q.patio}`);
-    await expect(queueSection(page).getByText(/^\d+ files?, \d+ up next$/)).toBeVisible();
+    await expect(queueSection(page).getByText(/^\d+ songs?, \d+ up next$/)).toBeVisible();
     await expect(queueSection(page).getByText(q.libraryPath[0]!, { exact: false }).first()).toBeVisible();
   });
 
@@ -147,7 +148,7 @@ test.describe('C6.14 file session view (QU-1 to QU-4)', () => {
     await expect(page.locator('main').getByText(/Paused at \d+:\d{2}\. The speakers stay reserved\./)).toBeVisible();
     await expectAnnounced(page, 'Paused.');
     // The current row and a member read Paused; nothing says silent or stopped.
-    await expect(page.getByRole('row', { name: `Now, ${q.current}, file 3 of 6` })).toBeVisible();
+    await expect(page.getByRole('row', { name: `Now, ${q.current}, song 3 of 6` })).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/silent|nothing is playing/i);
     expect(await q.count('pausePlayback')).toBe(1);
     await resume.click();
@@ -158,7 +159,7 @@ test.describe('C6.14 file session view (QU-1 to QU-4)', () => {
   });
 
   // Verifies: FR-AUDIO-017 (Pause/resume), FR-AUDIO-014 (Later item fails)
-  test('QU-4 Next plays the next file; a later file that fails is skipped with a notice', async ({
+  test('QU-4 Next plays the next song; a later file that fails is skipped with a notice', async ({
     page,
     driver,
   }) => {
@@ -167,7 +168,7 @@ test.describe('C6.14 file session view (QU-1 to QU-4)', () => {
     await transport(page, transportLabels(q).next).click();
     await expect(playerOnPage(page).getByText(q.tunisia, { exact: true })).toBeVisible();
     await expectAnnounced(page, `Now playing ${q.tunisia}.`);
-    await expect(page.locator('main').getByText('File 4 of 6')).toBeVisible();
+    await expect(page.locator('main').getByText('Song 4 of 6')).toBeVisible();
     // The source reaches the failing item: it is skipped, the one after plays, the notice names the file.
     await advanceElsewhere(page, driver, q);
     await expect(page.locator('main').getByText(q.damagedNotice(q.blue))).toBeVisible();
@@ -247,11 +248,11 @@ test.describe('FEAT-153 the queue as a playlist (QU-18)', () => {
     const rows = queueRows(page);
     await rows.nth(3).click();
     await expect(rows.nth(3)).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('main').getByText('File 4 of 6')).toBeVisible();
+    await expect(page.locator('main').getByText('Song 4 of 6')).toBeVisible();
     await expectAnnounced(page, `Now playing ${q.tunisia}.`);
     await rows.nth(0).click();
     await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('main').getByText('File 1 of 6')).toBeVisible();
+    await expect(page.locator('main').getByText('Song 1 of 6')).toBeVisible();
     expect(await q.count('playQueueItem')).toBe(2);
     // The queue goes on from the chosen song: the skipped file does not open, so the third one is next.
     await transport(page, transportLabels(q).next).click();
@@ -277,9 +278,9 @@ test.describe('FEAT-153 the queue as a playlist (QU-18)', () => {
     const q = await openQueue(page, driver);
     const rows = queueRows(page);
     await rows.nth(1).click();
-    await expect(queueSection(page).getByText("This file can't be played.")).toBeVisible();
+    await expect(page.locator('[data-message]').filter({ hasText: "This song can't be played." })).toBeVisible();
     await expect(rows.nth(2)).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('main').getByText('File 3 of 6')).toBeVisible();
+    await expect(page.locator('main').getByText('Song 3 of 6')).toBeVisible();
     await expect(transport(page, transportLabels(q).pause)).toBeVisible();
   });
 });
@@ -308,27 +309,27 @@ test.describe('FEAT-114.1 session view layout', () => {
       libraryId: MUSIC_LIBRARY,
       itemId: folderId,
     });
-    await expect(queueSection(page).getByText(`${6 + extra} files, ${3 + extra} up next`)).toBeVisible();
+    await expect(queueSection(page).getByText(`${6 + extra} songs, ${3 + extra} up next`)).toBeVisible();
     return q;
   }
 
-  // Verifies: FR-APP-016, FR-AUDIO-017, NFR-APP-002
-  test('the volume stands under the transport with Stop at its end, in view at 1280 by 800', async ({ page, driver }) => {
+  // Verifies: FR-APP-016, FR-PLAY-010, NFR-APP-002
+  test('Stop stands behind the keys and the volume under them, in view at 1280 by 800', async ({ page, driver }) => {
     test.skip(driver.kind !== 'mock', 'a mock-only layout check');
     await page.setViewportSize({ width: 1280, height: 800 });
     const q = await openQueue(page, driver);
     const main = page.locator('main');
-    const master = main.getByRole('slider', { name: /^Master/ });
+    const master = main.getByRole('slider', { name: /^All speakers/ });
     await expect(master).toBeVisible();
     const [stopBox, masterBox, nextBox] = await Promise.all([
       main.getByRole('button', { name: `Stop playback on ${q.patio}` }).boundingBox(),
       master.boundingBox(),
       transport(page, transportLabels(q).next).boundingBox(),
     ]);
-    expect(nextBox!.y + nextBox!.height).toBeLessThanOrEqual(stopBox!.y);
-    expect(masterBox!.x + masterBox!.width).toBeLessThanOrEqual(stopBox!.x + 1);
-    expect(masterBox!.y).toBeLessThan(stopBox!.y + stopBox!.height);
-    expect(masterBox!.y + masterBox!.height).toBeGreaterThan(stopBox!.y);
+    // D-266: in the row of the keys, apart from the volume.
+    expect(stopBox!.x).toBeGreaterThanOrEqual(nextBox!.x + nextBox!.width);
+    expect(stopBox!.y + stopBox!.height / 2).toBeCloseTo(nextBox!.y + nextBox!.height / 2, 0);
+    expect(stopBox!.y + stopBox!.height).toBeLessThanOrEqual(masterBox!.y);
     expect(stopBox!.height).toBeGreaterThanOrEqual(44);
     expect(stopBox!.y + stopBox!.height).toBeLessThanOrEqual(800);
     // Playing is the player itself: there is no bar with the same keys.
@@ -568,8 +569,8 @@ test.describe('FEAT-114.1 session view layout', () => {
     expect(after.gap).toBeCloseTo(before.gap, 0);
   });
 
-  // Verifies: FR-PLAY-007, NFR-APP-002 (BUG-069: while a member's new level is being saved, "Setting to N..."
-  // shows without moving the row: the track keeps its width and the row its height)
+  // Verifies: FR-PLAY-007, NFR-APP-002 (BUG-069, D-263: a member's new level shows at once, without a word and
+  // without moving the row: the track keeps its width and the row its height)
   test('saving a member level moves nothing in its row', async ({ page, driver }) => {
     test.skip(driver.kind !== 'mock', 'a mock-only layout check');
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -584,11 +585,13 @@ test.describe('FEAT-114.1 session view layout', () => {
     await slider.focus();
     const before = await boxes();
     const release = await holdWritesUntilReleased(page);
+    const level = Number(await slider.inputValue());
     await page.keyboard.press('PageUp');
-    await expect(row.getByText(/^Setting to \d+/)).toBeVisible();
+    await expect.poll(() => heldWrites(page)).toBe(1);
+    await expect(slider).toHaveValue(String(level + 10));
+    await expect(row.getByText(/Setting to|Saving/)).toHaveCount(0);
     const saving = await boxes();
     await release();
-    await expect(row.getByText(/^Setting to \d+/)).toHaveCount(0);
     for (const [i, box] of saving.entries()) {
       for (const key of ['x', 'y', 'width', 'height'] as const) {
         expect(box![key], `box ${i} ${key}`).toBeCloseTo(before[i]![key], 0);

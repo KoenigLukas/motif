@@ -9,6 +9,8 @@ export interface ErrorNoticeProps {
   /** Replaces the catalogue title for one operation (M4), for example "That session has already ended." */
   readonly title?: string;
   readonly variant?: 'danger' | 'info';
+  /** The content failed to load (`ErrorAlert`). */
+  readonly fills?: boolean;
 }
 
 /**

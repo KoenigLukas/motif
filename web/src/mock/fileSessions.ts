@@ -259,6 +259,16 @@ export class MockFileSessions {
     };
   }
 
+  /** `file.libraryName` and `file.folderNames` of the current file, for a caller with effective Use on its library (D-270). */
+  currentPlace(account: MockAccount, session: PlaybackSession): Pick<QueueItem, 'libraryName' | 'folderNames'> {
+    // An answer to the last Next still describes a playback whose queue is gone.
+    const queue = this.queues.get(session.id);
+    const current = queue?.items[queue.currentPosition];
+    return current !== undefined && 'library' in this.store.libraries.requireLibraryUse(account, current.libraryId)
+      ? this.libraryPart(current)
+      : {};
+  }
+
   /** The library's current name and the item's folder path, while the library exists. */
   private libraryPart(item: MockQueueEntry): Pick<QueueItem, 'libraryName' | 'folderNames'> {
     const library = this.store.libraries.find(item.libraryId);

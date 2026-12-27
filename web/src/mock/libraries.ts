@@ -1,4 +1,4 @@
-import type { Library, LibraryEntry, LibraryFolder, LibrarySort, PlaybackSession } from '../api';
+import type { EntitySymbol, Library, LibraryEntry, LibraryFolder, LibrarySort, PlaybackSession } from '../api';
 import type { EventAudience } from './events';
 import { newId, toIso } from './ids';
 import { folderImageRank, MockLibraryFiles } from './libraryFiles';
@@ -33,6 +33,8 @@ export interface MockNode {
 export interface MockLibrary {
   readonly id: string;
   name: string;
+  /** The chosen symbol; null while none is chosen (D-269). */
+  symbol?: EntitySymbol | null;
   readonly kind: MockLibraryKind;
   rootPath: string;
   expectedMountSource: string | null;
@@ -72,13 +74,15 @@ export const QUEUE_ITEM_LIMIT = 5000;
 /** How a folder's files are put in order for a queue (FR-AUDIO-014, FR-AUDIO-020): a sort, or `shuffle` (the caller shuffles). */
 export interface ResolveOptions {
   readonly sort?: LibrarySort;
+  /** A file only: the files after it in its folder follow. */
+  readonly continueFolder?: boolean | undefined;
 }
 
 /** What a file or folder item resolves to: the files to queue, in the order they play. */
 export interface ResolvedItem {
   readonly kind: 'file' | 'folder';
   readonly name: string;
-  /** A file: itself. A folder: the supported files of it and its subfolders, folder by folder. */
+  /** A file: itself, with `continueFolder` also the files after it. A folder: the supported files of it and its subfolders, folder by folder. */
   readonly files: readonly PlayableFile[];
   /** A folder: the entries that were left out because they are marked unsupported. */
   readonly skippedCount: number;
@@ -148,6 +152,8 @@ export class MockLibraries {
   private lastStamp = 0;
   /** The most files a folder or library gives a queue; a test lowers it instead of adding thousands of files. */
   queueLimit = QUEUE_ITEM_LIMIT;
+  /** Set by the control `cutLibraryCovers`: how many covers a folder's first answer still carries. */
+  private coverCut: { readonly keep: number; readonly folders: Set<string> } | null = null;
   /** Upload, new folder, removal and order (FEAT-021.11). */
   readonly files = new MockLibraryFiles(this);
   private readonly useChecks: LibraryUseCheck[] = [];
@@ -289,6 +295,7 @@ export class MockLibraries {
     const base = {
       id: library.id,
       name: library.name,
+      symbol: library.symbol ?? null,
       published: library.published,
       rights: this.rightsOf(account, library),
       canUpload: this.canUpload(account, library),
@@ -400,7 +407,28 @@ export class MockLibraries {
       view.coverItemId = cover.itemId;
       view.coverKind = cover.kind;
     }
+    this.cutCovers(view);
     return view;
+  }
+
+  /**
+   * Control: the time for covers runs out on the first answer of each folder (ADR 0158): it keeps
+   * the first `keep` and says `coversIncomplete`; the next read has them all.
+   */
+  cutFirstCovers(keep: number): void {
+    this.coverCut = { keep, folders: new Set() };
+  }
+
+  private cutCovers(view: LibraryFolder): void {
+    const key = `${view.libraryId}|${view.folderId ?? ''}`;
+    if (this.coverCut === null || this.coverCut.folders.has(key)) {
+      return;
+    }
+    this.coverCut.folders.add(key);
+    for (const entry of view.entries.filter(({ coverItemId }) => coverItemId !== undefined).slice(this.coverCut.keep)) {
+      delete entry.coverItemId;
+      view.coversIncomplete = true;
+    }
   }
 
   /** Whether the folder (null: the root) has a saved manual order. */
@@ -493,12 +521,18 @@ export class MockLibraries {
       return undefined;
     }
     if (node.type === 'file') {
+      // With `continueFolder` the supported files after it directly in its folder follow (D-264).
+      const siblings = options.continueFolder === true ? this.childrenOf(library, node.parentId, options.sort ?? 'default') : [node];
+      const at = siblings.findIndex((sibling) => sibling.id === node.id);
+      const following = node.supported === false || at < 0 ? [] : siblings.slice(at).filter((sibling) => sibling.type === 'file');
+      // As on the server the files are cut to the limit first, so unsupported ones count.
+      const queued = following.slice(0, this.queueLimit).filter((sibling) => sibling.supported !== false);
       return {
         kind: 'file',
         name: node.name,
-        files: node.supported === false ? [] : [this.playable(library, node)],
+        files: queued.map((file) => this.playable(library, file)),
         skippedCount: 0,
-        limited: false,
+        limited: following.length > this.queueLimit,
       };
     }
     return { kind: 'folder', name: node.name, ...this.walk(library, node.id, options.sort ?? 'default') };
@@ -666,6 +700,7 @@ export class MockLibraries {
     readonly rootPath?: string;
     readonly expectedMountSource: string | null;
     readonly enabled: boolean;
+    readonly symbol?: EntitySymbol | null;
   }): MockLibrary {
     const id = newId(this.store.getWorld().now());
     const serverCreated = input.rootPath === undefined;
@@ -673,6 +708,7 @@ export class MockLibraries {
     const library: MockLibrary = {
       id,
       name: input.name,
+      symbol: input.symbol ?? null,
       kind: input.kind,
       rootPath,
       expectedMountSource: input.expectedMountSource,
@@ -700,6 +736,7 @@ export class MockLibraries {
       readonly expectedMountSource?: string | null;
       readonly enabled?: boolean;
       readonly published?: false;
+      readonly symbol?: EntitySymbol | null;
     },
   ): void {
     const wasPublished = library.published;
@@ -709,9 +746,13 @@ export class MockLibraries {
       library.expectedMountSource,
       library.enabled,
       library.published,
+      library.symbol,
     ]);
     if (change.name !== undefined) {
       library.name = change.name;
+    }
+    if (change.symbol !== undefined) {
+      library.symbol = change.symbol;
     }
     const repointed =
       (change.rootPath !== undefined && change.rootPath !== library.rootPath) ||
@@ -737,6 +778,7 @@ export class MockLibraries {
       library.expectedMountSource,
       library.enabled,
       library.published,
+      library.symbol,
     ]);
     if (before !== after) {
       this.emitChanged(library, wasPublished);

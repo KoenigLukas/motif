@@ -124,12 +124,17 @@
   padding-block: var(--motif-space-1) var(--motif-space-4);
 }
 
+/* What it held is told in the row of messages (Message.tsx). */
+.below:empty {
+  display: none;
+}
+
 /* A row whose control stands under it (a slider, an alert) needs no tall line above that control. */
-.line:has(+ .below) {
+.line:has(+ .below:not(:empty)) {
   min-height: 0;
   padding-block-end: 0;
 }
 
-.line:has(+ .below) .main {
+.line:has(+ .below:not(:empty)) .main {
   min-height: 2.25rem;
 }

@@ -117,9 +117,14 @@ export function SessionsPane({ api, meId, headingRef, focusHeading, reloadKey = 
       late.tell({ variant: 'danger', title: errorTextFor(intl, error) });
       return;
     }
-    requestFocus(() => noticeRef.current);
+    // The row of an ended session goes, so its heading takes the focus; after another failure the button keeps it.
+    const isGone = notFoundMeansGone && error.code === 'not_found';
+    requestFocus(() => {
+      if (isGone && noticeRef.current === null) focusHeading();
+      return noticeRef.current;
+    });
     setNotice(
-      notFoundMeansGone && error.code === 'not_found'
+      isGone
         ? { kind: 'gone', error }
         : { kind: 'error', error },
     );
@@ -218,7 +223,7 @@ export function SessionsPane({ api, meId, headingRef, focusHeading, reloadKey = 
   if (resource.state.status === 'loading') {
     content = <SkeletonList statusText={intl.formatMessage({ id: 'profile.sessions.loading' })} rows={2} />;
   } else if (resource.state.status === 'error') {
-    content = <ErrorNotice error={resource.state.error} onRetry={resource.retry} />;
+    content = <ErrorNotice error={resource.state.error} onRetry={resource.retry} fills />;
   } else {
     content = (
       <>
@@ -227,10 +232,7 @@ export function SessionsPane({ api, meId, headingRef, focusHeading, reloadKey = 
             const name = deviceName(intl, session);
             const times = intl.formatMessage(
               { id: session.current ? 'profile.sessions.timesCurrent' : 'profile.sessions.times' },
-              {
-                created: intl.formatDate(session.createdAt, WHEN),
-                refreshed: intl.formatDate(session.lastRefreshedAt, WHEN),
-              },
+              { time: intl.formatDate(session.lastRefreshedAt, WHEN) },
             );
             return (
               <SettingRow

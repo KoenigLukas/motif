@@ -59,7 +59,8 @@ test.describe('C1 sign-in', () => {
     await gotoSignedOut(page, driver, '/rooms');
     await expect(heading(page, 'Sign in')).toBeVisible();
     expect(new URL(page.url()).searchParams.get('next')).toMatch(/^\/rooms/);
-    await expect(main(page)).toContainText(E2E_TEXT.firstAdminHint);
+    // The hint for a first start waits for a refused sign-in.
+    await expect(main(page)).not.toContainText(E2E_TEXT.firstAdminHint);
     await guard.check('sign-in form');
 
     await submitSignIn(page, user.username, user.password);
@@ -249,6 +250,22 @@ test.describe('C1 profile', () => {
     await expect(page.getByText('Phone removed.')).toBeVisible();
     await expect(phones).toHaveCount(1);
   });
+
+  // Verifies: FR-AUTH-017, FR-APP-005
+  test('removes a connected program', async ({ page, driver }) => {
+    const user = await driver.createUser();
+    await gotoSignedIn(page, driver, user, '/profile', 'profile-rights');
+    const programs = page.getByRole('list', { name: 'Connected programs' });
+    await expect(programs.getByRole('listitem')).toContainText('Home Assistant');
+
+    await page.getByRole('button', { name: 'Remove Home Assistant' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Music that plays goes on.');
+    await dialog.getByRole('button', { name: 'Remove' }).click();
+
+    await expect(page.getByText('Program removed.')).toBeVisible();
+    await expect(programs).toHaveCount(0);
+  });
 });
 
 test.describe('C1 administration', () => {
@@ -280,6 +297,7 @@ test.describe('C1 administration', () => {
     const invite = main(page).getByRole('button', { name: 'Invite', exact: true });
     await expect(invite).toHaveCount(2);
     await invite.last().click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(invite).toHaveCount(1);

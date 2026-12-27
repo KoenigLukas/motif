@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { MOCK_IDS, type MockScenarioName } from '../../mock/scenarios';
 import { mockServerLifecycle, renderPage, WAIT } from '../../test/mockApp';
@@ -22,22 +23,22 @@ function before(a: Element, b: Element): boolean {
 
 describe('the player of one playback on Playing', { timeout: 30_000 }, () => {
   // Verifies: FR-PLAY-007, NFR-APP-002
-  it('puts Stop of a playback without a queue at the end of the volume row, outside the place', async () => {
+  it('puts Stop of a playback without a queue behind its keys and outside the place', async () => {
     await open('playback', MOCK_IDS.kitchenSession, 'Playback on Kitchen');
     const stop = await within(main()).findByRole('button', { name: 'Stop playback on Kitchen' }, WAIT);
-    const master = await within(main()).findByRole('slider', { name: /^Master/ }, WAIT);
-    expect(before(master, stop)).toBe(true);
+    const master = await within(main()).findByRole('slider', { name: /^All speakers/ }, WAIT);
+    expect(before(stop, master)).toBe(true);
     expect(screen.getByRole('heading', { level: 1 })).not.toContainElement(stop);
   });
 
   // Verifies: FR-AUDIO-017, FR-APP-016
-  it('puts the volume after the transport of a file playback, and Stop at its end', async () => {
+  it('puts Stop behind the keys of a file playback and the volume after both', async () => {
     await open('queue', MOCK_IDS.patioFileSession, 'Playback on Patio');
     const pause = await within(main()).findByRole('button', { name: /^Pause/ }, WAIT);
     const stop = await within(main()).findByRole('button', { name: 'Stop playback on Patio' }, WAIT);
-    const master = await within(main()).findByRole('slider', { name: /^Master/ }, WAIT);
-    expect(before(pause, master)).toBe(true);
-    expect(before(master, stop)).toBe(true);
+    const master = await within(main()).findByRole('slider', { name: /^All speakers/ }, WAIT);
+    expect(before(pause, stop)).toBe(true);
+    expect(before(stop, master)).toBe(true);
   });
 
   // Verifies: FR-APP-016, FR-PLAY-007
@@ -55,7 +56,7 @@ describe('the player of one playback on Playing', { timeout: 30_000 }, () => {
     store.reset('playback');
     const session = store.playback.find(MOCK_IDS.kitchenSession)!;
     const speaker = { id: MOCK_IDS.deckSpeaker, name: 'Deck', online: true };
-    session.members.unshift({ speaker, status: 'playing', individualVolume: 65, outputVolume: 65 });
+    session.members.unshift({ speaker, canSetVolume: true, status: 'playing', individualVolume: 65, outputVolume: 65 });
     controls.setSessionState(MOCK_IDS.kitchenSession, { sourceStatus: 'waiting' });
     renderPage(`/playback/${MOCK_IDS.kitchenSession}`, { '/playback/:sessionId': <PlaybackSessionPage /> });
     const waiting = () => document.querySelector('[data-region="waiting"]');
@@ -88,7 +89,7 @@ describe('the player of one playback on Playing', { timeout: 30_000 }, () => {
   it('P9 describes the member slider by the output when it differs, with no "Volume 80" line', async () => {
     await open('playback', MOCK_IDS.kitchenSession, 'Playback on Kitchen');
     const slider = await within(main()).findByRole('slider', { name: /Kitchen/ }, WAIT);
-    await waitFor(() => expect(slider).toHaveAccessibleDescription(/Volume 44 \(Master at 55\)/));
+    await waitFor(() => expect(slider).toHaveAccessibleDescription(/Volume 44 \(All speakers at 55\)/));
     expect(screen.queryByText('Volume 80')).not.toBeInTheDocument();
   });
 
@@ -117,13 +118,19 @@ describe('the player of one playback on Playing', { timeout: 30_000 }, () => {
   });
 
   // Verifies: FR-PLAY-013, FR-AUDIO-010
-  it('holds the level of a speaker that is still joining', async () => {
+  it('keeps the level chosen for a speaker that is still joining', async () => {
     store.reset('queue');
     store.playback.find(MOCK_IDS.patioFileSession)!.members[0]!.status = 'starting';
     renderPage(`/playback/${MOCK_IDS.patioFileSession}`, { '/playback/:sessionId': <PlaybackSessionPage /> });
     const slider = await screen.findByRole('slider', { name: /Session volume of Deck/ }, WAIT);
-    expect(slider).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Deck is still joining. Its level can be changed when it plays.')).toBeInTheDocument();
+    expect(slider).not.toHaveAttribute('aria-disabled');
+    const before = Number((slider as HTMLInputElement).value);
+    slider.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    const member = () => store.playback.find(MOCK_IDS.patioFileSession)!.members[0]!;
+    await waitFor(() => expect(member().individualVolume).toBe(before - 1), WAIT);
+    await waitFor(() => expect(slider).toHaveValue(String(before - 1)), WAIT);
+    expect(screen.queryByText(/didn't confirm the new volume/)).toBeNull();
   });
 
   // Verifies: FR-PLAY-007, FR-PLAY-004

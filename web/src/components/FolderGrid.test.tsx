@@ -45,7 +45,7 @@ describe('FolderGrid', () => {
     await user.click(play);
     expect(onPlay.mock.calls).toEqual([['Folder 1']]);
     expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Open Folder 2, playing' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Folder 2, paused' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Play Folder 3 in Kitchen' }));
     expect(onPlay).toHaveBeenCalledTimes(1);
     // With the keyboard: Enter on the tile opens it, Tab goes on to its Play button.
@@ -54,6 +54,38 @@ describe('FolderGrid', () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
     await user.tab();
     expect(play).toHaveFocus();
+  });
+
+  // Verifies: FR-APP-017, NFR-APP-002
+  it('shows and starts what the last render gave, for the same folders', async () => {
+    const user = userEvent.setup({ delay: null });
+    const same = folders(300);
+    const started = vi.fn();
+    const asked = vi.fn();
+    const grid = (place: string, currentId: string | null) => (
+      <FolderGrid
+        aria-label="Folders"
+        libraryId={LIBRARY}
+        folders={same}
+        onOpen={({ name }) => started(`open ${name} from ${place}`)}
+        play={({ name }) => {
+          asked(name);
+          return { label: `Play ${name} in ${place}`, onPress: () => started(`${name} in ${place}`) };
+        }}
+        currentId={currentId}
+        sounds
+      />
+    );
+    const { rerender } = render(grid('Kitchen', null));
+    rerender(grid('Studio', 'f1'));
+    expect(screen.getByRole('button', { name: 'Open Folder 1, playing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play Folder 1 in Kitchen' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Play Folder 1 in Studio' }));
+    screen.getAllByRole('row')[0]!.focus();
+    await user.keyboard('{Enter}');
+    expect(started.mock.calls).toEqual([['Folder 1 in Studio'], ['open Folder 1 from Studio']]);
+    // Only the tiles in the page are asked for their buttons.
+    expect(new Set(asked.mock.calls.flat()).size).toBeLessThan(100);
   });
 
   // Verifies: FR-AUDIO-021, NFR-APP-002

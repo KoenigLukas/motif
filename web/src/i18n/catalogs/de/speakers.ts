@@ -10,6 +10,7 @@ export const speakers = translation<typeof en>()({
   'speakers.list.offlineNever': 'Offline, kein Lebenszeichen erfasst',
   'speakers.list.inUse': 'In Gebrauch',
   'speakers.list.playing': 'Spielt',
+  'speakers.list.paused': 'Pausiert',
   'speakers.list.online': 'Online',
   'speakers.list.withoutRoom': 'Ohne Raum',
   'speakers.list.filterOn': 'An',
@@ -82,7 +83,6 @@ export const speakers = translation<typeof en>()({
     'Prüfe Strom und Netzwerk des Lautsprechers und versuche es dann erneut.',
   'speakers.savedVolume.disabledReason':
     '{name} ist offline. Die gespeicherte Lautstärke lässt sich gerade nicht ändern.',
-  'speakers.savedVolume.saving': 'Speichern…',
 
   // Room assignment
   'speakers.room.label': 'Raum',
@@ -154,7 +154,6 @@ export const speakers = translation<typeof en>()({
   'speakers.output.none': 'Dieser Lautsprecher bietet keine Ausgänge an.',
   'speakers.output.notIdle':
     'Der Ausgang lässt sich nur ändern, solange der Lautsprecher nichts spielt. Stoppe zuerst die Wiedergabe.',
-  'speakers.output.saving': 'Speichern…',
   'speakers.output.noneSelected': 'Keiner gewählt',
   'speakers.output.chosenOutput': 'den gewählten Ausgang',
   'speakers.output.toastSet': 'Ausgang von {name} auf {label} gesetzt.',

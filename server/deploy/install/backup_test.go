@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -89,6 +90,7 @@ func exists(t *testing.T, path string) bool {
 // Verifies: FR-OPS-011, FR-OPS-015 (an update saves the database, settings and keys before it changes
 // anything; the file is for root only and the newest three are kept)
 func TestUpdateSavesTheDataFirst(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	if n := len(m.backups("")); n != 0 {
@@ -131,6 +133,7 @@ func TestUpdateSavesTheDataFirst(t *testing.T) {
 
 // Verifies: FR-OPS-011 (without a backup no update, unless the owner says so)
 func TestUpdateStopsWithoutBackup(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.commit()
@@ -150,6 +153,7 @@ func TestUpdateStopsWithoutBackup(t *testing.T) {
 // Verifies: FR-OPS-015, FR-OPS-011 (a new version that does not start is taken back: files, images and
 // database; its messages are kept, and the next try works)
 func TestFailedUpdateGoesBack(t *testing.T) {
+	t.Parallel()
 	for name, stub := range map[string]string{"the services do not start": "broken", "the connection is lost": "hangup", "a command of the server is broken": "setup-admin"} {
 		t.Run(name, func(t *testing.T) {
 			m := newMachine(t)
@@ -193,6 +197,7 @@ func TestFailedUpdateGoesBack(t *testing.T) {
 // Verifies: FR-OPS-015 (the next run keeps the backup from before the update as its way back, unless the
 // new version runs meanwhile)
 func TestCutOffUpdateKeepsItsBackup(t *testing.T) {
+	t.Parallel()
 	for name, running := range map[string]bool{"the new version does not run": false, "the new version runs": true} {
 		t.Run(name, func(t *testing.T) {
 			m := newMachine(t)
@@ -229,6 +234,7 @@ func TestCutOffUpdateKeepsItsBackup(t *testing.T) {
 
 // Verifies: FR-OPS-015 (when going back fails too, the backup is named and the next run uses it)
 func TestGoingBackCanFail(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.commit()
@@ -251,19 +257,192 @@ func TestGoingBackCanFail(t *testing.T) {
 	}
 }
 
-// Verifies: FR-OPS-015 (a new major version of PostgreSQL would start with an empty database)
-func TestOtherPostgresIsRefused(t *testing.T) {
+// postgres commits a version of motif with another major version of PostgreSQL.
+func (m *machine) postgres(major string) {
+	m.t.Helper()
+	compose := m.clone + "/server/deploy/compose/compose.yaml"
+	m.write(compose, regexp.MustCompile(`image: postgres:\d+`).ReplaceAllString(read(m.t, compose), "image: postgres:"+major))
+	m.commit()
+}
+
+// databases lists the major versions with a folder in the database's volume.
+func (m *machine) databases() string {
+	m.t.Helper()
+	entries, err := os.ReadDir(strings.TrimSpace(m.log("db-files")))
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return strings.Join(names, " ")
+}
+
+// Verifies: FR-OPS-015, FR-OPS-011 (a new major version of PostgreSQL gets the data that the stopped server
+// left; the old database goes once the new version runs, and a later update moves nothing)
+func TestOtherPostgresGetsTheData(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
-	compose := m.clone + "/server/deploy/compose/compose.yaml"
-	m.write(compose, strings.Replace(read(t, compose), "image: postgres:19.", "image: postgres:20.", 1))
+	// An installation of 0.1.0 does not name the version of its data in env.
+	env := m.root + "/etc/motif/env"
+	m.write(env, strings.Replace(read(t, env), "MOTIF_DATABASE_MAJOR='19'\n", "", 1))
+	m.postgres("20")
+	m.contains(m.installed("--yes"), "moves from PostgreSQL 19 to 20", "is running")
+	if got := m.databases(); got != "20" {
+		t.Errorf("databases %q, want only 20", got)
+	}
+	m.contains(read(t, env), "MOTIF_DATABASE_MAJOR='20'\n")
+	last := -1
+	for _, step := range []string{"stop id-server", "pg_dump", "stop motif-db-1", "--force-recreate", "restored: schema 9", "RENAME TO motif", "--remove-orphans"} {
+		at := strings.LastIndex(m.log("docker.log"), step)
+		if at <= last {
+			t.Errorf("%q is missing or too early in:\n%s", step, m.log("docker.log"))
+		}
+		last = at
+	}
+	if left := m.backups("before-restore"); len(left) != 0 {
+		t.Errorf("the empty database was saved as %v", left)
+	}
 	m.commit()
-	m.refused("uses PostgreSQL 20, the installed one 19", "--yes")
+	if out := m.installed("--yes"); strings.Contains(out, "PostgreSQL") {
+		t.Errorf("the next update moves the data again:\n%s", out)
+	}
+}
+
+// Verifies: FR-OPS-015 (a move that fails, at the database or after it, ends with the old PostgreSQL and its
+// data, and the next try works)
+func TestFailedMoveKeepsTheOldPostgres(t *testing.T) {
+	t.Parallel()
+	for _, broken := range []string{"no database", "no server"} {
+		t.Run(broken, func(t *testing.T) {
+			m := newMachine(t)
+			m.installed()
+			before := m.stateFiles()
+			m.postgres("20")
+			if broken == "no server" {
+				m.set("broken", m.commitImage())
+			} else {
+				stub := read(t, m.bin+"/docker")
+				m.write(m.bin+"/docker", strings.Replace(stub, "case \"$*\" in", "case \"$*\" in\n*\" --force-recreate \"*) exit 1 ;;", 1))
+				defer m.write(m.bin+"/docker", stub)
+			}
+			out, code := m.install("--yes")
+			if code != 1 || m.stateFiles() != before || m.databases() != "19" {
+				t.Errorf("exit %d, databases %q, or the files were not taken back\n%s", code, m.databases(), out)
+			}
+			m.contains(out, "The previous version is running again")
+		})
+	}
+}
+
+// Verifies: FR-OPS-015 (a move cut off by a power failure begins again from the same backup, not from the
+// half-filled database)
+func TestCutOffMoveBeginsAgain(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	m.installed()
+	m.postgres("20")
+	docker := read(t, m.bin+"/docker")
+	// The restore into the new database is the moment of the failure.
+	m.write(m.bin+"/docker", strings.Replace(docker, "case \"$*\" in",
+		"case \"$*\" in\n*\"--dbname=motif_restore \"*) kill -KILL \"$(ps -o ppid= -p \"$PPID\" | tr -d ' ')\" \"$PPID\"; exit 1 ;;", 1))
+	if out, code := m.install("--yes"); code == 0 || strings.Contains(out, "Going back") {
+		t.Fatalf("not cut off: exit %d\n%s", code, out)
+	}
+	m.write(m.bin+"/docker", docker)
+	if got := m.databases(); got != "19 20" {
+		t.Fatalf("databases %q after the failure, want both", got)
+	}
+	m.contains(m.installed("--yes"), "An earlier update did not finish", "Moving the data to PostgreSQL 20", "is running")
+	if got := m.databases(); got != "20" || len(m.backups("update")) != 1 {
+		t.Errorf("databases %q, backups %v; want only 20 and one backup", got, m.backups("update"))
+	}
+}
+
+// Verifies: FR-OPS-015, FR-OPS-011 (an installation that was cut off before its end names no PostgreSQL: its
+// folder does, so its database is neither ignored nor deleted)
+func TestMoveOfAnUnfinishedInstallation(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	m.installed()
+	env := m.root + "/etc/motif/env"
+	m.write(env, strings.Replace(read(t, env), "MOTIF_DATABASE_MAJOR='19'\n", "", 1))
+	if err := os.Remove(m.root + "/etc/motif/release"); err != nil {
+		t.Fatal(err)
+	}
+	m.postgres("20")
+	m.refused("was never finished", "--yes")
+	if err := os.Mkdir(strings.TrimSpace(m.log("db-files"))+"/20", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m.refused("not clear which one has the data", "--yes")
+}
+
+// Verifies: FR-OPS-015, FR-OPS-011 (data that people changed between a cut-off update and the next one is
+// saved, whichever PostgreSQL holds it)
+func TestDataAfterACutOffMoveIsSaved(t *testing.T) {
+	t.Parallel()
+	for name, moved := range map[string]bool{"before the move": false, "after the move": true} {
+		t.Run(name, func(t *testing.T) {
+			m := newMachine(t)
+			m.installed()
+			m.postgres("20")
+			// Cut off when env names the new image, or the new version of the data too.
+			sign := m.commitImage()
+			if moved {
+				sign = "MOTIF_DATABASE_MAJOR='20'"
+			}
+			m.set("cut", "")
+			m.write(m.bin+"/sync", "#!/bin/sh\n[ ! -e \"$STUB/cut\" ] || ! grep -q \""+sign+"\" \"$MOTIF_INSTALL_TEST_ROOT/etc/motif/env\" || { exec 9>&-; kill -KILL \"$PPID\"; }\n")
+			if out, code := m.install("--yes"); code == 0 || strings.Contains(out, "Going back") {
+				t.Fatalf("not cut off: exit %d\n%s", code, out)
+			}
+			if err := os.Remove(m.st + "/cut"); err != nil {
+				t.Fatal(err)
+			}
+			m.set("schema", "11") // stands for what changed
+			m.installed("--yes")
+			kept := m.backups("update")
+			if len(kept) != 2 {
+				t.Fatalf("backups %v, want a second one", kept)
+			}
+			m.contains(m.files(kept[1])["database.dump"], "dump of schema 11")
+			if !moved && !strings.Contains(m.log("docker.log"), "restored: schema 11") {
+				t.Error("the move took the data of the older backup")
+			}
+			if got := m.databases(); got != "20" {
+				t.Errorf("databases %q, want only 20", got)
+			}
+		})
+	}
+}
+
+// Verifies: FR-OPS-015 (without its backup no move, and a failed one starts the server again)
+func TestMoveNeedsItsBackup(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	m.installed()
+	m.postgres("20")
+	m.refused("gets the data from the backup", "--yes", "--no-backup")
+	m.set("dump-fails", "")
+	before := m.stateFiles()
+	out, code := m.install("--yes")
+	if code != 1 || m.stateFiles() != before {
+		t.Errorf("exit %d, or the installation changed\n%s", code, out)
+	}
+	if log := m.log("docker.log"); strings.LastIndex(log, "start id-announcer id-server") < strings.LastIndex(log, "stop id-server") {
+		t.Errorf("the server was not started again:\n%s", log)
+	}
+	m.postgres("18")
+	m.refused("has only PostgreSQL 18", "--yes")
 }
 
 // Verifies: FR-OPS-011 (by hand: another folder, the uploaded music, the list; nothing else is printed on
 // standard output than the path)
 func TestBackupByHand(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	if out, code := m.backup("create"); code != 2 || !strings.Contains(out, "not installed here") {
 		t.Errorf("without an installation: exit %d\n%s", code, out)
@@ -317,6 +496,7 @@ func TestBackupByHand(t *testing.T) {
 // Verifies: FR-OPS-011 (a restore on a new installation brings the keys back, and keeps the password of
 // the database that is there)
 func TestRestoreBringsTheKeysBack(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	disk := t.TempDir()
@@ -353,6 +533,7 @@ func TestRestoreBringsTheKeysBack(t *testing.T) {
 // Verifies: FR-OPS-011 (a newer, broken or foreign file, a missing answer and wrong arguments change
 // nothing)
 func TestRestoreRefuses(t *testing.T) {
+	t.Parallel()
 	m := newMachine(t)
 	m.installed()
 	m.set("schema", "10")

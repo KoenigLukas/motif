@@ -205,6 +205,29 @@ describe('The Library (LF, D-244)', { timeout: 30_000 }, () => {
     expect(writes).toEqual([`/playback/sessions/${MOCK_IDS.patioFileSession}/queue`]);
   });
 
+  // Verifies: FR-APP-017, NFR-APP-002
+  it('D-271 on a phone has no sort for a short album and puts the queue in the folder menu', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 700px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      const user = await openMusicIn('Patio');
+      expect(screen.getByRole('radiogroup', { name: 'Sort by' })).toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: /^Open Rock/ }, WAIT));
+      await title('Rock');
+      await button('Play Rock in Patio');
+      expect(screen.queryByRole('radiogroup', { name: 'Sort by' })).toBeNull();
+      await user.click(await button('Manage this folder'));
+      await user.click(await screen.findByRole('menuitem', { name: 'Add to queue' }, WAIT));
+      expect(await screen.findByText('Rock is in the queue in Patio.', {}, WAIT)).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   // Verifies: FR-APP-017, FR-APP-003, FR-PERM-006
   it('gives a listener a menu with the queue only, and none where no queue takes a song', async () => {
     const user = await openMusicIn('Patio');

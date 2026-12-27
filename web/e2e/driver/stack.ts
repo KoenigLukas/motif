@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { expect, request as playwrightRequest, type APIRequestContext, type Page } from '@playwright/test';
 import type { components } from '../../src/api/generated/app-api';
-import { fieldByLabel, submitSignIn, tokenOf } from '../helpers';
+import { shell as deShell } from '../../src/i18n/catalogs/de/shell';
+import { shell as enShell } from '../../src/i18n/catalogs/en/shell';
+import { appLanguage, tokenOf } from '../helpers';
 import type {
   Driver,
   DriverRole,
@@ -725,10 +727,18 @@ export class StackDriver implements Driver {
     if (folderId !== undefined) {
       query.set('folderId', folderId);
     }
-    const response = await (await this.apiOfOrAdmin(as)).post(`${API}/libraries/${library.id}/files?${query.toString()}`, {
-      data: Buffer.from(bytes),
-      headers: { 'Content-Type': 'application/octet-stream' },
-    });
+    const send = async () =>
+      (await this.apiOfOrAdmin(as)).post(`${API}/libraries/${library.id}/files?${query.toString()}`, {
+        data: Buffer.from(bytes),
+        headers: { 'Content-Type': 'application/octet-stream' },
+      });
+    let response = await send();
+    // The server takes four uploads at once from everybody together, tests in other workers included, and
+    // asks the rest to come again (`429`, `Retry-After`).
+    for (let again = 0; again < 20 && response.status() === 429; again += 1) {
+      await new Promise((resolve) => setTimeout(resolve, Number(response.headers()['retry-after'] ?? 1) * 1000));
+      response = await send();
+    }
     const status = response.status();
     const body = (await response.json().catch(() => ({}))) as {
       itemId?: string;
@@ -957,9 +967,14 @@ export class StackDriver implements Driver {
 
   async signIn(page: Page, user: TestUser): Promise<void> {
     await page.goto('/signin');
-    await expect(fieldByLabel(page, 'Username')).toBeVisible();
-    await submitSignIn(page, user.username, user.password);
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    // By name and type, not by label: the page is in the browser's language (the German visual case).
+    const username = page.locator('input[name="username"]');
+    await expect(username).toBeVisible();
+    await username.fill(user.username);
+    await page.locator('input[name="password"]').fill(user.password);
+    await page.locator('form button[type="submit"]').click();
+    const shell = (await appLanguage(page)) === 'de' ? deShell : enShell;
+    await expect(page.getByRole('navigation', { name: shell['shell.nav.label'] })).toBeVisible();
   }
 
   async waitUntilReady(): Promise<void> {

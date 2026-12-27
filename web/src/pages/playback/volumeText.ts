@@ -91,9 +91,6 @@ export function memberDisabledReason(intl: IntlShape, status: string, name: stri
   switch (status) {
     case 'offline':
       return offlineLevelText(intl, name);
-    // BUG-096: the server refuses the level of a speaker it has not prepared yet.
-    case 'starting':
-      return intl.formatMessage({ id: 'playback.volume.joining' }, { name });
     case 'recovering':
       return intl.formatMessage({ id: 'playback.volume.reconnecting' }, { name });
     case 'output_fault':

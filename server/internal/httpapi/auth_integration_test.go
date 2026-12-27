@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,8 +54,12 @@ func testAuthConfig() config.Auth {
 }
 
 // defaultHasher is the hasher of every fixture without options of its own.
-// Making one costs an Argon2id computation; it holds no state of a test.
-var defaultHasher = sync.OnceValues(func() (*auth.Hasher, error) { return auth.NewHasher(auth.HasherOptions{}) })
+// Making one costs an Argon2id computation; it holds no state of a test. The
+// tests share it while they run in parallel, so it has the two hashing slots of
+// a server for each of them: none waits for another test's passwords.
+var defaultHasher = sync.OnceValues(func() (*auth.Hasher, error) {
+	return auth.NewHasher(auth.HasherOptions{MaxConcurrent: 2 * runtime.GOMAXPROCS(0)})
+})
 
 func newAuthFixture(t *testing.T, hasherOpts auth.HasherOptions) *authFixture {
 	t.Helper()
@@ -226,6 +231,7 @@ func (f *authFixture) sessionCount(user pgtype.UUID) int {
 // from the User-Agent, at most 100 characters; UUIDv7 key; lifetimes from
 // the configuration, NFR-AUTH-007)
 func TestLoginWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("Anna", "correct horse", false, nil)
 	ua := strings.Repeat("Mozilla/5.0 ", 20) // 240 characters
@@ -294,6 +300,7 @@ func TestLoginWithPostgreSQL(t *testing.T) {
 // NFR-SEC-003 (Enumeration, for sign-in), ADR 0010 (a malformed stored hash
 // fails closed)
 func TestLoginFailuresAreIndistinguishable(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("Anna", "correct horse", false, nil)
 	broken := f.account("broken", "whatever1", false, nil)
@@ -327,6 +334,7 @@ func TestLoginFailuresAreIndistinguishable(t *testing.T) {
 // affected, the correct password after 30 seconds succeeds; an unknown
 // username is throttled identically, NFR-SEC-003)
 func TestLoginThrottleWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("Anna", "correct horse", false, nil)
 	f.account("carl", "carl password", false, nil)
@@ -367,6 +375,7 @@ func TestLoginThrottleWithPostgreSQL(t *testing.T) {
 // replaces the least recently used session: its access and refresh
 // credentials are rejected, the other five work)
 func TestSessionLimitWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("anna", "correct horse", false, nil)
 	devices := make([]device, 7)
@@ -413,6 +422,7 @@ func TestSessionLimitWithPostgreSQL(t *testing.T) {
 // then rejected too), ADR 0011 (cookies set again on every refresh, the old
 // access token stops working)
 func TestRefreshRotationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("anna", "correct horse", false, nil)
 	first, _ := f.signIn("anna", "correct horse", "")
@@ -455,6 +465,7 @@ func TestRefreshRotationWithPostgreSQL(t *testing.T) {
 // IR-AUTH-002 (access_expired stays reachable: the access cookie lives as
 // long as the refresh cookie)
 func TestLifetimesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("anna", "correct horse", false, nil)
 
@@ -479,6 +490,7 @@ func TestLifetimesWithPostgreSQL(t *testing.T) {
 // FR-APP-013 (sign-out ends the session on the server and clears the
 // cookies), NFR-PERM-001 (logout needs a session)
 func TestLogoutWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("anna", "correct horse", false, nil)
 	d, _ := f.signIn("anna", "correct horse", "")
@@ -502,6 +514,7 @@ func TestLogoutWithPostgreSQL(t *testing.T) {
 // credential hash in the list), NFR-PERM-001 (custom rule: the session must
 // belong to the caller)
 func TestOwnSessionsWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("anna", "correct horse", false, nil)
 	f.account("bert", "bert password", false, nil)
@@ -593,6 +606,7 @@ func assertNoSecrets(t *testing.T, f *authFixture, body []byte, devices ...devic
 // user-group membership or credential fields; administrators also receive
 // their user groups), NFR-AUTH-004 (sessionCount)
 func TestGetMeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	f.account("anna", "correct horse", false, nil)
 	f.account("root", "root password", true, nil)
@@ -635,6 +649,7 @@ func TestGetMeWithPostgreSQL(t *testing.T) {
 //
 // Verifies: NFR-AUTH-001, ADR 0010 (rehash on login)
 func TestLoginRehashesOutdatedHash(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{Params: auth.Params{MemoryKiB: auth.MinMemoryKiB, Iterations: 3, Parallelism: 1}})
 	old, err := auth.NewHasher(auth.HasherOptions{})
 	if err != nil {
@@ -664,6 +679,7 @@ func TestLoginRehashesOutdatedHash(t *testing.T) {
 // Verifies: FR-AUTH-004 (an already-used refresh credential is rejected and
 // ends the session), ADR 0011 (rotation in one transaction)
 func TestParallelRefreshWithTheSameToken(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	anna := f.account("anna", "correct horse", false, nil)
 	d, _ := f.signIn("anna", "correct horse", "")

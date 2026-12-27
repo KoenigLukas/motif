@@ -104,16 +104,12 @@ export function MemberPicker({
                   className={styles.item}
                 >
                   <span className={styles.text}>
-                    {item.kind ? (
-                      <span className={styles.nameLine}>
-                        <EntityIcon kind={item.kind} size="md" />
-                        <span className={styles.name}>{item.name}</span>
-                      </span>
-                    ) : (
+                    <span className={styles.nameLine}>
+                      {item.kind ? <EntityIcon kind={item.kind} size="md" /> : null}
                       <span className={styles.name}>{item.name}</span>
-                    )}
+                      {item.badge ? <span className={styles.badge}>{item.badge}</span> : null}
+                    </span>
                     {item.secondary ? <span className={styles.note}>{item.secondary}</span> : null}
-                    {item.badge ? <span className={styles.badge}>{item.badge}</span> : null}
                     {item.disabledReason ? (
                       <span className={styles.reason}>{item.disabledReason}</span>
                     ) : null}

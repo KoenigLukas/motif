@@ -1,13 +1,15 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { createErrorResponse } from '../../mock/routes/common';
 import { MOCK_IDS, type MockScenarioName } from '../../mock/scenarios';
 import { createStreamEmitter } from '../shared/liveStreamTesting';
 import { mockServerLifecycle, renderPage } from '../../test/mockApp';
 import { SpeakerDetailPage } from './SpeakerDetailPage';
 import { SpeakersPage } from './SpeakersPage';
 
-const { store, controls } = mockServerLifecycle('speakers');
+const { server, store, controls } = mockServerLifecycle('speakers');
 
 const live = createStreamEmitter(store);
 
@@ -91,6 +93,83 @@ describe('C3.5 speaker details', { timeout: 20_000 }, () => {
     fireEvent.keyUp(slider, { key: 'ArrowLeft' });
     expect(await screen.findByText('Volume must be 0 to 100.')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: /^Volume at the start/ })).toHaveValue('65');
+  });
+
+  /** Holds each saved volume until `release` lets it through or refuses it. */
+  function holdSavedVolumes() {
+    const asked: number[] = [];
+    const answers: ((isRefused: boolean) => void)[] = [];
+    server.use(
+      http.patch('*/speakers/:speakerId', async ({ request }) => {
+        const { savedVolume } = (await request.clone().json()) as { savedVolume: number };
+        asked.push(savedVolume);
+        const isRefused = await new Promise<boolean>((resolve) => answers.push(resolve));
+        return isRefused ? createErrorResponse('validation_failed') : undefined;
+      }),
+    );
+    return { asked, release: (index: number, isRefused = false) => answers[index]!(isRefused) };
+  }
+
+  function stepVolume(key: 'ArrowLeft' | 'ArrowRight') {
+    const slider = screen.getByRole('slider', { name: /^Volume at the start/ });
+    slider.focus();
+    fireEvent.keyDown(slider, { key });
+    fireEvent.keyUp(slider, { key });
+    return slider;
+  }
+
+  // Verifies: FR-APP-006, FR-AUDIO-005 (D-262: the released volume shows at once, nothing says that it is being saved)
+  it('shows a released volume at once and sends only the last of several', async () => {
+    renderDetail('speakers', DECK);
+    await heading('Deck');
+    const { asked, release } = holdSavedVolumes();
+    const slider = stepVolume('ArrowLeft');
+    expect(slider).toHaveValue('64');
+    expect(slider).toBeEnabled();
+    await waitFor(() => expect(asked).toEqual([64]));
+    expect(slider.closest('li')).not.toHaveTextContent('Saving');
+    stepVolume('ArrowLeft');
+    stepVolume('ArrowLeft');
+    expect(slider).toHaveValue('62');
+    release(0);
+    await waitFor(() => expect(asked).toEqual([64, 62]));
+    expect(slider).toHaveValue('62');
+    release(1);
+    await waitFor(() => expect(store.findSpeaker(DECK)?.savedVolume).toBe(62));
+    expect(slider).toHaveValue('62');
+    expect(slider).toHaveFocus();
+  });
+
+  // Verifies: FR-APP-006, FR-AUDIO-005 (the way back is the value the server took last)
+  it('returns to the last saved volume when the second of two saves fails', async () => {
+    renderDetail('speakers', DECK);
+    await heading('Deck');
+    const { asked, release } = holdSavedVolumes();
+    const slider = stepVolume('ArrowLeft');
+    await waitFor(() => expect(asked).toEqual([64]));
+    stepVolume('ArrowLeft');
+    release(0);
+    await waitFor(() => expect(asked).toEqual([64, 63]));
+    release(1, true);
+    expect(await screen.findByText('Volume must be 0 to 100.')).toBeInTheDocument();
+    await waitFor(() => expect(slider).toHaveValue('64'));
+  });
+
+  // Verifies: FR-APP-006, FR-AUDIO-005 (a refused volume takes no later one with it)
+  it('keeps and saves a second volume when the first one fails', async () => {
+    renderDetail('speakers', DECK);
+    await heading('Deck');
+    const { asked, release } = holdSavedVolumes();
+    const slider = stepVolume('ArrowLeft');
+    await waitFor(() => expect(asked).toEqual([64]));
+    stepVolume('ArrowLeft');
+    release(0, true);
+    await waitFor(() => expect(asked).toEqual([64, 63]));
+    expect(slider).toHaveValue('63');
+    release(1);
+    await waitFor(() => expect(store.findSpeaker(DECK)?.savedVolume).toBe(63));
+    expect(slider).toHaveValue('63');
+    expect(screen.queryByText('Volume must be 0 to 100.')).not.toBeInTheDocument();
   });
 
   // Verifies: FR-APP-003, FR-DISC-007 (Live: a speaker event re-reads; the open dialog keeps its text)

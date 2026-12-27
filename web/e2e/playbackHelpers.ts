@@ -11,6 +11,7 @@ export const SESSION_IDS = {
   livingRoom: '0193a5f2-7c1e-7000-8000-000000000502',
   deck: '0193a5f2-7c1e-7000-8000-000000000503',
   garden: '0193a5f2-7c1e-7000-8000-000000000504',
+  patio: '0193a5f2-7c1e-7000-8000-000000000505',
 } as const;
 
 export const MORE_SPEAKER_IDS = {
@@ -103,7 +104,7 @@ export async function expectSessionView(page: Page, heading: string): Promise<st
 }
 
 /** The slider of the Master or of one member's level (accessible names of VolumeSlider). */
-export const masterSlider = (scope: Page | Locator): Locator => scope.getByRole('slider', { name: /^Master/ });
+export const masterSlider = (scope: Page | Locator): Locator => scope.getByRole('slider', { name: /^All speakers/ });
 export const levelSlider = (page: Page, speaker: string): Locator =>
   page.getByRole('slider', { name: new RegExp(`^Session volume of ${speaker}`) });
 

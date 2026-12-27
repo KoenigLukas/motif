@@ -94,7 +94,7 @@ describe('NowPane', { timeout: 20_000 }, () => {
   it('names place and song, marks the current song and plays a pressed one', async () => {
     const patio = await openPatio();
     expect(within(patio).getByText('Patio')).toBeInTheDocument();
-    expect(current(patio)).toHaveAccessibleName(/^Now, Stadium Lights.*, file 3 of 6$/);
+    expect(current(patio)).toHaveAccessibleName(/^Now, Stadium Lights.*, song 3 of 6$/);
     // No editing here.
     expect(within(patio).queryByRole('button')).toBeNull();
 

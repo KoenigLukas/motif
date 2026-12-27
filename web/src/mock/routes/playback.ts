@@ -62,12 +62,12 @@ function sourceOf(
 ):
   | { response: HttpResponse<ErrorResponse> }
   | { kind: 'bluetooth' }
-  | { kind: 'file'; libraryId: string; itemId?: string; sort?: LibrarySort; shuffle?: boolean } {
+  | { kind: 'file'; libraryId: string; itemId?: string; sort?: LibrarySort; shuffle?: boolean; continueFolder?: boolean } {
   const raw = body.source;
   if (!isPlainRecord(raw) || (raw.kind !== 'bluetooth' && raw.kind !== 'file')) {
     return { response: createErrorResponse('source_unsupported', 'That audio source is not available.') };
   }
-  const allowed = raw.kind === 'file' ? ['kind', 'libraryId', 'itemId', 'sort', 'shuffle'] : ['kind'];
+  const allowed = raw.kind === 'file' ? ['kind', 'libraryId', 'itemId', 'sort', 'shuffle', 'continueFolder'] : ['kind'];
   const problems = unknownFieldProblems(raw, allowed).map((p) => ({ ...p, field: `/source${p.field}` }));
   if (raw.kind === 'file') {
     if (typeof raw.libraryId !== 'string' || !isUuid(raw.libraryId)) {
@@ -83,6 +83,9 @@ function sourceOf(
     if (raw.shuffle !== undefined && typeof raw.shuffle !== 'boolean') {
       problems.push({ field: '/source/shuffle', problem: 'invalid_type' });
     }
+    if (raw.continueFolder !== undefined && typeof raw.continueFolder !== 'boolean') {
+      problems.push({ field: '/source/continueFolder', problem: 'invalid_type' });
+    }
   }
   if (problems.length > 0) {
     return { response: validationFailed(problems) };
@@ -94,6 +97,7 @@ function sourceOf(
         ...(raw.itemId === undefined ? {} : { itemId: raw.itemId as string }),
         ...(raw.sort === undefined ? {} : { sort: raw.sort as LibrarySort }),
         ...(raw.shuffle === undefined ? {} : { shuffle: raw.shuffle as boolean }),
+        ...(raw.continueFolder === undefined ? {} : { continueFolder: raw.continueFolder as boolean }),
       }
     : { kind: 'bluetooth' };
 }
@@ -138,6 +142,12 @@ export function createPlaybackRoutes(ctx: RouteContext): HttpHandler[] {
     if (body.takeOver !== undefined && typeof body.takeOver !== 'boolean') {
       shape.push({ field: '/takeOver', problem: 'invalid_type' });
     }
+    const confirmed = body.takeOverSessionIds;
+    if (confirmed !== undefined && (!Array.isArray(confirmed) || !confirmed.every((id) => typeof id === 'string'))) {
+      shape.push({ field: '/takeOverSessionIds', problem: 'invalid_type' });
+    } else if (confirmed !== undefined && body.takeOver !== true) {
+      shape.push({ field: '/takeOverSessionIds', problem: 'not_allowed' });
+    }
     if (shape.length > 0 || target === undefined) {
       return { response: validationFailed(shape) };
     }
@@ -146,22 +156,22 @@ export function createPlaybackRoutes(ctx: RouteContext): HttpHandler[] {
     if (session === undefined || !store.canUseTarget(account, session.origin)) {
       return { response: createErrorResponse('not_found') };
     }
-    return { account, session, target, takeOver: body.takeOver === true };
+    return { account, session, target, takeOver: body.takeOver === true, confirmed: confirmed as string[] | undefined };
   }
 
   return [
     http.post<SessionParams, never, PlaybackSession | ErrorResponse>(
       endpoint('/playback/sessions/:sessionId/targets'),
       async ({ request, params }) => {
-        const read = await targetRequest(request, params.sessionId, ['target', 'takeOver']);
+        const read = await targetRequest(request, params.sessionId, ['target', 'takeOver', 'takeOverSessionIds']);
         if ('response' in read) {
           return read.response;
         }
-        const { account, session, target, takeOver } = read;
+        const { account, session, target, takeOver, confirmed } = read;
         if (!store.playback.exists(target) || !store.canUseTarget(account, target)) {
           return createErrorResponse('not_found');
         }
-        const refusal = store.playback.targets.add(account, session, target, takeOver);
+        const refusal = store.playback.targets.add(account, session, target, takeOver, confirmed);
         if (refusal !== null) {
           return refused(refusal);
         }
@@ -428,7 +438,7 @@ export function createPlaybackRoutes(ctx: RouteContext): HttpHandler[] {
           const resolved =
             source.itemId === undefined
               ? store.libraries.resolveRoot(source.libraryId, { sort: source.sort })
-              : store.libraries.resolveItem(source.libraryId, source.itemId, { sort: source.sort });
+              : store.libraries.resolveItem(source.libraryId, source.itemId, { sort: source.sort, continueFolder: source.continueFolder });
           if (resolved === undefined) {
             return createErrorResponse('not_found');
           }

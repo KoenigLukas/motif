@@ -59,6 +59,9 @@ export function isInterfaceDefect(error: NormalizedApiError): boolean {
   return interfaceDefects.has(error);
 }
 
+/** "Can't reach the motif server.": everything that says so is one message on screen (D-277). */
+export const networkErrorTitle = (intl: IntlShape): string => intl.formatMessage({ id: 'errors.networkError.message' });
+
 /** The texts of the error in the active language (the `invalid_request` ones for a marked error). */
 export function apiErrorTexts(intl: IntlShape, error: NormalizedApiError): ErrorTexts {
   if (error.kind === 'catalogue' && interfaceDefects.has(error)) {
@@ -77,7 +80,7 @@ export function apiErrorTexts(intl: IntlShape, error: NormalizedApiError): Error
   }
   if (error.kind === 'network') {
     return {
-      message: intl.formatMessage({ id: 'errors.networkError.message' }),
+      message: networkErrorTitle(intl),
       recovery: intl.formatMessage({ id: 'errors.networkError.recovery' }),
       detailsText: intl.formatMessage({ id: 'errors.networkError.details' }),
     };

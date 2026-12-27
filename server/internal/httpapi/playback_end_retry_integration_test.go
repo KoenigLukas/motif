@@ -81,6 +81,7 @@ func (f *startFixture) wantEndedAndReleased(r *playback.EndRetries, session stri
 // whose database work fails once after the session went stopping is tried
 // again until the session ended and its speaker is released)
 func TestNaturalEndRetriedAfterStoreFailureWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newEndsFixture(t, 4*time.Second)
 	r := f.endRetries()
 	f.failEndOnce()
@@ -107,6 +108,7 @@ func (f *authorityFixture) refusedStop() (session string, incarnation int, deck 
 // that it cleared is asked again, which ends the session and frees it),
 // BUG-088
 func TestRefusedStopEndsAfterLateClearWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	session, incarnation, deck := f.refusedStop()
 	// Another event of the stopping session changes nothing.
@@ -125,6 +127,7 @@ func TestRefusedStopEndsAfterLateClearWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PLAY-002, FR-PLAY-011 (a late clear of a session of an earlier
 // server run, kept because its speaker refused, ends it too), BUG-088
 func TestLateClearOfEarlierRuntimeWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	session, incarnation, deck := f.refusedStop()
 	before := f.app.runtimeID
@@ -142,6 +145,7 @@ func TestLateClearOfEarlierRuntimeWithPostgreSQL(t *testing.T) {
 // Verifies: FR-PLAY-002 (a speaker that refused its cleanup and comes back,
 // for example after a restart, is asked again), BUG-088
 func TestReturningSpeakerCompletesRefusedStopWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthorityFixture(t)
 	session, _, deck := f.refusedStop()
 	id := uuid.UUID(deck.Bytes)

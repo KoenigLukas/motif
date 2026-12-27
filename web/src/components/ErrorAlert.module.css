@@ -1,0 +1,12 @@
+/* Where content is missing: one quiet line and Retry. The reason is in the row of messages. */
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2) var(--motif-space-3);
+  color: var(--motif-soft);
+}
+
+.text {
+  margin: 0;
+}

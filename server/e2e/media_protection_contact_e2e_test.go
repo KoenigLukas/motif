@@ -48,7 +48,7 @@ func startSnapEngine(t *testing.T) *snapEngine {
 	docker(t, "network", "create", e.network)
 	// Cleanups run last in, first out: the network goes after its containers.
 	t.Cleanup(func() { _ = exec.Command("docker", "network", "rm", e.network).Run() }) // #nosec G204 -- a name made here.
-	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", e.name).Run() })         // #nosec G204 -- a name made here.
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", "-v", e.name).Run() })   // #nosec G204 -- a name made here.
 	docker(t, "run", "-d", "--name", e.name, "--network", e.network, "--user", "65532:65532", "--read-only",
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
 		"--tmpfs", "/run/motif-audio:uid=65532,gid=65532", "--tmpfs", "/var/lib/snapserver:uid=65532,gid=65532",
@@ -150,6 +150,7 @@ const (
 
 // Verifies: NFR-AUDIO-005
 func TestMediaProtectionContact(t *testing.T) {
+	t.Parallel()
 	e := startSnapEngine(t)
 	const (
 		unknownRaw  = "0123456789abcdef0123456789abca01"

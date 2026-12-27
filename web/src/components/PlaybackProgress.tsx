@@ -300,19 +300,13 @@ export function PlaybackProgress({
       ) : null}
     </div>
   );
-  const bar = seekable ? (
-    <div
-      className={styles.hit}
-      data-dragging={gesture.dragging || undefined}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={gesture.cancel}
-    >
+  // One structure with and without the seek: a control in flight takes `onSeek` away for a moment. Without the outer
+  // element React made the clip into the fill, which then moved in from the end of the track (BUG-133).
+  const pointer = seekable ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: gesture.cancel } : {};
+  const bar = (
+    <div className={seekable ? styles.hit : undefined} data-dragging={(seekable && gesture.dragging) || undefined} {...pointer}>
       {track}
     </div>
-  ) : (
-    track
   );
 
   const values = {

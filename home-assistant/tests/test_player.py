@@ -94,8 +94,23 @@ async def test_queue_a_song_at_the_end_next_or_now(
     assert motif.session_of("Kitchen")["file"]["currentPosition"] == 9
     assert len(motif.sessions) == 1
 
-    await ha.call("play_media", "kitchen", enqueue="replace", **SONG)
-    assert motif.titles_of("Kitchen") == ["Song 4"]
+
+# Verifies: FR-AUDIO-014
+async def test_a_song_goes_on_with_its_album_unless_it_replaces_the_queue(
+    ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    second = {**SONG, "media_content_id": f"{ROOT}/{SONGS[1]['itemId']}"}
+    await ha.call("play_media", "kitchen", **second)
+    assert motif.titles_of("Kitchen") == ["Song 2", "Song 3", "Song 4"]
+
+    await ha.call("play_media", "kitchen", enqueue="replace", **second)
+    assert motif.titles_of("Kitchen") == ["Song 2"]
+
+    # Added to a silent room it is still only the song.
+    await ha.call("play_media", "bedroom", enqueue="add", **second)
+    assert motif.titles_of("Bedroom") == ["Song 2"]
+    await ha.call("play_media", "living_room", enqueue="play", **second)
+    assert motif.titles_of("Living room") == ["Song 2", "Song 3", "Song 4"]
 
 
 # Verifies: FR-PLAY-013

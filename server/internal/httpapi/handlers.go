@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"log/slog"
@@ -40,6 +41,10 @@ type BrowserOptions struct {
 	// (QueriesSessionStore on Pool) when Pool is set; without both, no
 	// session is ever found.
 	Sessions SessionStore
+	// DeviceTokens finds device tokens (ADR 0161). nil means the database
+	// (QueriesDeviceTokenStore on Pool) when Pool is set; without both, no
+	// device token is ever found.
+	DeviceTokens DeviceTokenStore
 	// Rights reads grant-based rights for the use:speaker and manage:speaker
 	// rules. nil means the database (QueriesRights on Pool) when Pool is
 	// set; without both, no item exists, so those rules answer 404.
@@ -108,6 +113,10 @@ type BrowserOptions struct {
 	// to it, and the browser listener binds its advance (endItem) to it. nil
 	// means no job: item ends are dropped.
 	ItemEnds *playback.ItemEnds
+	// NextItems is the job that opens the next item of a playing session
+	// ahead (playback.Preparations, ADR 0165); the browser listener binds
+	// prepareNext to it. nil means no job: an advance opens the item itself.
+	NextItems *playback.Preparations
 	// EndRetries is the job that finishes a normal ending whose database
 	// work failed after the session went stopping (playback.EndRetries,
 	// BUG-008); the browser listener binds retryEnd to it. nil means no job:
@@ -223,6 +232,7 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		audio:       opts.Audio,
 		media:       opts.Media,
 		itemEnds:    opts.ItemEnds,
+		next:        opts.NextItems,
 		endRetries:  opts.EndRetries,
 		rejoin:      opts.Rejoin,
 		deadlines:   opts.Deadlines,
@@ -253,11 +263,14 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 	if b, ok := opts.Media.(itemEndBinder); ok {
 		b.BindItemEnd(srv.mediaItemEnd)
 	}
-	sessions, rights := opts.Sessions, opts.Rights
+	sessions, tokens, rights := opts.Sessions, opts.DeviceTokens, opts.Rights
 	if opts.Pool != nil {
 		srv.queries = db.New(opts.Pool)
 		if sessions == nil {
 			sessions = QueriesSessionStore{Queries: srv.queries}
+		}
+		if tokens == nil {
+			tokens = QueriesDeviceTokenStore{Queries: srv.queries}
 		}
 		if rights == nil {
 			rights = QueriesRights{Queries: srv.queries}
@@ -273,11 +286,17 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 			// pool stays for everything else.
 			opts.ItemEnds.Bind(srv.endItem, int(opts.Pool.Config().MaxConns)/2)
 		}
+		if opts.NextItems != nil {
+			opts.NextItems.Bind(srv.prepareNext, srv.ready.drop)
+		}
 	}
 
+	srv.tokenUse = &deviceTokenUse{store: tokens, now: opts.Now, log: opts.Logger}
 	api := operations.App
 	authn := &sessionAuthenticator{
 		sessions: sessions,
+		tokens:   tokens,
+		tokenUse: srv.tokenUse,
 		rights:   rights,
 		keyed:    opts.Keyed,
 		limiter:  newRateLimiter(lim.AuthenticatedPerMinute, opts.Now),
@@ -447,7 +466,6 @@ func buildClient(opts ClientOptions, implemented map[string]bool, server func(*c
 	srv.speakers = speakers
 	api := operations.Client
 	authn := &nodeAuthenticator{
-		api:        api,
 		store:      speakers,
 		keyed:      opts.Keyed,
 		maxBody:    int64(n.MaxBodyBytes),
@@ -513,7 +531,8 @@ type appServer struct {
 	pool     *pgxpool.Pool
 	queries  *db.Queries
 	keyed    *auth.KeyedHash
-	hasher   passwordHasher // nil without BrowserOptions.Hasher
+	tokenUse *deviceTokenUse // last use of the device tokens
+	hasher   passwordHasher  // nil without BrowserOptions.Hasher
 	throttle *auth.Throttle
 	origin   string
 	auth     config.Auth
@@ -554,6 +573,11 @@ type appServer struct {
 	mediaPaths mediaPathTests
 	// pauseHolds is the client hold of each paused file session.
 	pauseHolds pauseHolds
+	// slowEnds counts the natural ends refused for slow decodes.
+	slowEnds slowEnds
+	// next is the job that opens the next items ahead; ready is what it opened.
+	next  *playback.Preparations
+	ready readyItems
 	// advanceBudget is how long one advance request may go on checking
 	// candidates (advanceBudgetOf): requests.write_timeout less the time
 	// its end and its answer may still take.
@@ -576,6 +600,10 @@ type appServer struct {
 	// beforeCoverOpen is nil outside tests; a test sets it to replace a file
 	// between two steps of openCover.
 	beforeCoverOpen func()
+	// listFolder and probeFollowing, when set, replace Root.ListFolderFiles
+	// and Root.ProbeFiles for the files after a pressed one (tests).
+	listFolder     func(ctx context.Context, root *library.Root, folder string) ([]library.Entry, error)
+	probeFollowing func(ctx context.Context, root *library.Root, rels []string) ([]library.FileProbe, error)
 	// dataRoot is the data root of server-created libraries; nil without one.
 	dataRoot *library.DataRoot
 	// upload are the upload limits.
@@ -591,8 +619,11 @@ type appServer struct {
 	// queueLimit is the file limit of one folder start or append; zero means
 	// maxQueueItems (tests lower it).
 	queueLimit int
-	now        func() time.Time
-	log        *slog.Logger
+	// coverNow is the clock of a listing's cover deadline; nil means time.Now
+	// (tests).
+	coverNow func() time.Time
+	now      func() time.Time
+	log      *slog.Logger
 }
 
 // clientServer implements the Client API operations. Its methods live in one

@@ -45,6 +45,7 @@ func libraryID(t *testing.T, id string) pgtype.UUID {
 // re-pointed; a failed folder keeps no row), DR-AUDIO-002, NFR-PERM-001
 // (denials)
 func TestCreateServerCreatedLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	dr := dataRootFixture(t, f)
 	f.rdb.roomGrant(f.bertID, f.rdb.room("Office"), false)
@@ -149,6 +150,7 @@ func TestCreateServerCreatedLibraryWithPostgreSQL(t *testing.T) {
 // FR-AUDIO-015 (a typed root keeps its files), D-176 (grant holders learn of
 // the deletion), FR-AUDIO-012 (in use is refused first), NFR-PERM-001
 func TestDeleteServerCreatedLibraryWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	dr := dataRootFixture(t, f)
 	up := decodeLibrary(t, f.send("POST", "/libraries", `{"name":"Uploads","kind":"server_folder"}`, f.admin), 201)

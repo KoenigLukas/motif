@@ -22,6 +22,7 @@ depends:
   - snapclient (>= 0.31.0)
   - snapclient (<< 0.31.1~)
 scripts:
+  preinstall: packaging/scripts/preinst
   postinstall: packaging/scripts/postinst
   preremove: packaging/scripts/prerm
   postremove: packaging/scripts/postrm
@@ -33,6 +34,13 @@ contents:
   - src: packaging/motif-node-setup
     dst: /usr/sbin/motif-node-setup
     file_info: {mode: 0755, owner: root, group: root}
+  - src: packaging/go-back
+    dst: /usr/libexec/motif-node/go-back
+    file_info: {mode: 0755, owner: root, group: root}
+  # As shipped, for go-back: an edited conffile does not tell.
+  - src: packaging/motif-node.yaml
+    dst: /usr/share/motif-node/motif-node.yaml
+    file_info: {mode: 0644, owner: root, group: root}
   - src: packaging/motif-node.yaml
     dst: /etc/motif/motif-node.yaml
     type: config

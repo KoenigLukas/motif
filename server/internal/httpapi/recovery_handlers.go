@@ -180,7 +180,8 @@ func (s *appServer) RecoverWithResetCode(ctx context.Context, req appapi.Recover
 // lets check refuse under the lock, runs link (the link redemption's own
 // statements) when set, replaces the password hash and the reset code,
 // revokes the account's outstanding recovery links and ends all its
-// sessions (FR-AUTH-006, FR-AUTH-015, data-model.md auth_sessions).
+// sessions and device tokens (FR-AUTH-006, FR-AUTH-015, FR-AUTH-017,
+// data-model.md auth_sessions, device_tokens).
 func (s *appServer) replaceCredentials(ctx context.Context, userID pgtype.UUID, hash, code string,
 	check func(db.LockUserForRecoveryRow) error, link func(context.Context, *db.Queries, time.Time) error,
 ) error {
@@ -216,14 +217,14 @@ func (s *appServer) replaceCredentials(ctx context.Context, userID pgtype.UUID, 
 	if _, err := q.RevokeOutstandingRecoveryLinks(ctx, db.RevokeOutstandingRecoveryLinksParams{UserID: userID, Now: now}); err != nil {
 		return err
 	}
-	ended, err := q.DeleteAllUserSessions(ctx, userID)
+	ended, err := q.DeleteAllUserAccess(ctx, userID)
 	if err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	// The ended sessions' open event streams close (CON-APP-002). A session
+	// The ended sessions' and tokens' open event streams close (CON-APP-002). A session
 	// started after the commit is not one of them.
 	s.endSessions(ended...)
 	return nil

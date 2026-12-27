@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: motif shared API components
-  version: 1.10.0
+  version: 1.10.1
   description: |
     **State:** 1.0.0 Accepted (D-109) together with `app-api.yaml`, under
     CON-SYS-001. The Client and Node API drafts may add error codes; each
@@ -199,6 +199,9 @@ components:
                   accept), `session_mismatch` (a transport naming another session), `unsupported_host` (a media host
                   the node cannot reach).
                   A client treats an unknown value as a generic problem of the field.
+                  A node answers a string outside its length with `invalid_format` when the field has a pattern and
+                  with `out_of_range` when it has none (1.10.1, D-268). `field` is a JSON pointer into the body; for a
+                  query parameter it is the parameter's name, such as `limit`.
         speakerIds:
           type: array
           description: |

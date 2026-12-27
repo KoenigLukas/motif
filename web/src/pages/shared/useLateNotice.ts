@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../api';
 import { useToast, type ToastInput } from '../../components';
 import { useSession } from '../../session/SessionContext';
-import { originNameOf } from '../playback/originNames';
+import { originNameOf, placed } from '../playback/originNames';
 
 export interface LateNotice {
   /** The component is still in the page: what it has to say belongs there. */
@@ -56,7 +56,7 @@ export function useLateNotice(): LateNotice {
           !list.data.items.some(({ id, lifecycle }) => id === session.id && lifecycle !== 'ending');
         if (isOver) return;
         const { variant, title, body } = notice;
-        tell({ variant, title: `${originNameOf(intl, session)}: ${title}`, ...(body ? { body } : {}) });
+        tell({ variant, title: placed(originNameOf(intl, session), title), ...(body ? { body } : {}) });
       })();
     },
     [intl, shellReads, tell],

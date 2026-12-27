@@ -17,6 +17,8 @@ export type AlertVariant = 'danger' | 'warning' | 'info' | 'success';
 export interface AlertAction {
   label: string;
   onPress: () => void;
+  /** The action runs: the button shows it and takes no second press. */
+  isPending?: boolean;
 }
 
 export interface AlertProps {
@@ -42,15 +44,7 @@ function renderVariantIcon(variant: AlertVariant) {
   }
 }
 
-export function Alert({
-  variant,
-  title,
-  body,
-  details,
-  action,
-  onDismiss,
-  className,
-}: AlertProps) {
+export function Alert({ variant, title, body, details, action, onDismiss, className }: AlertProps) {
   const intl = useIntl();
   const role = variant === 'danger' ? 'alert' : 'status';
 
@@ -64,7 +58,7 @@ export function Alert({
         {body ? <p className={styles.bodyText}>{body}</p> : null}
         {details ? <DetailsDisclosure details={details} /> : null}
         {action ? (
-          <Button variant="secondary" onPress={action.onPress}>
+          <Button variant="secondary" isPending={action.isPending} onPress={action.onPress}>
             {action.label}
           </Button>
         ) : null}

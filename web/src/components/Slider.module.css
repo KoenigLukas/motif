@@ -35,20 +35,6 @@
   text-align: end;
 }
 
-/* "Setting to 45..." while the request is in flight: out of the flow, under the value and the end of the
-   bar, so it changes neither the track's width nor the row's height (BUG-069). */
-.status {
-  position: absolute;
-  top: calc(100% - 4px);
-  inset-inline-end: 0;
-  font-size: var(--motif-font-size-xs);
-  line-height: 1;
-  font-weight: var(--motif-font-weight-regular);
-  color: var(--motif-color-text-muted);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .track {
   grid-column: 1;
   grid-row: 2;

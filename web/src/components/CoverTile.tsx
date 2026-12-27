@@ -39,6 +39,8 @@ export interface CoverTileProps {
   readonly isSelected?: boolean;
   /** Its songs are what plays in the chosen place. */
   readonly isCurrent?: boolean;
+  /** Its song is heard now: the mark is drawn. */
+  readonly sounds?: boolean;
   /** The tile lies in a grid whose cell opens it too: the opening button is then no second tab stop. */
   readonly isInGrid?: boolean;
   readonly className?: string;
@@ -54,11 +56,12 @@ export function CoverTile({
   menu,
   isSelected = false,
   isCurrent = false,
+  sounds = false,
   isInGrid = false,
   className,
 }: CoverTileProps) {
   const intl = useIntl();
-  const state = isCurrent ? 'current' : isSelected ? 'selected' : 'none';
+  const state = isCurrent ? (sounds ? 'current' : 'paused') : isSelected ? 'selected' : 'none';
   return (
     <div
       className={joinClasses(styles.tile, className)}
@@ -82,7 +85,7 @@ export function CoverTile({
           fallback={<EntityIcon kind="folder" className={styles.symbol} />}
         />
         <span className={styles.name}>
-          {isCurrent ? <LevelMeter className={styles.mark} /> : isSelected ? <CheckIcon size="sm" className={styles.mark} /> : null}
+          {isCurrent && sounds ? <LevelMeter className={styles.mark} /> : isSelected && !isCurrent ? <CheckIcon size="sm" className={styles.mark} /> : null}
           {name}
         </span>
       </RacButton>

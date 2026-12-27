@@ -1,4 +1,4 @@
-/* The notices of the player bar: one gray line per outcome of a playback that is not shown. */
+/* The notices of the player bar: one gray line per note about a playback (a speaker that is offline). */
 
 /* About two notices high, then it scrolls: the bar never takes the page. The padding keeps focus rings. */
 .notices {
@@ -14,7 +14,6 @@
   display: none;
 }
 
-/* Phone: the action stands below the text. */
 .notice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -31,17 +30,6 @@
 
 .icon {
   display: inline-flex;
-}
-
-[data-variant='danger'] > .icon {
-  color: var(--motif-color-danger);
-}
-
-[data-variant='warning'] > .icon {
-  color: var(--motif-color-warning);
-}
-
-[data-variant='info'] > .icon {
   color: var(--motif-color-info);
 }
 
@@ -56,18 +44,7 @@
   font-weight: var(--motif-font-weight-semibold);
 }
 
-.notice .action {
-  grid-row: 2;
-  grid-column: 2;
-  justify-self: start;
-  margin-block-start: -8px;
-  padding-inline: 0;
-  font-size: inherit;
-}
-
 .dismiss {
-  grid-row: 1;
-  grid-column: 3;
   color: inherit;
 }
 
@@ -76,23 +53,6 @@
   margin: 0;
   color: var(--motif-soft);
   font-size: 0.8125rem;
-}
-
-@media (min-width: 768px) {
-  .notice {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-  }
-
-  .notice .action {
-    grid-row: 1;
-    grid-column: 3;
-    margin-block: 0;
-    padding-inline: var(--motif-space-3);
-  }
-
-  .dismiss {
-    grid-column: 4;
-  }
 }
 
 @media (forced-colors: active) {

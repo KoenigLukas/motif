@@ -11,6 +11,7 @@ import {
   EmptyState,
   EntityIcon,
   Link,
+  Message,
   RowMark,
   rowMarkClassName,
   rowMarkStrikeClassName,
@@ -307,7 +308,7 @@ export function UserGroupMembers({ group, reloadGroup, onSaved, onGone, onDirtyC
       tool={rowCount > 0 ? addButton : undefined}
     >
       {failure ? (
-        <Alert
+        <Message
           variant="danger"
           title={failure.title}
           body={failure.body}
@@ -381,11 +382,7 @@ export function UserGroupMembers({ group, reloadGroup, onSaved, onGone, onDirtyC
       )}
 
       <p role="status" className={styles.status}>
-        {isSaving
-          ? intl.formatMessage({ id: 'admin.userGroups.members.saving' })
-          : dirty
-            ? unsavedStatus(intl, effAdded.length, effRemoved.length)
-            : ''}
+        {dirty ? unsavedStatus(intl, effAdded.length, effRemoved.length) : ''}
       </p>
       {dirty ? (
         <div className={styles.actions}>

@@ -343,9 +343,10 @@ func btJSON(v any) string {
 
 // Verifies: FR-AUDIO-001
 func TestBluetoothDecoderContact(t *testing.T) {
+	t.Parallel()
 	name := "motif-bt-contact-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	// Not dockerOut: the test's context is already cancelled when cleanups run.
-	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() }) // #nosec G204 -- a name made here.
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", "-v", name).Run() }) // #nosec G204 -- a name made here.
 	docker(t, "run", "-d", "--name", name, "--network", "none", "--entrypoint", "sleep", audioImage, "900")
 	version := strings.SplitN(docker(t, "exec", name, "ffmpeg", "-version"), "\n", 2)[0]
 	t.Logf("ffmpeg: %s", version)

@@ -4,18 +4,22 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/KoenigLukas/motif/server/internal/contract/appapi"
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/library"
 )
@@ -127,6 +131,7 @@ func (f *startFixture) wantCover(lib, rel, media string, want []byte) *http.Resp
 // headers, ETag and If-None-Match), FR-AUDIO-013 (no Use is 404),
 // NFR-SEC-001 (nosniff, no host path)
 func TestGetLibraryCoverWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	dir := t.TempDir()
 	jpg, png := covJPEG(5000), covPNG(70000) // the PNG spans several chunks
@@ -219,6 +224,7 @@ func (f *startFixture) smallCover(lib, rel string) (body []byte, etag string) {
 // is 400), FR-AUDIO-013 (no Use is 404 although
 // the cache holds the picture; two libraries share no entry)
 func TestGetLibraryCoverSmallWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	dir, twin := t.TempDir(), t.TempDir()
 	photo, broken := covPhoto(t, 900, 700, 1), covJPEG(2*library.ShrinkMinBytes)
@@ -336,4 +342,232 @@ func (f *startFixture) queueCovers(sessionID string, d device) []string {
 		out = append(out, str(it.CoverItemID))
 	}
 	return out
+}
+
+// Verifies: FR-AUDIO-021, ADR 0158 (the deadline cuts the lookups and says so,
+// a cut subfolder is not remembered as having no cover, the next reading
+// completes it, and a remembered cover needs no file)
+func TestCoverFinderCutAndRemembered(t *testing.T) {
+	dir := t.TempDir()
+	album := filepath.Join(dir, "album")
+	if err := os.Mkdir(album, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// The first song has no picture, the second one has.
+	for name, b := range map[string][]byte{"1.flac": []byte("fLaC"), "2.flac": covFLAC("image/jpeg", covJPEG(100))} {
+		if err := os.WriteFile(filepath.Join(album, name), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-time.Hour)
+	for _, p := range []string{"1.flac", "2.flac", "."} {
+		if err := os.Chtimes(filepath.Join(album, p), old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := library.New(library.KindServerFolder, dir, "", library.Options{Covers: library.NewCoverMemory()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := root.List(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := entries[0]
+
+	// Every look at the clock is a second: with 8 s the deadline is 4 s on,
+	// enough for the folder image, the file list and the first song only.
+	var at time.Time
+	tick := func() time.Time { at = at.Add(time.Second); return at }
+	cut := newListingCoverFinder(root, 8*time.Second, tick)
+	if id := cut.subfolderCover(t.Context(), folder); id != "" || !cut.cut {
+		t.Fatalf("cut reading = %q, cut %t; want no cover, cut", id, cut.cut)
+	}
+	frozen := func() time.Time { return old }
+	next := newListingCoverFinder(root, time.Second, frozen)
+	want := itemIDOf("album/2.flac")
+	if id := next.subfolderCover(t.Context(), folder); id != want || next.cut {
+		t.Fatalf("next reading = %q, cut %t; want %q", id, next.cut, want)
+	}
+
+	// Remembered: no file is needed, and no step or time either.
+	if err := os.RemoveAll(album); err != nil {
+		t.Fatal(err)
+	}
+	gone := newCoverFinder(root, 0)
+	if id := gone.subfolderCover(t.Context(), folder); id != want {
+		t.Errorf("remembered = %q, want %q", id, want)
+	}
+	// A look-up of a listing that did not answer in time is cut; an ended
+	// request is not, and neither is a finder without a deadline.
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+	for _, tc := range []struct {
+		name   string
+		finder *coverFinder
+		ctx    context.Context
+		cut    bool
+	}{
+		{"listing", newListingCoverFinder(root, time.Second, frozen), t.Context(), true},
+		{"ended request", newListingCoverFinder(root, time.Second, frozen), ended, false},
+		{"no deadline", newCoverFinder(root, 1), t.Context(), false},
+	} {
+		tc.finder.stop(tc.ctx, library.ErrUnavailable)
+		if tc.finder.spend() || tc.finder.cut != tc.cut {
+			t.Errorf("%s: stopped finder: cut %t, want %t", tc.name, tc.finder.cut, tc.cut)
+		}
+	}
+}
+
+// Verifies: FR-AUDIO-021, ADR 0158 (a folder's cover is not remembered when a
+// song was changed a moment ago or the folder image could not be read)
+func TestCoverFinderRemembersNothingUnsure(t *testing.T) {
+	old := time.Now().Add(-time.Hour)
+	for _, tc := range []struct {
+		name   string
+		song   []byte
+		young  bool
+		unread bool
+	}{
+		{name: "half copied song", song: []byte("fLaC"), young: true},
+		{name: "young song with a picture", song: covFLAC("image/jpeg", covJPEG(100)), young: true},
+		{name: "folder image not read", song: covFLAC("image/jpeg", covJPEG(100)), unread: true},
+	} {
+		dir := t.TempDir()
+		song := filepath.Join(dir, "album", "1.flac")
+		write(t, song, tc.song)
+		if !tc.young {
+			touch(t, song, old)
+		}
+		touch(t, filepath.Dir(song), old)
+		memory := library.NewCoverMemory()
+		root, err := library.New(library.KindServerFolder, dir, "", library.Options{Covers: memory})
+		if err != nil {
+			t.Fatal(err)
+		}
+		entries, err := root.List(t.Context(), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := newCoverFinder(root, 10)
+		if tc.unread {
+			c.findImage = func(context.Context, string) (library.FolderImage, bool, error) {
+				return library.FolderImage{Unread: true}, false, nil
+			}
+		}
+		c.subfolderCover(t.Context(), entries[0])
+		if id, known := root.RememberedFolderCover(entries[0]); known {
+			t.Errorf("%s: remembered %q", tc.name, id)
+		}
+	}
+}
+
+// Verifies: FR-AUDIO-021, ADR 0158 (folders whose "no cover" expired are
+// looked at after those never looked at)
+func TestAddCoversLooksAtExpiredFoldersLast(t *testing.T) {
+	dir := t.TempDir()
+	old := time.Now().Add(-time.Hour)
+	for _, name := range []string{"a", "b"} {
+		if err := os.Mkdir(filepath.Join(dir, name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		touch(t, filepath.Join(dir, name), old)
+	}
+	memory := library.NewCoverMemory()
+	root, err := library.New(library.KindServerFolder, dir, "", library.Options{Covers: memory})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := root.List(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root.RememberFolderCover(entries[0], "")
+	memory.Now = func() time.Time { return time.Now().Add(time.Hour) }
+
+	var looked []string
+	c := newCoverFinder(root, 10)
+	c.findImage = func(ctx context.Context, rel string) (library.FolderImage, bool, error) {
+		looked = append(looked, rel)
+		return root.FindFolderImage(ctx, rel)
+	}
+	view := appapi.LibraryFolder{Entries: make([]appapi.LibraryEntry, len(entries))}
+	addCovers(t.Context(), c, "", entries, &view, func(library.Entry) bool { return false })
+	// The listed folder first, then b, never looked at, then a.
+	if want := []string{"", "b", "a"}; !slices.Equal(looked, want) {
+		t.Errorf("looked at %q, want %q", looked, want)
+	}
+}
+
+// albumsOf writes n album folders below dir/kind, each with the files of
+// album, all changed an hour ago.
+func albumsOf(t *testing.T, dir, kind string, n int, album map[string][]byte) {
+	t.Helper()
+	old := time.Now().Add(-time.Hour)
+	for i := range n {
+		folder := filepath.Join(dir, kind, fmt.Sprintf("%03d", i))
+		for name, b := range album {
+			write(t, filepath.Join(folder, name), b)
+			touch(t, filepath.Join(folder, name), old)
+		}
+		touch(t, folder, old)
+	}
+}
+
+// listedCovers browses a folder and counts its entries with a cover.
+func (f *startFixture) listedCovers(lib, rel string) (covered int, incomplete bool) {
+	f.t.Helper()
+	resp := f.get("/libraries/"+lib+"/items?folderId="+itemIDOf(rel), f.admin)
+	checkAnswer(f.t, resp, 200, "")
+	var view struct {
+		CoversIncomplete *bool
+		Entries          []struct{ CoverItemID *string }
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&view); err != nil {
+		f.t.Fatal(err)
+	}
+	for _, e := range view.Entries {
+		if e.CoverItemID != nil {
+			covered++
+		}
+	}
+	return covered, orZero(view.CoversIncomplete)
+}
+
+// Verifies: FR-AUDIO-021 (D-265: every album of a large folder gets its cover,
+// from its image or a song; a listing whose time ran out says so and the next
+// ones complete it)
+func TestBrowseLibraryCoversLargeFolderWithPostgreSQL(t *testing.T) {
+	f := newStartFixture(t)
+	dir := t.TempDir()
+	const albums = 400
+	albumsOf(t, dir, "image", albums, map[string][]byte{"cover.jpg": covJPEG(100), "t.wav": minimalWAV()})
+	albumsOf(t, dir, "embedded", albums, map[string][]byte{"t.flac": covFLAC("image/jpeg", covJPEG(100))})
+	lib := f.fileLibrary("Music", dir)
+
+	now := time.Now()
+	for _, kind := range []string{"image", "embedded"} {
+		// A clock that stands: nothing is cut, nothing remembered.
+		f.app.library.Covers = nil
+		f.app.coverNow = func() time.Time { return now }
+		if covered, incomplete := f.listedCovers(lib, kind); covered != albums || incomplete {
+			t.Errorf("%s: %d covered, incomplete %t", kind, covered, incomplete)
+		}
+		// Each look at the clock takes 10 ms of the 2.5 s.
+		f.app.library.Covers = library.NewCoverMemory()
+		f.app.coverNow = func() time.Time { now = now.Add(10 * time.Millisecond); return now }
+		covered, incomplete := f.listedCovers(lib, kind)
+		if covered == 0 || covered >= albums || !incomplete {
+			t.Errorf("%s: first reading: %d covered, incomplete %t", kind, covered, incomplete)
+		}
+		for reading := 0; incomplete && reading < 10; reading++ {
+			before := covered
+			if covered, incomplete = f.listedCovers(lib, kind); covered <= before {
+				t.Fatalf("%s: a reading got no further: %d after %d", kind, covered, before)
+			}
+		}
+		if covered != albums || incomplete {
+			t.Errorf("%s: last reading: %d covered, incomplete %t", kind, covered, incomplete)
+		}
+	}
 }

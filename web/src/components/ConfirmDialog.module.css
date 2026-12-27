@@ -1,6 +1,8 @@
 /* Glass dialog surface, scrim, title and motion come from Overlay.module.css (DialogSurface). */
 .description {
   color: var(--motif-color-text);
+  /* It may name a phone or a program, which can be one long word. */
+  overflow-wrap: anywhere;
 }
 
 .form {

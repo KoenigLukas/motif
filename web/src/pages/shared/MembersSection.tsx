@@ -11,16 +11,17 @@ import {
   type Speaker,
   type SpeakerRef,
 } from '../../api';
-import { Alert, Button, SectionPane, SettingRow, SettingRows, SpeakerCabinet, StateScene, useToast, VolumeSlider } from '../../components';
-import { apiErrorTexts, type NormalizedApiError } from '../../errors';
+import { Button, ErrorAlert, Message, SectionPane, SettingRow, SettingRows, SpeakerCabinet, StateScene, useToast, VolumeSlider } from '../../components';
+import { type NormalizedApiError } from '../../errors';
 import { mainHeading, useFocusHelpers } from '../../hooks/useFocusHelpers';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useResource, type RefreshResult } from '../../hooks/useResource';
 import { Icon, TrashIcon, VolumeIcon } from '../../icons';
 import { useSession } from '../../session/SessionContext';
 import { usePlaceHue } from '../../theme';
-import { useMemberVolume, type SessionVolumeContext } from '../playback/SessionVolume';
+import { useMemberVolume } from '../playback/SessionVolume';
 import { useUnconfirmed } from '../playback/SessionVolumeWarnings';
+import { useAnsweredSession } from '../playback/useAnsweredSession';
 import { levelLabel, outputLine } from '../playback/volumeText';
 import { AddSpeakersDialog } from './AddSpeakersDialog';
 import { MemberRemoveDialog } from './MemberRemoveDialog';
@@ -64,21 +65,9 @@ function MemberLevel({
   readonly noticePlace: HTMLElement | null;
 }) {
   const intl = useIntl();
-  const { shellReads } = useSession();
   const noteId = useId();
-  // The server's answer shows at once, until the shell's next read brings the session again.
-  const [answer, setAnswer] = useState<{ readonly to: PlaybackSession; readonly session: PlaybackSession } | null>(null);
-  const shown = answer?.to === session ? answer.session : session;
-  const refresh = () => void shellReads.sessions();
-  const context: SessionVolumeContext = {
-    session: shown,
-    setSession: (next) => {
-      setAnswer({ to: session, session: next });
-      refresh();
-    },
-    refresh,
-    markGone: refresh,
-  };
+  const context = useAnsweredSession(session);
+  const { session: shown } = context;
   const current = shown.members.find(({ speaker }) => speaker.id === member.speaker.id) ?? member;
   const { draft, problem, dismissProblem, removed, disabledReason } = useMemberVolume(current, context);
   const isUnconfirmed = useUnconfirmed(shown.id, shown.incarnation, member.speaker.id);
@@ -96,8 +85,6 @@ function MemberLevel({
             onChangeEnd={draft.onChangeEnd}
             isDisabled={disabledReason !== null}
             disabledReason={disabledReason ?? undefined}
-            isSaving={draft.isSaving}
-            savingText={draft.savingText}
             descriptionId={noteId}
           />
           {/* What comes out (FR-AUDIO-010) is seen only when it is not sure; the volume of the place shows the rest. */}
@@ -107,7 +94,7 @@ function MemberLevel({
         </div>
       )}
       {problem && noticePlace
-        ? createPortal(<Alert variant={problem.variant} title={problem.title} onDismiss={dismissProblem} />, noticePlace)
+        ? createPortal(<Message variant={problem.variant} title={problem.title} onDismiss={dismissProblem} />, noticePlace)
         : null}
     </>
   );
@@ -260,11 +247,11 @@ export function MembersSection<T extends MembersItem>({
         </p>
       ) : null}
       {canManage && speakers.state.status === 'error' ? (
-        <Alert
-          variant="danger"
-          title={apiErrorTexts(intl, speakers.state.error).message}
-          body={apiErrorTexts(intl, speakers.state.error).recovery ?? undefined}
-          action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: speakers.retry }}
+        <ErrorAlert
+          error={speakers.state.error}
+          missing={intl.formatMessage({ id: 'components.members.speakersFailed' })}
+          onRetry={speakers.retry}
+          fills
         />
       ) : null}
       {isEmpty ? (

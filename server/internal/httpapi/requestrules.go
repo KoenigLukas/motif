@@ -12,7 +12,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"net/url"
 	"reflect"
 	"slices"
 	"strconv"
@@ -22,6 +21,7 @@ import (
 
 	"github.com/KoenigLukas/motif/server/internal/contract/appapi"
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
+	"github.com/KoenigLukas/motif/server/internal/discovery"
 )
 
 // Defaults of the request limits, equal to the defaults of the configuration
@@ -38,7 +38,7 @@ const (
 // to every App API operation, in this order; the first failing check answers:
 //
 //  1. Origin, on every non-GET operation: the Origin header must equal the
-//     configured public origin (normalizeOrigin), else 403 origin_rejected.
+//     configured public origin (discovery.NormalizeOrigin), else 403 origin_rejected.
 //  2. Content type, on every non-GET request that has a body: the media type
 //     must be application/json, else 400 invalid_content_type.
 //  3. Rate limit per source address on public and refresh operations:
@@ -109,7 +109,7 @@ func (rr *requestRules) limiters() *addressBuckets {
 
 // expectedOrigin is the configured origin, normalized once.
 func (rr *requestRules) expectedOrigin() string {
-	rr.normalizeOnce.Do(func() { rr.normalized = normalizeOrigin(rr.origin) })
+	rr.normalizeOnce.Do(func() { rr.normalized = discovery.NormalizeOrigin(rr.origin) })
 	return rr.normalized
 }
 
@@ -345,29 +345,6 @@ func sourceAddress(r *http.Request) string {
 		return netip.PrefixFrom(addr, 64).Masked().String()
 	}
 	return addr.String()
-}
-
-// normalizeOrigin returns the configured public origin in the form browsers
-// send in the Origin header (RFC 6454): lower-case scheme and host, no
-// default port, no path. A value that does not parse is kept as it is.
-func normalizeOrigin(origin string) string {
-	u, err := url.Parse(strings.TrimSuffix(origin, "/"))
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return origin
-	}
-	scheme := strings.ToLower(u.Scheme)
-	host := strings.ToLower(u.Hostname())
-	port := u.Port()
-	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
-		port = ""
-	}
-	if strings.Contains(host, ":") { // IPv6 literal
-		host = "[" + host + "]"
-	}
-	if port != "" {
-		host += ":" + port
-	}
-	return scheme + "://" + host
 }
 
 // unknownMember decodes raw and reports the first object member, at any

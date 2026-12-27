@@ -37,7 +37,8 @@ func canUseOrigin(ctx context.Context, q *db.Queries, c Caller, origin appapi.Ta
 // with their online state and resulting output volume, the skipped members
 // from the registry, the capture speaker of a Bluetooth session, and for a file session its queue state
 // (fileSessionView). bluetoothPairing is left out (A5.10). No row:
-// pgx.ErrNoRows.
+// pgx.ErrNoRows. canControl and each member's canSetVolume say what the
+// caller of ctx may do now (D-268); both are false for a view without one.
 func (s *appServer) buildSession(ctx context.Context, q *db.Queries, id pgtype.UUID) (appapi.PlaybackSession, error) {
 	r, err := q.GetPlaybackSession(ctx, id)
 	if err != nil {
@@ -91,6 +92,9 @@ func (s *appServer) buildSession(ctx context.Context, q *db.Queries, id pgtype.U
 			OutputVolume:     playback.OutputVolume(iv, master),
 		})
 	}
+	if err := sessionRights(ctx, q, &out, ms); err != nil {
+		return appapi.PlaybackSession{}, err
+	}
 	out.BluetoothTrack = bluetoothTrackView(s.sessions, p)
 	out.Controls = controlsView(s.sessions, p)
 	skipped := s.sessions.Skipped(store.UUIDOf(id))
@@ -102,6 +106,33 @@ func (s *appServer) buildSession(ctx context.Context, q *db.Queries, id pgtype.U
 		out.File.LastItemError = lastItemErrorView(s.sessions, store.UUIDOf(id))
 	}
 	return out, nil
+}
+
+// sessionRights sets canControl (Use on the origin) and each member's
+// canSetVolume (effective Use on the speaker), the latter for all members in
+// one query. ms are the members of out, in the same order.
+func sessionRights(ctx context.Context, q *db.Queries, out *appapi.PlaybackSession, ms []db.ListSessionMembersRow) error {
+	control := false
+	var rights map[pgtype.UUID]ItemRights
+	if c, ok := CallerFrom(ctx); ok {
+		var err error
+		if control, err = canUseOrigin(ctx, q, c, out.Origin); err != nil {
+			return err
+		}
+		ids := make([]pgtype.UUID, len(ms))
+		for i, m := range ms {
+			ids[i] = m.SpeakerID
+		}
+		if rights, err = RightsOn(q).Speakers(ctx, c, ids); err != nil {
+			return err
+		}
+	}
+	out.CanControl = &control
+	for i, m := range ms {
+		use := rights[m.SpeakerID].Use
+		out.Members[i].CanSetVolume = &use
+	}
+	return nil
 }
 
 // lastItemErrorView is the file view's lastItemError: the item the last

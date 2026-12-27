@@ -253,19 +253,17 @@ async function playAndChangeVolume(page: Page): Promise<void> {
   await sheet.locator('label').filter({ hasText: 'Bluetooth' }).first().click();
   await sheet.getByRole('button', { name: 'Start playback' }).click();
   await expect(page).toHaveURL(/\/playback\/[0-9a-f-]{36}$/);
+  // The address changes before the page: until Playing is drawn, `main` still holds the room's own volume slider.
+  await expect(page.getByRole('heading', { level: 1, name: 'Playback on Patio' })).toBeAttached();
   const slider = page.getByRole('main').getByRole('slider', { name: /volume/i }).first();
-  await expect(slider).toBeVisible();
   const before = await slider.inputValue();
-  // The page reads the playback again once after the start and its controls are drawn anew: a key that
-  // lands before that is lost, so it is repeated until the control the engine focused is the one that answers.
+  await slider.focus();
+  await page.keyboard.press(before === '100' ? 'ArrowLeft' : 'ArrowRight');
   // A playback that still waits for the phone may take the new level back at once: the change is shown by the
   // request the key made, which the mock logs, not by the value the slider ends on.
-  await expect(async () => {
-    await slider.focus();
-    await page.keyboard.press(before === '100' ? 'ArrowLeft' : 'ArrowRight');
-    const log = await callMock<{ operationId: string }[]>(page, 'getRequestLog');
-    expect(log.filter((entry) => entry.operationId === 'setMasterVolume').length).toBeGreaterThan(0);
-  }).toPass({ timeout: 15_000 });
+  await expect
+    .poll(async () => (await callMock<{ operationId: string }[]>(page, 'getRequestLog')).filter((entry) => entry.operationId === 'setMasterVolume').length)
+    .toBeGreaterThan(0);
 }
 
 /** A drag on the floor plan: the marker follows the pointer and the position is saved on release. */

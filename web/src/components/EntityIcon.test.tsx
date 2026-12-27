@@ -68,8 +68,8 @@ describe('EntityIcon', () => {
     );
   });
 
-  // Verifies: DR-ROOM-001, DR-GRP-001, NFR-APP-002 (a given room or group shows its chosen symbol, else the suggestion, else the kind's icon; a section keeps the kind's icon)
-  it('draws the symbol of a given room or group and keeps the house and layers for sections', () => {
+  // Verifies: DR-ROOM-001, DR-GRP-001, NFR-APP-002 (a given room, group or library shows its chosen symbol, else the suggestion, else the kind's icon; a section keeps the kind's icon)
+  it('draws the symbol of a given room, group or library and keeps the icon of the kind for sections', () => {
     const svg = (ui: Parameters<typeof render>[0]) => {
       const drawn = render(ui).container.querySelector('svg');
       const html = drawn?.innerHTML;
@@ -88,8 +88,10 @@ describe('EntityIcon', () => {
     expect(svg(<EntityIcon kind="room" entity={{ name: 'Atelier' }} />)).toMatchObject({ html: html(RoomIcon), symbol: null });
     expect(svg(<EntityIcon kind="speakerGroup" entity={{ name: 'Evening' }} />).html).toBe(html(SpeakerGroupIcon));
     expect(svg(<EntityIcon kind="room" />).html).toBe(html(RoomIcon));
-    // Only rooms and groups bear a symbol.
-    expect(svg(<EntityIcon kind="library" entity={{ name: 'Garden', symbol: 'plant' }} />).html).toBe(html(LibraryIcon));
+    expect(svg(<EntityIcon kind="library" entity={{ name: 'Classical', symbol: 'plant' }} />).html).toBe(html(PlantIcon));
+    // No symbol is suggested for a library from its name.
+    expect(svg(<EntityIcon kind="library" entity={{ name: 'Garden', symbol: null }} />).html).toBe(html(LibraryIcon));
+    expect(svg(<EntityIcon kind="library" />).html).toBe(html(LibraryIcon));
   });
 
   // Verifies: NFR-APP-002

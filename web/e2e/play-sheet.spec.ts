@@ -26,14 +26,14 @@ async function openSheet(page: Page): Promise<Locator> {
 async function openMusicFolder(sheet: Locator, name: string): Promise<void> {
   await sheet.getByRole('button', { name: 'Music', exact: true }).click();
   await sheet.getByRole('button', { name: `Open ${name}`, exact: true }).click();
-  await expect(sheet.getByRole('grid', { name: `Files in ${name}` })).toBeVisible();
+  await expect(sheet.getByRole('grid', { name: `Songs in ${name}` })).toBeVisible();
 }
 
 // Verifies: FR-PLAY-001, FR-PLAY-009, FR-AUDIO-014, NFR-APP-002
 test('SP-5, BL-5, BL-9: a folder opens in the sheet, plays, and is the chosen cover next time; closing returns to Play', async ({ page }) => {
   await gotoMocked(page, `${PATIO}?mockScenario=libraries-user`);
   let sheet = await openSheet(page);
-  await expect(sheet.getByRole('radio', { name: /Files from a library/ })).toBeFocused();
+  await expect(sheet.getByRole('radio', { name: /Songs from a library/ })).toBeFocused();
   await openMusicFolder(sheet, 'Classical');
   await expect(chosen(sheet)).toContainText('Classical');
   // The foot stays in sight while the songs scroll.
@@ -129,11 +129,11 @@ test('QU-11: a song from the covers joins the queue, the dialog stays at its fol
   const add = addFilesButton(page);
   const before = ['A Night in Tunisia.flac', 'Blue in Green (live).flac', 'So What (live).flac'];
   await add.click();
-  const dialog = page.getByRole('dialog', { name: 'Add files to the queue in Patio' });
+  const dialog = page.getByRole('dialog', { name: 'Add songs to the queue in Patio' });
   await openMusicFolder(dialog, 'Rock');
-  const addFile = dialog.getByRole('button', { name: 'Add file', exact: true });
+  const addFile = dialog.getByRole('button', { name: 'Add song', exact: true });
   await expect(addFile).toBeDisabled();
-  await dialog.getByRole('grid', { name: 'Files in Rock' }).getByText('Night Drive.ogg').click();
+  await dialog.getByRole('grid', { name: 'Songs in Rock' }).getByText('Night Drive.ogg').click();
   const release = await holdWritesUntilReleased(page);
   await addFile.click();
   await expect(dialog.getByText('Adding...')).toBeVisible();
@@ -141,7 +141,7 @@ test('QU-11: a song from the covers joins the queue, the dialog stays at its fol
   expect(await upNextNames(page)).toEqual(before);
   await release();
   await expect(dialog.getByText('Added Night Drive.ogg to the end of the queue.')).toBeVisible();
-  await expect(dialog.getByRole('grid', { name: 'Files in Rock' })).toBeVisible();
+  await expect(dialog.getByRole('grid', { name: 'Songs in Rock' })).toBeVisible();
   await expect(addFile).toBeDisabled();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toHaveCount(0);

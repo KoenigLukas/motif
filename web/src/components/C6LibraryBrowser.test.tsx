@@ -54,7 +54,7 @@ function Harness(props: Partial<LibraryBrowserProps>) {
   );
 }
 
-const songs = () => screen.getByRole('grid', { name: 'Files in Live' });
+const songs = () => screen.getByRole('grid', { name: 'Songs in Live' });
 
 describe('LibraryBrowser entries', () => {
   // Verifies: FR-AUDIO-013, FR-AUDIO-021
@@ -63,7 +63,7 @@ describe('LibraryBrowser entries', () => {
     render(<Harness onOpenFolder={onOpenFolder} />);
     expect(within(screen.getByRole('grid', { name: 'Folders in Live' })).getAllByRole('row')).toHaveLength(1);
     expect(within(songs()).getAllByRole('row')).toHaveLength(3);
-    expect(songs()).toHaveAccessibleDescription('3 files, 1 folder');
+    expect(songs()).toHaveAccessibleDescription('3 songs, 1 folder');
     await userEvent.click(screen.getByRole('button', { name: 'Open Bootlegs' }));
     expect(onOpenFolder).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'f1' }));
   });
@@ -113,7 +113,7 @@ describe('LibraryBrowser entries', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading Studio.');
     expect(songs()).toBeInTheDocument();
     rerender(<Harness name="Studio" />);
-    expect(screen.getByRole('grid', { name: 'Files in Studio' })).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: 'Songs in Studio' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<Harness name="Studio" entries={undefined} isLoading />);
     expect(screen.getByRole('status')).toHaveTextContent('Loading Studio.');

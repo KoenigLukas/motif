@@ -235,6 +235,7 @@ func (f *playbackFixture) silentFor(mediaClient string, d time.Duration, what st
 // without a gap)
 // Expected run time: about 90 s, the stack included.
 func TestPlaybackTargets(t *testing.T) {
+	t.Parallel()
 	f := newPlaybackFixtureWith(t, targetsValidity, targetsRenewWithin)
 	a, b := f.addSpeaker("Kitchen"), f.addSpeaker("Office speaker")
 	c, d := f.addSpeaker("Deck"), f.addSpeaker("Grill")

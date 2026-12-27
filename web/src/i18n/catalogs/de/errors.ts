@@ -72,7 +72,7 @@ export const errors = translation<typeof en>()({
   'errors.stale_queue_revision.message': 'Die Warteschlange hat sich geändert, während du sie bearbeitet hast.',
   'errors.stale_queue_revision.recovery': 'Die Seite lädt neu; versuche es noch einmal.',
   'errors.wrong_source.message': 'Dieses Bedienelement gilt nicht für diese Art der Wiedergabe.',
-  'errors.seek_unavailable.message': 'In dieser Datei kann nicht gesprungen werden, weil ihre Länge nicht bekannt ist.',
+  'errors.seek_unavailable.message': 'In diesem Song kann nicht gesprungen werden, weil seine Länge nicht bekannt ist.',
   'errors.control_unavailable.message': 'Das Handy nimmt diesen Befehl gerade nicht an.',
   'errors.control_unavailable.recovery': 'Öffne die Musik-App auf dem Handy und versuche es noch einmal.',
   'errors.stale_track.message': 'Der Titel hat schon gewechselt.',
@@ -135,19 +135,15 @@ export const errors = translation<typeof en>()({
   'errors.networkError.message': 'Der motif-Server ist nicht erreichbar.',
   'errors.networkError.recovery': 'Erneut versuchen.',
   'errors.networkError.details': 'Keine Antwort vom Server (Netzwerkfehler).',
-  'errors.liveUpdatesPaused.message':
-    'Der motif-Server ist nicht erreichbar. Live-Updates sind pausiert, deshalb kann das Angezeigte veraltet sein.',
-  'errors.liveUpdatesPaused.tooManyTabsMessage':
-    'motif ist in zu vielen Tabs geöffnet. Schließe einen, um in diesem Live-Updates zu bekommen. Bis dahin kann diese Seite veraltet sein.',
-  'errors.liveUpdatesPaused.networkDetails': 'Keine Antwort vom Server (Netzwerkfehler).',
-  'errors.liveUpdatesPaused.watchdogDetails': 'Der Server hat keine Updates mehr gesendet.',
-  'errors.liveUpdatesPaused.offlineDetails': 'Dieses Gerät ist offline.',
-  'errors.liveUpdatesPaused.rateLimitedMessage':
-    'Der Server ist ausgelastet. Live-Updates sind pausiert, deshalb kann das Angezeigte veraltet sein.',
+  'errors.liveUpdatesPaused.body': 'Was du siehst, kann veraltet sein.',
+  'errors.liveUpdatesPaused.tooManyTabsMessage': 'motif ist in zu vielen Tabs geöffnet.',
+  'errors.liveUpdatesPaused.tooManyTabsBody':
+    'Schließe einen, um in diesem Live-Updates zu bekommen. Bis dahin kann diese Seite veraltet sein.',
+  'errors.liveUpdatesPaused.offlineBody': 'Dieses Gerät ist offline. Was du siehst, kann veraltet sein.',
+  'errors.liveUpdatesPaused.rateLimitedMessage': 'Der Server ist ausgelastet. Live-Updates sind pausiert.',
   'errors.liveUpdatesPaused.serverErrorMessage':
-    'Auf dem Server ist ein Problem aufgetreten. Live-Updates sind pausiert, deshalb kann das Angezeigte veraltet sein.',
+    'Auf dem Server ist ein Problem aufgetreten. Live-Updates sind pausiert.',
   'errors.liveUpdatesPaused.recoveredMessage': 'Live-Updates sind wieder da.',
-  'errors.liveUpdatesPaused.recovery': 'Erneut versuchen',
   'errors.serverNotReady.heading': 'Server nicht bereit',
   'errors.renderError.heading': 'Etwas ist schiefgelaufen',
   'errors.renderError.body':

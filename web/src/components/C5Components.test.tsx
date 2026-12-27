@@ -31,7 +31,7 @@ describe('SourceToggle', () => {
         files={{ description: 'Libraries could not be loaded.', isDisabled: true, onRetry }}
       />,
     );
-    const files = screen.getByRole('radio', { name: /Files from a library/ });
+    const files = screen.getByRole('radio', { name: /Songs from a library/ });
     expect(files).toBeDisabled();
     expect(files).toHaveAccessibleDescription('Libraries could not be loaded.');
     await user.click(files);
@@ -45,7 +45,7 @@ describe('SourceToggle', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<SourceToggle value="bluetooth" onChange={onChange} files={{ description: 'Play audio files.' }} />);
-    const files = screen.getByRole('radio', { name: /Files from a library/ });
+    const files = screen.getByRole('radio', { name: /Songs from a library/ });
     expect(files).toHaveAccessibleDescription('Play audio files.');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     await user.click(files);
@@ -91,13 +91,7 @@ describe('PreStartSummary', () => {
   });
 });
 
-function VolumeHarness({
-  onChangeEnd,
-  isSaving,
-}: {
-  onChangeEnd?: (v: number) => void;
-  isSaving?: boolean;
-}) {
+function VolumeHarness({ onChangeEnd }: { onChangeEnd?: (v: number) => void }) {
   const [value, setValue] = useState(40);
   return (
     <VolumeSlider
@@ -106,7 +100,6 @@ function VolumeHarness({
       value={value}
       onChange={setValue}
       onChangeEnd={onChangeEnd}
-      isSaving={isSaving}
     />
   );
 }

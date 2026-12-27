@@ -149,21 +149,22 @@ func (s *appServer) folderView(ctx context.Context, op string, l db.AudioLibrary
 	saved = presentSavedOrder(saved, entries)
 	entries = library.SortEntries(entries, sort, saved)
 	// One bounded call probes the files in order. Files left when the probe
-	// budget ends keep `supported` omitted; that is no unavailability.
-	var rels []string
+	// budget ends keep `supported` omitted; that is no unavailability. A file
+	// that did not change since an earlier listing is not read again.
+	var files []library.Entry
 	for _, e := range entries {
 		if e.Type == library.EntryFile {
-			rels = append(rels, e.Rel)
+			files = append(files, e)
 		}
 	}
-	probed, err := root.ProbeFiles(ctx, rels)
+	probed, err := root.ProbeEntries(ctx, files)
 	if err != nil {
 		return appapi.LibraryFolder{}, s.libraryReadFailure(ctx, op, err), false
 	}
-	byRel := make(map[string]library.FileProbe, len(rels))
+	byRel := make(map[string]library.FileProbe, len(files))
 	unreadable, skipped := 0, 0
-	for i, rel := range rels {
-		byRel[rel] = probed[i]
+	for i, e := range files {
+		byRel[e.Rel] = probed[i]
 		switch {
 		case !probed[i].Done:
 			skipped++
@@ -181,9 +182,10 @@ func (s *appServer) folderView(ctx context.Context, op string, l db.AudioLibrary
 	if folderRel != "" {
 		view.ParentFolderId = parentItemID(folderRel)
 	}
-	// Covers within the step budget (FR-AUDIO-021); a file the probe found
-	// unsupported has none.
-	addCovers(ctx, newCoverFinder(root, listingCoverSteps), folderRel, entries, &view, func(e library.Entry) bool {
+	// Covers within their time (FR-AUDIO-021, ADR 0158); a file the probe
+	// found unsupported has none.
+	covers := newListingCoverFinder(root, s.checkTimeout(), s.coverNow)
+	addCovers(ctx, covers, folderRel, entries, &view, func(e library.Entry) bool {
 		p, probedFile := byRel[e.Rel]
 		return probedFile && p.Done && !p.Supported
 	})

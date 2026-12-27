@@ -208,6 +208,84 @@ test.describe('The Library of a listener', () => {
     await expect(page.getByRole('heading', { level: 1, name: folder })).toBeVisible();
   });
 
+  // Verifies: FR-AUDIO-014, FR-AUDIO-020, FR-APP-017
+  test('a pressed song continues with the songs after it, in the order on screen', INTEGRATED, async ({ page, driver }) => {
+    const room = await roomOf(driver, 'attic', 'Attic');
+    let libraryId: string = LIBRARY_IDS.music;
+    const folder = 'Mix';
+    const names = ['01.wav', '02.wav', '03.wav'];
+    if (driver.kind === 'stack') {
+      await speakerOf(driver, '', 'Loft', { room });
+      const library = await driver.createLibrary({ name: 'Mixes', source: 'server', published: true });
+      libraryId = library.id;
+      const made = await driver.createLibraryFolder(library, undefined, folder);
+      const song = wavBytes(44_100 * 18, 0, { channels: 1 });
+      // One after the other, so that "Newest" is another order than the names.
+      for (const name of names) {
+        expect((await driver.uploadLibraryFile(library, made.itemId, name, song)).status).toBe(201);
+      }
+    }
+    const listener = await actor(driver, { useRooms: [room] });
+    await openAs(page, driver, listener, `/libraries/${libraryId}`, 'queue');
+    if (driver.kind === 'mock') {
+      await callMock(page, 'addLibraryEntries', libraryId, null, [
+        { type: 'folder', name: folder, children: names.map((name) => ({ type: 'file', name })) },
+      ]);
+    }
+    await page.getByRole('radiogroup', { name: 'Play in' }).locator('label').filter({ hasText: room.name }).click();
+    await page.getByRole('button', { name: `Open ${folder}` }).click();
+    const rows = songs(page, folder).getByRole('row');
+    await expect(rows).toHaveCount(names.length);
+    await page.getByRole('radiogroup', { name: 'Sort by' }).locator('label').filter({ hasText: 'Newest' }).click();
+    await expect(page).toHaveURL(/sort=newest/);
+    await expect(rows.first()).toContainText('03.wav');
+    const onScreen = (await rows.allInnerTexts()).map((text) => names.find((name) => text.includes(name))!);
+    await page.getByRole('button', { name: `Play ${onScreen[1]} in ${room.name}`, exact: true }).click();
+    await expect(page.getByText(`Playing ${onScreen[1]} in ${room.name}.`)).toBeVisible();
+
+    await sessionBar(page, room.name).getByRole('link').first().click();
+    await expect(queueRows(page)).toHaveText(onScreen.slice(1).map((name) => new RegExp(name.replace('.', '\\.'))));
+  });
+
+  // Verifies: FR-AUDIO-021
+  test('every one of 60 albums shows its cover', INTEGRATED, async ({ page, driver }) => {
+    // Tall enough that every row is in the page.
+    await page.setViewportSize({ width: 1280, height: 5000 });
+    let libraryId: string = LIBRARY_IDS.music;
+    const albums = Array.from({ length: 60 }, (_, index) => `Album ${String(index + 1).padStart(2, '0')}`);
+    if (driver.kind === 'stack') {
+      const library = await driver.createLibrary({ name: 'Shelf', source: 'server', published: true });
+      libraryId = library.id;
+      const made = await driver.createLibraryFolder(library, undefined, 'Albums');
+      const picture = noisyPngBytes(120);
+      for (let at = 0; at < albums.length; at += 4) {
+        await Promise.all(
+          albums.slice(at, at + 4).map(async (album) => {
+            const inside = await driver.createLibraryFolder(library, made.itemId, album);
+            expect((await driver.uploadLibraryFile(library, inside.itemId, 'cover.png', picture)).status).toBe(201);
+          }),
+        );
+      }
+    }
+    const admin = await actor(driver, { role: 'admin' });
+    await openAs(page, driver, admin, `/libraries/${libraryId}`, RIGHTS);
+    if (driver.kind === 'mock') {
+      await callMock(page, 'addLibraryEntries', libraryId, null, [
+        {
+          type: 'folder',
+          name: 'Albums',
+          children: albums.map((name) => ({ type: 'folder', name, children: [{ type: 'file', name: 'cover.png', folderImage: true }] })),
+        },
+      ]);
+      // The first answer of each folder carries ten covers and says that some are missing.
+      await callMock(page, 'cutLibraryCovers', 10);
+    }
+    await page.getByRole('button', { name: 'Open Albums' }).click();
+    const pictures = folders(page, 'Albums').getByRole('row').locator('img');
+    await expect(pictures).toHaveCount(albums.length, { timeout: 60_000 });
+    await expect.poll(() => pictures.evaluateAll((images) => (images as HTMLImageElement[]).filter((image) => image.naturalWidth > 0).length)).toBe(albums.length);
+  });
+
   // Verifies: FR-AUDIO-021, NFR-APP-002
   test('300 folders and 300 songs keep only a window in the page, down to the last one', async ({ page }) => {
     await openMusic(page);

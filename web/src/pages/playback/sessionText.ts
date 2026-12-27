@@ -324,7 +324,7 @@ export function endedByItself(
 }
 
 /**
- * The ended banner text (PB-16, E3, E18, ST-7). `finished`: this tab's Next at the last file (queue
+ * The ended banner text (PB-16, E3, E18, ST-7). `finished`: this tab's Next at the last song (queue
  * QU-5), or the last file was over (`endedByItself`, queue QU-6).
  */
 export function endedText(intl: IntlShape, reason: EndedReason): string {

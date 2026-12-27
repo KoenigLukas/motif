@@ -9,6 +9,8 @@ import type { Wish, WishAnswer } from '../../session/playbackWishes';
 import { useSession } from '../../session/SessionContext';
 import {
   Alert,
+  ErrorAlert,
+  Message,
   PlaybackProgress,
   SkeletonList,
   TransportControls,
@@ -30,9 +32,10 @@ import {
   successText,
   type FileAction,
 } from './fileSessionText';
-import { mayHaveRestarted, useReceivedSession, type ReceivedSession } from './FileSessionStale';
+import { mayHaveRestarted, useNewestSession, useReceivedSession, type ReceivedSession } from './FileSessionStale';
 import { PlayerWords } from './player/PlayerWords';
 import { RepeatKey } from './player/PlayerKeys';
+import { KeysWithStop } from './player/StopPlace';
 import styles from './FileSession.module.css';
 import type { FileQueueSlotContext, QueuePlayOutcome, QueuePlayTarget, QueueReread, SessionSlotContext } from './PlaybackSessionSlots';
 import { rateLimitedText } from './volumeText';
@@ -320,6 +323,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   const { api, refreshMe, wishes } = useSession();
   const latest = useLatest(context);
   const received = useReceivedSession(wishes.confirmed(context.session));
+  const { newest, note } = useNewestSession(wishes.confirmed(context.session));
   const { session, originName, isPhone = false } = context;
   const sessionId = session.id;
   const file = session.file;
@@ -331,7 +335,6 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   const [queueError, setQueueError] = useState<NormalizedApiError | null>(null);
   const queueRef = useLatest(queue);
   const queueSeq = useRef(0);
-  const [libraryNames, setLibraryNames] = useState<ReadonlyMap<string, string>>(new Map());
 
   const [pending, setPending] = useState<WaitingAction | null>(null);
   const pendingRef = useRef(false);
@@ -422,25 +425,6 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
     void Promise.resolve().then(readQueue);
   }, [queueRevision, currentPosition, readQueue, queueRef]);
 
-  // QU-2: "From Music" when the library is listed for this user; a refusal means no line. Read
-  // again on `library` and `rights` events (and `resync`), live-updates `library` and `rights` rows.
-  const readLibraries = useCallback(async (): Promise<ApiResult<unknown>> => {
-    if (!api) {
-      return { ok: true, status: 200, data: null };
-    }
-    const result = await callApi(() => api.client.GET('/libraries'));
-    if (result.ok) {
-      setLibraryNames(new Map(result.data.items.map((library) => [library.id, library.name])));
-    } else if (result.error.code === 'forbidden') {
-      setLibraryNames(new Map());
-    }
-    return result;
-  }, [api]);
-  useEffect(() => {
-    void Promise.resolve().then(readLibraries);
-  }, [readLibraries]);
-  useLiveRead({ resourceTypes: ['library', 'rights'], read: readLibraries });
-
   /**
    * The session and the queue, read together (QU-4, QU-16). When the two halves show another
    * incarnation, queue revision or current file (read at different instants), the lagging half is
@@ -487,13 +471,14 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       }
       return { kind: 'failed', error: read.error };
     }
+    note(read.data);
     ctx.setSession(read.data);
     if (read.data.lifecycle === 'ending') {
       ctx.markEnded();
       return { kind: 'gone' };
     }
     return { kind: 'pair', pair: { session: read.data, queue: queueRead.ok ? queueRead.data : null } };
-  }, [api, sessionId, latest]);
+  }, [api, sessionId, latest, note]);
 
   // `queue` events for this session (live-updates `queue` row, G10): the paired read, silent.
   useLiveRead({
@@ -613,7 +598,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       if (!api) {
         return;
       }
-      const before = wishes.confirmed(latest.current.session);
+      const before = newest.current;
       const beforeQueue = queueRef.current;
       const beforeRead: ReceivedSession =
         received.current?.session === before ? received.current : { session: before, at: Date.now() };
@@ -663,8 +648,9 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
         const ctx = latest.current;
         if (result?.ok) {
           const data = result.data;
+          note(data);
           if (action === 'next' && (data.lifecycle === 'stopping' || data.lifecycle === 'ending')) {
-            // QU-5: this tab's Next at the last file ends the playback.
+            // QU-5: this tab's Next at the last song ends the playback.
             ctx.setSession(data);
             ctx.markFinishing(data.lifecycle === 'ending');
             return;
@@ -754,7 +740,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
         revision = nextRevision(fresh.session, fresh.queue);
       }
     },
-    [api, sessionId, latest, received, queueRef, rereadPair, fail, say, wishes, intl],
+    [api, sessionId, latest, received, newest, note, queueRef, rereadPair, fail, say, wishes, intl],
   );
 
   /** An action whose result only the server knows: the pressed key spins until the answer. */
@@ -827,8 +813,6 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   const sourceFailed = session.sourceStatus === 'source_error';
   const paused = session.lifecycle === 'active' && session.sourceStatus === 'paused';
   const targetName = originName ?? intl.formatMessage({ id: 'playback.file.thisPlayback' });
-  const current = queue?.items.find((item) => item.position === file.currentPosition);
-  const libraryName = current ? libraryNames.get(current.libraryId) : undefined;
   const isLastItem = isLast(session, queue);
   const pausedLine = paused ? pausedLineText(intl, wishes.confirmed(session) === session ? file.mediaPositionMs : null) : null;
   // QU-4: enabled only for `active` with `connected` or `paused`; otherwise disabled with the reason.
@@ -851,7 +835,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
     itemError !== null && !sourceFailed && currentErrorKey !== dismissedKey && itemError.position !== file.currentPosition;
 
   const noticeAlert = notice ? (
-    <Alert
+    <Message
       variant={notice.variant}
       title={notice.title}
       body={notice.body}
@@ -861,12 +845,12 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   ) : null;
 
   if (sourceFailed) {
-    // QU-13: the active source failed; ending follows. Stop (header) is the only control.
+    // QU-13: the active source failed; ending follows. Stop is the only control.
     return (
       <section className={styles.section} aria-labelledby={context.headingId}>
-        <PlayerWords session={session} />
+        <PlayerWords session={session} attachStop={isPhone ? context.attachStop : undefined} />
         <Alert variant="danger" title={sourceFailedText(intl, file)} />
-        {context.keyStart}
+        <KeysWithStop context={context}>{context.keyStart}</KeysWithStop>
       </section>
     );
   }
@@ -879,12 +863,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
             {intl.formatMessage({ id: 'playback.queue.heading' })}
           </h2>
           {queueError ? (
-            <Alert
-              variant="danger"
-              title={T.QUEUE_FAILED_TEXT}
-              body={apiErrorTexts(intl, queueError).message}
-              action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: () => void readQueue() }}
-            />
+            <ErrorAlert error={queueError} missing={T.QUEUE_FAILED_TEXT} onRetry={() => void readQueue()} fills />
           ) : (
             <SkeletonList
               statusText={intl.formatMessage({ id: 'playback.file.loadingQueue' })}
@@ -897,12 +876,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       ) : (
         <>
           {queueError ? (
-            <Alert
-              variant="danger"
-              title={T.QUEUE_FAILED_TEXT}
-              body={apiErrorTexts(intl, queueError).message}
-              action={{ label: intl.formatMessage({ id: 'common.action.retry' }), onPress: () => void readQueue() }}
-            />
+            <ErrorAlert error={queueError} missing={T.QUEUE_FAILED_TEXT} onRetry={() => void readQueue()} />
           ) : null}
           {fileQueue ? (
             <QueueSlot
@@ -962,7 +936,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   return (
     <>
       <section className={styles.section} aria-labelledby={context.headingId} data-region="file-now-playing">
-        <PlayerWords session={session} />
+        <PlayerWords session={session} attachStop={isPhone ? context.attachStop : undefined} />
         {queue !== null ? (
           <p className={styles.visuallyHidden}>{filePositionLine(intl, file.currentPosition, queue.items.length)}</p>
         ) : null}
@@ -986,15 +960,17 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
           </details>
         ) : null}
         <SessionProgress session={session} onSeek={seekOffered ? seek : undefined} />
-        <div className={styles.keyRow} data-region="transport">
-          {context.keyStart}
-          <div className={styles.middle}>{transport}</div>
-          {context.keyEnd}
-        </div>
+        <KeysWithStop context={context}>
+          <div className={styles.keyRow} data-region="transport">
+            {context.keyStart}
+            <div className={styles.middle}>{transport}</div>
+            {context.keyEnd}
+          </div>
+        </KeysWithStop>
         {pausedLine ? <p className={styles.visuallyHidden}>{pausedLine}</p> : null}
       </section>
-      {libraryName && context.libraryHost
-        ? createPortal(sourceLibraryLine(intl, libraryName), context.libraryHost)
+      {file.libraryName && context.libraryHost
+        ? createPortal(sourceLibraryLine(intl, file.libraryName, file.folderNames), context.libraryHost)
         : null}
 
       {/* The queue region (C6.10) is drawn where the page has room for it. */}

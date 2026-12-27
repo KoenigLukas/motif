@@ -7,28 +7,21 @@
 .app {
   /* The height of the bars over the end of the page; useBarsHeight.ts keeps it. */
   --motif-shell-bars: 0px;
+  /* The inline padding of .main, for a row that runs to the edge (TabBar.module.css). */
   --motif-shell-pad-inline: var(--motif-space-4);
-  --motif-shell-content-max: var(--motif-content-max-width-page);
   display: grid;
   height: 100vh;
   height: 100dvh;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
-    'notice'
     'main'
     'toasts'
     'pb'
     'nav';
 }
-
-/*
- * Messages and the notice line up with the content column: the same inline padding as .main and the
- * same max width as .content at every breakpoint (the custom properties above change in the media
- * queries together with .main and .content).
- */
 
 /* Short messages above the player bar, in the measured place of the bars. Only a message itself takes a
    press: the page beside it stays in reach. Empty, the row takes no space. */
@@ -53,23 +46,6 @@
 .toasts:has(> * > :nth-child(3)) {
   max-height: 45dvh;
   overflow-y: auto;
-}
-
-/* Connection status notice: immediately before main, at the top of the content area (A22). */
-.notice {
-  grid-area: notice;
-  min-width: 0;
-}
-
-.notice:has(> div) {
-  padding: var(--motif-space-2)
-    max(var(--motif-shell-pad-inline), env(safe-area-inset-right, 0px)) 0
-    max(var(--motif-shell-pad-inline), env(safe-area-inset-left, 0px));
-}
-
-.notice > div {
-  max-width: var(--motif-shell-content-max);
-  margin-inline: auto;
 }
 
 /* Main content: from its row to the bottom edge, behind the bars. */
@@ -130,9 +106,8 @@
     --motif-shell-pad-inline: var(--motif-space-8);
     /* A fixed column: a long user name ends with an ellipsis (Nav.module.css). */
     grid-template-columns: 11.25rem minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'nav notice'
       'nav main'
       'nav toasts'
       'pb pb';
@@ -154,10 +129,6 @@
 }
 
 @media (min-width: 1600px) {
-  .app {
-    --motif-shell-content-max: var(--motif-content-max-width-wide);
-  }
-
   .content {
     max-width: var(--motif-content-max-width-wide);
   }

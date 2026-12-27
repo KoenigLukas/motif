@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import type { MemberStopResult, SessionMember } from '../../../api';
-import { Alert, ConfirmDialog, ErrorAlert, SkeletonList, useToast } from '../../../components';
+import { ConfirmDialog, ErrorAlert, Message, SkeletonList, useToast } from '../../../components';
 import { OfflineIcon } from '../../../icons';
 import { joinNames } from '../../shared/format';
 import { originNameOf } from '../originNames';
@@ -138,9 +138,9 @@ export function SessionSpeakers({
           onRetry={places.retry}
         />
       ) : null}
-      {places.error ? <ErrorAlert error={places.error} onRetry={places.retry} /> : null}
+      {places.error ? <ErrorAlert error={places.error} onRetry={places.retry} fills /> : null}
       {orphans.map(([key, error]) => (
-        <Alert
+        <Message
           key={key}
           variant="danger"
           title={error.kind === 'inUse' ? intl.formatMessage({ id: 'playback.places.inUse' }) : error.texts.message}

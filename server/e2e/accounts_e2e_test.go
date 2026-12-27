@@ -143,6 +143,7 @@ type browser struct {
 	t      *testing.T
 	client *http.Client
 	origin string // sent as Origin on every request unless overridden
+	token  string // a device token, sent as Authorization: Bearer when set
 
 	// What the browser last saw of its credentials, kept only to diagnose an
 	// early access_expired (BUG-039): the client clock at the last sign-in,
@@ -218,6 +219,9 @@ func (b *browser) exchange(method, path string, raw []byte, origin *string) answ
 		o = *origin
 	}
 	req.Header.Set("Origin", o)
+	if b.token != "" {
+		req.Header.Set("Authorization", "Bearer "+b.token)
+	}
 	resp, err := b.client.Do(req)
 	if err != nil {
 		b.t.Fatalf("%s %s: %v", method, path, err)
@@ -321,6 +325,7 @@ var resetCodeLine = regexp.MustCompile(`Reset code: (\S+)`)
 // paths and the Origin rule), NFR-AUTH-005 (Wrong current passwords count toward the pause: wrong current
 // passwords pause the password change and sign-in; a recovery link is still redeemed during the pause, D-208)
 func TestAccountFlows(t *testing.T) {
+	t.Parallel()
 	const (
 		adminName, adminPass = "e2eadmin", "admin-pass-1"
 		userName             = "e2e.user"
@@ -329,7 +334,7 @@ func TestAccountFlows(t *testing.T) {
 	)
 	docker(t, "image", "inspect", releaseImage) // built by `task image:host`
 	dir := secrets(t, "staging")
-	const httpsPort, httpPort, clientPort = prodHTTPS, prodHTTP, prodClient // the tests run one after the other
+	httpsPort, httpPort, clientPort, audioPort := freePort(t), freePort(t), freePort(t), freePort(t)
 	origin := "https://localhost:" + strconv.Itoa(httpsPort)
 	s := &stack{
 		t: t, project: "motif-e2e-accounts",
@@ -338,7 +343,7 @@ func TestAccountFlows(t *testing.T) {
 			"MOTIF_SERVER_IMAGE=" + releaseImage, "MOTIF_SECRETS_DIR=" + dir,
 			"MOTIF_PUBLIC_ORIGIN=" + origin,
 			"MOTIF_HTTPS_PORT=" + strconv.Itoa(httpsPort), "MOTIF_HTTP_PORT=" + strconv.Itoa(httpPort),
-			"MOTIF_CLIENT_PORT=" + strconv.Itoa(clientPort),
+			"MOTIF_CLIENT_PORT=" + strconv.Itoa(clientPort), "MOTIF_AUDIO_PORT=" + strconv.Itoa(audioPort),
 		},
 	}
 	s.up()

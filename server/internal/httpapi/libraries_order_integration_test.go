@@ -110,6 +110,7 @@ func touch(t *testing.T, path string, at time.Time) {
 // FR-AUDIO-021 (the folder image is not listed), FR-PERM-006 (404 without
 // Use, 403 with Use only), one library event per save
 func TestSetLibraryFolderOrderWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newUploadFixture(t)
 	root := f.root
 	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

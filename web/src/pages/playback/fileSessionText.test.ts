@@ -26,7 +26,7 @@ const file = (currentPosition: number, currentFileName = 'So What.flac') => ({
 describe('C6.9 file session texts (CD6 queue QU-2 to QU-6, QU-13, E1)', () => {
   // Verifies: DR-AUDIO-003 (Pause position retained)
   it('QU-2, QU-3 position lines, the plain line without a known position', () => {
-    expect(filePositionLine(intl, 1, 7)).toBe('File 2 of 7');
+    expect(filePositionLine(intl, 1, 7)).toBe('Song 2 of 7');
     expect(formatMediaPosition(intl, 83_000)).toBe('1:23');
     expect(formatMediaPosition(intl, 0)).toBe('0:00');
     expect(formatMediaPosition(intl, 3_723_000)).toBe('1:02:03');
@@ -50,11 +50,11 @@ describe('C6.9 file session texts (CD6 queue QU-2 to QU-6, QU-13, E1)', () => {
     expect(skippedText(intl, { position: 3, fileName: '01 dawn.mp3', title: 'Dawn', code: 'corrupt' })).toBe(
       'Skipped Dawn: the file looks damaged.',
     );
-    expect(skippedSummary(intl, 2)).toBe('Skipped in this playback: 2 files');
+    expect(skippedSummary(intl, 2)).toBe('Skipped in this playback: 2 songs');
     expect(sourceFailedText(intl, { ...file(2), lastItemError: { position: 2, fileName: 'Moon.flac', code: 'corrupt' } })).toBe(
       'Playback ended because Moon.flac could not be read.',
     );
-    expect(sourceFailedText(intl, { ...file(2), lastItemError: null })).toBe('Playback ended because a file could not be read.');
+    expect(sourceFailedText(intl, { ...file(2), lastItemError: null })).toBe('Playback ended because a song could not be read.');
   });
 
   it('QU-4 statuses follow the returned state only', () => {
@@ -89,7 +89,7 @@ describe('C6.9 file session texts (CD6 queue QU-2 to QU-6, QU-13, E1)', () => {
   it('E1 names the speakers and what may still be true', () => {
     expect(notConfirmedText(intl, 'pause', ['Grill'])).toBe("Grill didn't confirm the pause. It may still be playing.");
     expect(notConfirmedText(intl, 'resume', ['Grill', 'Deck'])).toBe("Grill and Deck didn't confirm. Playback may still be paused.");
-    expect(notConfirmedText(intl, 'next', [])).toBe("A speaker didn't confirm the change. The file may not have changed.");
+    expect(notConfirmedText(intl, 'next', [])).toBe("A speaker didn't confirm the change. The song may not have changed.");
     expect(notConfirmedText(intl, 'repeat', ['Grill'])).toBe("Grill didn't confirm the change. Repeat may not have changed.");
   });
 
@@ -99,7 +99,7 @@ describe('C6.9 file session texts (CD6 queue QU-2 to QU-6, QU-13, E1)', () => {
     expect(memberCountLine(intl, members, 'paused')).toBe('3 speakers: 2 paused, 1 offline.');
     expect(memberCountLine(intl, members)).toBe('3 speakers: 2 playing, 1 offline.');
     expect(endedText(intl, 'finished')).toBe('Playback finished.');
-    expect(endedText(intl, 'file_error')).toBe('Playback ended because a file could not be read.');
+    expect(endedText(intl, 'file_error')).toBe('Playback ended because a song could not be read.');
     const failed = { lifecycle: 'active', sourceStatus: 'source_error', sourceDeadlineAt: null, file: file(1) } as const;
     expect(inferEndedReason(failed, 'ending', Date.now())).toBe('file_error');
     expect(inferEndedReason({ ...failed, file: undefined }, 'ending', Date.now())).toBe('ended');

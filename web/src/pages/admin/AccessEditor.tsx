@@ -13,18 +13,19 @@ import {
 } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
+  type AccessChange,
+  type AccessValue,
   Alert,
   Button,
   Checkbox,
   ConfirmDialog,
   EntityIcon,
+  type EntityKind,
+  Message,
   SearchField,
   Segments,
   SkeletonList,
   useToast,
-  type AccessChange,
-  type AccessValue,
-  type EntityKind,
 } from '../../components';
 import {
   apiErrorTexts,
@@ -700,7 +701,7 @@ function AccessSection({
         {title}
       </h3>
       {failure ? (
-        <Alert
+        <Message
           variant="danger"
           title={failure.title}
           body={failure.body}
@@ -723,7 +724,7 @@ function AccessSection({
       ) : null}
 
       {list.state.status === 'error' ? (
-        <AdminErrorAlert error={list.state.error} onRetry={list.retry} />
+        <AdminErrorAlert error={list.state.error} onRetry={list.retry} fills />
       ) : items === null ? (
         <SkeletonList
           statusText={intl.formatMessage({ id: 'admin.access.loading' }, { kinds })}
@@ -797,7 +798,7 @@ function AccessSection({
       )}
 
       <p role="status" className={styles.status}>
-        {isSaving ? intl.formatMessage({ id: 'admin.access.saving' }) : statusParts.join(' ')}
+        {statusParts.join(' ')}
       </p>
       {dirty ? (
         <div className={styles.actions}>

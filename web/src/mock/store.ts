@@ -167,6 +167,7 @@ export interface MotifMockControlHandle {
   setLibraryEnabledExternally(libraryId: string, enabled: boolean): void;
   /** While true, a queue "uses" the library: a path or mount change, disabling, unpublishing and deleting answer `409 library_in_use`. */
   setLibraryInUse(libraryId: string, inUse: boolean): void;
+  cutLibraryCovers(keep: number): void;
   /** Changes how uploads behave until the next reset: a delay, `507 storage_full` (always or at the Nth upload), the size limit and the concurrency limit. */
   setLibraryUploadBehavior(behavior: MockUploadBehavior): void;
   /** Files or folders appear in a folder (folderId null: the root); returns their new item IDs. */
@@ -219,7 +220,7 @@ export interface MotifMockControlHandle {
   /* Room-plan controls (C4.12; mock-only): changes by another manager. Each throws a RangeError for an unknown room, speaker or plan. */
   /** Creates or resizes a room's plan as `putRoomPlan` does (positions beyond it are cleared) and emits `roomPlan` changed. */
   putRoomPlanExternally(roomId: string, size: { width: number; height: number }): void;
-  /** Places (or, with null, clears) a member speaker's position as `setSpeakerPosition` does and emits `roomPlan` changed. */
+  /** Places (or, with null, clears) a member speaker's position as `setRoomSpeakerPosition` does and emits `roomPlan` changed. */
   setSpeakerPositionExternally(speakerId: string, position: { x: number; y: number } | null): void;
 
   /* Adoption controls (C3.2; mock-only). */
@@ -1309,6 +1310,9 @@ export function createMockControlHandle(store: MockStore): MotifMockControlHandl
     },
     setLibraryInUse(libraryId, inUse) {
       store.libraries.setInUse(libraryId, inUse);
+    },
+    cutLibraryCovers(keep) {
+      store.libraries.cutFirstCovers(keep);
     },
     addLibraryEntries(libraryId, folderId, entries) {
       return store.libraries.addEntries(libraryId, folderId, entries);

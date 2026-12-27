@@ -3,7 +3,6 @@ import { Button as RacButton } from 'react-aria-components';
 import { useIntl } from 'react-intl';
 import { callApi, type Me, type MotifApiClient } from '../../api';
 import { Avatar, SectionPane, SkeletonList } from '../../components';
-import vhStyles from '../../components/visuallyHidden.module.css';
 import type { NormalizedApiError } from '../../errors';
 import type { MessageId } from '../../i18n';
 import type { Load } from '../../hooks/useResource';
@@ -156,7 +155,7 @@ export function PicturePane({ api, profile, avatars, picked: saving, onPick: set
   if (avatars.state.status === 'loading') {
     content = <SkeletonList statusText={intl.formatMessage({ id: 'profile.avatar.loading' })} rows={2} />;
   } else if (avatars.state.status === 'error') {
-    content = <ErrorNotice error={avatars.state.error} onRetry={() => avatars.retry()} />;
+    content = <ErrorNotice error={avatars.state.error} onRetry={() => avatars.retry()} fills />;
   } else {
     const options = avatars.state.data;
     // The face with the focus, else the chosen one; the first letter when the chosen one is not in the list.
@@ -171,9 +170,6 @@ export function PicturePane({ api, profile, avatars, picked: saving, onPick: set
           {face(null, intl.formatMessage({ id: 'components.avatarPicker.initials' }), tabStop)}
           {options.map((option) => face(option.key, faceName(option), tabStop))}
         </div>
-        <span className={vhStyles.visuallyHidden} aria-live="polite">
-          {saving ? intl.formatMessage({ id: 'profile.avatar.saving' }) : ''}
-        </span>
       </>
     );
   }

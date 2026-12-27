@@ -19,7 +19,7 @@ function TileContent({ library, mark }: { readonly library: Library; readonly ma
   const intl = useIntl();
   return (
     <>
-      <LibraryTile libraryId={library.id} covers={library.newestCovers} className={styles.libraryTile} />
+      <LibraryTile libraryId={library.id} covers={library.newestCovers} symbol={library.symbol} className={styles.libraryTile} />
       <span className={styles.libraryName}>{library.name}</span>
       {mark ? <> <small>{intl.formatMessage({ id: mark })}</small></> : null}
     </>

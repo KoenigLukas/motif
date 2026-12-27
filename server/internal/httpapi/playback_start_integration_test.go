@@ -223,20 +223,24 @@ func (f *startFixture) post(body string, d device) *http.Response {
 	return do(f.t, f.loose, "POST", f.srv.URL+"/api/v1/playback/sessions", body, stateChanging(access(d.access)))
 }
 
+type memberJSON = struct {
+	Speaker                        struct{ ID, Name string }
+	Status                         string
+	IndividualVolume, OutputVolume int
+	CanSetVolume                   *bool
+}
+
 type sessionJSON struct {
-	ID               string
-	Incarnation      int
-	Origin           struct{ Kind, ID string }
-	Source           struct{ Kind, DisplayName string }
-	Lifecycle        string
-	SourceStatus     string
-	SourceDeadlineAt *time.Time
-	MasterVolume     *int
-	Members          []struct {
-		Speaker                        struct{ ID, Name string }
-		Status                         string
-		IndividualVolume, OutputVolume int
-	}
+	ID                string
+	Incarnation       int
+	Origin            struct{ Kind, ID string }
+	Source            struct{ Kind, DisplayName string }
+	Lifecycle         string
+	SourceStatus      string
+	SourceDeadlineAt  *time.Time
+	MasterVolume      *int
+	CanControl        *bool
+	Members           []memberJSON
 	SkippedSpeakerIDs []string
 	StartedBy         *struct{ ID, Username string }
 }
@@ -323,13 +327,14 @@ func (f *startFixture) noNodeCalls(ids ...pgtype.UUID) {
 }
 
 // waitForLockWait waits until a backend waits for a row lock, so a request
-// started in a goroutine is known to be blocked (TI-010: wait on state).
+// started in a goroutine is known to be blocked (TI-010: wait on state). Only
+// this test's database counts: parallel tests share the PostgreSQL server.
 func (f *startFixture) waitForLockWait() {
 	f.t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		var n int
-		if err := f.pool.QueryRow(f.t.Context(), `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'`).Scan(&n); err != nil {
+		if err := f.pool.QueryRow(f.t.Context(), `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&n); err != nil {
 			f.t.Fatal(err)
 		}
 		if n > 0 {
@@ -350,6 +355,7 @@ func (f *startFixture) waitForLockWait() {
 // target 404), IR-PLAY-003 and NFR-PLAY-002 (answers without waiting for
 // the source, sourceStatus waiting), NFR-PERM-001 (denial)
 func TestStartPlaybackSpeakerWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -423,8 +429,8 @@ func TestStartPlaybackSpeakerWithPostgreSQL(t *testing.T) {
 	}
 	sid := pgtype.UUID{}
 	_ = sid.Scan(s.ID)
-	expect(t, "anna", f.adminSub, changed(events.ResourcePlaybackSession, sid))
-	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid))
+	expect(t, "anna", f.adminSub, changed(events.ResourcePlaybackSession, sid), changed(events.ResourceSpeaker, deck))
+	expect(t, "bert", f.bertSub, changed(events.ResourcePlaybackSession, sid), changed(events.ResourceSpeaker, deck))
 	expect(t, "erin", f.erinSub)
 
 	// Busy: refused naming Deck, with the session for a caller with Use.
@@ -449,6 +455,7 @@ func TestStartPlaybackSpeakerWithPostgreSQL(t *testing.T) {
 // busy member refuses the room start, naming it without the session for a
 // caller without Use on its origin)
 func TestStartPlaybackRoomWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)
@@ -502,6 +509,7 @@ func TestStartPlaybackRoomWithPostgreSQL(t *testing.T) {
 // group), NFR-PLAY-001 (a start and a group deletion take turns on the
 // group row)
 func TestStartPlaybackGroupWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	deck := f.speaker("Deck", pgtype.UUID{}, true)
 	grill := f.speaker("Grill", pgtype.UUID{}, true)
@@ -562,6 +570,7 @@ func TestStartPlaybackGroupWithPostgreSQL(t *testing.T) {
 // 502 with the node's code), NFR-PLAY-002 (a node that does not answer is
 // 504 within the limit, with compensation)
 func TestStartPlaybackCompensationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	a := f.speaker("A", patio, true)
@@ -615,7 +624,9 @@ func TestStartPlaybackCompensationWithPostgreSQL(t *testing.T) {
 	// A stop_unconfirmed; C is released, A stays reserved.
 	f.nodes[b].failPrepare(refuse(409, "output_unavailable"))
 	f.nodes[a].failStop(refuse(500, "cleanup_failed"))
+	f.rdb.speakerGrant(f.bertID, a, false)
 	received(f.adminSub)
+	received(f.bertSub)
 	checkSpeakersError(t, f.start("room", patio, f.admin), 502, errcode.NodeRefused, b)
 	var lifecycle, status string
 	var members int
@@ -628,10 +639,32 @@ func TestStartPlaybackCompensationWithPostgreSQL(t *testing.T) {
 	if lifecycle != "stopping" || status != "stop_unconfirmed" || members != 1 {
 		t.Errorf("retained session = %s %s %d", lifecycle, status, members)
 	}
-	if got := received(f.adminSub); len(got) != 1 || got[0].res != events.ResourcePlaybackSession {
+	if got := received(f.adminSub); len(got) != 2 || got[0].res != events.ResourcePlaybackSession || got[1] != changed(events.ResourceSpeaker, a) {
 		t.Errorf("events = %v", got)
 	}
+	expect(t, "bert", f.bertSub, changed(events.ResourceSpeaker, a)) // he has Use on A alone
 	checkSpeakersError(t, f.start("speaker", a, f.admin), 409, errcode.SpeakerBusy, a)
+}
+
+// Verifies: FR-PLAY-001, CON-APP-002 (a start tells a user with Use on a
+// member speaker alone that it is busy, and nothing about the others,
+// BUG-124)
+func TestStartTellsUsersOfMemberSpeakersWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newStartFixture(t)
+	patio := f.rdb.room("Patio")
+	deck := f.speaker("Deck", patio, true)
+	grill := f.speaker("Grill", patio, true)
+	f.rdb.roomGrant(f.bertID, patio, false)
+	f.rdb.speakerGrant(f.caraID, grill, false)
+
+	s := decodeStarted(t, f.start("room", patio, f.admin))
+	bert := received(f.bertSub)
+	if want := changed(events.ResourcePlaybackSession, pgID(s.ID)); len(bert) != 3 || bert[0] != want ||
+		!slices.Contains(bert, changed(events.ResourceSpeaker, deck)) || !slices.Contains(bert, changed(events.ResourceSpeaker, grill)) {
+		t.Errorf("bert received %v", bert)
+	}
+	expect(t, "cara", f.caraSub, changed(events.ResourceSpeaker, grill))
 }
 
 // Verifies: NFR-PLAY-001, FR-PLAY-008 (ADR 0075 point 6: a node whose status
@@ -639,6 +672,7 @@ func TestStartPlaybackCompensationWithPostgreSQL(t *testing.T) {
 // prepareNodeSession; the start answers 502 node_refused naming it and
 // compensates the prepared member)
 func TestStartPlaybackRefusesFromStatusWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	const other = "0190a8c0-0000-7000-8000-0000000000aa"
 	cases := map[string]string{
 		"unpaired":        `{"speakerId":null,"paired":false,"selectedOutputId":null,"volume":100,"localSession":null}`,
@@ -683,6 +717,7 @@ func stoppedID(n *sessionNode) string {
 // Verifies: FR-PLAY-005 and NFR-PLAY-001 (simultaneous starts on the same
 // speaker: exactly one wins, the other is refused as busy)
 func TestStartPlaybackRaceWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)

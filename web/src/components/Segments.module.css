@@ -17,6 +17,11 @@
   text-decoration: none;
 }
 
+.segment > svg:first-child {
+  margin-inline-end: 6px;
+  vertical-align: -0.15em;
+}
+
 .segment[data-disabled] {
   background: transparent;
   color: var(--motif-soft);

@@ -20,6 +20,7 @@ import (
 // used first; only the own phone is removed), FR-PERM-004 (a speaker the
 // caller may not see is null), NFR-PERM-001
 func TestMyBluetoothPhonesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newAuthFixture(t, auth.HasherOptions{})
 	d := &rightsDB{t: t, pool: f.pool}
 	annaID := f.account("anna", "anna password", false, nil)

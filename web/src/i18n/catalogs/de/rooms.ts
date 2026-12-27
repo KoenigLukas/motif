@@ -129,7 +129,6 @@ export const rooms = translation<typeof en>()({
   // Moving speakers
   'rooms.plan.notPlaced': 'Nicht platziert',
   'rooms.plan.exactPosition': 'Genaue Position',
-  'rooms.plan.saving': 'Wird gespeichert',
   'rooms.plan.unsaved': 'Nicht gespeichert',
   'rooms.plan.undo': 'Rückgängig',
   'rooms.plan.undone': 'Rückgängig gemacht. {name} steht wieder bei {position}.',

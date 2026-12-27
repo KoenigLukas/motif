@@ -103,6 +103,7 @@ func (f *startFixture) answerPairing(sessionID string, attempt uuid.UUID, incarn
 // attempt; anyone else, a wrong, expired or missing attempt and a session not
 // waiting for its source are refused; a node failure is 502/504).
 func TestAnswerBluetoothPairingWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	patio := f.rdb.room("Patio")
 	deck := f.speaker("Deck", patio, true)

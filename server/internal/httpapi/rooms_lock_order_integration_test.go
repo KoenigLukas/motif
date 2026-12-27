@@ -20,6 +20,7 @@ import (
 // two to one, all four requests released together. Every request must answer
 // without a server error, and both speakers end without a room.
 func TestRoomDeletesRaceCrosswiseSpeakerMovesWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	f := newSpeakerFixture(t)
 	d := f.rdb
 	client := newClient(t, f.srv, "")

@@ -100,6 +100,7 @@ func (f *playbackFixture) waitUploadEnded(sp simSpeaker, within time.Duration) s
 
 // Verifies: FR-PLAY-004, NFR-AUDIO-006 (authority lapse silences the Bluetooth capture).
 func TestBluetoothCaptureAuthorityLapse(t *testing.T) {
+	t.Parallel()
 	validity, renew := 10*time.Second, 4*time.Second
 	f := newPlaybackFixtureWith(t, validity, renew)
 	bt := f.startBluetooth("Lapsing speaker")
@@ -127,6 +128,7 @@ func TestBluetoothCaptureAuthorityLapse(t *testing.T) {
 // renewal ends the capture upload at the authority deadline; FEAT-044.7 as an
 // end-to-end check, FEAT-062).
 func TestBluetoothCaptureEndsAtAuthorityLapseOnline(t *testing.T) {
+	t.Parallel()
 	validity, renew := 10*time.Second, 4*time.Second
 	f := newPlaybackFixtureWith(t, validity, renew)
 	bt := f.startBluetooth("Lapsing online speaker")

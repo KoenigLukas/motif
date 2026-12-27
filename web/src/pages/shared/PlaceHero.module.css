@@ -209,7 +209,9 @@ button.description:is(:focus-visible, [data-focus-visible]) {
   grid-area: play;
   display: flex;
   align-items: center;
-  gap: 20px;
+  /* Narrow, the time goes under the keys. */
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin-block-start: 12px;
 }
 
@@ -223,6 +225,11 @@ button.description:is(:focus-visible, [data-focus-visible]) {
 
 .transport > :first-child:not(.skip) {
   margin-inline-start: 8px;
+}
+
+/* Behind the other keys and apart from them (D-266). */
+.transport > .stop:not(:first-child) {
+  margin-inline-start: 10px;
 }
 
 .hero .toggle {
@@ -253,7 +260,7 @@ button.description:is(:focus-visible, [data-focus-visible]) {
 }
 
 .progress {
-  flex: 1;
+  flex: 1 1 14rem;
   min-inline-size: 0;
 }
 
@@ -297,10 +304,6 @@ button.description:is(:focus-visible, [data-focus-visible]) {
   min-inline-size: 0;
 }
 
-.hero .stop {
-  margin-inline-start: auto;
-}
-
 .start {
   min-inline-size: 11rem;
   min-block-size: 48px;
@@ -338,15 +341,6 @@ button.description:is(:focus-visible, [data-focus-visible]) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-}
-
-.alert {
-  grid-column: 2 / -1;
-  display: grid;
-  justify-items: start;
-  gap: var(--motif-space-2);
-  margin-block-start: 10px;
-  overflow-wrap: anywhere;
 }
 
 @media (min-width: 701px) and (max-width: 1180px) {
@@ -419,7 +413,8 @@ button.description:is(:focus-visible, [data-focus-visible]) {
 
   .transport {
     justify-content: center;
-    gap: 18px;
+    /* Four keys fit at 320 px. */
+    gap: clamp(8px, calc((100vw - 320px) / 4), 18px);
     margin-inline-start: 0;
   }
 
@@ -450,7 +445,4 @@ button.description:is(:focus-visible, [data-focus-visible]) {
     justify-content: space-between;
   }
 
-  .alert {
-    grid-column: 1 / -1;
-  }
 }

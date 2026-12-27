@@ -109,30 +109,30 @@ function OwnControls({ place, session }: { readonly place: HomePlace; readonly s
   const { can, stop, file, volume } = usePlaceControls(session, place);
   const maySeek = can.seek && file.waitSeconds === 0 && (file.pending === null || file.pending === 'seek');
   const skip = { session, name, can, file };
-  const hasTransport = can.previous || can.toggle !== null || can.next;
+  const hasKeys = can.previous || can.toggle !== null || can.next || can.stop;
   return (
     <>
-      {hasTransport || can.position ? (
+      {hasKeys || can.position ? (
         <div className={styles.play}>
-          {hasTransport ? (
+          {hasKeys ? (
             <div className={styles.transport}>
               {can.previous ? <SkipKey {...skip} control="previous" /> : null}
               {can.toggle ? <PlayPause name={name} toggle={can.toggle} control={file} className={styles.toggle} /> : null}
               {can.next ? <SkipKey {...skip} control="next" /> : null}
+              {can.stop ? <StopButton session={session} state={stop} originLabel={name} className={styles.stop} /> : null}
             </div>
           ) : null}
           {can.position ? <SongTime session={session} onSeek={maySeek ? file.seek : undefined} /> : null}
         </div>
       ) : null}
-      {can.volume || can.stop ? (
+      {can.volume ? (
         <div className={styles.level}>
-          {can.volume ? <div className={styles.volume}><PlaybackBarVolume volume={volume} name={name} /></div> : null}
-          {can.stop ? <StopButton session={session} state={stop} originLabel={name} className={styles.stop} /> : null}
+          <div className={styles.volume}><PlaybackBarVolume volume={volume} name={name} /></div>
         </div>
       ) : null}
-      <FileControlAlert session={session} control={file} className={styles.alert} />
-      <StopOutcomeAlert session={session} state={stop} className={styles.alert} showOpenLink={false} />
-      <PlaybackBarVolumeAlert volume={volume} className={styles.alert} />
+      <FileControlAlert session={session} control={file} />
+      <StopOutcomeAlert state={stop} />
+      <PlaybackBarVolumeAlert volume={volume} />
     </>
   );
 }
@@ -265,6 +265,7 @@ export function PlaceHero({ place, art, lastPlayed, onPlay, onEdit, editRef, chi
         ) : state.kind === 'guest' ? (
           <div className={styles.guests}>
             <GuestParts place={place} state={state} className={styles.from} onLost={onLost} />
+            {!state.worn && rights.use ? <PlayHereButton place={place} again={null} onPlay={onPlay} className={styles.start} /> : null}
           </div>
         ) : state.kind === 'quiet' && rights.use ? (
           <div className={styles.play}>

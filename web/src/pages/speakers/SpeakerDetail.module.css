@@ -97,6 +97,11 @@
   max-inline-size: 100%;
 }
 
+/* A chosen output is on its way: no word says so (D-276). */
+.outputControl[aria-busy='true'] {
+  opacity: 0.7;
+}
+
 /* The move dialog: a tile for each room, with its symbol; "No room" last. */
 .roomTiles {
   display: grid;

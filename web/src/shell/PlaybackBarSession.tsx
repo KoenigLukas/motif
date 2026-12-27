@@ -8,15 +8,13 @@ import { OriginSymbol } from '../pages/playback/OriginSymbol';
 import {
   StopButton,
   StopOutcomeAlert,
-  removesStop,
-  stopOutcomeText,
   useSessionStop,
   type StopOutcome,
 } from '../pages/playback/PlaybackBarStop';
 import { playbackAbilities, type PlaybackAbilities } from '../pages/playback/player/PlaybackBarAbilities';
 import { FileControlAlert, isLastFile, hasTooFewToShuffle, useFileControl, type FileControl, type FileControlError } from '../pages/playback/player/PlaybackBarFile';
-import { PlaybackCover, PlaybackLevelMark, playbackWords } from '../pages/playback/player/PlaybackBarSong';
-import { PlaybackBarNotice, type PlaybackBarNoticeProps } from '../pages/playback/player/PlaybackBarNotice';
+import { PlaybackCover, playbackWords } from '../pages/playback/player/PlaybackBarSong';
+import { PlaybackBarNotice } from '../pages/playback/player/PlaybackBarNotice';
 import { PlaybackBarVolume, PlaybackBarVolumeAlert, usePlaybackVolume } from '../pages/playback/player/PlaybackBarVolume';
 import { RepeatKey, ShuffleKey } from '../pages/playback/player/PlayerKeys';
 import { skipName } from '../pages/playback/player/skipName';
@@ -33,7 +31,6 @@ function Song({ session, name }: { readonly session: PlaybackSession; readonly n
         <span className={styles.place}>
           <OriginSymbol origin={session.origin} name={name} />
           <b>{name}</b>
-          <PlaybackLevelMark session={session} />
         </span>
         <span className={styles.title}>{words.title}</span>
         {words.line ? (
@@ -52,11 +49,14 @@ function Transport({
   name,
   can,
   control,
+  children,
 }: {
   readonly session: PlaybackSession;
   readonly name: string;
   readonly can: PlaybackAbilities;
   readonly control: FileControl;
+  /** Stop, at the end of the row. */
+  readonly children?: ReactNode;
 }) {
   const intl = useIntl();
   const lastNoteId = useId();
@@ -125,6 +125,7 @@ function Transport({
           {intl.formatMessage({ id: 'shell.playbackBar.lastFile' })}
         </span>
       ) : null}
+      {children}
     </div>
   );
 }
@@ -175,66 +176,48 @@ export function PlaybackBarSession({
   readonly name: string;
   readonly isShown: boolean;
   readonly cue: ReactNode;
-  /** Where the bar collects the notices of all playbacks. */
+  /** Where the bar collects the notes of all playbacks. */
   readonly noticesPlace: HTMLElement | null;
-  /** Tells the bar how many alerts and notices this playback shows. */
+  /** Tells the bar how many notes this playback shows in it. */
   readonly onAlertCount: (sessionId: string, count: number) => void;
 }) {
   const intl = useIntl();
   const stop = useSessionStop(session, name);
   const control = useFileControl(session);
   const volume = usePlaybackVolume(session);
-  // Only the notice is put away: choosing the playback still shows the whole alert.
+  // The answer stays with its playback; only its message is put away.
   const [dismissed, setDismissed] = useState<{ stop?: StopOutcome | null; file?: FileControlError | null }>({});
-
-  const notices: (Omit<PlaybackBarNoticeProps, 'name'> & { readonly key: string })[] = [];
   const { outcome } = stop;
-  const { problem } = volume.control;
-  if (!isShown && outcome !== null && dismissed.stop !== outcome) {
-    notices.push({
-      key: 'stop',
-      variant: outcome.kind === 'ended' ? 'info' : 'danger',
-      text: stopOutcomeText(intl, outcome),
-      action: removesStop(outcome)
-        ? undefined
-        : {
-            label: intl.formatMessage({ id: outcome.kind === 'refused' ? 'shell.stop.tryAgain' : 'shell.stop.label.again' }),
-            onPress: stop.stop,
-          },
-      onDismiss: () => setDismissed((current) => ({ ...current, stop: outcome })),
-    });
-  }
-  if (!isShown && control.error !== null && dismissed.file !== control.error) {
-    const { error } = control;
-    notices.push({
-      key: 'file',
-      variant: error.kind === 'unconfirmed' ? 'warning' : 'danger',
-      text: error.text,
-      onDismiss: () => setDismissed((current) => ({ ...current, file: error })),
-    });
-  }
-  if (!isShown && problem !== null) {
-    notices.push({ key: 'volume', variant: problem.variant, text: problem.title, onDismiss: volume.control.dismissProblem });
-  }
-  if (volume.offlineText !== null) {
-    notices.push({ key: 'offline', variant: 'info', text: volume.offlineText, onDismiss: volume.dismissOffline });
-  }
-  const alerts = isShown ? [outcome, control.error, problem].filter((each) => each !== null).length : 0;
-  const count = notices.length + alerts;
+  const { offlineText } = volume;
+  const count = offlineText === null ? 0 : 1;
   useLayoutEffect(() => {
     onAlertCount(session.id, count);
     return () => onAlertCount(session.id, 0);
   }, [onAlertCount, session.id, count]);
 
-  const drawnNotices =
-    noticesPlace === null
-      ? null
-      : createPortal(
-          notices.map(({ key, ...notice }) => <PlaybackBarNotice key={key} name={name} {...notice} />),
-          noticesPlace,
-        );
+  // Told in the row of messages, of every playback; one that is not shown is named (D-277).
+  const place = isShown ? undefined : name;
+  const messages = (
+    <>
+      {dismissed.stop !== outcome ? (
+        <StopOutcomeAlert state={stop} place={place} onDismiss={() => setDismissed((now) => ({ ...now, stop: outcome }))} />
+      ) : null}
+      {dismissed.file !== control.error ? (
+        <FileControlAlert
+          session={session}
+          control={control}
+          place={place}
+          onDismiss={() => setDismissed((now) => ({ ...now, file: control.error }))}
+        />
+      ) : null}
+      <PlaybackBarVolumeAlert volume={volume} place={place} />
+      {noticesPlace !== null && offlineText !== null
+        ? createPortal(<PlaybackBarNotice name={name} text={offlineText} onDismiss={volume.dismissOffline} />, noticesPlace)
+        : null}
+    </>
+  );
   if (!isShown) {
-    return drawnNotices;
+    return messages;
   }
   const refused = outcome?.kind === 'refused';
   const offered = playbackAbilities(session);
@@ -243,6 +226,7 @@ export function PlaybackBarSession({
     refused || control.error?.kind === 'removed'
       ? { ...offered, toggle: null, next: false, previous: false, seek: false, shuffle: false, repeat: false, position: false }
       : offered;
+  const hasStop = can.stop && !refused;
   const hasTransport = can.toggle !== null || can.next || can.previous;
   // D-231: the line seeks while no other control runs.
   const maySeek = can.seek && control.waitSeconds === 0 && (control.pending === null || control.pending === 'seek');
@@ -256,18 +240,17 @@ export function PlaybackBarSession({
         data-has-progress={can.position || undefined}
       >
         <Song session={session} name={name} />
-        {hasTransport ? <Transport session={session} name={name} can={can} control={control} /> : null}
+        {hasTransport || hasStop ? (
+          <Transport session={session} name={name} can={can} control={control}>
+            {/* Behind the other keys, never beside the volume (D-266). */}
+            {hasStop ? <StopButton session={session} state={stop} originLabel={name} className={styles.stop} /> : null}
+          </Transport>
+        ) : null}
         {can.position ? <Progress session={session} onSeek={maySeek ? control.seek : undefined} /> : null}
         {can.volume && !refused ? <PlaybackBarVolume volume={volume} name={name} /> : null}
-        {can.stop && !refused ? (
-          <StopButton session={session} state={stop} originLabel={name} hasWord className={styles.stop} />
-        ) : null}
-        <FileControlAlert session={session} control={control} className={styles.alert} />
-        <StopOutcomeAlert session={session} state={stop} className={styles.alert} />
-        <PlaybackBarVolumeAlert volume={volume} className={styles.alert} />
         {cue}
       </div>
-      {drawnNotices}
+      {messages}
     </>
   );
 }

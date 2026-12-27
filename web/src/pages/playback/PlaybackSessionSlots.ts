@@ -3,6 +3,7 @@ import type { PlaybackSession, Queue, SessionMember, StopResult } from '../../ap
 import { FileAppend } from './FileAppend';
 import { FileQueue } from './FileQueue';
 import { FileSession } from './FileSession';
+import type { AttachPlace } from './player/usePlayerPlaces';
 import { SessionPairing } from './SessionPairing';
 import { SessionStop, SessionStopResult } from './SessionStop';
 import { SessionMasterVolume, SessionMemberVolume } from './SessionVolume';
@@ -28,7 +29,7 @@ export interface SessionSlotContext {
   /** A re-read shows the session `ending`: the view turns to the ended state (E1, PB-16). */
   readonly markEnded: () => void;
   /**
-   * This tab's Next at the last file was accepted (queue QU-5): the end that follows (`ending`, or a
+   * This tab's Next at the last song was accepted (queue QU-5): the end that follows (`ending`, or a
    * `404` re-read, also after `stopping`) reads "Playback finished." unless this tab's Stop ends it.
    * `endedNow`: the answer itself was `ending`, so the view ends at once.
    */
@@ -41,6 +42,8 @@ export interface SessionSlotContext {
   readonly announce: (text: string) => void;
   /** Phone: Shuffle and Repeat stand at the head of the queue, the keys of the sheets at the ends of the transport row. */
   readonly isPhone?: boolean;
+  /** The place of Stop: beside the song on a phone, whose key row is full, else behind the keys (D-266). */
+  readonly attachStop?: AttachPlace;
   /** Phone: the key that opens the speakers. */
   readonly keyStart?: ReactNode;
   /** Phone: the key that opens the queue. */
@@ -94,7 +97,7 @@ export interface FileQueueSlotContext extends SessionSlotContext {
   readonly transportBlocked: boolean;
   /** Where Shuffle is drawn (the first place of the transport row); null: no transport, no Shuffle. */
   readonly shuffleHost: HTMLElement | null;
-  /** Controls at the head of the queue, before Add files: Shuffle's place and Repeat on a phone. */
+  /** Controls at the head of the queue, before Add songs: Shuffle's place and Repeat on a phone. */
   readonly headTools?: ReactNode;
   /** Runs a queue request when the one before it, of the transport or the queue, is done (QU-4). */
   readonly takeTurn: <T>(task: () => Promise<T>) => Promise<T>;
@@ -113,7 +116,7 @@ export interface StopResultSlotContext {
 
 /**
  * The controls of the session view; the view decides where and when each is drawn:
- * - `stop` (ST-1 to ST-6, PB-14, PB-15): at the end of the volume row, while the session is not
+ * - `stop` (ST-1 to ST-6, PB-14, PB-15): with the keys of the player, while the session is not
  *   ended; what it has to say is drawn in `noticeHost`.
  * - `stopResult` (ST-3, ST-4): above the ended banner, after `endAfterStop`, until dismissed.
  * - `masterVolume` (CV-1 to CV-7): the volume row, for a room or speaker-group session

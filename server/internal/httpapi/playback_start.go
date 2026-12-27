@@ -473,7 +473,8 @@ func (s *appServer) busyCheck(ctx context.Context, q *db.Queries, c Caller, orig
 // cleanup keeps its reservation: the session stays in the terminal
 // lifecycle stopping, with end reason source_error (no member started the
 // source, D-207), with that member stop_unconfirmed, the others are
-// released, and the audience learns of it. Failures are logged; the start
+// released, and the audience of the session and of each kept speaker learns
+// of it. Failures are logged; the start
 // answers its prepare failure either way.
 func (s *appServer) compensateStart(ctx context.Context, a admitted, ps []playback.Participant, results []playback.Result) {
 	if a.mediaAdded {
@@ -536,6 +537,11 @@ func (s *appServer) compensateStart(ctx context.Context, a admitted, ps []playba
 		fail(err)
 		return
 	}
+	// A released capture node no longer counts as taking part (BUG-097).
+	if err := q.ClearReleasedCapture(dctx, db.ClearReleasedCaptureParams{ID: a.session, SpeakerIds: released}); err != nil {
+		fail(err)
+		return
+	}
 	reason := string(appapi.PlaybackSessionEndReasonSourceError)
 	if _, err := q.SetSessionLifecycle(dctx, db.SetSessionLifecycleParams{
 		ID: a.session, Lifecycle: string(appapi.PlaybackSessionLifecycleStopping), EndReason: &reason,
@@ -552,11 +558,17 @@ func (s *appServer) compensateStart(ctx context.Context, a admitted, ps []playba
 		fail(err)
 		return
 	}
+	busy, err := speakerAudiences(dctx, q, kept)
+	if err != nil {
+		fail(err)
+		return
+	}
 	if err := tx.Commit(dctx); err != nil {
 		fail(err)
 		return
 	}
 	s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(a.session)), aud)
+	s.publishSpeakers(ctx, kept, busy)
 }
 
 // prepareFailure is the answer of a failed prepare (IR-PLAY-001,
@@ -605,7 +617,8 @@ const (
 // plays its first item, startMedia, whose failure ends the start the same
 // way), answers
 // it and publishes playbackSession changed to
-// the origin's audience. Members stay starting until their authority
+// the origin's audience and speaker changed for each member to that
+// speaker's (BUG-124). Members stay starting until their authority
 // (A5.9). Under the session lock it checks that the session is still
 // starting: an end that got there first (stopPlayback, a removal) leaves it
 // stopping or deletes it, and then the start answers 409 session_not_active
@@ -673,6 +686,13 @@ func (s *appServer) activateStart(ctx context.Context, a *admitted, source appap
 	if err != nil {
 		return s.storeFailure(ctx, opStart, err), activationFailed
 	}
+	// Busy now for everyone with Use on a place that holds the speaker, the
+	// users of the origin or not, as finishEnd tells them that it is free.
+	members := candidateIDs(a.members)
+	busy, err := speakerAudiences(dctx, q, members)
+	if err != nil {
+		return s.storeFailure(ctx, opStart, err), activationFailed
+	}
 	if err := tx.Commit(dctx); err != nil {
 		// A Commit error can be ambiguous: the COMMIT may have landed (for
 		// example the connection broke after the server applied it), so the
@@ -683,7 +703,9 @@ func (s *appServer) activateStart(ctx context.Context, a *admitted, source appap
 	}
 	if a.file != nil {
 		s.details.add(a.session, a.file.library, a.file.items)
+		s.next.Kick(store.UUIDOf(a.session))
 	}
 	s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(a.session)), aud)
+	s.publishSpeakers(ctx, members, busy)
 	return startedSession{body: body}, activated
 }

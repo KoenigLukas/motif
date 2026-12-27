@@ -311,6 +311,18 @@ describe('PlaybackProgress as a seek slider (FEAT-119, D-231)', () => {
     }
   });
 
+  // Verifies: FR-APP-016 (BUG-133: a fill made anew from another element moved in from the end of the track)
+  it.each(['default', 'line', 'stage'] as const)('keeps the fill in place while a skip takes the seek away (%s)', (variant) => {
+    const props = { positionMs: 83_000, durationMs: DURATION, fileName: 'So What.flac', variant };
+    const { container, rerender } = render(<PlaybackProgress {...props} onSeek={vi.fn()} />);
+    const fill = container.querySelector('[class*="fill"]');
+    expect(fill).toBeInTheDocument();
+    rerender(<PlaybackProgress {...props} />);
+    expect(container.querySelector('[class*="fill"]')).toBe(fill);
+    rerender(<PlaybackProgress {...props} positionMs={0} trackKey="next" onSeek={vi.fn()} />);
+    expect(container.querySelector('[class*="fill"]')).toBe(fill);
+  });
+
   // Verifies: FR-APP-016 (BUG-058: the bar's seek line always shows a knob; none when it cannot seek)
   it('shows a knob on the bar line only when it is seekable', () => {
     const onSeek = vi.fn();

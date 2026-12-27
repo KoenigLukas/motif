@@ -66,6 +66,7 @@ func newGatedFixture(t *testing.T, opts auth.HasherOptions) (*authFixture, *gate
 // Verifies: FR-AUTH-007 (the old password no longer signs in after a
 // change), NFR-AUTH-005 (only evaluated credential failures count)
 func TestSignInRacingPasswordChangeIsRefused(t *testing.T) {
+	t.Parallel()
 	f, g := newGatedFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "old password", false, nil)
 	device1, _ := f.signIn("anna", "old password", "")
@@ -96,6 +97,7 @@ func TestSignInRacingPasswordChangeIsRefused(t *testing.T) {
 //
 // Verifies: FR-AUTH-007 (Password change ends other sessions)
 func TestPasswordChangeEndsASessionStartedDuringIt(t *testing.T) {
+	t.Parallel()
 	f, g := newGatedFixture(t, auth.HasherOptions{})
 	annaID := f.account("anna", "old password", false, nil)
 	device1, _ := f.signIn("anna", "old password", "")

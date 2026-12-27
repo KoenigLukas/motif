@@ -21,12 +21,12 @@ SELECT * FROM audio_libraries WHERE id = sqlc.arg(id);
 -- its folder in the data root (ADR 0063 point 2).
 INSERT INTO audio_libraries (
     id, name, kind, root_path, expected_mount_source, enabled, published,
-    availability, availability_checked_at, server_created, writable, created_at, updated_at
+    availability, availability_checked_at, server_created, writable, created_at, updated_at, symbol
 ) VALUES (
     sqlc.arg(id), sqlc.arg(name), sqlc.arg(kind), sqlc.arg(root_path),
     sqlc.narg(expected_mount_source), sqlc.arg(enabled), false,
     sqlc.arg(availability), sqlc.narg(availability_checked_at),
-    sqlc.arg(server_created), sqlc.arg(writable), sqlc.arg(now), sqlc.arg(now)
+    sqlc.arg(server_created), sqlc.arg(writable), sqlc.arg(now), sqlc.arg(now), sqlc.narg(symbol)
 )
 RETURNING *;
 
@@ -44,7 +44,7 @@ FROM old
 WHERE a.id = old.id
 RETURNING a.id, a.name, a.kind, a.root_path, a.expected_mount_source, a.enabled, a.published,
           a.availability, a.availability_checked_at, a.created_at, a.updated_at,
-          a.server_created, a.writable,
+          a.server_created, a.writable, a.symbol,
           old.published AS was_published;
 
 -- name: LockLibrary :one
@@ -80,6 +80,7 @@ SET name = sqlc.arg(name),
     availability = sqlc.arg(availability),
     availability_checked_at = sqlc.narg(availability_checked_at),
     writable = sqlc.arg(writable),
+    symbol = sqlc.narg(symbol),
     updated_at = sqlc.arg(now)
 WHERE id = sqlc.arg(id)
 RETURNING *;
@@ -110,5 +111,5 @@ WHERE a.id = old.id
   AND a.expected_mount_source IS NOT DISTINCT FROM sqlc.narg(expected_mount_source)
 RETURNING a.id, a.name, a.kind, a.root_path, a.expected_mount_source, a.enabled, a.published,
           a.availability, a.availability_checked_at, a.created_at, a.updated_at,
-          a.server_created, a.writable,
+          a.server_created, a.writable, a.symbol,
           old.availability AS was_availability, old.writable AS was_writable;

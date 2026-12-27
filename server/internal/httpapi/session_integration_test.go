@@ -73,6 +73,7 @@ func integrationFixture(t *testing.T, pool *pgxpool.Pool) *fixture {
 // credential type), NFR-PERM-001 (admin rule with the current grant),
 // ADR 0011 (lookup by keyed hash)
 func TestSessionAuthenticationWithPostgreSQL(t *testing.T) {
+	t.Parallel()
 	pool := storetest.MigratedPool(t)
 	d := sessionDB{t: t, pool: pool, keyed: testKeyed(t)}
 	alice := d.user("alice", false)

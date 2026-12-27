@@ -320,7 +320,9 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
             kind: 'file',
             libraryId: item.libraryId,
             ...(item.itemId === undefined ? {} : { itemId: item.itemId }),
-            ...(item.kind !== 'file' && item.sort !== 'default' ? { sort: item.sort } : {}),
+            ...(item.sort !== 'default' ? { sort: item.sort } : {}),
+            // The songs after a pressed one follow (D-264).
+            ...(item.kind === 'file' ? { continueFolder: true } : {}),
           },
         },
       }),

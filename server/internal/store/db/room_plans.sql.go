@@ -70,7 +70,7 @@ type GetRoomPlanRow struct {
 }
 
 // App API room plans and speaker positions (getRoomPlan, putRoomPlan,
-// deleteRoomPlan, setSpeakerPosition, clearSpeakerPosition; FR-ROOM-010,
+// deleteRoomPlan, setRoomSpeakerPosition, clearRoomSpeakerPosition; FR-ROOM-010,
 // FR-SPKR-009, D-105).
 // The plan rectangle of a room; no row when the room has no plan.
 func (q *Queries) GetRoomPlan(ctx context.Context, roomID pgtype.UUID) (GetRoomPlanRow, error) {
@@ -143,19 +143,6 @@ func (q *Queries) LockRoomShared(ctx context.Context, id pgtype.UUID) (pgtype.UU
 	var id_2 pgtype.UUID
 	err := row.Scan(&id_2)
 	return id_2, err
-}
-
-const speakerRoomOf = `-- name: SpeakerRoomOf :one
-SELECT room_id FROM speakers WHERE id = $1 AND adoption_state = 'adopted'
-`
-
-// The room of an adopted speaker, read without a lock (room first, then the
-// speaker row); NULL room_id when it has none, no row when it is not adopted.
-func (q *Queries) SpeakerRoomOf(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, speakerRoomOf, id)
-	var room_id pgtype.UUID
-	err := row.Scan(&room_id)
-	return room_id, err
 }
 
 const upsertRoomPlan = `-- name: UpsertRoomPlan :exec

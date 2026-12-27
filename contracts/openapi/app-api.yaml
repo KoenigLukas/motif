@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: motif App API
-  version: 1.25.0
+  version: 2.1.0
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -49,7 +49,15 @@ info:
     library's newest albums for administrators (FR-AUDIO-021, ADR 0141); 1.23.0 (D-256) gives them to everyone the
     library is listed for (ADR 0146); 1.24.0 (D-253) adds `listMyBluetoothPhones` and `forgetMyBluetoothPhone` for the
     phones remembered for the caller (FR-AUDIO-024, ADR 0143); 1.25.0 (D-261) renames what bears the product's name, the
-    cookies and the `x-motif-*` extensions. The review points settled before acceptance are
+    cookies and the `x-motif-*` extensions; 1.26.0 (D-264, D-265) lets a file start continue with the files after it in
+    its folder (`continueFolder`, FR-AUDIO-014) and adds `coversIncomplete` to a folder listing whose covers were not all
+    looked up in time (FR-AUDIO-021, ADR 0158); 2.0.0 (D-268 to D-271) removes `setSpeakerPosition` and
+    `clearSpeakerPosition`, deprecated since 1.8.0, adds `PlaybackSession.canControl`, `SessionMember.canSetVolume`,
+    `takeOverSessionIds` of `addPlaybackTarget`, `file.libraryName` and `file.folderNames` of the session, the `symbol`
+    of a library and the `note` of an invitation, and states that `setSpeakerSessionVolume` stores the level of a
+    speaker that has not joined yet; 2.1.0 (D-272) adds device tokens: `createDeviceToken`,
+    `revokeCurrentDeviceToken`, `listMyDeviceTokens` and `revokeMyDeviceToken`, and the `deviceToken` scheme on the
+    operations a player needs (FR-AUTH-017, ADR 0161). The review points settled before acceptance are
     listed at the end of this description (D-108, D-126). Nothing in this document is provisional any more.
     Later changes need a new `D-NNN` and a version bump.
 
@@ -72,6 +80,26 @@ info:
     - Default lifetimes: access 15 minutes, refresh 30 days idle (NFR-AUTH-007,
       D-013). At most five sessions per account; a sign-in at the limit ends
       the least recently used one (NFR-AUTH-004, D-008).
+
+    ## Device tokens (2.1.0, ADR 0161)
+
+    - A program such as Home Assistant signs in once with
+      `createDeviceToken` and from then on sends
+      `Authorization: Bearer <token>`. The token is an opaque 256-bit value,
+      shown only in that answer, and has no expiry.
+    - It is accepted only by the operations that list the `deviceToken`
+      security scheme: rooms, playback, library reading and the event
+      stream. Every other operation ignores the header and answers
+      `401 unauthenticated`. Within those operations it has the rights of
+      its user, read fresh on every request.
+    - A request that carries an access cookie is judged by the cookie alone.
+    - It ends when its user removes it, when the program gives it back, when
+      an administrator ends all sessions of the user, when the password is
+      recovered and with the account. A password change by the user keeps
+      it (D-272). At most ten per account; a new one at the limit ends the
+      least recently used one.
+    - The request rules below hold unchanged, `Origin` included. The
+      per-session limits count per token.
 
     ## Request rules
 
@@ -288,6 +316,54 @@ paths:
         '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
         '403': {$ref: './common.yaml#/components/responses/Forbidden'}
 
+  /auth/device-tokens:
+    post:
+      tags: [auth]
+      operationId: createDeviceToken
+      summary: Sign a program in and give it a token of its own
+      description: |
+        Checks the username and the password as `login` does, with the same
+        answers and the same throttle (NFR-AUTH-005), but starts no session
+        and sets no cookie (2.1.0, D-272, FR-AUTH-017). The program keeps
+        the token and forgets the password.
+      security: []
+      x-motif-authorization: {kind: public}
+      x-motif-requirements: [FR-AUTH-017, FR-AUTH-003, NFR-AUTH-005, ADR-0161]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceTokenRequest'}
+      responses:
+        '201':
+          description: The token, shown only here.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IssuedDeviceToken'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401':
+          description: '`invalid_credentials`.'
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/components/schemas/ErrorResponse'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './common.yaml#/components/responses/TooManyRequests'}
+
+  /auth/device-tokens/revoke-current:
+    post:
+      tags: [auth]
+      operationId: revokeCurrentDeviceToken
+      summary: Give the presented device token back
+      description: The token stops working at once and its event streams close (2.1.0, D-272, FR-AUTH-017). A session cookie is not accepted here.
+      security:
+        - deviceToken: []
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUTH-017]
+      responses:
+        '204': {description: Revoked.}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
   /auth/signup:
     post:
       tags: [auth]
@@ -472,6 +548,50 @@ paths:
         '403': {$ref: './common.yaml#/components/responses/Forbidden'}
         '404': {$ref: './common.yaml#/components/responses/NotFound'}
 
+  /me/device-tokens:
+    get:
+      tags: [me]
+      operationId: listMyDeviceTokens
+      summary: List the programs signed in with a device token of the caller
+      description: Never returns a token or a token hash (2.1.0, D-272, FR-AUTH-017, FR-APP-005).
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUTH-017, FR-APP-005]
+      responses:
+        '200':
+          description: The caller's device tokens, most recently used first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/DeviceToken'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /me/device-tokens/{deviceTokenId}:
+    parameters:
+      - $ref: '#/components/parameters/DeviceTokenId'
+    delete:
+      tags: [me]
+      operationId: revokeMyDeviceToken
+      summary: Sign one of these programs out
+      description: |
+        The token stops working at once and its event streams close; what
+        plays goes on (2.1.0, D-272, FR-AUTH-017). A token of another user,
+        or an unknown one, answers `404 not_found`.
+      x-motif-authorization:
+        kind: custom
+        rule: the device token in the path belongs to the caller.
+      x-motif-requirements: [FR-AUTH-017]
+      responses:
+        '204': {description: Revoked.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
   /me/bluetooth-phones:
     get:
       tags: [me]
@@ -576,7 +696,8 @@ paths:
       summary: Change the caller's password
       description: |
         Requires the current password (FR-AUTH-007). On success all of the
-        caller's other sessions end; the current one stays.
+        caller's other sessions end; the current one stays, and so do the
+        device tokens (D-272).
         A wrong current password counts toward the per-username throttle
         shared with sign-in and reset-code recovery (NFR-AUTH-005, D-208).
         While the caller's username is paused the request answers
@@ -736,7 +857,7 @@ paths:
       tags: [users]
       operationId: endUserSessions
       summary: End all sessions of another user
-      description: Invalidates every session of the user at once (FR-AUTH-005). Applies to the caller's own account too.
+      description: Invalidates every session and every device token of the user at once (FR-AUTH-005, FR-AUTH-017). Applies to the caller's own account too.
       x-motif-authorization: {kind: admin}
       x-motif-requirements: [FR-AUTH-005, FR-APP-008]
       responses:
@@ -852,7 +973,12 @@ paths:
       summary: Issue a signup invitation
       description: Returns the single-use signup link once. Default lifetime 7 days, configurable (FR-AUTH-014, D-044).
       x-motif-authorization: {kind: admin}
-      x-motif-requirements: [FR-AUTH-014, D-007, D-044]
+      x-motif-requirements: [FR-AUTH-014, D-007, D-044, D-271]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InvitationCreate'}
       responses:
         '201':
           description: Invitation issued.
@@ -862,6 +988,7 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Invitation'
                   - $ref: '#/components/schemas/IssuedLink'
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
         '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
         '403': {$ref: './common.yaml#/components/responses/Forbidden'}
 
@@ -1335,8 +1462,11 @@ paths:
 
         Errors: `409 speaker_offline` (the speaker is offline),
         `409 session_not_active` (the speaker is in no active session, or
-        its session is stopping or ending). A refused or undelivered change
+        its session is stopping or ending). For a speaker that was just
+        added and is not prepared yet, the level is stored, the answer is
+        `200`, and the speaker joins at that level (2.0.0, D-268). A refused or undelivered change
         is never reported as applied.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:speaker'}
       x-motif-requirements: [FR-AUDIO-009, FR-AUDIO-010, FR-PLAY-007, IR-AUDIO-001]
       requestBody:
@@ -1362,57 +1492,6 @@ paths:
         '409': {$ref: './common.yaml#/components/responses/Conflict'}
         '502': {$ref: './common.yaml#/components/responses/BadGateway'}
         '504': {$ref: './common.yaml#/components/responses/GatewayTimeout'}
-
-  /speakers/{speakerId}/position:
-    parameters:
-      - $ref: '#/components/parameters/SpeakerId'
-    put:
-      tags: [speakers]
-      operationId: setSpeakerPosition
-      deprecated: true
-      summary: Set or move a speaker's position on its room's plan (deprecated)
-      description: |
-        Deprecated since 1.8.0: use `setRoomSpeakerPosition`, which names
-        the room (D-206). Behaviour unchanged. The speaker must be assigned
-        to a room that has a plan, and the position must lie inside the plan
-        (`400 validation_failed`) (FR-SPKR-009).
-      x-motif-authorization:
-        kind: custom
-        rule: manage:speaker and manage:room on the speaker's assigned room.
-      x-motif-requirements: [FR-SPKR-009, FR-ROOM-010]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PlanPosition'}
-      responses:
-        '200':
-          description: Stored position.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PlanPosition'}
-        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
-        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
-        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
-        '404': {$ref: './common.yaml#/components/responses/NotFound'}
-    delete:
-      tags: [speakers]
-      operationId: clearSpeakerPosition
-      deprecated: true
-      summary: Clear a speaker's plan position (deprecated)
-      description: |
-        Deprecated since 1.8.0: use `clearRoomSpeakerPosition` (D-206).
-        Behaviour unchanged.
-      x-motif-authorization:
-        kind: custom
-        rule: manage:speaker and manage:room on the speaker's assigned room.
-      x-motif-requirements: [FR-SPKR-009]
-      responses:
-        '204': {description: 'Cleared, or there was no position.'}
-        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
-        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
-        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
-        '404': {$ref: './common.yaml#/components/responses/NotFound'}
 
   /speakers/{speakerId}/logs:
     parameters:
@@ -1483,6 +1562,7 @@ paths:
       tags: [rooms]
       operationId: listRooms
       summary: List the rooms the caller can see
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: authenticated}
       x-motif-requirements: [FR-PERM-004, FR-ROOM-004]
       responses:
@@ -1864,6 +1944,7 @@ paths:
       tags: [playback]
       operationId: listPlaybackSessions
       summary: List the active sessions whose origin the caller can use
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: authenticated}
       x-motif-requirements: [FR-PLAY-007]
       responses:
@@ -1908,7 +1989,10 @@ paths:
         folder is queued in the order `sort` names, or in a random order
         with `shuffle: true`, which also starts the session with shuffle on;
         the order `sort` names is then the original order (FR-AUDIO-014,
-        FR-AUDIO-020).
+        FR-AUDIO-020). A file is queued alone, or with
+        `continueFolder: true` followed by the files after it in its folder
+        (1.26.0, D-264).
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization:
         kind: custom
         rule: use on the target (speaker, room or speakerGroup); file sources also need use:library on the source library.
@@ -1942,6 +2026,7 @@ paths:
       tags: [playback]
       operationId: getPlaybackSession
       summary: Read a session's state, members, volumes and file progress
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-PLAY-007, FR-AUDIO-009, FR-AUDIO-010, FR-APP-016]
       responses:
@@ -1972,6 +2057,7 @@ paths:
         terminal stopping session and is reported as refused; the others are
         released. Stopping an already stopping session retries the cleanup of
         the members it still holds and returns the new result (D-159).
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-PLAY-002, FR-PLAY-004, IR-PLAY-001, NFR-PLAY-002, D-036, D-048]
       requestBody:
@@ -2013,13 +2099,18 @@ paths:
         `details.sessionIds` the caller may take the speakers over: repeat
         the request with `takeOver: true`. Without it at least one of them
         belongs to a playback the caller may not stop, or that is starting or
-        stopping, and `details.speakerIds` lists those. After a takeover the
+        stopping, and `details.speakerIds` lists those. With
+        `takeOverSessionIds` only the playbacks the user was asked about
+        lose speakers (2.0.0, D-268): when another one holds a speaker of
+        the place by now, the answer is `409 speaker_busy` again, with every
+        playback concerned in `details.sessionIds`. After a takeover the
         other playback goes on in its remaining speakers; it ends when no
         online one remains or it loses the speaker that receives its phone.
 
         Other errors: `409 session_not_active`, `409 speaker_offline`,
         `409 no_online_member`, `409 group_empty`, and
         `503 audio_engine_unavailable`. Nothing changes on any error.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization:
         kind: custom
         rule: use:sessionOrigin, and use on the added target; a takeover also needs use on the origin of each playback that loses a speaker.
@@ -2065,6 +2156,7 @@ paths:
         session instead), or the place holds the speaker that receives the
         phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
         `503` when other changes of places keep it from being done now.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization:
         kind: custom
         rule: use:sessionOrigin; a room or speaker group also needs use on it, a member speaker does not.
@@ -2099,6 +2191,7 @@ paths:
         (FR-AUDIO-010). Individual levels and saved volumes stay. A session
         on one speaker to which nothing was added has no master; such a
         request answers `400 validation_failed`.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-010, IR-AUDIO-001]
       requestBody:
@@ -2138,6 +2231,7 @@ paths:
         not confirm it within 3 seconds. Right behind a resume
         the phone has not confirmed, a phone that still reports paused after
         the 3 seconds counts as confirmed.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, FR-AUDIO-023, IR-AUDIO-003, D-050]
       requestBody:
@@ -2174,6 +2268,7 @@ paths:
         not confirm it within 3 seconds. Right behind a pause
         the phone has not confirmed, a phone that still reports playing after
         the 3 seconds counts as confirmed.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, IR-AUDIO-003]
       requestBody:
@@ -2215,6 +2310,7 @@ paths:
         `409 library_unavailable`: the file could not be checked in time;
         nothing changed. When the file no longer opens, the session continues
         as `resumePlayback` does over such an item.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, FR-APP-016, IR-AUDIO-003]
       requestBody:
@@ -2270,6 +2366,7 @@ paths:
         is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
         the control now (`controls`). `504 phone_no_response`: the phone did
         not confirm it within 3 seconds.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, FR-AUDIO-023, IR-AUDIO-003]
       requestBody:
@@ -2315,6 +2412,7 @@ paths:
         song before. `200` means it was sent: a phone does not report that it
         started the same song again, so there is no `phone_no_response` here.
         `409 control_unavailable`: the phone does not take the control now.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, FR-AUDIO-023, IR-AUDIO-003]
       requestBody:
@@ -2359,6 +2457,7 @@ paths:
         active answers `409 session_not_active`.
         `409 library_unavailable`: the file could not be checked in time;
         nothing changed.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, IR-AUDIO-003]
       requestBody:
@@ -2388,6 +2487,7 @@ paths:
         Non-file sessions answer `409 wrong_source`. Setting the mode the
         session already has changes nothing and keeps the incarnation
         (FR-AUDIO-017). The mode never moves queue items.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-017, IR-AUDIO-003, DR-AUDIO-003]
       requestBody:
@@ -2412,6 +2512,7 @@ paths:
       tags: [playback]
       operationId: getQueue
       summary: Read a file session's ordered queue
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-014, FR-APP-016, DR-AUDIO-003]
       responses:
@@ -2441,6 +2542,7 @@ paths:
         `shuffle: true`. They go to the end and never change the shuffle state.
         The `shuffle` edit switches shuffle on or off (see the schema). A move
         with shuffle off also moves the item in the original order.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization:
         kind: custom
         rule: use:sessionOrigin, and use:library on the source library for append.
@@ -2483,6 +2585,7 @@ paths:
         `If-None-Match` answers `304`. A cover that is no longer the current
         one, a session that ended and a session the caller cannot see answer
         `404 not_found`.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:sessionOrigin'}
       x-motif-requirements: [FR-AUDIO-023, FR-PLAY-007, FR-APP-016]
       responses:
@@ -2595,6 +2698,7 @@ paths:
         starts a new one in the background for the libraries it lists when
         the last is too old, and a changed result emits a `resource_changed`
         event for the `library` to those who see the library.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: library_browse}
       x-motif-requirements: [FR-AUDIO-012, FR-AUDIO-013, FR-AUDIO-021, FR-PERM-004, D-075, D-176, D-256]
       responses:
@@ -2773,6 +2877,7 @@ paths:
         unpublished libraries. A folder image (`cover`, `folder` or
         `front`, JPEG or PNG) is not listed as an entry; it is named by
         `coverItemId` (FR-AUDIO-021).
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:library'}
       x-motif-requirements: [FR-AUDIO-003, FR-AUDIO-011, FR-AUDIO-012, FR-AUDIO-013, FR-AUDIO-015, FR-AUDIO-020, FR-AUDIO-021, D-176]
       parameters:
@@ -2977,6 +3082,7 @@ paths:
         `Cache-Control: private, max-age=300`; a matching `If-None-Match`
         answers `304`. An unknown `size` answers `400 invalid_request`. An item without a servable picture, and a library
         the caller cannot use, answer `404 not_found`.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:library'}
       x-motif-requirements: [FR-AUDIO-021, FR-AUDIO-013, D-176, D-247]
       parameters:
@@ -3028,6 +3134,7 @@ paths:
         reflect state changes within 5 seconds (FR-PLAY-010).
         A new stream while the database is unavailable answers
         `503 database_unavailable`.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: authenticated}
       x-motif-requirements: [CON-APP-002, FR-PLAY-010, NFR-SEC-001, ADR-0012]
       parameters:
@@ -3086,6 +3193,10 @@ components:
       in: cookie
       name: __Host-motif_refresh
       description: Opaque refresh token (ADR 0011). Accepted only by `refreshSession`.
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Opaque device token (2.1.0, ADR 0161). Accepted only by the operations that name it.
 
   headers:
     SetSessionCookies:
@@ -3132,6 +3243,11 @@ components:
       in: path
       required: true
       description: A sign-in session, not a playback session.
+      schema: {$ref: './common.yaml#/components/schemas/Id'}
+    DeviceTokenId:
+      name: deviceTokenId
+      in: path
+      required: true
       schema: {$ref: './common.yaml#/components/schemas/Id'}
     RememberedPhoneId:
       name: phoneId
@@ -3214,6 +3330,27 @@ components:
       properties:
         username: {type: string, minLength: 1, maxLength: 64}
         password: {$ref: '#/components/schemas/Password'}
+    DeviceTokenRequest:
+      type: object
+      required: [username, password, name]
+      additionalProperties: false
+      properties:
+        username: {type: string, minLength: 1, maxLength: 64}
+        password: {$ref: '#/components/schemas/Password'}
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: What the user sees in their profile, such as "Home Assistant". Trimmed; a blank one is `400 validation_failed`.
+    IssuedDeviceToken:
+      type: object
+      required: [id, token]
+      properties:
+        id: {$ref: './common.yaml#/components/schemas/Id'}
+        token:
+          type: string
+          readOnly: true
+          description: The credential. The server keeps only a keyed hash of it (ADR 0010).
     SignupRequest:
       type: object
       required: [token, username, password]
@@ -3301,6 +3438,20 @@ components:
           description: Last successful refresh, or sign-in time if never refreshed.
           $ref: './common.yaml#/components/schemas/Timestamp'
         current: {type: boolean}
+    DeviceToken:
+      type: object
+      required: [id, name, createdAt, lastUsedAt]
+      description: A program signed in with a token of its own (2.1.0, D-272, FR-AUTH-017). Carries no credential.
+      properties:
+        id: {$ref: './common.yaml#/components/schemas/Id'}
+        name:
+          type: string
+          maxLength: 100
+          description: The name the program gave itself. Render as text.
+        createdAt: {$ref: './common.yaml#/components/schemas/Timestamp'}
+        lastUsedAt:
+          description: Exact to about an hour; the creation time if never used.
+          $ref: './common.yaml#/components/schemas/Timestamp'
     RememberedPhone:
       type: object
       required: [id, name, speaker, pairedAt, lastUsedAt]
@@ -3327,11 +3478,24 @@ components:
       properties:
         avatar: {$ref: '#/components/schemas/Avatar'}
 
+    InvitationCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed; at least one character that is not white space (2.0.0, D-271).
     Invitation:
       type: object
       required: [id, createdAt, expiresAt, state]
       properties:
         id: {$ref: './common.yaml#/components/schemas/Id'}
+        note:
+          type: string
+          maxLength: 100
+          description: What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
         createdBy:
           description: Issuing administrator; null if that account was deleted.
           oneOf:
@@ -3486,7 +3650,7 @@ components:
     EntitySymbol:
       type: string
       description: |
-        A symbol from the fixed set for rooms and speaker groups (1.14.0, D-236, ADR 0118). The value names the drawn
+        A symbol from the fixed set for rooms, speaker groups and (2.0.0, D-269) libraries (1.14.0, D-236, ADR 0118). The value names the drawn
         object; the web interface owns the drawing.
       enum: [house, sofa, bed, cooking_pot, dining, bath, desk, plant, sun,
              stairs_down, stairs_up, car, tools, dumbbell, book, tv, gamepad,
@@ -3893,6 +4057,17 @@ components:
           type: boolean
           default: false
           description: Take speakers that play something else out of their playback.
+        takeOverSessionIds:
+          type: array
+          uniqueItems: true
+          maxItems: 100
+          description: |
+            Only with `takeOver: true`, else `400 validation_failed` with
+            `not_allowed`. The playbacks that may lose speakers: the
+            `details.sessionIds` of the refusal the user confirmed
+            (2.0.0, D-268). Omitted: every playback the caller may stop. An
+            ended or unknown session in the list is ignored.
+          items: {$ref: './common.yaml#/components/schemas/Id'}
     RemovePlaybackTargetRequest:
       type: object
       required: [target]
@@ -3949,11 +4124,17 @@ components:
                   description: A file or a folder. Absent means the library root.
                   $ref: '#/components/schemas/ItemId'
                 sort:
-                  description: Folders and the root only. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`.
+                  description: Folders, the root, and a file with `continueFolder`. The order of the files and of the subfolders within each folder (FR-AUDIO-020). Default `default`.
                   $ref: '#/components/schemas/LibrarySort'
                 shuffle:
                   type: boolean
                   description: Folders and the root only. `true` queues the files in a random order and starts with shuffle on; `sort` is then the original order. Absent means false.
+                continueFolder:
+                  type: boolean
+                  description: |
+                    A file only (1.26.0, D-264); ignored for a folder and the root. `true` queues the file and the
+                    supported files after it directly in its folder, in the order `sort` names, without subfolders
+                    and at most 5000 in all. The files before it are not queued. Absent means false: the file alone.
             - type: object
               required: [kind]
               additionalProperties: false
@@ -4041,9 +4222,13 @@ components:
         volume: {$ref: './common.yaml#/components/schemas/Percent'}
     SessionMember:
       type: object
-      required: [speaker, status, individualVolume, outputVolume]
+      required: [speaker, status, individualVolume, outputVolume, canSetVolume]
       properties:
         speaker: {$ref: '#/components/schemas/SpeakerRef'}
+        canSetVolume:
+          type: boolean
+          readOnly: true
+          description: Whether the caller has Use on the speaker, which `setSpeakerSessionVolume` needs (2.0.0, D-268). It says nothing about whether the speaker can take a level now.
         status:
           type: string
           description: |
@@ -4058,9 +4243,13 @@ components:
           $ref: './common.yaml#/components/schemas/Percent'
     PlaybackSession:
       type: object
-      required: [id, incarnation, origin, originName, source, lifecycle, sourceStatus, members, skippedSpeakerIds, startedAt]
+      required: [id, incarnation, origin, originName, source, lifecycle, sourceStatus, members, skippedSpeakerIds, startedAt, canControl]
       properties:
         id: {$ref: './common.yaml#/components/schemas/Id'}
+        canControl:
+          type: boolean
+          readOnly: true
+          description: Whether the caller has Use on the session's origin, which the operations on the session need, `setMasterVolume` included (2.0.0, D-268).
         incarnation:
           type: integer
           minimum: 0
@@ -4155,6 +4344,15 @@ components:
             queueRevision: {type: integer, minimum: 0}
             currentPosition: {type: integer, minimum: 0}
             currentFileName: {type: string}
+            libraryName:
+              type: string
+              readOnly: true
+              description: The name of the library that holds the current file (2.0.0, D-270). Present when the caller has effective Use on the library.
+            folderNames:
+              type: array
+              readOnly: true
+              description: The names of the folders that hold the current file, outermost first; empty for a file in the library root (2.0.0, D-270). Present when the caller has effective Use on the library.
+              items: {type: string}
             currentTitle:
               type: string
               maxLength: 200
@@ -4172,7 +4370,7 @@ components:
             limited:
               type: boolean
               readOnly: true
-              description: Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise.
+              description: Only in the answer to `startPlayback` (1.21.0, D-251). True when the folder or library, or the folder a file continues with (1.26.0), holds more than 5000 files, so files beyond that are not in the queue. Absent otherwise.
             cover:
               description: The current file's cover (FR-AUDIO-021). Present when it has one and the caller has effective Use on the library. Read it with `getLibraryCover`.
               type: object
@@ -4393,6 +4591,11 @@ components:
         id: {$ref: './common.yaml#/components/schemas/Id'}
         name: {$ref: './common.yaml#/components/schemas/Name'}
         published: {type: boolean}
+        symbol:
+          description: 'The symbol an administrator chose; `null` while none is chosen, absent means the same (2.0.0, D-269).'
+          oneOf:
+            - $ref: '#/components/schemas/EntitySymbol'
+            - type: 'null'
         rights: {$ref: '#/components/schemas/CallerRights'}
         canUpload:
           type: boolean
@@ -4455,6 +4658,11 @@ components:
           maxLength: 1024
           description: Required for `nas_mount`.
         enabled: {type: boolean, default: true}
+        symbol:
+          description: Optional; `null` or absent chooses none (2.0.0, D-269).
+          oneOf:
+            - $ref: '#/components/schemas/EntitySymbol'
+            - type: 'null'
     LibraryUpdate:
       type: object
       additionalProperties: false
@@ -4464,6 +4672,11 @@ components:
         rootPath: {type: string, pattern: '^/', maxLength: 1024}
         expectedMountSource: {type: [string, 'null'], maxLength: 1024}
         enabled: {type: boolean}
+        symbol:
+          description: '`null` clears the choice (2.0.0, D-269).'
+          oneOf:
+            - $ref: '#/components/schemas/EntitySymbol'
+            - type: 'null'
         published:
           const: false
           description: Unpublish. Publishing goes through `publishLibrary`.
@@ -4492,7 +4705,8 @@ components:
           description: |
             The entry's cover (FR-AUDIO-021). For a folder, that folder's cover. For a file, the
             image of the folder it is in, otherwise the file's own embedded picture. Omitted when
-            there is none, or when the listing's probe budget was used up before this entry.
+            there is none, or when the time for covers ran out before this entry; the folder's
+            `coversIncomplete` is then true.
           $ref: '#/components/schemas/ItemId'
     LibraryEntryName:
       type: string
@@ -4578,6 +4792,11 @@ components:
           type: string
           enum: [image, embedded]
           description: Present with `coverItemId`. `image` means a folder image file, which `deleteLibraryItem` can remove; `embedded` means a picture inside the audio file the ID names.
+        coversIncomplete:
+          type: boolean
+          description: |
+            True when the time for covers ran out, so entries may lack a cover they have (1.26.0, D-265,
+            FR-AUDIO-021, ADR 0158). Reading the folder again continues the search. Absent otherwise.
         entries:
           type: array
           items: {$ref: '#/components/schemas/LibraryEntry'}

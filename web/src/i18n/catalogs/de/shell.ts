@@ -54,7 +54,7 @@ export const shell = translation<typeof en>()({
 
   'shell.playback.originFallback': 'Wiedergabe',
   'shell.playback.sourceBluetooth': 'Bluetooth',
-  'shell.playback.sourceFile': 'Dateien',
+  'shell.playback.sourceFile': 'Songs',
   'shell.playback.status.starting': 'Startet',
   'shell.playback.status.stopping': 'Stoppt',
   'shell.playback.status.ending': 'Endet',
@@ -80,16 +80,16 @@ export const shell = translation<typeof en>()({
   'shell.fileControl.name.resume':
     '{hasOrigin, select, true {Wiedergabe in {origin} fortsetzen} other {Wiedergabe fortsetzen}}',
   'shell.fileControl.unconfirmedNext':
-    '{count, plural, one {{who} hat} other {{who} haben}} den Wechsel nicht bestätigt. Es spielt vielleicht noch dieselbe Datei.',
+    '{count, plural, one {{who} hat} other {{who} haben}} den Wechsel nicht bestätigt. Es spielt vielleicht noch derselbe Song.',
   'shell.fileControl.unconfirmedSeek':
     '{count, plural, one {{who} hat} other {{who} haben}} die neue Position nicht bestätigt. Es spielt vielleicht noch an der alten Stelle.',
   'shell.fileControl.label.next': 'Weiter',
   'shell.fileControl.label.nexting': 'Wechselt…',
   'shell.fileControl.name.next':
-    '{hasOrigin, select, true {Nächste Datei auf {origin} abspielen} other {Nächste Datei abspielen}}',
+    '{hasOrigin, select, true {Nächsten Song auf {origin} abspielen} other {Nächsten Song abspielen}}',
   'shell.fileControl.name.nexting':
-    '{hasOrigin, select, true {Weiter zur nächsten Datei in {origin}} other {Weiter zur nächsten Datei}}',
-  'shell.playbackBar.lastFile': 'Das ist die letzte Datei',
+    '{hasOrigin, select, true {Weiter zum nächsten Song in {origin}} other {Weiter zum nächsten Song}}',
+  'shell.playbackBar.lastFile': 'Das ist der letzte Song',
 
   'shell.stop.ended': 'Diese Wiedergabe ist beendet oder für dich nicht mehr verfügbar.',
   'shell.stop.stopped':

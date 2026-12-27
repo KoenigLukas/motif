@@ -53,6 +53,7 @@ func (n *Node) startAuthorityLocked(s *localSession) {
 	}
 	ctx, cancel := context.WithCancel(n.runCtx)
 	s.cancelAuth = cancel
+	s.grantBy = time.Now().Add(maxAuthorityMs * time.Millisecond)
 	n.authWG.Add(1)
 	go func() {
 		defer n.authWG.Done()
@@ -74,10 +75,19 @@ func (n *Node) muteAndClearLocked(s *localSession, why string) {
 	n.clearSessionLocked()
 }
 
+// expireLocked ends a session whose authority ran out and reports it with
+// local_session_cleared, as the agent does (D-268). The caller holds n.mu and
+// checked that n.sess is s.
+func (n *Node) expireLocked(s *localSession, why string) {
+	n.enqueueEventLocked(s, "local_session_cleared", time.Now())
+	n.muteAndClearLocked(s, why)
+}
+
 // authorityLoop obtains and renews the authority of s until the session
 // ends. It never extends the deadline except from a fresh pre-send reading
 // of the node's own clock (NFR-AUDIO-006, D-067), and when the deadline
-// passes it mutes and clears, whatever the network does (FR-AUDIO-008).
+// passes, or none was granted by grantBy, it mutes and clears, whatever the
+// network does (FR-AUDIO-008).
 func (n *Node) authorityLoop(ctx context.Context, s *localSession) {
 	next := time.Now() // the first call goes out at once
 	for {
@@ -89,8 +99,12 @@ func (n *Node) authorityLoop(ctx context.Context, s *localSession) {
 		deadline := s.authorityDeadline
 		canCall := n.mode != modeOffline && n.credential != "" && n.adoption != "rejected"
 		now := time.Now() // monotonic, like the deadline
-		if !deadline.IsZero() && !now.Before(deadline) {
-			n.muteAndClearLocked(s, "authority expired")
+		end := deadline
+		if deadline.IsZero() {
+			end = s.grantBy
+		}
+		if !now.Before(end) {
+			n.expireLocked(s, "authority expired")
 			n.mu.Unlock()
 			return
 		}
@@ -104,9 +118,7 @@ func (n *Node) authorityLoop(ctx context.Context, s *localSession) {
 		if canCall {
 			wait = next.Sub(now)
 		}
-		if !deadline.IsZero() {
-			wait = min(wait, deadline.Sub(now))
-		}
+		wait = min(wait, end.Sub(now))
 		t := time.NewTimer(max(wait, time.Millisecond))
 		select {
 		case <-ctx.Done():
@@ -171,7 +183,7 @@ func (n *Node) renewOnce(ctx context.Context, s *localSession) time.Time {
 			s.incarnation = int64(g.Incarnation)
 		}
 		if !time.Now().Before(newDeadline) { // the answer came too late to be of any use
-			n.muteAndClearLocked(s, "grant arrived after its validity")
+			n.expireLocked(s, "grant arrived after its validity")
 			return time.Time{}
 		}
 		first := s.authorityDeadline.IsZero()

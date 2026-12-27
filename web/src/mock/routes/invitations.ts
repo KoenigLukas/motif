@@ -1,6 +1,8 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import type { ErrorResponse, Invitation, IssuedLink } from '../../api';
-import { createErrorResponse, guard, isUuid, type RouteContext } from './common';
+import type { components, ErrorResponse, Invitation, IssuedLink } from '../../api';
+import { createErrorResponse, guard, isUuid, type RouteContext, validationFailed } from './common';
+
+type InvitationCreate = components['schemas']['InvitationCreate'];
 
 interface InvitationList {
   items: Invitation[];
@@ -26,13 +28,17 @@ export function createInvitationRoutes(ctx: RouteContext): HttpHandler[] {
 
     http.post<never, never, (Invitation & IssuedLink) | ErrorResponse>(
       endpoint('/invitations'),
-      ({ request }) => {
+      async ({ request }) => {
         const guarded = guard(ctx, request, { admin: true });
         if ('response' in guarded) {
           return guarded.response;
         }
+        // The body is optional (2.0.0).
+        const text = await request.text();
+        const sent = text === '' ? undefined : (JSON.parse(text) as InvitationCreate).note?.trim();
+        if (sent === '') return validationFailed([{ field: '/note', problem: 'required' }]);
         const world = store.getWorld();
-        const invitation = world.createInvitation(guarded.caller.account.id);
+        const invitation = world.createInvitation(guarded.caller.account.id, sent);
         store.emitInvitationChanged(invitation.id);
         const origin = new URL(request.url).origin;
         const view = world.toInvitation(invitation);

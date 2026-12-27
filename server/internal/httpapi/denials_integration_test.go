@@ -43,6 +43,7 @@ func denialStatus(kind string) int {
 // with the status of its rule kind), D-176 (manage:library: no Use is 404,
 // Use only is 403)
 func TestDenialsByOperation(t *testing.T) {
+	t.Parallel()
 	f := newStartFixture(t)
 	d := f.rdb
 	lib := d.library("Shared", false, true)
@@ -55,8 +56,15 @@ func TestDenialsByOperation(t *testing.T) {
 		INSERT INTO remembered_phones (id, user_id, speaker_id, node_phone_id, paired_at, last_used_at)
 		VALUES (uuidv7(), $1, $2, uuidv7(), now(), now()) RETURNING id`, f.caraID, speaker)
 
+	caraToken := d.id(`
+		INSERT INTO device_tokens (id, user_id, token_hmac, name, created_at, last_used_at)
+		VALUES (uuidv7(), $1, 'x', 'Home Assistant', now(), now()) RETURNING id`, f.caraID)
+
 	rows := []denial{
 		{op: "logout"},
+		{op: "revokeCurrentDeviceToken"},
+		{op: "revokeCurrentDeviceToken", caller: "bert"}, // a session is no device token
+		{op: "listMyDeviceTokens"},
 		{op: "refreshSession"},
 		{op: "listAvatars"},
 		{op: "streamEvents"},
@@ -117,8 +125,6 @@ func TestDenialsByOperation(t *testing.T) {
 		{op: "setSpeakerSessionVolume", caller: "bert", params: map[string]string{"speakerId": speaker.String()}, body: `{"volume":10}`},
 		{op: "removeSpeaker", caller: "bert", params: map[string]string{"speakerId": speaker.String()}},
 		{op: "updateSpeaker", caller: "bert", params: map[string]string{"speakerId": speaker.String()}, body: `{"name":"Deck"}`},
-		{op: "setSpeakerPosition", caller: "bert", params: map[string]string{"speakerId": speaker.String()}, body: `{"x":1,"y":1}`},
-		{op: "clearSpeakerPosition", caller: "bert", params: map[string]string{"speakerId": speaker.String()}},
 		{op: "setRoomSpeakerPosition", caller: "bert", params: map[string]string{"speakerId": speaker.String()}, body: `{"x":1,"y":1}`},
 		{op: "clearRoomSpeakerPosition", caller: "bert", params: map[string]string{"speakerId": speaker.String()}},
 		{op: "getRoom", caller: "bert"},
@@ -135,6 +141,7 @@ func TestDenialsByOperation(t *testing.T) {
 		{op: "getUser", caller: "bert", params: map[string]string{"userId": f.caraID.String()}},
 		{op: "getUserRights", caller: "bert", params: map[string]string{"userId": f.caraID.String()}},
 		{op: "endMySession", caller: "bert", params: map[string]string{"authSessionId": f.sessionOf(f.cara).String()}},
+		{op: "revokeMyDeviceToken", caller: "bert", params: map[string]string{"deviceTokenId": caraToken.String()}},
 		{op: "forgetMyBluetoothPhone", caller: "bert", params: map[string]string{"phoneId": caraPhone.String()}},
 
 		// Playback: the session or the target is not the caller's.
