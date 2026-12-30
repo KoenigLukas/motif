@@ -44,6 +44,10 @@ export const shell = {
   'shell.toast.speakerOffline': 'Speaker {name} is offline.',
   'shell.toast.speakersOffline': '{count} speakers are offline.',
 
+  'shell.updated.title': 'motif was updated.',
+  'shell.updated.body': 'The music plays on while you reload.',
+  'shell.updated.reload': 'Reload',
+
   'shell.playbackBar.selectionEnded': 'Choose another playback',
   'shell.playbackBar.label': 'Now playing',
   'shell.playbackBar.session': 'Playback on {name}',
@@ -63,6 +67,7 @@ export const shell = {
   'shell.playback.status.playing': 'Playing',
   'shell.playback.status.paused': 'Paused',
   'shell.playback.status.reconnectWait': 'Phone disconnected',
+  'shell.playback.status.filesWait': 'Music not reachable',
   'shell.playback.status.sourceError': 'Source failed',
   'shell.playback.startedBy': '{name}, since {time}',
   'shell.playback.startedAt': 'Since {time}',
@@ -109,4 +114,9 @@ export const shell = {
   'shell.stop.refused': 'Stop failed: {names} refused to stop.',
   'shell.stop.refusedBody': 'The session is kept so nothing starts playing again by itself.',
   'shell.stop.tryAgain': 'Try stop again',
+  'shell.playback.sourceSpotify': 'Plays from Spotify',
+
+  'shell.upright.title': 'Turn your phone upright',
+  'shell.upright.body': 'motif needs more height than this. Your music plays on.',
+  'shell.upright.anyway': 'Use it sideways anyway',
 } satisfies AreaMessages<'shell'>;

@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/KoenigLukas/motif/server/internal/atomicfile"
 )
 
 const (
@@ -176,7 +178,7 @@ func replaceOldBrowserPair(opts InitOptions) ([]string, error) {
 	if err := writeNew(newCert, certPEM); err != nil {
 		return nil, err
 	}
-	if err := syncDir(opts.Dir); err != nil {
+	if err := syncInitDir(opts.Dir); err != nil {
 		return nil, err
 	}
 	if err := replaceFile(newKey, keyPath); err != nil {
@@ -194,16 +196,14 @@ func replaceFile(from, to string) error {
 	if err := os.Rename(from, to); err != nil {
 		return fmt.Errorf("init: %w", err)
 	}
-	return syncDir(filepath.Dir(to))
+	return syncInitDir(filepath.Dir(to))
 }
 
-func syncDir(path string) error {
-	dir, err := os.Open(path) // #nosec G304 -- the directory the operator named.
-	if err != nil {
+func syncInitDir(path string) error {
+	if err := atomicfile.SyncDir(path); err != nil {
 		return fmt.Errorf("init: %w", err)
 	}
-	_ = dir.Sync() // Windows cannot sync a directory.
-	return dir.Close()
+	return nil
 }
 
 // readIfExists reads path; nil without an error means it does not exist.

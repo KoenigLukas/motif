@@ -7,7 +7,7 @@ import { ErrorAlert, Pane, sessionCoverUrl, SkeletonList } from '../../component
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useSession } from '../../session/SessionContext';
-import { litProps, useSessionLight } from '../../theme';
+import { litProps, usePageLight, useSessionLight } from '../../theme';
 import { SessionCover } from '../shared/SessionCover';
 import { MissingSession, PlaybackSessionView } from './PlaybackSessionView';
 import { sessionWave, sortSessionsNewestFirst, waitsForPhone } from './playbackPresentation';
@@ -72,6 +72,7 @@ export function PlaybackSessionPage() {
   if (listed !== null && listed !== held) setHeld(listed);
   const shown = listed ?? (held?.id === shownId ? held : null);
   const { light } = useSessionLight(listed, listed && sessionCoverUrl(listed));
+  usePageLight(isPhone ? light : null);
 
   if (named !== undefined && (named === missingId || !UUID_PATTERN.test(named))) {
     return <MissingSession />;

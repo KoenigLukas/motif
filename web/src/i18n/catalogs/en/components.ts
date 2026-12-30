@@ -253,6 +253,7 @@ export const components = {
   'components.upload.uploaded': '{name} uploaded.',
   'components.upload.progressAnnounce': '{name}: {percent}%',
   'components.upload.waiting': 'Waiting',
+  'components.upload.interrupted': 'Connection lost. Goes on by itself.',
   'components.upload.waitingTo': 'Waiting, to {folder}',
   'components.upload.uploading': 'Uploading {percent}%',
   'components.upload.progressLabel': 'Uploading {name}',
@@ -286,11 +287,11 @@ export const components = {
     'Use a name without slashes, and not starting with a dot.',
   'components.upload.error.nameTooLong': 'This name is too long. Use a shorter name.',
   'components.upload.error.connection': 'Connection lost. {name} was not uploaded.',
-  'components.upload.error.folder': "Folders can't be uploaded. Create a folder, then upload its files.",
+  'components.upload.error.folder': "This browser can't upload a dropped folder. Create a folder, then upload its files.",
   'components.upload.error.folderNameTaken':
-    "A folder called ''{name}'' already exists here. Rename it and drop it again.",
+    "A folder called ''{name}'' already exists here. Rename yours and upload it again.",
   'components.upload.error.tooMany':
-    'A drop can have at most {limit} files. Nothing was uploaded. Drop fewer files or folders.',
+    'At most {limit} files can be uploaded at once. Nothing was uploaded. Take fewer files or folders.',
   'components.upload.error.other': '{name} was not uploaded.',
 
   'components.dropZone.idle': 'Drop files here to upload them to {folder}',
@@ -300,4 +301,6 @@ export const components = {
   'components.dropZone.button': 'Upload files',
   'components.dropZone.coverHint':
     'To set a cover, upload a JPEG or PNG named cover, folder or front.',
+  'components.spotify.name': 'Spotify',
+  'components.spotify.listen': 'Listen on Spotify: {title}',
 } satisfies AreaMessages<'components'>;

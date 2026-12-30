@@ -193,7 +193,7 @@ func (s *appServer) writableLibrary(ctx context.Context, op string, id openapi_t
 func (s *appServer) libraryWriteFailure(ctx context.Context, op, nameField string, missing apiError, err error) apiError {
 	switch {
 	case errors.Is(err, library.ErrInvalidName):
-		return fieldErrors(errcode.ValidationFailed, "The name must be one path segment without control characters or a leading dot, and at most 192 bytes with its folder.",
+		return fieldErrors(errcode.ValidationFailed, "The name must be one path segment without control characters or a leading dot, and at most 255 bytes, 960 with its folder.",
 			FieldProblem{Field: nameField, Problem: ProblemInvalidFormat})
 	case errors.Is(err, library.ErrUnsupportedContent):
 		return apiError{code: errcode.ItemUnsupported, msg: "The file is neither audio in the supported format nor a JPEG or PNG image."}
@@ -378,7 +378,7 @@ func (s *appServer) CreateLibraryFolder(ctx context.Context, req appapi.CreateLi
 // contract's ItemId; a malformed one is 400 invalid_request like a malformed
 // UUID ("Request rules").
 func validItemIDParam(id string) bool {
-	return appapi.RuleItemId.MatchString(id)
+	return len(id) <= library.MaxItemIDLen && appapi.RuleItemId.MatchString(id)
 }
 
 // DeleteLibraryItem removes one file, folder image included, or one empty

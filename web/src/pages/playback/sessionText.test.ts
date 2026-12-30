@@ -3,6 +3,7 @@ import type { SessionFile } from '../../api';
 import { createAppIntl } from '../../i18n';
 import {
   countdownText,
+  endedReasonOf,
   endedByItself,
   endedText,
   inferEndedReason,
@@ -31,6 +32,9 @@ describe('C5.6 session view texts', () => {
     expect(line({ file: { currentFileName: 'paper-moons.flac' } as SessionFile })).toBe('paper-moons.flac');
     expect(line({ bluetoothTrack: { title: 'Glass Harbour', artist: 'Mock Duo' } })).toBe('Glass Harbour · Mock Duo');
     expect(line({ bluetoothTrack: { title: 'Glass Harbour' } })).toBe('Glass Harbour');
+    expect(line({ spotifyTrack: { title: 'Paper Lanterns', artist: 'The Invented Tides' } })).toBe(
+      'Paper Lanterns · The Invented Tides',
+    );
     expect(line({ bluetoothTrack: { artist: 'Mock Duo' } })).toBe('Mock Duo');
     expect(line({ bluetoothTrack: {} })).toBeNull();
     expect(line({})).toBeNull();
@@ -49,8 +53,14 @@ describe('C5.6 session view texts', () => {
     expect(sessionStateLabel(intl, { lifecycle: 'stopping', sourceStatus: 'connected' })).toBe('Stopping');
     expect(sessionStateLabel(intl, { lifecycle: 'ending', sourceStatus: 'connected' })).toBe('Ending');
     const now = Date.parse('2026-11-22T14:00:00Z');
-    expect(reconnectText(intl, '2026-11-22T14:00:48Z', now)).toBe('Phone disconnected. It can reconnect for 0:48.');
-    expect(reconnectText(intl, null, now)).toBe('Phone disconnected.');
+    const waiting = (kind: 'bluetooth' | 'file', sourceDeadlineAt: string | null) =>
+      reconnectText(intl, { source: { kind, displayName: 'Kitchen' }, sourceDeadlineAt }, now);
+    expect(waiting('bluetooth', '2026-11-22T14:00:48Z')).toBe('Phone disconnected. It can reconnect for 0:48.');
+    expect(waiting('bluetooth', null)).toBe('Phone disconnected.');
+    expect(waiting('file', '2026-11-22T14:09:57Z')).toBe(
+      'The music is not reachable right now. Playback goes on by itself when it is back, and waits 9:57 longer.',
+    );
+    expect(waiting('file', null)).toBe('The music is not reachable right now. Playback goes on by itself when it is back.');
   });
 
   it('PB-10 counts playing and offline members and names the rest', () => {
@@ -115,6 +125,16 @@ describe('C5.6 session view texts', () => {
     expect(endedText(intl, 'stopped')).toBe('Playback was stopped.');
     expect(endedText(intl, 'ended')).toBe('This playback has already ended.');
     expect(endedText(intl, 'gone')).toBe('This playback has ended or is no longer available to you.');
+    // A Spotify session that stayed paused for its 10 minutes (FR-AUDIO-004): read or inferred.
+    const paused = {
+      lifecycle: 'active',
+      sourceStatus: 'paused',
+      sourceDeadlineAt: '2026-11-22T14:29:00Z',
+      source: { kind: 'spotify', displayName: 'Deck' },
+    } as const;
+    expect(inferEndedReason(paused, 'not_found', now)).toBe('pause_expired');
+    expect(endedReasonOf('wait_expired', { kind: 'spotify', displayName: 'Deck' })).toBe('pause_expired');
+    expect(endedReasonOf('wait_expired', { kind: 'bluetooth', displayName: 'Deck' })).toBe('deadline');
   });
 
   // Verifies: FR-AUDIO-017 (Natural end)

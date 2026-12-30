@@ -106,3 +106,24 @@ func TestBundleFileRevalidates(t *testing.T) {
 		t.Errorf("tags %v, want 3 different ones", tags)
 	}
 }
+
+// Verifies: FR-APP-001 (a file named after its content is not asked for again; every other one is)
+func TestHashedFilesStayInTheBrowser(t *testing.T) {
+	bundle := embeddedLike()
+	for _, name := range []string{"assets/index-DZc503Rr.js", "assets/grain-CYKp_t9i.svg", "assets/index-main.js", "early-read.js"} {
+		bundle[name] = &fstest.MapFile{Data: []byte(strings.Repeat("a", 2000))}
+	}
+	h := Handler(bundle, notAllowed())
+	const keep = "public, max-age=31536000, immutable"
+	for p, want := range map[string]string{
+		"/assets/index-DZc503Rr.js": keep, "/assets/grain-CYKp_t9i.svg": keep,
+		"/assets/app.js": "", "/assets/index-main.js": "", "/early-read.js": "", "/assets/index-DZc503Rx.js": "no-store",
+	} {
+		for _, coding := range []string{"gzip", "identity"} {
+			resp := serve(t, h, http.MethodGet, p, map[string]string{"Accept-Encoding": coding})
+			if got := resp.Header.Get("Cache-Control"); got != want {
+				t.Errorf("GET %s (%s): Cache-Control %q, want %q", p, coding, got, want)
+			}
+		}
+	}
+}

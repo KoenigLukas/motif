@@ -1,6 +1,7 @@
 package library
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -114,6 +115,63 @@ func TestProbeEntriesReadsAgain(t *testing.T) {
 			if got, want := list()["a.flac"].Tags.Title, "Song "+strconv.Itoa(n); got != want {
 				t.Errorf("%s: title = %q, want %q", name, got, want)
 			}
+		}
+	}
+}
+
+// Verifies: FR-AUDIO-021, ADR 0169 (what a listing reads of a song also tells
+// whether it has a picture, and only when the bytes read are enough)
+func TestProbeEntriesRemembersPictures(t *testing.T) {
+	info := probeFLACInfo(44100, 2, 16)
+	picture := picFlacBlock(6, true, picFlacPic(3, "image/jpeg", "", picJPEG(200)))
+	dir := t.TempDir()
+	for name, b := range map[string][]byte{
+		"with.flac":    cat(info, picture),
+		"without.flac": memorySong(1),
+		// The picture stands behind what a probe reads.
+		"behind.flac": cat(info, picFlacBlock(1, false, make([]byte, ProbeWindow)), picture),
+	} {
+		writeAged(t, filepath.Join(dir, name), b, time.Hour)
+	}
+	r := newRoot(t, KindServerFolder, dir, "", Options{Probes: NewProbeMemory(), Covers: NewCoverMemory()})
+	entries, err := r.List(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.ProbeEntries(t.Context(), entries); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		has, known := r.RememberedPicture(e)
+		if wantHas, wantKnown := e.Name == "with.flac", e.Name != "behind.flac"; has != wantHas || known != wantKnown {
+			t.Errorf("%s: picture %v, known %v; want %v, %v", e.Name, has, known, wantHas, wantKnown)
+		}
+		if _, ok, err := r.EmbeddedPicture(t.Context(), e.Rel); err != nil || ok != (e.Name != "without.flac") {
+			t.Errorf("%s: a look-up finds %v (%v)", e.Name, ok, err)
+		}
+	}
+}
+
+// Verifies: FR-APP-017, ADR 0169 (the files of a folder are read several at
+// once, and each result stands at its own file)
+func TestProbeFilesKeepsTheOrder(t *testing.T) {
+	dir := t.TempDir()
+	rels := make([]string, 60)
+	for i := range rels {
+		rels[i] = strconv.Itoa(i) + ".flac"
+		if i%10 != 7 {
+			writeAged(t, filepath.Join(dir, rels[i]), memorySong(i), time.Hour)
+		}
+	}
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	got, err := r.ProbeFiles(t.Context(), rels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, p := range got {
+		missing := i%10 == 7
+		if !p.Done || errors.Is(p.Err, ErrNotFound) != missing || p.Supported == missing || !missing && p.Tags.Title != "Song "+strconv.Itoa(i) {
+			t.Errorf("%s = %+v", rels[i], p)
 		}
 	}
 }

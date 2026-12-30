@@ -159,8 +159,8 @@ type removedTarget struct {
 //
 // In this order: a room or group that is missing or hidden, no such session
 // or no Use on its origin, and a speaker that is no member and hidden are
-// 404; a session that is not active or about to end (takesPlaces) is 409
-// session_not_active; the Bluetooth
+// 404; a Spotify session is 409 wrong_source (errSpotifyPlaces), one that is
+// not active or about to end (takesPlaces) 409 session_not_active; the Bluetooth
 // session's capture speaker among the members to take out, or no online
 // member left, is 409 member_required.
 func (s *appServer) removeTargetOnce(ctx context.Context, c Caller, id pgtype.UUID, target appapi.Target, places []appapi.Target) (removedTarget, error) {
@@ -228,6 +228,8 @@ func (s *appServer) removeTargetOnce(ctx context.Context, c Caller, id pgtype.UU
 		}
 	}
 	switch {
+	case p.Source == string(appapi.SourceKindSpotify):
+		return refuse(errSpotifyPlaces)
 	case !takesPlaces(p, s.now()):
 		return refuse(errTransportNotActive)
 	case len(leaving) == 0:

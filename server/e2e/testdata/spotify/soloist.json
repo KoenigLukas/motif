@@ -1,0 +1,340 @@
+{
+  "observed": {
+    "expiryLine": "client expires in 87 days",
+    "getInfo": {
+      "aliases": [],
+      "authInfo": "\u003cmasked\u003e",
+      "availability": "",
+      "brandDisplayName": "Soloist",
+      "clientID": "\u003cmasked\u003e",
+      "deviceID": "\u003cmasked\u003e",
+      "deviceType": "SPEAKER",
+      "groupStatus": "NONE",
+      "libraryVersion": "master-6.74.0.0531.gf827bc67b2",
+      "modelDisplayName": "Soloist",
+      "productID": 0,
+      "publicKey": "\u003cmasked\u003e",
+      "remoteName": "Contact A",
+      "resolverVersion": "0",
+      "responseSource": "Core Playback SDK",
+      "scope": "streaming",
+      "spotifyError": 0,
+      "status": 101,
+      "statusString": "OK",
+      "supported_capabilities": 259,
+      "supported_drm_media_formats": [
+        {
+          "drm": 1,
+          "formats": 65606
+        }
+      ],
+      "tokenType": "default",
+      "version": "2.10.0"
+    },
+    "keyFile": {
+      "bytes": "64",
+      "holdsKeyInPlainText": "no",
+      "keyBytes": 37
+    },
+    "secondProcessOnOneDataDir": {
+      "exitCode": 1,
+      "output": "Error: another session is running for data directory \"a\".\nStop the running session before starting soloist again."
+    },
+    "setupApiKeyUmask022NoNewline": {
+      "exitCode": 0,
+      "files": ".device_id f 644;.lock f 644;credentials d 755;credentials/api_key f 644;",
+      "output": "API key saved."
+    },
+    "sigtermMs": 107,
+    "version": "soloist 2.1.1.16 build 1798221707 (20261225) (gf827bc67b2) (linux/x86_64)"
+  },
+  "relied": {
+    "getInfoRemoteNames": [
+      "Contact A",
+      "Contact B"
+    ],
+    "getInfoStatus": 200,
+    "restartAfterSigkillExitCode": 0,
+    "runtimeFiles": {
+      "modes": "a/ws.addr 600;a/ws.port 600;a/soloist.pid 600;",
+      "wsAddr": "127.0.0.1",
+      "wsPortIsNumber": true
+    },
+    "setupApiKey": {
+      "dirMode": "700",
+      "exitCode": 0,
+      "filesWithUmask077": ".device_id f 600;.lock f 600;credentials d 700;credentials/api_key f 600;",
+      "output": "API key saved."
+    },
+    "setupApiKeyEmpty": {
+      "exitCode": 1,
+      "output": "Error: cannot read API key. Supply one nonempty line without spaces (at most 4096 characters)."
+    },
+    "sigkill": {
+      "exitCode": 137,
+      "runtimeFilesLeft": "soloist.pid ws.addr ws.port"
+    },
+    "sigterm": {
+      "exitCode": 0,
+      "otherReceiverRuns": true,
+      "output": "\u003cversion\u003e\nclient expires in \u003cn\u003e days\napi: websocket server listening on 127.0.0.1:\u003cport\u003e\nready, device_name=Contact A device_id=\u003cmasked\u003e\nwaiting for login — connect to \"Contact A\" from your Spotify app\nrunning\nshutting down\napi: websocket server stopped",
+      "runtimeFilesLeft": "",
+      "websocketClientSees": [
+        "connection closed"
+      ],
+      "within5s": true
+    },
+    "sockets": {
+      "a": [
+        "tcp 00000000:\u003cport\u003e",
+        "tcp 0100007F:\u003cport\u003e",
+        "udp 00000000:14E9"
+      ],
+      "b": [
+        "tcp 00000000:\u003cport\u003e",
+        "tcp 0100007F:\u003cport\u003e",
+        "udp 00000000:14E9"
+      ]
+    },
+    "startWithoutKey": {
+      "exitCode": 1,
+      "output": "\u003cversion\u003e\nclient expires in \u003cn\u003e days\nError: API key setup is incomplete. Run soloist setup-api-key with the same --data-dir, or supply --api-key."
+    },
+    "version": {
+      "exitCode": 0,
+      "form": "^soloist (\\d+(?:\\.\\d+)+) build (\\d{10}) \\((\\d{8})\\) \\((\\w+)\\) \\(linux/(\\w+)\\)$"
+    },
+    "websocketBeforeSignIn": [
+      {
+        "receive": [
+          {
+            "device_name": "Contact A",
+            "is_active": false,
+            "logged_in": false,
+            "type": "auth_state"
+          }
+        ],
+        "send": null
+      },
+      {
+        "receive": [
+          {
+            "device_name": "Contact A",
+            "is_active": false,
+            "logged_in": false,
+            "type": "auth_state"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_auth_state\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_state\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_queue\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"set_volume\",\"volume\":30}"
+      },
+      {
+        "receive": [
+          {
+            "message": "set_volume requires an explicit volume in the 0-100 range",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"set_volume\",\"volume\":101}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"play\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"pause\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"activate\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"deactivate\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"no_such_command\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "invalid JSON or missing required fields",
+            "type": "error"
+          }
+        ],
+        "send": "not json"
+      }
+    ],
+    "websocketBeforeSignInVolumePassthrough": [
+      {
+        "receive": [
+          {
+            "device_name": "Contact B",
+            "is_active": false,
+            "logged_in": false,
+            "type": "auth_state"
+          }
+        ],
+        "send": null
+      },
+      {
+        "receive": [
+          {
+            "device_name": "Contact B",
+            "is_active": false,
+            "logged_in": false,
+            "type": "auth_state"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_auth_state\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_state\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"get_queue\"}"
+      },
+      {
+        "receive": [
+          {
+            "type": "volume_changed",
+            "volume": 30
+          },
+          {
+            "command": "set_volume",
+            "type": "command_result"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"set_volume\",\"volume\":30}"
+      },
+      {
+        "receive": [
+          {
+            "message": "set_volume requires an explicit volume in the 0-100 range",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"set_volume\",\"volume\":101}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"play\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"pause\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"activate\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"deactivate\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "command requires authentication",
+            "type": "error"
+          }
+        ],
+        "send": "{\"type\":\"command\",\"command\":\"no_such_command\"}"
+      },
+      {
+        "receive": [
+          {
+            "message": "invalid JSON or missing required fields",
+            "type": "error"
+          }
+        ],
+        "send": "not json"
+      }
+    ]
+  }
+}

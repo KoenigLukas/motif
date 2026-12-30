@@ -43,6 +43,10 @@ export const shell = translation<typeof en>()({
   'shell.toast.speakerOffline': 'Lautsprecher {name} ist offline.',
   'shell.toast.speakersOffline': '{count} Lautsprecher sind offline.',
 
+  'shell.updated.title': 'motif wurde aktualisiert.',
+  'shell.updated.body': 'Beim Neuladen spielt die Musik weiter.',
+  'shell.updated.reload': 'Neu laden',
+
   'shell.playbackBar.selectionEnded': 'Andere Wiedergabe wählen',
   'shell.playbackBar.label': 'Jetzt läuft',
   'shell.playbackBar.session': 'Wiedergabe in {name}',
@@ -62,6 +66,7 @@ export const shell = translation<typeof en>()({
   'shell.playback.status.playing': 'Spielt',
   'shell.playback.status.paused': 'Pausiert',
   'shell.playback.status.reconnectWait': 'Handy getrennt',
+  'shell.playback.status.filesWait': 'Musik nicht erreichbar',
   'shell.playback.status.sourceError': 'Quelle ausgefallen',
   'shell.playback.startedBy': '{name}, seit {time}',
   'shell.playback.startedAt': 'Seit {time}',
@@ -112,4 +117,9 @@ export const shell = translation<typeof en>()({
   'shell.stop.refusedBody':
     'Die Sitzung bleibt erhalten, damit nicht von selbst wieder etwas zu spielen beginnt.',
   'shell.stop.tryAgain': 'Stoppen wiederholen',
+  'shell.playback.sourceSpotify': 'Spielt von Spotify',
+
+  'shell.upright.title': 'Dreh dein Handy hochkant',
+  'shell.upright.body': 'motif braucht mehr Höhe. Deine Musik läuft weiter.',
+  'shell.upright.anyway': 'Trotzdem quer benutzen',
 });

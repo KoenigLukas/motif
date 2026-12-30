@@ -54,8 +54,9 @@
   --motif-card: #f2f2f2;
   --motif-accent: #2b2c2f;
   --motif-on-accent: #ffffff;
-  /* The share of a cover's colour a playing surface takes, and how much lighter the page is at the top. */
+  /* The share of a cover's colour a playing surface takes, how light it is, and how much lighter the page is at the top. */
   --motif-tint: 0.5;
+  --motif-pane-l: 0.901;
   --motif-glow: 0.02;
 
   /* Text, quiet text. */
@@ -118,7 +119,7 @@
 /* What plays: its light falls in from the corner (lamp), through pane to deep; then the bars. */
 [data-lit] {
   --motif-lamp: oklch(from var(--motif-ground) 0.871 calc(c * var(--motif-tint)) h);
-  --motif-pane: oklch(from var(--motif-ground) 0.901 calc(c * var(--motif-tint) * 0.8) h);
+  --motif-pane: oklch(from var(--motif-ground) var(--motif-pane-l) calc(c * var(--motif-tint) * 0.8) h);
   --motif-deep: oklch(from var(--motif-ground) 0.916 calc(c * var(--motif-tint) * 0.6) h);
   --motif-dense: oklch(from var(--motif-ground) 0.901 calc(c * var(--motif-tint) * 0.5) h);
   --motif-dense-lit: oklch(from var(--motif-ground) 0.881 calc(c * var(--motif-tint) * 0.8) h);
@@ -136,6 +137,7 @@
     --motif-accent: #eceef0;
     --motif-on-accent: #141414;
     --motif-tint: 0.65;
+    --motif-pane-l: 0.29;
     --motif-glow: 0.02;
     --motif-ink: #fafafa;
     --motif-soft: #d6d7d9;
@@ -172,7 +174,7 @@
 
   :root:not([data-theme='light']) [data-lit] {
     --motif-lamp: oklch(from var(--motif-ground) 0.32 calc(c * var(--motif-tint)) h);
-    --motif-pane: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.8) h);
+    --motif-pane: oklch(from var(--motif-ground) var(--motif-pane-l) calc(c * var(--motif-tint) * 0.8) h);
     --motif-deep: oklch(from var(--motif-ground) 0.27 calc(c * var(--motif-tint) * 0.6) h);
     --motif-dense: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.5) h);
     --motif-dense-lit: oklch(from var(--motif-ground) 0.3 calc(c * var(--motif-tint) * 0.8) h);
@@ -190,6 +192,7 @@
   --motif-accent: #eceef0;
   --motif-on-accent: #141414;
   --motif-tint: 0.65;
+  --motif-pane-l: 0.29;
   --motif-glow: 0.02;
   --motif-ink: #fafafa;
   --motif-soft: #d6d7d9;
@@ -226,7 +229,7 @@
 
 :root[data-theme='dark'] [data-lit] {
   --motif-lamp: oklch(from var(--motif-ground) 0.32 calc(c * var(--motif-tint)) h);
-  --motif-pane: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.8) h);
+  --motif-pane: oklch(from var(--motif-ground) var(--motif-pane-l) calc(c * var(--motif-tint) * 0.8) h);
   --motif-deep: oklch(from var(--motif-ground) 0.27 calc(c * var(--motif-tint) * 0.6) h);
   --motif-dense: oklch(from var(--motif-ground) 0.29 calc(c * var(--motif-tint) * 0.5) h);
   --motif-dense-lit: oklch(from var(--motif-ground) 0.3 calc(c * var(--motif-tint) * 0.8) h);

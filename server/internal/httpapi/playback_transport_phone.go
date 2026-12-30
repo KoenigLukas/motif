@@ -3,8 +3,10 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -15,15 +17,17 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/contract/nodeapi"
 	"github.com/KoenigLukas/motif/server/internal/nodes"
 	"github.com/KoenigLukas/motif/server/internal/playback"
+	"github.com/KoenigLukas/motif/server/internal/spotify"
 	"github.com/KoenigLukas/motif/server/internal/store"
 	"github.com/KoenigLukas/motif/server/internal/store/db"
 )
 
-// The controls of a Bluetooth session (pausePlayback, resumePlayback,
-// nextQueueItem, previousQueueItem; FR-AUDIO-023, FR-AUDIO-017,
-// IR-AUDIO-003, ADR 0125 point 6): the capture node passes them to the phone.
-// The server changes nothing itself: the session's state follows the node's
-// bluetooth_playback_changed. See server/docs/internals/playback-transport.md.
+// The controls of a Bluetooth or Spotify session (pausePlayback,
+// resumePlayback, nextQueueItem, previousQueueItem; FR-AUDIO-023, FR-AUDIO-017,
+// IR-AUDIO-003, ADR 0125 point 6): the capture node passes them to the phone,
+// the Spotify service to Spotify. The server changes nothing itself: the
+// session's state follows the node's bluetooth_playback_changed, or what the
+// Spotify service reports. See server/docs/internals/playback-transport.md.
 
 // phoneAnswer is an answer every control of a phone can give.
 type phoneAnswer interface {
@@ -39,7 +43,7 @@ func (e speakersError) VisitNextQueueItemResponse(w http.ResponseWriter) error  
 func (e speakersError) VisitPreviousQueueItemResponse(w http.ResponseWriter) error { return e.write(w) }
 
 var (
-	errControlUnavailable = apiError{code: errcode.ControlUnavailable, msg: "The phone does not take this control now."}
+	errControlUnavailable = apiError{code: errcode.ControlUnavailable, msg: "The source does not take this control now."}
 	errPhoneNoResponse    = apiError{code: errcode.PhoneNoResponse, msg: "The phone did not confirm the control in time."}
 )
 
@@ -51,7 +55,7 @@ type phoneCall struct {
 	origin  appapi.Target
 }
 
-// phoneControl answers a control of a Bluetooth session and returns nil for
+// phoneControl answers a control of a Bluetooth or Spotify session and returns nil for
 // any other session and for a request the file path refuses anyway (no
 // caller, no body, no such session): a session's source never changes, so it
 // is read without a lock. The checks run in one transaction under the session
@@ -73,22 +77,32 @@ func (s *appServer) phoneControl(ctx context.Context, op string, action nodeapi.
 		return nil
 	case err != nil:
 		return s.storeFailure(ctx, op, err)
-	case row.PlaybackSession.Source != string(appapi.SourceKindBluetooth):
+	case row.PlaybackSession.Source == string(appapi.SourceKindFile):
 		return nil
 	}
 	call, refusal := s.checkPhoneControl(ctx, op, c, id, action, body.Incarnation, queueRevision)
 	if refusal != nil {
 		return refusal
 	}
+	if row.PlaybackSession.Source == string(appapi.SourceKindSpotify) {
+		if err := s.controlSpotify(ctx, sessionID, action); err != nil {
+			return s.spotifyControlFailure(ctx, op, c, sessionID, call.origin, err)
+		}
+		return s.controlledSession(ctx, op, c, id, call.origin)
+	}
 	err = s.nodeCaller.ControlBluetoothPlayback(ctx, call.target, sessionID,
 		nodeapi.ControlBluetoothPlaybackJSONRequestBody{Session: call.binding, Action: action})
 	if err != nil {
 		return s.phoneFailure(ctx, op, c, id, call, err)
 	}
-	// The session as it is now; the rights are read again, since the call
-	// takes up to the node-call limit.
+	return s.controlledSession(ctx, op, c, id, call.origin)
+}
+
+// controlledSession is the session as it is now, the answer to a control. The
+// rights are read again, since the call takes up to the node-call limit.
+func (s *appServer) controlledSession(ctx context.Context, op string, c Caller, id pgtype.UUID, origin appapi.Target) phoneAnswer {
 	out, fail := readTx(ctx, s, op, func(ctx context.Context, q *db.Queries) (appapi.PlaybackSession, error) {
-		use, err := canUseOrigin(ctx, q, c, call.origin)
+		use, err := canUseOrigin(ctx, q, c, origin)
 		if err != nil {
 			return appapi.PlaybackSession{}, err
 		}
@@ -111,8 +125,8 @@ func (s *appServer) phoneControl(ctx context.Context, op string, action nodeapi.
 // in this order: a live session (else 404), Use on its origin, whoever
 // started it (else 404), no queueRevision (else 400), lifecycle active (else
 // 409 session_not_active), the incarnation current (else 409
-// stale_incarnation), the phone connected and taking the control (else 409
-// control_unavailable). Nothing is changed.
+// stale_incarnation), the phone or Spotify connected and taking the control
+// (else 409 control_unavailable). Nothing is changed.
 func (s *appServer) checkPhoneControl(ctx context.Context, op string, c Caller, id pgtype.UUID,
 	action nodeapi.BluetoothControl, incarnation int, queueRevision bool) (phoneCall, phoneAnswer) {
 	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
@@ -143,13 +157,17 @@ func (s *appServer) checkPhoneControl(ctx context.Context, op string, c Caller, 
 	case !use:
 		return phoneCall{}, errNotFound
 	case queueRevision:
-		return phoneCall{}, fieldErrors(errcode.ValidationFailed, "A Bluetooth session has no queue.",
+		return phoneCall{}, fieldErrors(errcode.ValidationFailed, "Only a file session has a queue.",
 			FieldProblem{Field: "/queueRevision", Problem: ProblemNotAllowed})
 	case l.Lifecycle != string(appapi.PlaybackSessionLifecycleActive):
 		return phoneCall{}, errTransportNotActive
 	case int64(incarnation) != l.Incarnation:
 		return phoneCall{}, staleIncarnation{current: int(l.Incarnation)}
-	case !phoneConnected(p) || !p.CaptureSpeakerID.Valid || !phoneTakes(s.sessions.PhoneControls(store.UUIDOf(id)), action):
+	case !sourceTakesControls(p) || !phoneTakes(s.sessions.PhoneControls(store.UUIDOf(id)), action):
+		return phoneCall{}, errControlUnavailable
+	case p.Source == string(appapi.SourceKindSpotify):
+		return phoneCall{origin: origin}, nil
+	case !p.CaptureSpeakerID.Valid:
 		return phoneCall{}, errControlUnavailable
 	}
 	sp, err := q.GetSpeakerNodeTarget(dctx, p.CaptureSpeakerID)
@@ -223,4 +241,44 @@ func (s *appServer) phoneFailure(ctx context.Context, op string, c Caller, id pg
 		e.code, e.msg = errcode.NodeTimeout, "The speaker did not answer in time."
 	}
 	return e
+}
+
+// spotifyControls are the commands of the Spotify service, by control.
+var spotifyControls = map[nodeapi.BluetoothControl]spotify.CommandName{
+	nodeapi.Pause:    spotify.CommandPause,
+	nodeapi.Resume:   spotify.CommandPlay,
+	nodeapi.Next:     spotify.CommandNext,
+	nodeapi.Previous: spotify.CommandPrevious,
+}
+
+// controlSpotify passes a control to the receiver that plays to the session,
+// while a listener has it chosen: a command to one that is not could act on
+// the listener's other device. Spotify only confirms that it took it.
+func (s *appServer) controlSpotify(ctx context.Context, session uuid.UUID, action nodeapi.BluetoothControl) error {
+	if s.spotify == nil || s.spotifySessions == nil {
+		return spotify.ErrUnavailable
+	}
+	receiver, ok := s.spotifySessions.receiverOf(session)
+	view := s.spotify.Watcher.Latest()
+	r, reported := view.Snapshot.Receiver(receiver)
+	if !ok || !view.Available || !reported || !r.Running || !r.Active {
+		return spotify.ErrNotFound
+	}
+	return s.spotify.Client.Command(ctx, receiver, spotify.Command{Name: spotifyControls[action]})
+}
+
+// spotifyControlFailure is the answer of a control that Spotify did not take.
+// As in phoneFailure the rights are read again first.
+func (s *appServer) spotifyControlFailure(ctx context.Context, op string, c Caller, session uuid.UUID, origin appapi.Target, err error) phoneAnswer {
+	s.log.LogAttrs(ctx, slog.LevelWarn, "spotify did not take a control", slog.String("operation", op),
+		slog.String("session_id", session.String()), slog.String("error", err.Error()))
+	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
+	defer cancel()
+	switch use, err := canUseOrigin(dctx, s.queries, c, origin); {
+	case err != nil:
+		return s.storeFailure(ctx, op, err)
+	case !use:
+		return errNotFound
+	}
+	return errControlUnavailable
 }

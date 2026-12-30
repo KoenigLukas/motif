@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"time"
 )
 
 const (
@@ -135,6 +136,22 @@ func checkTone(pcm []byte, want float64, minWindows int) error {
 		}
 	}
 	return nil
+}
+
+// longestQuiet is the longest stretch of near silence in pcm.
+func longestQuiet(pcm []byte) time.Duration {
+	const quiet = 328 // 1 % of full scale, far below the fixture tones
+	longest, run := 0, 0
+	for i := 0; i+captureFrameBytes <= len(pcm); i += captureFrameBytes {
+		v := int16(binary.LittleEndian.Uint16(pcm[i:])) //nolint:gosec // reinterprets the sample's bits
+		if v > quiet || v < -quiet {
+			run = 0
+			continue
+		}
+		run++
+		longest = max(longest, run)
+	}
+	return time.Duration(longest) * time.Second / captureRate
 }
 
 // toneRun is a stretch of consecutive pure windows of one fixture tone.

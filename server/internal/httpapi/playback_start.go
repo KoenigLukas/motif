@@ -115,7 +115,7 @@ func checkStartRequest(body *appapi.StartPlaybackRequest) (appapi.Target, appapi
 	case "":
 		return t, "", apiError{code: errcode.SourceUnsupported, msg: "The request names no playback source." + enabled}
 	case appapi.SourceKindSpotify:
-		return t, "", apiError{code: errcode.SourceUnsupported, msg: "The Spotify Connect experiment is not enabled." + enabled}
+		return t, "", apiError{code: errcode.SourceUnsupported, msg: "Playback from Spotify is started in a Spotify app." + enabled}
 	}
 	return t, "", apiError{code: errcode.SourceUnsupported, msg: "The playback source is not supported." + enabled}
 }
@@ -175,9 +175,16 @@ func (s *appServer) StartPlayback(ctx context.Context, req appapi.StartPlaybackR
 			return answer, nil
 		}
 	}
+	return s.runStart(ctx, c, target, source, fq, first), nil
+}
+
+// runStart is a start after its request was read: admission, prepare, then
+// compensation or activation. startSpotifySession shares it. fq and first are
+// those of a file source.
+func (s *appServer) runStart(ctx context.Context, c Caller, target appapi.Target, source appapi.SourceKind, fq *fileQueue, first *firstItem) startAnswer {
 	a, answer := s.admitStart(ctx, c, target, source)
 	if answer != nil {
-		return answer, nil
+		return answer
 	}
 	a.file, a.first = fq, first
 	s.sessions.SetSkipped(store.UUIDOf(a.session), store.UUIDs(a.skipped))
@@ -201,7 +208,7 @@ func (s *appServer) StartPlayback(ctx context.Context, req appapi.StartPlaybackR
 	results := coord.Prepare(ctx, binding, nodeapi.PrepareSessionRequestSourceKind(source), ps)
 	if failed := failedResults(results); len(failed) > 0 {
 		s.compensateStart(ctx, a, ps, results)
-		return s.prepareFailure(ctx, failed), nil
+		return s.prepareFailure(ctx, failed)
 	}
 	answer, st := s.activateStart(ctx, &a, source)
 	switch st {
@@ -217,7 +224,7 @@ func (s *appServer) StartPlayback(ctx context.Context, req appapi.StartPlaybackR
 		// nodes are stopped once more; the stop owns the session's rows.
 		s.stopPrepared(ctx, a, ps)
 	}
-	return answer, nil
+	return answer
 }
 
 // stopPrepared asks every admitted member to stop a session whose rows a
@@ -660,6 +667,12 @@ func (s *appServer) activateStart(ctx context.Context, a *admitted, source appap
 			return s.storeFailure(ctx, opStart, err), activationFailed
 		}
 	}
+	if source == appapi.SourceKindSpotify {
+		// Spotify opened the session, so its source is there already.
+		if _, err := q.SetSessionSourceStatus(dctx, db.SetSessionSourceStatusParams{ID: a.session, SourceStatus: string(appapi.PlaybackSessionSourceStatusConnected)}); err != nil {
+			return s.storeFailure(ctx, opStart, err), activationFailed
+		}
+	}
 	body, err := s.buildSession(dctx, q, a.session)
 	if err != nil {
 		return s.storeFailure(ctx, opStart, err), activationFailed
@@ -703,7 +716,7 @@ func (s *appServer) activateStart(ctx context.Context, a *admitted, source appap
 	}
 	if a.file != nil {
 		s.details.add(a.session, a.file.library, a.file.items)
-		s.next.Kick(store.UUIDOf(a.session))
+		s.prepareAgain(store.UUIDOf(a.session))
 	}
 	s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(a.session)), aud)
 	s.publishSpeakers(ctx, members, busy)

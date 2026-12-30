@@ -8,20 +8,25 @@ import (
 )
 
 // Verifies: FR-PLAY-002, D-207 (a passed source deadline ends the session
-// with the reason of its source status at that moment)
+// with the reason of its source status at that moment), FR-AUDIO-004 (only
+// Spotify's pause has one)
 func TestDeadlineReason(t *testing.T) {
 	tests := []struct {
+		source appapi.SourceKind
 		status appapi.PlaybackSessionSourceStatus
 		want   appapi.PlaybackSessionEndReason
 	}{
-		{appapi.PlaybackSessionSourceStatusWaiting, appapi.PlaybackSessionEndReasonWaitExpired},
-		{appapi.PlaybackSessionSourceStatusReconnectWait, appapi.PlaybackSessionEndReasonSourceLost},
-		{appapi.PlaybackSessionSourceStatusSourceError, appapi.PlaybackSessionEndReasonSourceError},
-		{appapi.PlaybackSessionSourceStatusConnected, appapi.PlaybackSessionEndReasonSourceError},
+		{appapi.SourceKindBluetooth, appapi.PlaybackSessionSourceStatusWaiting, appapi.PlaybackSessionEndReasonWaitExpired},
+		{appapi.SourceKindBluetooth, appapi.PlaybackSessionSourceStatusReconnectWait, appapi.PlaybackSessionEndReasonSourceLost},
+		{appapi.SourceKindBluetooth, appapi.PlaybackSessionSourceStatusSourceError, appapi.PlaybackSessionEndReasonSourceError},
+		{appapi.SourceKindBluetooth, appapi.PlaybackSessionSourceStatusConnected, appapi.PlaybackSessionEndReasonSourceError},
+		{appapi.SourceKindBluetooth, appapi.PlaybackSessionSourceStatusPaused, appapi.PlaybackSessionEndReasonSourceError},
+		{appapi.SourceKindSpotify, appapi.PlaybackSessionSourceStatusPaused, appapi.PlaybackSessionEndReasonWaitExpired},
+		{appapi.SourceKindSpotify, appapi.PlaybackSessionSourceStatusSourceError, appapi.PlaybackSessionEndReasonSourceError},
 	}
 	for _, tt := range tests {
-		t.Run(string(tt.status), func(t *testing.T) {
-			got := endReasonArg(deadlineCause, db.PlaybackSession{SourceStatus: string(tt.status)})
+		t.Run(string(tt.source+" ")+string(tt.status), func(t *testing.T) {
+			got := endReasonArg(deadlineCause, db.PlaybackSession{Source: string(tt.source), SourceStatus: string(tt.status)})
 			if got == nil || *got != string(tt.want) {
 				t.Errorf("reason = %v, want %s", got, tt.want)
 			}

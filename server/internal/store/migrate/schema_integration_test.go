@@ -425,6 +425,18 @@ var expectedSchema = []tableSpec{
 
 	// 6. Playback sessions
 	{
+		name: "spotify_targets", // migration 0014 (D-279)
+		cols: []col{
+			notNull("id", uuidT),
+			null("speaker_id", uuidT),
+			null("room_id", uuidT),
+		},
+		pk:      "id",
+		fks:     []fk{ref("speaker_id", "speakers(id)", "CASCADE"), ref("room_id", "rooms(id)", "CASCADE")},
+		checks:  []string{`num_nonnulls(speaker_id, room_id) = 1`},
+		indexes: []idx{unique("speaker_id"), unique("room_id")},
+	},
+	{
 		name: "playback_sessions",
 		cols: []col{
 			notNull("id", uuidT),

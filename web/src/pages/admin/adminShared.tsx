@@ -1,6 +1,6 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { ApiResult } from '../../api';
+import { callApi, serverNow, type ApiResult, type MotifApiClient } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
   ErrorAlert,
@@ -33,7 +33,7 @@ export function adminText(intl: IntlShape, key: 'userGone' | 'invitationNotRevoc
 export function describeExpiry(
   intl: IntlShape,
   expiresAt: string,
-  now: number = Date.now(),
+  now: number = serverNow(),
 ): string {
   const date = formatIsoDateTime(intl, expiresAt);
   const hours = Math.round((new Date(expiresAt).getTime() - now) / 3_600_000);
@@ -143,10 +143,37 @@ export function AdminListState({ loadingText, error, isLoading, onRetry, childre
   return <>{children}</>;
 }
 
-export type AdminAreaId = 'users' | 'invitations' | 'user-groups' | 'pending-speakers' | 'libraries';
+export type AdminAreaId = 'users' | 'invitations' | 'user-groups' | 'pending-speakers' | 'libraries' | 'spotify';
+
+/** What the last read said, per session client, so the tab does not come and go from page to page. */
+const spotifyEnabled = new WeakMap<MotifApiClient, boolean>();
+
+export function rememberSpotifyEnabled(api: MotifApiClient, enabled: boolean): void {
+  spotifyEnabled.set(api, enabled);
+}
+
+/** Whether the server runs with the Spotify experiment; false until it has said so, and after a failed read. */
+export function useSpotifyEnabled(): boolean {
+  const { api } = useSession();
+  const [enabled, setEnabled] = useState(() => (api ? (spotifyEnabled.get(api) ?? false) : false));
+  useEffect(() => {
+    if (!api) {
+      return;
+    }
+    const controller = new AbortController();
+    void callApi(() => api.client.GET('/spotify', { signal: controller.signal })).then((result) => {
+      if (!controller.signal.aborted && result.ok) {
+        rememberSpotifyEnabled(api, result.data.enabled);
+        setEnabled(result.data.enabled);
+      }
+    });
+    return () => controller.abort();
+  }, [api]);
+  return enabled;
+}
 
 /**
- * The five areas as tabs at every width; a narrow row scrolls sideways with the current tab in view. The count of
+ * The areas as tabs at every width; a narrow row scrolls sideways with the current tab in view. The count of
  * waiting speakers sits on "New speakers": when it cannot be read the badge is missing (E15) and the page of that
  * tab offers Retry. The count is read again whenever the window regains focus.
  */
@@ -154,6 +181,7 @@ export function AdminSubNav({ current }: { readonly current: AdminAreaId }) {
   const { pendingCount, pendingSpeakersError, refreshPendingSpeakers } = useSession();
   const intl = useIntl();
   const countUnavailable = pendingSpeakersError !== null;
+  const hasSpotify = useSpotifyEnabled();
   useEffect(() => {
     if (!countUnavailable) {
       return;
@@ -180,6 +208,7 @@ export function AdminSubNav({ current }: { readonly current: AdminAreaId }) {
         : { badge: { count: pendingCount, label: intl.formatMessage({ id: 'admin.nav.pendingCountLabel' }) } }),
     },
     tab('libraries', '/admin/libraries', 'admin.nav.libraries'),
+    ...(hasSpotify ? [tab('spotify', '/admin/spotify', 'admin.nav.spotify')] : []),
   ];
   return <TabBar label={intl.formatMessage({ id: 'admin.nav.label' })} items={items} />;
 }

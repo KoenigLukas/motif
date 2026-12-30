@@ -144,6 +144,12 @@ type BrowserOptions struct {
 	// had no time for (ADR 0148); internal/server runs it. nil means those
 	// items keep their file name and no cover.
 	QueueDetails *QueueDetails
+	// Spotify is the Spotify service (ADR 0168); nil means the server runs
+	// without the experiment (spotify.socket is empty).
+	Spotify *SpotifyService
+	// SpotifySessions starts, feeds and ends the Spotify sessions; NewBrowser
+	// binds the start and end routines to it. nil without the experiment.
+	SpotifySessions *SpotifySessions
 	// Upload are the upload limits (library.upload_*).
 	Upload UploadConfig
 	// Bundle is the web interface bundle; nil means the embedded one.
@@ -237,11 +243,13 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		rejoin:      opts.Rejoin,
 		deadlines:   opts.Deadlines,
 		library:     opts.Library,
-		smallCovers: newSmallCovers(smallCoverCacheBytes, func(b []byte) ([]byte, bool) {
+		smallCovers: newSmallCovers(smallCoverCacheBytes, smallCoverSlots(), func(b []byte) ([]byte, bool) {
 			return library.ShrinkCover(opts.Logger, b)
 		}),
 		newest:             opts.NewestCovers,
 		details:            opts.QueueDetails,
+		spotify:            opts.Spotify,
+		spotifyCovers:      make(chan struct{}, maxSpotifyCoverReads),
 		dataRoot:           opts.DataRoot,
 		upload:             opts.Upload,
 		nodeCaller:         opts.NodeCaller,
@@ -260,8 +268,8 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		log:                opts.Logger,
 	}
 	srv.advanceBudget = advanceBudgetOf(opts.Requests.WriteTimeout.Std(), opts.NodeCaller.Timeout())
-	if b, ok := opts.Media.(itemEndBinder); ok {
-		b.BindItemEnd(srv.mediaItemEnd)
+	if b, ok := opts.Media.(itemBinder); ok {
+		b.BindItems(srv.mediaItemEnd, srv.ready.lend)
 	}
 	sessions, tokens, rights := opts.Sessions, opts.DeviceTokens, opts.Rights
 	if opts.Pool != nil {
@@ -288,6 +296,9 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		}
 		if opts.NextItems != nil {
 			opts.NextItems.Bind(srv.prepareNext, srv.ready.drop)
+		}
+		if opts.SpotifySessions != nil {
+			opts.SpotifySessions.app, srv.spotifySessions = srv, opts.SpotifySessions
 		}
 	}
 
@@ -575,6 +586,10 @@ type appServer struct {
 	pauseHolds pauseHolds
 	// slowEnds counts the natural ends refused for slow decodes.
 	slowEnds slowEnds
+	// songBreaks and fileWaits are what the item ends tried before of songs
+	// that broke off and of libraries that cannot be read.
+	songBreaks songBreaks
+	fileWaits  fileWaits
 	// next is the job that opens the next items ahead; ready is what it opened.
 	next  *playback.Preparations
 	ready readyItems
@@ -597,13 +612,20 @@ type appServer struct {
 	newest *NewestCovers
 	// details finds what a start or an append left open; nil: nothing.
 	details *QueueDetails
+	// spotify is the Spotify service; nil without the experiment.
+	spotify *SpotifyService
+	// spotifySessions are its sessions; nil without the experiment.
+	spotifySessions *SpotifySessions
+	// spotifyCovers holds a place for every cover being read from the Spotify
+	// service.
+	spotifyCovers chan struct{}
 	// beforeCoverOpen is nil outside tests; a test sets it to replace a file
 	// between two steps of openCover.
 	beforeCoverOpen func()
 	// listFolder and probeFollowing, when set, replace Root.ListFolderFiles
-	// and Root.ProbeFiles for the files after a pressed one (tests).
+	// and Root.ProbeEntries for the files after a pressed one (tests).
 	listFolder     func(ctx context.Context, root *library.Root, folder string) ([]library.Entry, error)
-	probeFollowing func(ctx context.Context, root *library.Root, rels []string) ([]library.FileProbe, error)
+	probeFollowing func(ctx context.Context, root *library.Root, files []library.Entry) ([]library.FileProbe, error)
 	// dataRoot is the data root of server-created libraries; nil without one.
 	dataRoot *library.DataRoot
 	// upload are the upload limits.
@@ -717,7 +739,11 @@ func responseError(log *slog.Logger, notImplemented errcode.Code) func(http.Resp
 			WriteError(w, notImplemented, "This operation is not available yet.")
 			return
 		}
-		log.LogAttrs(r.Context(), slog.LevelError, "handler failed", slog.String("error", err.Error()))
+		level := slog.LevelError
+		if r.Context().Err() != nil {
+			level = slog.LevelDebug // the client went away before it had the answer
+		}
+		log.LogAttrs(r.Context(), level, "handler failed", slog.String("error", err.Error()))
 		WriteError(w, errcode.InternalError, "Internal server error.")
 	}
 }

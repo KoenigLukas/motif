@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useLocation } from 'react-router';
-import { type ApiResult, callApi, noClient, type PlaybackSession, type StopResult } from '../../api';
+import { type ApiResult, callApi, noClient, serverNow, type PlaybackSession, type StopResult } from '../../api';
 import { useSession, useWishedPlayback } from '../../session/SessionContext';
 import { Alert, ErrorAlert, Link, SkeletonList, SpeakerCabinet } from '../../components';
 import type { Light } from '../../theme';
@@ -94,7 +94,7 @@ function useOwnEnd() {
       } else if (session.lifecycle !== 'starting') {
         judge();
         if (session.endReason) {
-          lastReason.current = endedReasonOf(session.endReason);
+          lastReason.current = endedReasonOf(session.endReason, session.source);
         }
       }
     },
@@ -112,7 +112,7 @@ function useOwnEnd() {
   const reasonNow = useCallback(
     (last: PlaybackSession | null, how: 'not_found' | 'ending'): EndedReason => {
       const ownEnd = judge();
-      return lastReason.current ?? (ownEnd ? 'finished' : inferEndedReason(last, how, Date.now()));
+      return lastReason.current ?? (ownEnd ? 'finished' : inferEndedReason(last, how, serverNow()));
     },
     [judge],
   );
@@ -271,7 +271,7 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
       ? finishing
         ? 'finished'
         : session.endReason
-          ? endedReasonOf(session.endReason)
+          ? endedReasonOf(session.endReason, session.source)
           : byItself
             ? 'finished'
             : 'ended'

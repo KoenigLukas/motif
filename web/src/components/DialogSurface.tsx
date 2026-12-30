@@ -1,6 +1,7 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useIntl } from 'react-intl';
+import { useKeyboardRoom } from '../hooks/useKeyboardRoom';
 import { CloseIcon } from '../icons';
 import { joinClasses } from './classNames';
 import { IconButton } from './IconButton';
@@ -28,7 +29,8 @@ export interface DialogSurfaceProps {
 /**
  * The one glass surface of every page dialog and sheet: scrim, glass fill with its solid twin,
  * sheet-up and exit motion. `DialogHead` and `DialogFoot` are its first and last part. Wraps RAC
- * `ModalOverlay` + `Modal` + `Dialog`; focus handling stays with React Aria.
+ * `ModalOverlay` + `Modal` + `Dialog`; focus handling stays with React Aria. While the keyboard of a phone is
+ * open, the surface stands above it (`useKeyboardRoom`).
  */
 export function DialogSurface({
   isOpen,
@@ -43,8 +45,11 @@ export function DialogSurface({
   surfaceClassName,
   children,
 }: DialogSurfaceProps) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useKeyboardRoom(overlayRef, isOpen);
   return (
     <ModalOverlay
+      ref={overlayRef}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       isDismissable={isDismissable}

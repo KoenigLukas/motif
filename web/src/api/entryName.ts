@@ -1,5 +1,8 @@
 /** The most bytes of a library path (the folders above and the entry name, joined by `/`). */
-export const MAX_ENTRY_PATH_BYTES = 192;
+export const MAX_ENTRY_PATH_BYTES = 960;
+
+/** The most bytes of one name, as Linux takes it. */
+const MAX_ENTRY_NAME_BYTES = 255;
 
 /** The UTF-8 bytes of a path: the names joined by `/`. */
 export function pathBytes(segments: readonly string[]): number {
@@ -16,7 +19,7 @@ export function isControlCodePoint(code: number): boolean {
 
 /**
  * The entry-name rule of the server (`library.ValidateName`, ADR 0063): one path segment, not empty,
- * no `/` or `\`, no control character (C0, DEL, C1), no leading dot, at most 192 bytes of UTF-8.
+ * no `/` or `\`, no control character (C0, DEL, C1), no leading dot, at most 255 bytes of UTF-8.
  * Returns the first problem, or null when the name is fine.
  */
 export function entryNameProblem(name: string): EntryNameProblem | null {
@@ -31,7 +34,7 @@ export function entryNameProblem(name: string): EntryNameProblem | null {
       return 'characters';
     }
   }
-  return new TextEncoder().encode(name).length <= MAX_ENTRY_PATH_BYTES ? null : 'tooLong';
+  return new TextEncoder().encode(name).length <= MAX_ENTRY_NAME_BYTES ? null : 'tooLong';
 }
 
 /**

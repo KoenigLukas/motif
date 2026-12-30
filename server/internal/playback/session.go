@@ -33,9 +33,13 @@ func SessionOrigin(speaker, room, group pgtype.UUID) appapi.Target {
 
 // HasServerMedia reports whether a session of this source has server-side
 // media: a snapserver stream and media clients, released at its end. Every
-// source the server starts has (file, bluetooth).
+// source the server starts has.
 func HasServerMedia(source string) bool {
-	return source == string(appapi.SourceKindFile) || source == string(appapi.SourceKindBluetooth)
+	switch appapi.SourceKind(source) {
+	case appapi.SourceKindFile, appapi.SourceKindBluetooth, appapi.SourceKindSpotify:
+		return true
+	}
+	return false
 }
 
 // SessionTransport is the stored shape of playback_sessions.transport

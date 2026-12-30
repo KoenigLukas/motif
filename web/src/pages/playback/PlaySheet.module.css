@@ -6,11 +6,11 @@
 .surface.surface {
   display: flex;
   height: auto;
-  max-height: calc(100dvh - var(--motif-space-3));
+  max-height: calc(var(--motif-room-height, 100dvh) + var(--motif-room-under) - var(--motif-space-3));
 }
 
 .surface.tall {
-  height: calc(100dvh - var(--motif-space-3));
+  height: calc(var(--motif-room-height, 100dvh) + var(--motif-room-under) - var(--motif-space-3));
 }
 
 .surface.surface > .dialog {

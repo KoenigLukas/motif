@@ -8,6 +8,7 @@ import type {
 } from '../api';
 import type { NormalizedApiError } from '../errors';
 import type { LiveConnection, RereadScheduler } from '../live';
+import type { HeldAnswers } from './heldAnswers';
 import type { PlaybackWishes } from './playbackWishes';
 
 export type BootPhase =
@@ -102,4 +103,6 @@ export interface SessionContextValue {
   readonly login: () => number | null;
   /** What this tab asked of a playback and shows before the answer; `sessions` has it on top (ADR 0145). */
   readonly wishes: PlaybackWishes;
+  /** What this user last read of large lists, to show at once while it is read again. */
+  readonly held: HeldAnswers;
 }

@@ -289,6 +289,11 @@ export const ACCOUNT_SCREENS: readonly AccountScreen[] = [
         mockScenario: 'profile-rights',
         heading: 'Profile',
       });
+      // The sections above the button load one by one and push it down; a click in that moment is lost.
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+      if (driver.kind === 'mock') {
+        await expect(page.getByRole('region', { name: 'Connected programs' })).toBeVisible();
+      }
       await page.getByRole('button', { name: 'Delete my account' }).click();
       await expect(page.getByRole('alertdialog', { name: 'Delete your account?' })).toBeVisible();
     },

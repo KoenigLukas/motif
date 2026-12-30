@@ -273,6 +273,22 @@ async def test_play_next_goes_on_when_the_song_changes_meanwhile(
     assert motif.titles_of("Kitchen") == ["Song 1", *songs, *songs[1:]]
 
 
+# Verifies: FR-AUDIO-014
+async def test_a_song_is_queued_when_the_playing_one_ends_right_then(
+    ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    await _play(ha, "kitchen")
+    motif.before_edit = (1, lambda: motif.next_song("Kitchen"))
+    await ha.call("play_media", "kitchen", enqueue="add", **SONG)
+    assert motif.titles_of("Kitchen") == [
+        "Song 1",
+        "Song 2",
+        "Song 3",
+        "Song 4",
+        "Song 4",
+    ]
+
+
 # Verifies: FR-PLAY-010
 async def test_an_action_does_not_move_the_position_of_another_room(
     ha: HomeAssistant, motif: FakeMotif

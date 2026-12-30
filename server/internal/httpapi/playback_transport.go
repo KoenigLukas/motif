@@ -118,6 +118,12 @@ func (t lockedFile) repeatMode() appapi.RepeatMode {
 	return appapi.RepeatMode(*t.p.RepeatMode)
 }
 
+// waits reports whether the session waits for a library that cannot be read
+// (waitForFile).
+func (t lockedFile) waits() bool {
+	return t.p.SourceStatus == string(appapi.PlaybackSessionSourceStatusReconnectWait)
+}
+
 // storedPosition is the media position stored with the session.
 func (t lockedFile) storedPosition() int64 {
 	if t.p.MediaPositionMs == nil {
@@ -142,8 +148,8 @@ const anyIncarnation = -1
 // it (else 404, also with Use on a member only: FR-AUDIO-017, IR-AUDIO-003
 // never reveal the session), a file source (else 409 wrong_source, D-050),
 // lifecycle active with the source connected or paused (else 409
-// session_not_active: starting, stopping, ending, or a source_error that
-// the deadline job is ending), the body incarnation current (else 409
+// session_not_active: starting, stopping, ending, a source_error that
+// the deadline job is ending, or, for a caller, a wait for the library), the body incarnation current (else 409
 // stale_incarnation with details.currentIncarnation; not checked for
 // anyIncarnation). A nil caller is the server itself (runAdvance), which
 // needs no right.
@@ -173,7 +179,8 @@ func (s *appServer) lockFileSession(ctx context.Context, op string, q *db.Querie
 	case t.p.Source != string(appapi.SourceKindFile):
 		return lockedFile{}, errWrongSource
 	case l.Lifecycle != string(appapi.PlaybackSessionLifecycleActive) || t.p.QueueCurrentPosition == nil ||
-		(t.p.SourceStatus != string(appapi.PlaybackSessionSourceStatusConnected) && t.p.SourceStatus != string(appapi.PlaybackSessionSourceStatusPaused)):
+		(t.p.SourceStatus != string(appapi.PlaybackSessionSourceStatusConnected) && t.p.SourceStatus != string(appapi.PlaybackSessionSourceStatusPaused) &&
+			(c != nil || !t.waits())):
 		return lockedFile{}, errTransportNotActive
 	case incarnation != anyIncarnation && int64(incarnation) != l.Incarnation:
 		return lockedFile{}, staleIncarnation{current: int(l.Incarnation)}
@@ -245,7 +252,7 @@ func (s *appServer) PausePlayback(ctx context.Context, req appapi.PausePlaybackR
 // current item no longer opens, the resume continues as a next over it
 // (resumeOver). A busy decoder answers 503 audio_engine_unavailable with
 // Retry-After, an unreachable one 500 internal_error, checks that run out of
-// time 409 library_unavailable; all change nothing.
+// time and a library that cannot be read 409 library_unavailable; all change nothing.
 func (s *appServer) ResumePlayback(ctx context.Context, req appapi.ResumePlaybackRequestObject) (appapi.ResumePlaybackResponseObject, error) {
 	if answer := s.phoneControl(ctx, opResume, nodeapi.Resume, req.SessionId, req.Body, false); answer != nil {
 		return answer, nil
@@ -331,7 +338,8 @@ func (s *appServer) openCurrent(ctx context.Context, op string, t lockedFile, st
 // probe, decoder; the probe within one check timeout, the decode within the
 // decoder's own, FirstPCMTimeout; transport sized the deadline).
 // openFailure's answers come back as a stepAnswer, and so does a decode that
-// gave no audio in time (errDecoderBusy, BUG-086). A file that does not open
+// gave no audio in time (errDecoderBusy, BUG-086), and so does a library
+// that cannot be read (409 library_unavailable, ADR 0181). Another file that does not open
 // comes back as over, its lastItemError, with a stepAnswer the caller
 // replaces by its own answer.
 func (s *appServer) openAt(ctx context.Context, op string, t lockedFile, items []db.ListQueueItemsRow, pos int, startMs int64) (opened openedItem, over *playback.ItemError, err error) {
@@ -349,6 +357,9 @@ func (s *appServer) openAt(ctx context.Context, op string, t lockedFile, items [
 	}
 	if opened.slow {
 		return openedItem{}, nil, stepAnswer{answer: errDecoderBusy}
+	}
+	if opened.away {
+		return openedItem{}, nil, stepAnswer{answer: errLibraryUnavailable}
 	}
 	if !opened.ok {
 		over = &playback.ItemError{Position: pos, FileName: items[pos].FileName, Title: storedText(items[pos].Title), Code: string(opened.code)}
@@ -450,7 +461,7 @@ func (s *appServer) commitTransport(ctx context.Context, op string, tx pgx.Tx, t
 		}
 	}
 	committed = true
-	s.next.Kick(store.UUIDOf(t.id))
+	s.prepareAgain(store.UUIDOf(t.id))
 	if queueChanged {
 		s.publish(ctx, events.Changed(events.ResourceQueue, store.UUIDOf(t.id)), aud)
 	}

@@ -59,6 +59,12 @@ func newPlaybackFixture(t *testing.T) *playbackFixture {
 // stack ("NAME=value"); they win over the fixture's own.
 func newPlaybackFixtureWith(t *testing.T, authorityValidity, renewWithin time.Duration, env ...string) *playbackFixture {
 	t.Helper()
+	return newPlaybackFixtureFrom(t, []string{"compose.yaml", "compose.sim.yaml"}, authorityValidity, renewWithin, env...)
+}
+
+// newPlaybackFixtureFrom is newPlaybackFixtureWith on a stack of these Compose files.
+func newPlaybackFixtureFrom(t *testing.T, files []string, authorityValidity, renewWithin time.Duration, env ...string) *playbackFixture {
+	t.Helper()
 	validity, renew := "30s", "10s"
 	if authorityValidity > 0 {
 		validity, renew = authorityValidity.String(), renewWithin.String()
@@ -75,7 +81,7 @@ func newPlaybackFixtureWith(t *testing.T, authorityValidity, renewWithin time.Du
 	origin := "https://localhost:" + strconv.Itoa(httpsPort)
 	s := &stack{
 		t: t, project: "motif-e2e-playback-" + strconv.Itoa(httpsPort),
-		files:    []string{"compose.yaml", "compose.sim.yaml"},
+		files:    files,
 		profiles: []string{"sim"},
 		env: []string{
 			"MOTIF_SERVER_IMAGE=" + releaseImage, "MOTIF_SECRETS_DIR=" + dir,
@@ -301,7 +307,8 @@ func countRecv(f *playbackFixture, sp simSpeaker, op string) int {
 // (compensation visible in node-sim), NFR-PLAY-002 (504 node_timeout within the node-call limits),
 // IR-PLAY-001, IR-PLAY-002 (refused prepare is 502 node_refused), IR-PLAY-003, D-048, D-159
 // (cleanup_fails keeps the member, 200 with refused; stopping again after the fault is cleared ends it),
-// FR-AUDIO-010 (master volume reaches the nodes; a speaker session has none) against the real server
+// FR-AUDIO-010 (master volume reaches the nodes; a speaker session has none), FR-AUDIO-004 (without the
+// Spotify service there is no receiver) against the real server
 // image and node-sim containers
 func TestPlaybackFlowsWithNodeSim(t *testing.T) {
 	t.Parallel()
@@ -313,6 +320,12 @@ func TestPlaybackFlowsWithNodeSim(t *testing.T) {
 
 	roomID := mustCreate(f, "/rooms", map[string]any{"name": "Lounge"}, "createRoom")
 	f.admin.want(f.admin.send("POST", "/rooms/"+roomID+"/members", map[string]any{"addSpeakerIds": []string{b1.speakerID, b2.speakerID}}, nil), 200, "", "changeRoomMembers")
+	// This stack has no Spotify service (FR-AUDIO-004): nothing is there to be switched on.
+	if spotify := f.admin.send("GET", "/spotify", nil, nil); spotify.status != 200 || spotify.body["enabled"] != false {
+		t.Errorf("getSpotifySettings without the service answered %d %v, want 200 and not enabled", spotify.status, spotify.body)
+	}
+	f.admin.want(f.admin.send("PUT", "/speakers/"+a.speakerID+"/spotify-visibility", map[string]any{"visible": true}, nil), 404, "not_found", "setSpeakerSpotifyVisibility without the service")
+
 	groupID := mustCreate(f, "/speaker-groups", map[string]any{"name": "Party", "speakerIds": []string{d1.speakerID, d2.speakerID}}, "createSpeakerGroup")
 
 	// 1a. A speaker: 201 once prepared, waiting for the phone; then playing after the first grant.

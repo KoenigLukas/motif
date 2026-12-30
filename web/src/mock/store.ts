@@ -33,6 +33,7 @@ import {
   type MockRefreshBehavior,
   type MockScenarioName,
 } from './scenarios';
+import { MockSpotify } from './spotify';
 import type { MockCoverPicture, MockPhoneOptions, MockPhoneSong } from './phone';
 import { MockPlayback, type MockStartFaultKind, type MockStartFaultOptions, type SessionLifecycle } from './playback';
 import { MockLibraries } from './libraries';
@@ -195,7 +196,7 @@ export interface MotifMockControlHandle {
 
   /* Room controls (C4.3; mock-only). */
   /** A session starts in the room: its online members play, the offline ones are skipped. Returns the session ID. */
-  startRoomPlayback(roomId: string): string;
+  startRoomPlayback(roomId: string, sourceKind?: 'bluetooth' | 'file'): string;
   /** The room's session ends; a no-op when the room is idle. */
   stopRoomPlayback(roomId: string): void;
   /** While set, the room's session cannot be stopped: deleting the room fails with `500` and changes nothing (E10, NFR-ROOM-001), and stopPlayback reports every online member `refused`; '*' is every room. */
@@ -312,6 +313,7 @@ export class MockStore {
   private serverControlFingerprint!: string;
   private faults!: Map<string, MockFaultSpec>;
   private delayMs!: number;
+  private spotifyStore!: MockSpotify;
   private readonly events = new MockEventHub();
 
   constructor(initialScenario: MockScenarioName = 'user') {
@@ -346,6 +348,15 @@ export class MockStore {
     );
     this.pendingSpeakers = structuredClone([...config.pendingSpeakers]);
     this.speakers = (config.speakers ?? []).map(speakerFromSeed);
+    this.spotifyStore = new MockSpotify(config.spotify, (ref) => {
+      if (ref.kind === 'speaker') {
+        return this.findSpeaker(ref.id) ?? null;
+      }
+      const room = this.world.permissions.findRoom(ref.id);
+      return room
+        ? { name: room.name, online: this.world.permissions.roomMemberIds(room.id).some((id) => this.findSpeaker(id)?.online) }
+        : null;
+    });
     this.roomPlans = new Map(
       (config.roomPlans ?? []).map((seed) => [seed.roomId, planFromSeed(seed)]),
     );
@@ -380,6 +391,11 @@ export class MockStore {
       this.events.failNextOpen(fault);
     }
     this.ensureCurrentSession();
+  }
+
+  /** The Spotify experiment (FR-AUDIO-004). */
+  get spotify(): MockSpotify {
+    return this.spotifyStore;
   }
 
   /** The event stream of this mock server runtime (`GET /events`). */
@@ -666,14 +682,14 @@ export class MockStore {
    * play, the offline ones are skipped (FR-PLAY-006); members reserved elsewhere are not checked.
    * Emits `playbackSession` and one `speaker` change per member. Returns the session ID.
    */
-  startRoomPlayback(roomId: string): string {
+  startRoomPlayback(roomId: string, sourceKind: 'bluetooth' | 'file' = 'bluetooth'): string {
     if (this.world.permissions.findRoom(roomId) === undefined) {
       throw new RangeError(`No room ${roomId}`);
     }
     if (this.roomSession(roomId) !== undefined) {
       throw new RangeError(`Room ${roomId} is already playing`);
     }
-    return this.startControlSession({ kind: 'room', id: roomId });
+    return this.startControlSession({ kind: 'room', id: roomId }, sourceKind);
   }
 
   /** The session whose origin is the speaker group (whatever its lifecycle), if any. */
@@ -713,7 +729,7 @@ export class MockStore {
     this.world.permissions.dropGrantsOn('speakerGroups', speakerGroupId);
   }
 
-  private startControlSession(origin: PlaybackSession['origin']): string {
+  private startControlSession(origin: PlaybackSession['origin'], sourceKind: 'bluetooth' | 'file' = 'bluetooth'): string {
     const speakers = this.sessionStore
       .requestedSpeakerIds(origin)
       .map((id) => this.findSpeaker(id))
@@ -722,7 +738,7 @@ export class MockStore {
       origin,
       speakers.filter((speaker) => speaker.online),
       speakers.filter((speaker) => !speaker.online).map((speaker) => speaker.id),
-      { startedBy: null, lifecycle: 'active', connected: true, displayName: 'Mock phone' },
+      { startedBy: null, lifecycle: 'active', connected: true, displayName: 'Mock phone', sourceKind },
     );
     this.sessionStore.emitStarted(session);
     return session.id;
@@ -1344,8 +1360,8 @@ export function createMockControlHandle(store: MockStore): MotifMockControlHandl
     setShuffleSeed(seed) {
       store.playback.files.setShuffleSeed(seed);
     },
-    startRoomPlayback(roomId) {
-      return store.startRoomPlayback(roomId);
+    startRoomPlayback(roomId, sourceKind) {
+      return store.startRoomPlayback(roomId, sourceKind);
     },
     stopRoomPlayback(roomId) {
       store.stopRoomPlayback(roomId);

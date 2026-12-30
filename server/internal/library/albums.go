@@ -99,7 +99,10 @@ func (r *Root) newestFolders(ctx context.Context, keep int, isMember func(name s
 // beyond keep.
 func keepNewest(newest []Entry, e Entry, keep int) []Entry {
 	i, _ := slices.BinarySearchFunc(newest, e, func(a, b Entry) int {
-		return cmp.Or(b.ModifiedAt.Compare(a.ModifiedAt), compareNames(a.Name, b.Name), strings.Compare(a.Rel, b.Rel))
+		if c := b.ModifiedAt.Compare(a.ModifiedAt); c != 0 {
+			return c
+		}
+		return cmp.Or(compareNames(a.Name, b.Name), strings.Compare(a.Rel, b.Rel))
 	})
 	newest = slices.Insert(newest, i, e)
 	return newest[:min(len(newest), keep)]
@@ -157,7 +160,7 @@ func (w *albumWalk) read(ctx context.Context, rel string) (albumFolder, error) {
 		return albumFolder{}, err
 	}
 	id, _ := EncodeItemID(rel) // "" for the root; scan passed on only paths that have one
-	f.entry = Entry{ItemID: id, Name: strings.TrimPrefix(path.Base("/"+rel), "/"), Type: EntryFolder, Rel: rel, ModifiedAt: fi.ModTime()}
+	f.entry = Entry{ItemID: id, Name: ShownName(strings.TrimPrefix(path.Base("/"+rel), "/")), Type: EntryFolder, Rel: rel, ModifiedAt: fi.ModTime()}
 	return f, nil
 }
 
@@ -213,7 +216,7 @@ func (w *albumWalk) scan(ctx context.Context, rel string, dir fs.ReadDirFile, st
 // trim sorts the subfolders and keeps the first limit of them, so which ones
 // stay does not depend on the order the file system lists them in.
 func (f *albumFolder) trim(limit int) {
-	slices.SortFunc(f.sub, func(a, b string) int { return compareNames(path.Base(a), path.Base(b)) })
+	sortByName(f.sub, path.Base)
 	if len(f.sub) > limit {
 		f.sub, f.cut = f.sub[:limit], true
 	}

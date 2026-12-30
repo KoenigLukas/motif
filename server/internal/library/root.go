@@ -11,7 +11,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"github.com/moby/sys/mountinfo"
 
 	"github.com/KoenigLukas/motif/server/internal/logging"
+	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
 
 // Kind is the audio_libraries.kind of a library.
@@ -191,20 +191,36 @@ type Entry struct {
 // Errors: ErrNotFound (invalid path, missing, escaping), ErrNotFolder,
 // ErrUnavailable, or the end of ctx.
 func (r *Root) List(ctx context.Context, folderRel string) ([]Entry, error) {
+	l, err := r.ListFolder(ctx, folderRel)
+	return l.Entries, err
+}
+
+// Listing is a folder as List gives it, with its folder image as
+// FindFolderImage gives it, both from one look at the folder.
+type Listing struct {
+	Entries  []Entry
+	Image    FolderImage
+	HasImage bool
+}
+
+// ListFolder is List and FindFolderImage in one call.
+func (r *Root) ListFolder(ctx context.Context, folderRel string) (Listing, error) {
 	if !ValidRel(folderRel) {
-		return nil, ErrNotFound
+		return Listing{}, ErrNotFound
 	}
-	return bounded(ctx, r.log, r.path, r.timeout, func() ([]Entry, error) {
+	return bounded(ctx, r.log, r.path, r.timeout, func() (Listing, error) {
 		root, err := r.open()
 		if err != nil {
-			return nil, err
+			return Listing{}, err
 		}
 		defer root.Close()
 		entries, err := r.list(root, folderRel)
 		if err != nil {
-			return nil, err
+			return Listing{}, err
 		}
-		return hideFolderImage(root, entries), nil
+		l := Listing{}
+		l.Entries, l.Image, l.HasImage = splitFolderImage(root, entries)
+		return l, nil
 	}, nil)
 }
 
@@ -254,11 +270,12 @@ func (r *Root) WalkFiles(ctx context.Context, folderRel string, limit int, order
 			return result{}, err
 		}
 		defer root.Close()
-		w := walk{r: r, root: root, ctx: ctx, deadline: deadline, limit: limit, order: order}
+		w := walk{r: r, root: root, ctx: ctx, deadline: deadline, limit: limit, order: order, readers: make(chan struct{}, folderReaders)}
+		defer w.reading.Wait() // before the root closes
 		if err := w.visitAbove(folderRel); err != nil {
 			return result{}, err
 		}
-		err = w.folder(folderRel)
+		err = w.folder(folderRel, nil)
 		full := errors.Is(err, errWalkFull)
 		if err != nil && !full {
 			return result{}, err
@@ -279,6 +296,8 @@ type walk struct {
 	deadline time.Time
 	limit    int
 	order    WalkOrder
+	readers  chan struct{} // one slot per folder being read ahead
+	reading  sync.WaitGroup
 	visited
 	files []Entry
 }
@@ -338,39 +357,103 @@ func (w *walk) visitAbove(rel string) error {
 	}
 }
 
-// folder walks the folder at rel. It stops between folders once ctx ends or
-// the deadline passes, so a walk the caller gave up on does not run on.
-func (w *walk) folder(rel string) error {
-	switch {
-	case w.ctx.Err() != nil:
-		return w.ctx.Err()
-	case !time.Now().Before(w.deadline):
-		return fmt.Errorf("%w: walk not finished within %s", ErrUnavailable, w.r.timeout)
-	}
+// folderReaders is how many folders one WalkFiles reads at once: the next
+// ones of the order while the walk is still at an earlier one, each on one of
+// the ExtraReaders (ADR 0171).
+const folderReaders = 8
+
+// walkedFolder is what a walk needs to know of one folder: its identity, nil
+// when it could not be looked at, and its entries without the folder image.
+type walkedFolder struct {
+	info    fs.FileInfo
+	entries []Entry
+	err     error
+}
+
+// read lists the folder at rel. It touches no state of the walk.
+func (w *walk) read(rel string) walkedFolder {
 	name := rel
 	if name == "" {
 		name = "."
 	}
 	fi, err := w.root.Stat(name)
 	if err != nil {
-		return itemError(err)
-	}
-	if w.visit(fi) {
-		return nil
+		return walkedFolder{err: itemError(err)}
 	}
 	entries, err := w.r.list(w.root, rel)
 	if err != nil {
-		return err
+		return walkedFolder{info: fi, err: err}
 	}
-	files, folders := w.order(rel, hideFolderImage(w.root, entries))
+	return walkedFolder{info: fi, entries: hideFolderImage(w.root, entries)}
+}
+
+// readAhead reads the folder at rel in its own goroutine, or answers nil while
+// folderReaders are at work or no ExtraReaders are free: the walk then reads it itself when it gets there,
+// if no later call finds room. A folder read ahead and not reached any more
+// (the limit, an error) was read for nothing, at most folderReaders of them.
+func (w *walk) readAhead(rel string) <-chan walkedFolder {
+	select {
+	case w.readers <- struct{}{}:
+	default:
+		return nil
+	}
+	got, free := w.r.takeReaders(1)
+	if got == 0 {
+		<-w.readers
+		return nil
+	}
+	read := make(chan walkedFolder, 1)
+	w.reading.Go(func() {
+		defer func() { free(1); <-w.readers }()
+		l := walkedFolder{}
+		if err := supervise.Recover(w.r.log, "library folder walk", func() error {
+			l = w.read(rel)
+			return nil
+		}); err != nil {
+			l = walkedFolder{err: err}
+		}
+		read <- l
+	})
+	return read
+}
+
+// folder walks the folder at rel, from read when it was read ahead. It stops
+// between folders once ctx ends or the deadline passes, so a walk the caller
+// gave up on does not run on.
+func (w *walk) folder(rel string, read <-chan walkedFolder) error {
+	switch {
+	case w.ctx.Err() != nil:
+		return w.ctx.Err()
+	case !time.Now().Before(w.deadline):
+		return fmt.Errorf("%w: walk not finished within %s", ErrUnavailable, w.r.timeout)
+	}
+	var l walkedFolder
+	if read != nil {
+		l = <-read
+	} else {
+		l = w.read(rel)
+	}
+	if l.info != nil && w.visit(l.info) {
+		return nil
+	}
+	if l.err != nil {
+		return l.err
+	}
+	files, folders := w.order(rel, l.entries)
 	for _, f := range files {
 		if len(w.files) >= w.limit {
 			return errWalkFull
 		}
 		w.files = append(w.files, f)
 	}
-	for _, f := range folders {
-		err := w.folder(f.Rel)
+	ahead := make([]<-chan walkedFolder, len(folders))
+	for i, f := range folders {
+		for j := i; j < min(i+folderReaders, len(folders)); j++ {
+			if ahead[j] == nil {
+				ahead[j] = w.readAhead(folders[j].Rel)
+			}
+		}
+		err := w.folder(f.Rel, ahead[i])
 		switch {
 		case errors.Is(err, ErrNotFound), errors.Is(err, ErrNotFolder):
 			w.r.log.Debug("library folder passed over in a walk", "rel", f.Rel, "error", err.Error())
@@ -438,12 +521,18 @@ type FileProbe struct {
 	Supported bool
 	// Err is the reason a file was not probed or read, for logs only.
 	Err error
-	// Tags are the file's title and artist from the probe window (ADR 0096).
+	// Tags are the file's title and artist (ADR 0096).
 	Tags Tags
 }
 
-// ProbeFiles probes the regular files at rels (relative paths of the root)
-// in order, all inside one bounded call (one slot of the root's gate). It
+// fileReaders is how many files one ProbeFiles reads at once, and how many
+// goroutines look at one large folder, while enough ExtraReaders are free
+// (ADR 0169): a file waits mostly for the storage, above all on a NAS.
+const fileReaders = 8
+
+// ProbeFiles probes the regular files at rels (relative paths of the root),
+// started in order, several at once, all inside one bounded call (one slot of
+// the root's gate). It
 // stops starting new files once half the timeout has passed since it
 // began and returns the files probed so far (Done false for the rest), so a
 // slow share does not make the whole call time out. A file that cannot be
@@ -451,6 +540,12 @@ type FileProbe struct {
 // the share failed (see IsShareError) is ErrUnavailable for the whole
 // call, as is a single read that blocks past the timeout.
 func (r *Root) ProbeFiles(ctx context.Context, rels []string) ([]FileProbe, error) {
+	return r.probeAll(ctx, rels, nil)
+}
+
+// probeAll is ProbeFiles, also showing seen the first bytes of each file read
+// (probeOpened). seen runs for several files at once.
+func (r *Root) probeAll(ctx context.Context, rels []string, seen func(i int, window []byte)) ([]FileProbe, error) {
 	out := make([]FileProbe, len(rels))
 	var mu sync.Mutex
 	deadline := time.Now().Add(r.timeout / 2)
@@ -461,7 +556,7 @@ func (r *Root) ProbeFiles(ctx context.Context, rels []string) ([]FileProbe, erro
 			return err
 		}
 		defer root.Close()
-		got, err := probeFiles(ctx, root, rels, deadline)
+		got, err := r.probeFiles(ctx, root, rels, deadline, seen)
 		mu.Lock()
 		res = got
 		mu.Unlock()
@@ -476,39 +571,47 @@ func (r *Root) ProbeFiles(ctx context.Context, rels []string) ([]FileProbe, erro
 	return out, nil
 }
 
-// probeFiles probes rels in order until deadline.
-func probeFiles(ctx context.Context, root *os.Root, rels []string, deadline time.Time) ([]FileProbe, error) {
+// probeFiles probes rels until deadline.
+func (r *Root) probeFiles(ctx context.Context, root *os.Root, rels []string, deadline time.Time, seen func(i int, window []byte)) ([]FileProbe, error) {
 	out := make([]FileProbe, len(rels))
-	for i, rel := range rels {
+	err := r.each("library file probe", len(rels), fileReaders, func(i int) (err error) {
 		if ctx.Err() != nil || !time.Now().Before(deadline) {
-			break
+			return nil // no time left; what was read counts
 		}
-		out[i].Done = true
-		if !ValidRel(rel) || rel == "" {
-			out[i].Err = ErrNotFound
-			continue
+		var show func([]byte)
+		if seen != nil {
+			show = func(window []byte) { seen(i, window) }
 		}
-		f, err := openRegular(root, rel)
-		if err != nil {
-			if errors.Is(err, ErrUnavailable) {
-				return nil, err
-			}
-			out[i].Err = err
-			continue
-		}
-		p := Probe(f)
-		_ = f.Close()
-		if p.Err != nil {
-			if IsShareError(p.Err) {
-				return nil, fmt.Errorf("%w: %w", ErrUnavailable, p.Err)
-			}
-			out[i].Err = p.Err
-			continue
-		}
-		out[i].Supported = p.Verdict == ProbeSupported
-		out[i].Tags = p.Tags
+		out[i], err = probeFile(root, rels[i], show)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
+}
+
+// probeFile probes the file at rel. The error is that of the share.
+func probeFile(root *os.Root, rel string, seen func(window []byte)) (FileProbe, error) {
+	if !ValidRel(rel) || rel == "" {
+		return FileProbe{Done: true, Err: ErrNotFound}, nil
+	}
+	f, err := openRegular(root, rel)
+	if err != nil {
+		if errors.Is(err, ErrUnavailable) {
+			return FileProbe{}, err
+		}
+		return FileProbe{Done: true, Err: err}, nil
+	}
+	defer f.Close()
+	p := probeOpened(f, seen)
+	if p.Err != nil {
+		if IsShareError(p.Err) {
+			return FileProbe{}, fmt.Errorf("%w: %w", ErrUnavailable, p.Err)
+		}
+		return FileProbe{Done: true, Err: p.Err}, nil
+	}
+	return FileProbe{Done: true, Supported: p.Verdict == ProbeSupported, Tags: p.Tags}, nil
 }
 
 // IsShareError reports whether err means the share itself failed (EIO,
@@ -573,34 +676,22 @@ func (r *Root) list(root *os.Root, folderRel string) ([]Entry, error) {
 	if !fi.IsDir() {
 		return nil, ErrNotFolder
 	}
-	dir, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	folder, err := root.OpenRoot(name)
 	if err != nil {
 		return nil, itemError(err)
 	}
-	defer dir.Close()
-	if fi, err := dir.Stat(); err != nil {
-		return nil, itemError(err)
-	} else if !fi.IsDir() {
-		return nil, ErrNotFolder
-	}
-	des, err := dir.ReadDir(-1)
+	defer folder.Close()
+	infos, err := r.lookAt(folder)
 	if err != nil {
 		return nil, itemError(err)
 	}
-	entries := make([]Entry, 0, len(des))
-	for _, de := range des {
-		// Hidden entries are never listed: dot files, among them the upload
-		// temporary files (ADR 0063 point 4).
-		if hiddenName(de.Name()) {
-			continue
+	entries := make([]Entry, 0, len(infos))
+	for _, info := range infos {
+		if info == nil {
+			continue // hidden, or gone since the names were read
 		}
-		rel := path.Join(folderRel, de.Name())
-		mode := de.Type()
-		var mtime time.Time
-		var size int64
-		if info, err := de.Info(); err == nil {
-			mtime, size = info.ModTime(), info.Size()
-		}
+		rel := path.Join(folderRel, info.Name())
+		mode, mtime, size := info.Mode(), info.ModTime(), info.Size()
 		if mode&fs.ModeSymlink != 0 {
 			// Stat through the root: refused when the target leaves it.
 			target, err := root.Stat(rel)
@@ -625,19 +716,73 @@ func (r *Root) list(root *os.Root, folderRel string) ([]Entry, error) {
 			r.log.Info("library entry left out: its item ID would exceed the limit", "rel", rel, "maxItemIdLength", MaxItemIDLen)
 			continue
 		}
-		entries = append(entries, Entry{ItemID: id, Name: de.Name(), Type: typ, Rel: rel, ModifiedAt: mtime, Size: size})
+		entries = append(entries, Entry{ItemID: id, Name: ShownName(info.Name()), Type: typ, Rel: rel, ModifiedAt: mtime, Size: size})
 	}
-	slices.SortFunc(entries, func(a, b Entry) int { return compareNames(a.Name, b.Name) })
+	sortByName(entries, func(e Entry) string { return e.Name })
 	return entries, nil
 }
 
-// compareNames is the displayed order: case-insensitive, the original name
-// breaking ties (FR-AUDIO-014).
-func compareNames(a, b string) int {
-	if c := strings.Compare(strings.ToLower(a), strings.ToLower(b)); c != 0 {
-		return c
+// looksPerReader is how many entries of a folder one goroutine looks at
+// before it takes the next ones; a folder of up to that many needs only one.
+const looksPerReader = 128
+
+// lookAt gives what is in folder, links not followed (look).
+func (r *Root) lookAt(folder *os.Root) ([]fs.FileInfo, error) {
+	dir, err := folder.Open(".")
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the caller maps it
 	}
-	return strings.Compare(a, b)
+	defer dir.Close()
+	names, err := dir.Readdirnames(-1)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the caller maps it
+	}
+	return r.look(names, folder.Lstat)
+}
+
+// look gives the info of each name, nil for one that is hidden, gone or cannot
+// be looked at; the error is that of a folder where nothing can. A large folder
+// is looked at by several goroutines, since every entry is a call to the
+// storage.
+func (r *Root) look(names []string, lstat func(name string) (fs.FileInfo, error)) ([]fs.FileInfo, error) {
+	infos := make([]fs.FileInfo, len(names))
+	var (
+		mu     sync.Mutex
+		failed error
+		seen   bool
+	)
+	lookPart := func(part int) error {
+		for i := part * looksPerReader; i < min((part+1)*looksPerReader, len(names)); i++ {
+			// Hidden entries are never listed: dot files, among them the upload
+			// temporary files (ADR 0063 point 4).
+			if hiddenName(names[i]) {
+				continue
+			}
+			info, err := lstat(names[i])
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			mu.Lock()
+			if err == nil {
+				infos[i], seen = info, true
+			} else {
+				failed = err
+			}
+			mu.Unlock()
+		}
+		return nil
+	}
+	parts := (len(names) + looksPerReader - 1) / looksPerReader
+	if err := r.each("library folder look", parts, fileReaders, lookPart); err != nil {
+		return nil, err
+	}
+	switch {
+	case failed != nil && !seen:
+		return nil, failed
+	case failed != nil:
+		r.log.Warn("library entries left out: they cannot be looked at", "error", failed.Error())
+	}
+	return infos, nil
 }
 
 // itemError maps an error of an item below the root. Errors that mean the

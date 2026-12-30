@@ -190,6 +190,15 @@
     transform: translateY(-4px);
   }
 
+  /* The strip the lifted tile leaves still belongs to it: a pointer there would drop and lift it without end. */
+  .tile:hover .open::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: 4px;
+  }
+
   .tile:not([data-selected], [data-current]):hover .cover {
     box-shadow: inset 0 0 0 1px var(--motif-line), 0 22px 36px -16px var(--motif-hole);
   }

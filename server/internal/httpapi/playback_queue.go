@@ -148,7 +148,7 @@ func folderNamesOf(itemRef string) ([]string, bool) {
 	if dir == "." {
 		return []string{}, true
 	}
-	return strings.Split(dir, "/"), true
+	return strings.Split(library.ShownName(dir), "/"), true
 }
 
 // queueLibraries reads, for the libraries of the queue's items, whether the
@@ -223,6 +223,29 @@ func writeQueueRows(ctx context.Context, q *db.Queries, session pgtype.UUID, fir
 	}
 	_, err := q.AppendQueueItems(ctx, p)
 	return err
+}
+
+// rewriteQueueRows stores rows in place of old, all that a queue holds. It
+// writes only the positions between the first and the last one that differ, so
+// moving a song by one place in a queue of thousands writes two rows.
+func rewriteQueueRows(ctx context.Context, q *db.Queries, session pgtype.UUID, old, rows []queueRow) error {
+	first := 0
+	for first < min(len(old), len(rows)) && old[first] == rows[first] {
+		first++
+	}
+	last, end := len(old), len(rows) // behind the last one that differs
+	if last == end {
+		for end > first && old[end-1] == rows[end-1] {
+			end--
+		}
+		last = end
+	}
+	if first < last {
+		if err := q.DeleteQueueItemsBetween(ctx, db.DeleteQueueItemsBetweenParams{SessionID: session, First: int32(first), Last: int32(last - 1)}); err != nil { //nolint:gosec // a queue is far below 2^31 items
+			return err
+		}
+	}
+	return writeQueueRows(ctx, q, session, first, rows[first:end])
 }
 
 // queueGate is the check every queue operation shares, on a session as read:
@@ -538,7 +561,7 @@ func (s *appServer) EditQueue(ctx context.Context, req appapi.EditQueueRequestOb
 		s.details.add(id, plan.library, plan.items)
 	}
 	if changed {
-		s.next.Kick(store.UUIDOf(id))
+		s.prepareAgain(store.UUIDOf(id))
 		s.publish(ctx, events.Changed(events.ResourceQueue, store.UUIDOf(id)), aud)
 		s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(id)), aud)
 	}
@@ -700,6 +723,7 @@ func (s *appServer) applyQueueEdit(ctx context.Context, c Caller, id pgtype.UUID
 		return fail(err)
 	}
 
+	old := rows
 	if op.kind == "append" {
 		sl, err := q.ShareLibrary(dctx, plan.library.ID)
 		usable := false
@@ -758,10 +782,7 @@ func (s *appServer) applyQueueEdit(ctx context.Context, c Caller, id pgtype.UUID
 			}
 			rows = out
 		}
-		if err := q.DeleteQueueItemsAfter(dctx, db.DeleteQueueItemsAfterParams{SessionID: id, Position: int32(cur)}); err != nil { //nolint:gosec // a queue is far below 2^31 items
-			return fail(err)
-		}
-		if err := writeQueueRows(dctx, q, id, cur+1, rows[cur+1:]); err != nil {
+		if err := rewriteQueueRows(dctx, q, id, old, rows); err != nil {
 			return fail(err)
 		}
 	}

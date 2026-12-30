@@ -1,9 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
-import { TestRouter } from '../test/router';
-import { BackLink, VisitProvider, useCameFrom } from './BackLink';
+import { TestRouter, testRouter } from '../test/router';
+import { BackLink } from './BackLink';
+import { AS_LEFT, VisitProvider, useCameFrom, useKeptQuery } from './visits';
 
 afterEach(cleanup);
 
@@ -54,5 +55,32 @@ describe('the way back (ia.md section 5)', () => {
     await press('history back');
     expect(screen.getByText(SPEAKER)).toBeInTheDocument();
     expect(back()).toHaveTextContent('Kitchen');
+  });
+});
+
+function Search() {
+  const [query, setQuery] = useKeptQuery();
+  return <input aria-label="Search" value={query} onChange={(event) => setQuery(event.target.value)} />;
+}
+
+function Searched() {
+  const { pathname } = useLocation();
+  return pathname === '/rooms' ? <Search /> : <p>{pathname}</p>;
+}
+
+describe('the search of a page (ADR 0172)', () => {
+  // Verifies: FR-APP-002
+  it('is there again on the way back and up, and empty on a new visit', async () => {
+    render(<TestRouter initialEntries={['/rooms']}><VisitProvider><Searched /></VisitProvider></TestRouter>);
+    await userEvent.type(screen.getByRole('textbox'), 'kit');
+    await act(() => testRouter().navigate('/rooms/kitchen'));
+    await act(() => testRouter().navigate(-1));
+    expect(screen.getByRole('textbox')).toHaveValue('kit');
+    await act(() => testRouter().navigate('/rooms/kitchen'));
+    await act(() => testRouter().navigate('/rooms', AS_LEFT));
+    expect(screen.getByRole('textbox')).toHaveValue('kit');
+    await act(() => testRouter().navigate('/speakers'));
+    await act(() => testRouter().navigate('/rooms'));
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });

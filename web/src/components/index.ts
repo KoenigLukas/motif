@@ -85,13 +85,14 @@ export type {
 export { Avatar, avatarInitials, hasAvatarIcon } from './Avatar';
 export type { AvatarProps } from './Avatar';
 
-export { BackLink, VisitProvider, useCameFrom } from './BackLink';
+export { BackLink } from './BackLink';
+export { AS_LEFT, VisitProvider, useCameFrom, useKeptPlace, useKeptQuery } from './visits';
 export type { BackLinkProps } from './BackLink';
 
 
 export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogError, ConfirmDialogProps } from './ConfirmDialog';
-export { useLeaveGuard } from './useLeaveGuard';
+export { useLeaveAnswer, useLeaveGuard } from './useLeaveGuard';
 
 export { DialogFoot, DialogHead, DialogSurface } from './DialogSurface';
 export type { DialogFootProps, DialogHeadProps, DialogSurfaceProps } from './DialogSurface';
@@ -178,10 +179,12 @@ export type { PrimaryAction } from './actionTypes';
 export { CoverImage, coverUrl } from './CoverImage';
 export type { CoverImageProps, CoverImageSize } from './CoverImage';
 export { sessionCoverUrl } from './sessionCover';
+export { SpotifyMark, type SpotifyMarkProps } from './SpotifyMark';
 export { CoverTile } from './CoverTile';
 export type { CoverTileProps, PlayAction } from './CoverTile';
 export { RowContent, RowContents } from './RowContent';
 export type { RowContentsProps } from './RowContent';
+export { FilterField } from './FilterField';
 export { FolderGrid, FOLDER_WINDOW_THRESHOLD } from './FolderGrid';
 export type { FolderGridProps } from './FolderGrid';
 export { SongRow, SONG_ROW_HEIGHT } from './SongRow';

@@ -102,27 +102,28 @@ func LocatePicture(r io.ReaderAt, size int64) (Picture, bool) {
 // was not just the end of the data.
 func locatePicture(r io.ReaderAt, size int64) (Picture, bool, error) {
 	s := &budgetScan{r: r, size: size, limit: MaxPictureScanBytes}
-	var (
-		p  Picture
-		ok bool
-	)
-	var head [12]byte
-	if s.read(head[:4], 0) {
-		switch {
-		case string(head[:4]) == "fLaC":
-			p, ok = s.flac(4)
-		case string(head[:3]) == "ID3":
-			p, ok = s.id3OrFLAC()
-		default:
-			if s.read(head[4:8], 4) && string(head[4:8]) == "ftyp" {
-				p, ok = s.mp4()
-			}
-		}
-	}
+	p, ok := s.picture()
 	if s.err != nil {
 		return Picture{}, false, s.err
 	}
 	return p, ok, nil
+}
+
+// picture finds the picture by the file's first bytes.
+func (s *budgetScan) picture() (Picture, bool) {
+	var head [8]byte
+	if !s.read(head[:4], 0) {
+		return Picture{}, false
+	}
+	switch {
+	case string(head[:4]) == "fLaC":
+		return s.flac(4)
+	case string(head[:3]) == "ID3":
+		return s.id3OrFLAC()
+	case s.read(head[4:8], 4) && string(head[4:8]) == "ftyp":
+		return s.mp4()
+	}
+	return Picture{}, false
 }
 
 // next counts one visited block; false when the limit is reached.

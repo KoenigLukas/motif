@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-
-/** A keyboard takes at least this much height; a browser bar that folds away takes less. */
-const KEYBOARD_MIN_PX = 120;
+import { KEYBOARD_MIN_PX } from '../../hooks/useKeyboardRoom';
 
 /** Brings the submit button of the field in use into view, then the field, which wins when both do not fit. */
 function showFieldAndSubmit(): void {

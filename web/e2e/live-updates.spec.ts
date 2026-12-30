@@ -78,6 +78,38 @@ test.describe('Live updates in the shell (C2.8)', () => {
     expect(await countOperation(page, 'getMe')).toBe(0);
   });
 
+  // Verifies: FR-OPS-015 (after an update an open tab offers to reload, and does so only on the press)
+  test('offers to reload when the server gives out newer pages', async ({ page }) => {
+    await openLive(page, '/profile', 'stream-drop');
+    const offer = page.getByRole('status').filter({ hasText: 'motif was updated.' });
+    const reconnect = async (opens: number) => {
+      await callMock(page, 'dropStreams');
+      await expect.poll(async () => (await observation(page)).opens.length, { timeout: 4_500 }).toBe(opens);
+      await waitForOpenStreams(page, 1);
+    };
+    const asked = page.waitForResponse((response) => new URL(response.url()).pathname === '/');
+    await reconnect(2);
+    await asked;
+    await expect(offer).toBeHidden();
+
+    // The update: the page names other files.
+    await page.evaluate(() => {
+      const read = window.fetch;
+      window.fetch = async (...request) =>
+        request[0] === '/'
+          ? new Response('<script type="module" src="/assets/index-next.js"></script>')
+          : read(...request);
+      document.documentElement.dataset.tab = 'old';
+    });
+    await reconnect(3);
+    await expect(offer).toBeVisible();
+    await expect(page.locator('html[data-tab="old"]'), 'never reloads by itself').toHaveCount(1);
+    await offer.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.locator('html[data-tab="old"]')).toHaveCount(0);
+    await expect(h1(page)).toHaveText('Profile');
+    await expect(offer).toBeHidden();
+  });
+
   // Verifies: CON-APP-002 (Stream ends with the session: LU-13, signed_out ends the tab, no reconnect)
   // Verifies: FR-AUTH-016 (End a lost device's session: the device's tab receives signed_out)
   test('signs out this tab when its session is ended elsewhere and never reconnects (LU-13)', async ({

@@ -183,7 +183,7 @@ func (rr *requestRules) readBody(w http.ResponseWriter, r *http.Request, bodyTyp
 		return true
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, rr.maxBody)
-	return checkBodyMembers(w, r, bodyType)
+	return checkBodyMembers(w, r, bodyType, false)
 }
 
 // checkBodyMembers reads a non-GET request's body, which the caller has
@@ -192,8 +192,10 @@ func (rr *requestRules) readBody(w http.ResponseWriter, r *http.Request, bodyTyp
 // schema does not define and a missing required member answer 400
 // validation_failed, a body over the limit 413 body_too_large. Invalid JSON
 // is left to the generated decoder (400 invalid_request). The body is put
-// back for the handler. It returns false when it has answered.
-func checkBodyMembers(w http.ResponseWriter, r *http.Request, bodyType reflect.Type) bool {
+// back for the handler. A null character in a text is refused as well, unless
+// takesNull says that the operation cleans its texts or keeps them in a file
+// (a phone's song, a speaker's log). It returns false when it has answered.
+func checkBodyMembers(w http.ResponseWriter, r *http.Request, bodyType reflect.Type, takesNull bool) bool {
 	if r.Body == nil || r.Body == http.NoBody || r.Method == http.MethodGet || r.Method == http.MethodHead {
 		return true
 	}
@@ -235,6 +237,11 @@ func checkBodyMembers(w http.ResponseWriter, r *http.Request, bodyType reflect.T
 	if name, pointer, found := walkUnknown(v, bodyType); found {
 		writeFieldErrors(w, errcode.ValidationFailed, "The request body has a member the operation does not define: "+quoteMember(name)+".",
 			FieldProblem{Field: pointer, Problem: ProblemUnknownMember})
+		return false
+	}
+	if pointer, found := nullCharacter(v); found && !takesNull {
+		writeFieldErrors(w, errcode.ValidationFailed, "The request body has a text with a null character.",
+			FieldProblem{Field: pointer, Problem: ProblemInvalidFormat})
 		return false
 	}
 	if problem, found := missingMember(v, bodyType); found {
@@ -299,7 +306,7 @@ func (clientRules) readBody(w http.ResponseWriter, r *http.Request, opID string,
 	if opID == captureUploadOperation || opID == coverUploadOperation {
 		return true // the audio stream or the picture, read by its handler
 	}
-	return checkBodyMembers(w, r, bodyType)
+	return checkBodyMembers(w, r, bodyType, opID == "reportSessionEvent" || opID == "uploadNodeLogs")
 }
 
 // quoteMember quotes a member name for the error message, cut short so the
@@ -403,6 +410,29 @@ func deref(t reflect.Type) reflect.Type {
 		t = t.Elem()
 	}
 	return t
+}
+
+// nullCharacter returns the JSON pointer of the first text in v that holds a
+// null character. JSON allows one, PostgreSQL's text does not, and no name,
+// description or password needs one.
+func nullCharacter(v any) (pointer string, found bool) {
+	switch v := v.(type) {
+	case string:
+		return "", strings.ContainsRune(v, 0)
+	case map[string]any:
+		for key, val := range v {
+			if p, ok := nullCharacter(val); ok {
+				return pointerToken(key) + p, true
+			}
+		}
+	case []any:
+		for i, val := range v {
+			if p, ok := nullCharacter(val); ok {
+				return "/" + strconv.Itoa(i) + p, true
+			}
+		}
+	}
+	return "", false
 }
 
 func walkUnknown(v any, t reflect.Type) (name, pointer string, found bool) {

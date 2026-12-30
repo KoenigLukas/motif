@@ -66,6 +66,7 @@ export function SessionProvider({
     signInNotice,
     suppressNextOnUnauth,
     isSigningOut,
+    held,
   } = state;
   const [wishes] = useState(createPlaybackWishes);
   const wishVersion = useSyncExternalStore(wishes.subscribe, wishes.version);
@@ -135,6 +136,7 @@ export function SessionProvider({
       isStoppedByThisTab,
       login,
       wishes,
+      held,
     }),
     [
       live,
@@ -142,6 +144,7 @@ export function SessionProvider({
       isStoppedByThisTab,
       login,
       wishes,
+      held,
       bootPhase,
       me,
       sessions,

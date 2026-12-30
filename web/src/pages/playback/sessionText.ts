@@ -88,15 +88,18 @@ export interface SessionTrack {
 
 /**
  * The song a session plays: of a file the title tag (else the file name) and the artist tag (D-228), of a
- * Bluetooth phone what the phone names (D-237). Null when there is none.
+ * Bluetooth phone what the phone names (D-237), of Spotify what it names (D-279). Null when there is none.
  */
-export function sessionTrack(session: Pick<PlaybackSession, 'file' | 'bluetoothTrack'>): SessionTrack | null {
-  const { file, bluetoothTrack } = session;
+export function sessionTrack(
+  session: Pick<PlaybackSession, 'file' | 'bluetoothTrack' | 'spotifyTrack'>,
+): SessionTrack | null {
+  const { file, bluetoothTrack, spotifyTrack } = session;
   if (file) {
     return { title: shownTitle(file.currentTitle, file.currentFileName), artist: file.currentArtist || null };
   }
-  const title = bluetoothTrack?.title || null;
-  const artist = bluetoothTrack?.artist || null;
+  const song = bluetoothTrack ?? spotifyTrack;
+  const title = song?.title || null;
+  const artist = song?.artist || null;
   return title || artist ? { title, artist } : null;
 }
 
@@ -222,14 +225,22 @@ export function countdownText(
   );
 }
 
-/** SP-21: "Phone disconnected. It can reconnect for 0:48." (the time only when the deadline is present). */
-export function reconnectText(intl: IntlShape, deadline: string | null | undefined, now: number): string {
-  const end = deadline ? new Date(deadline).getTime() : Number.NaN;
+/**
+ * SP-21: "Phone disconnected. It can reconnect for 0:48." (the time only when the deadline is present);
+ * for songs (QU-13) that the music is not reachable and how long the playback still waits.
+ */
+export function reconnectText(
+  intl: IntlShape,
+  { source, sourceDeadlineAt }: Pick<PlaybackSession, 'source' | 'sourceDeadlineAt'>,
+  now: number,
+): string {
+  const ofFiles = source.kind === 'file';
+  const end = sourceDeadlineAt ? new Date(sourceDeadlineAt).getTime() : Number.NaN;
   if (Number.isNaN(end) || end - now > TEN_MINUTES) {
-    return intl.formatMessage({ id: 'playback.pairing.disconnected' });
+    return intl.formatMessage({ id: ofFiles ? 'playback.file.unreachable' : 'playback.pairing.disconnected' });
   }
   return intl.formatMessage(
-    { id: 'playback.pairing.disconnectedFor' },
+    { id: ofFiles ? 'playback.file.unreachableFor' : 'playback.pairing.disconnectedFor' },
     { remaining: formatRemaining(intl, end - now) },
   );
 }
@@ -243,13 +254,20 @@ export type EndedReason =
   | 'finished'
   | 'file_error'
   | 'source_error'
-  | 'source_lost';
+  | 'source_lost'
+  | 'files_lost'
+  | 'pause_expired';
 
 /**
  * PB-16 (D-207, D-224): the ended reason for the server's `endReason`, read while the session was
- * stopping or ending. `wait_expired` is the initial source wait, worded as E18.
+ * stopping or ending. `wait_expired` is the initial source wait, worded as E18; `source_lost` is the
+ * phone, or for songs their library. `wait_expired` of a Spotify session is the 10 minutes it stayed
+ * paused (D-279).
  */
-export function endedReasonOf(endReason: NonNullable<PlaybackSession['endReason']>): EndedReason {
+export function endedReasonOf(
+  endReason: NonNullable<PlaybackSession['endReason']>,
+  source: PlaybackSession['source'],
+): EndedReason {
   switch (endReason) {
     case 'stopped':
       return 'stopped';
@@ -258,9 +276,9 @@ export function endedReasonOf(endReason: NonNullable<PlaybackSession['endReason'
     case 'source_error':
       return 'source_error';
     case 'source_lost':
-      return 'source_lost';
+      return source.kind === 'file' ? 'files_lost' : 'source_lost';
     case 'wait_expired':
-      return 'deadline';
+      return source.kind === 'spotify' ? 'pause_expired' : 'deadline';
   }
 }
 
@@ -271,7 +289,10 @@ export function endedReasonOf(endReason: NonNullable<PlaybackSession['endReason'
  * (queue QU-6, QU-13).
  */
 export function inferEndedReason(
-  last: Pick<PlaybackSession, 'lifecycle' | 'sourceStatus' | 'sourceDeadlineAt' | 'file'> | null,
+  last:
+    | (Pick<PlaybackSession, 'lifecycle' | 'sourceStatus' | 'sourceDeadlineAt' | 'file'> &
+        Partial<Pick<PlaybackSession, 'source'>>)
+    | null,
   how: 'not_found' | 'ending',
   now: number,
 ): EndedReason {
@@ -283,6 +304,11 @@ export function inferEndedReason(
   }
   if (last?.lifecycle === 'stopping') {
     return 'stopped';
+  }
+  if (last?.sourceStatus === 'paused' && last.source?.kind === 'spotify' && last.sourceDeadlineAt) {
+    if (now >= new Date(last.sourceDeadlineAt).getTime()) {
+      return 'pause_expired';
+    }
   }
   if (last?.sourceStatus === 'source_error' && last.file) {
     return 'file_error';
@@ -345,6 +371,10 @@ export function endedText(intl: IntlShape, reason: EndedReason): string {
       return intl.formatMessage({ id: 'playback.ended.sourceError' });
     case 'source_lost':
       return intl.formatMessage({ id: 'playback.ended.sourceLost' });
+    case 'pause_expired':
+      return intl.formatMessage({ id: 'playback.ended.pauseExpired' });
+    case 'files_lost':
+      return intl.formatMessage({ id: 'playback.ended.filesLost' });
   }
 }
 

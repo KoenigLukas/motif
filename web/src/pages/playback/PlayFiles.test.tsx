@@ -463,6 +463,15 @@ describe('FEAT-084.4 sheet defaults and memory', { timeout: 40_000 }, () => {
 
   // Verifies: FR-PLAY-009, FR-AUDIO-014
   it('a folder remembered without word on subfolders shows neither a file count nor "with all folders inside"', async () => {
+    // The choice goes as soon as the listing shows that the folder is not there: that takes until the end here.
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get('*/libraries/:libraryId/items', async () => {
+        await answered;
+        return undefined;
+      }),
+    );
     const { dialog } = await openSheet('libraries-user', () => {
       // As stored before D-251: counts of the folder's own files and no `hasFolders`.
       rememberPlay(MOCK_IDS.annaUser, patio, {
@@ -485,12 +494,9 @@ describe('FEAT-084.4 sheet defaults and memory', { timeout: 40_000 }, () => {
         savedAt: '2026-12-01T00:00:00.000Z',
       });
     });
-    // In one look: the choice goes as soon as the listing shows that the folder is not there.
-    await waitFor(() => {
-      const words = chosen(dialog)?.textContent ?? '';
-      expect(words).toContain('Old mix');
-      expect(words).not.toMatch(/\d+ files?|skipped|not supported|with all folders inside/);
-    }, WAIT);
+    await waitFor(() => expect(chosen(dialog)).toHaveTextContent('Old mix'), WAIT);
+    expect(chosen(dialog)).not.toHaveTextContent(/\d+ files?|skipped|not supported|with all folders inside/);
+    answer();
   });
 
   // Verifies: FR-PLAY-001, FR-APP-005

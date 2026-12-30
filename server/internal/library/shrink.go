@@ -2,6 +2,7 @@ package library
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"hash/crc32"
@@ -13,6 +14,7 @@ import (
 	"runtime/debug"
 
 	"golang.org/x/image/draw"
+	"golang.org/x/sync/semaphore"
 
 	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
@@ -51,6 +53,11 @@ var (
 	iccHeader  = []byte("ICC_PROFILE\x00")
 )
 
+// shrinking is the memory that all pictures being shrunk may need together
+// (ADR 0169), so that several small ones run at once and a large one runs
+// alone.
+var shrinking = semaphore.NewWeighted(maxShrinkWork)
+
 // errKeepOriginal is why a decodable picture is not shrunk.
 var errKeepOriginal = errors.New("the stored picture is served")
 
@@ -58,15 +65,17 @@ var errKeepOriginal = errors.New("the stored picture is served")
 // SmallCoverSide, in the same format and with the data that decides how a
 // browser shows it. False means that the stored picture is to be served
 // (ADR 0130 point 3); a picture that makes a decoder panic is one of them.
-// log may be nil (slog.Default).
+// Calls may run at once: one waits while the others need the memory. log may be
+// nil (slog.Default).
 func ShrinkCover(log *slog.Logger, data []byte) ([]byte, bool) {
 	if len(data) <= ShrinkMinBytes || len(data) > MaxImageBytes {
 		return nil, false
 	}
 	var (
 		out  []byte
-		work int64
+		work int64 // held of shrinking
 	)
+	defer func() { shrinking.Release(work) }()
 	err := supervise.Recover(log, "cover shrinking", func() error {
 		var err error
 		switch ImageType(data) {
@@ -140,12 +149,36 @@ func shrinkWork(w, h int, pixel, extra float64, to image.Point, stored int) (int
 	return int64(work), true
 }
 
+// holdWork takes the memory of shrinkWork from shrinking and tells held how
+// much, false when it is over the bounds.
+func holdWork(held *int64, w, h int, pixel, extra float64, to image.Point, stored int) bool {
+	work, fits := shrinkWork(w, h, pixel, extra, to, stored)
+	if !fits {
+		return false
+	}
+	// It waits for pictures that end on their own, so it needs no deadline.
+	if err := shrinking.Acquire(context.Background(), work); err != nil {
+		return false
+	}
+	*held = work
+	return true
+}
+
 // scaleTo draws src at the size to: grey stays grey.
 func scaleTo(src image.Image, to image.Point) image.Image {
 	r := image.Rectangle{Max: to}
 	var dst draw.Image
-	switch src.(type) {
-	case *image.Gray, *image.Gray16:
+	switch src := src.(type) {
+	case *image.YCbCr:
+		return scaleYCbCr(src, to)
+	case *image.Gray:
+		return scaleGray(src, to)
+	case *image.RGBA:
+		if src.Opaque() {
+			return scaleOpaque(src, to)
+		}
+		dst = image.NewRGBA(r)
+	case *image.Gray16:
 		dst = image.NewGray(r)
 	default:
 		dst = image.NewRGBA(r)
@@ -293,8 +326,7 @@ func shrinkJPEG(data []byte, work *int64) ([]byte, error) {
 	}
 	// The decoder's planes end at a whole block of the largest subsampling.
 	w, h := (cfg.Width+31)&^31, (cfg.Height+31)&^31
-	var fits bool
-	if *work, fits = shrinkWork(w, h, pixel, extra, to, len(data)); !fits {
+	if !holdWork(work, w, h, pixel, extra, to, len(data)) {
 		return nil, errKeepOriginal
 	}
 	src, err := jpeg.Decode(bytes.NewReader(data[:info.end]))
@@ -405,8 +437,7 @@ func shrinkPNG(data []byte, work *int64) ([]byte, error) {
 	if info.interlaced {
 		extra = pixel // the passes are decoded into pictures of their own
 	}
-	var fits bool
-	if *work, fits = shrinkWork(cfg.Width, cfg.Height, pixel, extra, to, len(data)); !fits {
+	if !holdWork(work, cfg.Width, cfg.Height, pixel, extra, to, len(data)) {
 		return nil, errKeepOriginal
 	}
 	src, err := png.Decode(bytes.NewReader(data))

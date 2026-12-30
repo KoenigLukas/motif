@@ -5,6 +5,7 @@ package playback
 import (
 	"encoding/binary"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -178,8 +179,11 @@ func openReader(t *testing.T, path string) *os.File {
 	return r
 }
 
+// silent makes readFrames expect silence.
+const silent = math.MaxUint32
+
 // readFrames reads n bytes from r within 5 s and checks they are the
-// consecutive frames from want on.
+// consecutive frames from want on, or all zero (silent).
 func readFrames(t *testing.T, r *os.File, n int, want uint32) {
 	t.Helper()
 	if err := r.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
@@ -190,10 +194,45 @@ func readFrames(t *testing.T, r *os.File, n int, want uint32) {
 		t.Fatalf("reading %d bytes: %v", n, err)
 	}
 	for i := 0; i < n; i += 4 {
-		if f := binary.LittleEndian.Uint32(got[i:]); f != want+uint32(i/4) {
-			t.Fatalf("frame %d holds %d, want %d", i/4, f, want+uint32(i/4))
+		w := uint32(0)
+		if want != silent {
+			w = want + uint32(i/4)
+		}
+		if f := binary.LittleEndian.Uint32(got[i:]); f != w {
+			t.Fatalf("frame %d holds %d, want %d", i/4, f, w)
 		}
 	}
+}
+
+// waitLead waits until the pipe holds the current item's silence and nothing of
+// the item before. A small pipe, which the kernel gives a user with many of
+// them, holds only a part of it until somebody reads.
+func waitLead(t *testing.T, e *Engine, id uuid.UUID) {
+	t.Helper()
+	waitFor(t, "the silence before the item", func() bool { return itemWritten(e, id) > 0 })
+}
+
+// readLead reads the silence before an item that replaced one still playing,
+// checks that nothing of the item comes before Back, and calls it.
+func readLead(t *testing.T, e *Engine, id uuid.UUID, r *os.File) {
+	t.Helper()
+	const lead = leadMs * bytesPerMs
+	waitLead(t, e, id)
+	waited := make(chan struct{})
+	go func() { e.AwaitLead(t.Context(), id); close(waited) }()
+	readFrames(t, r, lead/2, silent)
+	select {
+	case <-waited:
+		t.Error("AwaitLead returned with half of the lead unread")
+	case <-time.After(3 * leadCheckEvery):
+	}
+	readFrames(t, r, lead/2, silent)
+	<-waited
+	time.Sleep(3 * leadCheckEvery)
+	if n, _ := fifoBacklog(r); n != 0 {
+		t.Errorf("%d bytes of the item written before the clients were back", n)
+	}
+	e.Back(id)
 }
 
 // Verifies: IR-PLAY-003, FR-AUDIO-017 (FEAT-040.18: next, previous and
@@ -213,11 +252,12 @@ func TestEngineSwitchDropsTheOldBacklog(t *testing.T) {
 	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(second, half), 4096, nil), 5000); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "the new item written", func() bool { return itemWritten(e, id) == int64(half) })
+	r := openReader(t, path)
+	readLead(t, e, id, r)
+	waitFor(t, "the new item written", func() bool { return itemWritten(e, id) == int64(leadMs*bytesPerMs+half) })
 	if p, _ := e.PositionMs(id); p != 5000 {
 		t.Errorf("PositionMs = %d, want 5000 (nothing of the new item read yet)", p)
 	}
-	r := openReader(t, path)
 	if n, _ := fifoBacklog(r); n != half {
 		t.Errorf("backlog = %d, want only the new item's %d bytes", n, half)
 	}
@@ -250,6 +290,7 @@ func TestEnginePauseDropsTheBacklog(t *testing.T) {
 	if _, err := e.Play(id, 1, newFakeStream(pcmFrom(7, 8192), 4096, nil), kept); err != nil {
 		t.Fatal(err)
 	}
+	readLead(t, e, id, r)
 	readFrames(t, r, 8192, 7)
 }
 

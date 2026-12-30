@@ -1,7 +1,28 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
-import { NavigationType, useBlocker, type BlockerFunction } from 'react-router';
+import { NavigationType, useBlocker, type Blocker, type BlockerFunction } from 'react-router';
 import { ConfirmDialog } from './ConfirmDialog';
+
+/**
+ * The two answers to a leave question. The first one counts: the dialog stays for a moment after it, and
+ * React Router throws when a navigation is answered twice.
+ */
+export function useLeaveAnswer(blocker: Blocker): { readonly stay: () => void; readonly leave: (first?: () => void) => void } {
+  const answered = useRef<Blocker | null>(null);
+  const once = (answer: () => void) => {
+    if (answered.current === blocker) return;
+    answered.current = blocker;
+    answer();
+  };
+  return {
+    stay: () => once(() => blocker.reset?.()),
+    leave: (first) =>
+      once(() => {
+        first?.();
+        blocker.proceed?.();
+      }),
+  };
+}
 
 /**
  * Leave guard for unsaved edits (CD4 UD-6, GE-6, Q4). While `isDirty` it registers `beforeunload`
@@ -25,6 +46,7 @@ export function useLeaveGuard(isDirty: boolean, description: string): ReactNode 
     [isDirty],
   );
   const blocker = useBlocker(shouldBlock);
+  const { stay, leave } = useLeaveAnswer(blocker);
 
   useEffect(() => {
     if (!isDirty) {
@@ -51,8 +73,8 @@ export function useLeaveGuard(isDirty: boolean, description: string): ReactNode 
       description={description}
       confirmLabel={intl.formatMessage({ id: 'components.leaveGuard.leave' })}
       cancelLabel={intl.formatMessage({ id: 'components.leaveGuard.stay' })}
-      onCancel={() => blocker.reset()}
-      onConfirm={() => blocker.proceed()}
+      onCancel={stay}
+      onConfirm={() => leave()}
     />
   );
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: motif shared API components
-  version: 1.10.1
+  version: 1.11.0
   description: |
     **State:** 1.0.0 Accepted (D-109) together with `app-api.yaml`, under
     CON-SYS-001. The Client and Node API drafts may add error codes; each
@@ -59,6 +59,10 @@ info:
 
     **1.10.0** (D-261): the extension `x-motif-status`, renamed with the
     product's technical names. No shape changes.
+
+    **1.11.0** (D-279) together with `app-api.yaml` 2.4.0: the error code
+    `spotify_unavailable` (503), and `control_unavailable` covers Spotify
+    sessions too (D-286). Nothing else in 1.10.1 changes.
 
     Shared components referenced by `app-api.yaml`, `client-api.yaml` and
     `node-api.yaml` through `$ref` (ADR 0014). This document defines no paths.
@@ -353,7 +357,7 @@ components:
           description: The current file's duration is not known, so the session cannot move within it (FR-AUDIO-017, D-231).
         - const: control_unavailable
           x-motif-status: 409
-          description: '1.8.0: the phone of a Bluetooth session does not take this control now: it is not connected, or it offers no player (FR-AUDIO-023, D-243). Nothing was sent to it.'
+          description: '1.8.0: the phone of a Bluetooth session does not take this control now: it is not connected, or it offers no player (FR-AUDIO-023, D-243). Nothing was sent to it. 1.11.0: or Spotify does not take or confirm it for a Spotify session; unconfirmed, it may still take effect.'
         - const: stale_track
           x-motif-status: 409
           description: 'Client API, 1.8.0: the cover belongs to a song that is no longer the current one, so it is thrown away (FR-AUDIO-023, D-243).'
@@ -425,6 +429,9 @@ components:
         - const: audio_engine_unavailable
           x-motif-status: 503
           description: '1.5.0: the audio engine is not ready (no `snapserver` of the expected release reachable) or the audio decoder is at its process limit or gives no audio in time (a slow host), so no audio can be handed to it now. Nothing changed; retry after `Retry-After` seconds (CON-AUDIO-001, ADR 0073, D-202).'
+        - const: spotify_unavailable
+          x-motif-status: 503
+          description: '1.11.0: the server does not reach its Spotify receiver service (FR-AUDIO-004, D-279). Nothing changed; retryable.'
         - const: node_timeout
           x-motif-status: 504
           description: A speaker node did not answer within the configured limit, default 5 seconds (NFR-PLAY-002).
@@ -488,7 +495,7 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
     ServiceUnavailable:
-      description: '`database_unavailable` or `audio_engine_unavailable`.'
+      description: '`database_unavailable`, `audio_engine_unavailable` or `spotify_unavailable`.'
       headers:
         Retry-After:
           schema: {type: integer, minimum: 1}

@@ -93,6 +93,10 @@ type services struct {
 	newest      *httpapi.NewestCovers
 	details     *httpapi.QueueDetails
 	media       *httpapi.MediaBridge
+	// The Spotify experiment; nil without spotify.socket.
+	spotify         *httpapi.SpotifyService
+	spotifySessions *httpapi.SpotifySessions
+	spotifyJob      *httpapi.SpotifyJob
 }
 
 // servingSet is the bound listeners with the HTTP servers that serve them, the
@@ -130,6 +134,9 @@ func Run(ctx context.Context, opts Options) error {
 
 	stopMedia := startMedia(ctx, sv.media, logging.Component(opts.Logger, "audio"))
 	defer stopMedia()
+	if sv.spotifySessions != nil {
+		defer sv.spotifySessions.Close() // after the jobs, before the engine
+	}
 	endOldRuntimeSessions(ctx, pool, sv.nodeCaller, sv.runtimeID, logging.Component(opts.Logger, "playback"))
 
 	dataRoot, err := prepareLibraryStorage(ctx, sv, opts)
@@ -311,12 +318,11 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 		Logger: logging.Component(opts.Logger, "playback"),
 	})
 	// No library root may be or lie under a system folder or one of the
-	// server's own folders (audit 2026-12-13 F-11): the speaker logs and the
-	// audio pipeline's FIFOs and decoder socket.
+	// server's own folders (audit 2026-12-13 F-11, ownFolders).
 	sv.libraryOpts = library.Options{
 		Timeout: cfg.Library.CheckTimeout.Std(),
 		Logger:  logging.Component(opts.Logger, "library"),
-		Refused: library.NewRefusedRoots(cfg.SpeakerLogs.Directory, cfg.Audio.FIFODir, filepath.Dir(cfg.Audio.DecoderSocket)),
+		Refused: library.NewRefusedRoots(ownFolders(cfg)...),
 		Probes:  library.NewProbeMemory(),
 		Covers:  library.NewCoverMemory(),
 	}
@@ -350,7 +356,29 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 		Pool: pool, RuntimeID: sv.runtimeID, Caller: sv.nodeCaller, Audio: cfg.Audio, Media: sv.media, PlaybackSessions: sv.sessions,
 		Liveness: liveness, Events: hub, Interval: beat, Logger: logging.Component(opts.Logger, "playback"),
 	})
+	if socket := cfg.Spotify.Socket; socket != "" {
+		log := logging.Component(opts.Logger, "spotify")
+		sv.spotify = httpapi.NewSpotifyService(socket, log)
+		sv.spotifySessions = httpapi.NewSpotifySessions(httpapi.SpotifySessionsOptions{
+			Folder: filepath.Dir(socket), Media: sv.media, PauseLimit: cfg.Spotify.PauseLimit.Std(), Logger: log,
+			OnEnd: func(e httpapi.SpotifySessionEnd) { sv.spotifyJob.Ended(e) },
+		})
+		sv.spotifyJob = httpapi.NewSpotifyJob(httpapi.SpotifyJobOptions{
+			Service: sv.spotify, Sessions: sv.spotifySessions, Queries: queries, Online: liveness.Online, StartWait: sv.offline, Events: hub, Logger: log,
+		})
+	}
 	return sv, nil
+}
+
+// ownFolders are the server's own folders, which no library root may touch: the
+// speaker logs, the audio pipeline's FIFOs and decoder socket and, with the
+// Spotify experiment, the folder it shares with its service.
+func ownFolders(cfg *config.Config) []string {
+	own := []string{cfg.SpeakerLogs.Directory, cfg.Audio.FIFODir, filepath.Dir(cfg.Audio.DecoderSocket)}
+	if cfg.Spotify.Socket != "" {
+		own = append(own, filepath.Dir(cfg.Spotify.Socket))
+	}
+	return own
 }
 
 // startMedia runs the media bridge in the background on a context of its own
@@ -453,6 +481,8 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 			Library:            sv.libraryOpts,
 			NewestCovers:       sv.newest,
 			QueueDetails:       sv.details,
+			Spotify:            sv.spotify,
+			SpotifySessions:    sv.spotifySessions,
 			DataRoot:           dataRoot,
 			Upload:             uploadConfig(cfg.Library),
 			Logger:             logging.Component(opts.Logger, "app-api"),
@@ -503,6 +533,11 @@ func startJobs(jobCtx context.Context, pool *pgxpool.Pool, sv *services, library
 	job(sessionsLog, "session cleanup", func(ctx context.Context) {
 		runSessionCleanup(ctx, db.New(pool), sv.hub, cfg.Auth.SessionCleanupInterval.Std(), time.Now, sessionsLog)
 	})
+	if sv.spotify != nil {
+		// Run supervises itself and keeps trying while the service is away.
+		wg.Go(func() { sv.spotify.Watcher.Run(jobCtx) })
+		job(logging.Component(opts.Logger, "spotify"), "spotify job", sv.spotifyJob.Run)
+	}
 	return func() {
 		wg.Wait()
 		sv.reconciler.Wait()

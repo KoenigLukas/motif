@@ -127,9 +127,11 @@ const AUDIO_NAME = /\.(mp3|flac|m4a|m4b|mp4|wav|ogg|opus|aac)$/i;
 /** The most covers `Library.newestCovers` names (FR-AUDIO-021). */
 const NEWEST_COVERS_LIMIT = 4;
 
-/** Displayed filename order: case-insensitive, the original name as tie-break (browseLibrary). */
+const names = new Intl.Collator('en', { numeric: true, sensitivity: 'accent' });
+
+/** Displayed filename order (`LibrarySort`, ADR 0179): ä beside a, 2 before 10, the original name as tie-break. */
 export function compareNames(a: string, b: string): number {
-  const folded = a.toLowerCase().localeCompare(b.toLowerCase(), 'en');
+  const folded = names.compare(a, b);
   if (folded !== 0) {
     return folded;
   }

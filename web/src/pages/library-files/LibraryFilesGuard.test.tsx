@@ -98,7 +98,7 @@ describe('FEAT-021.14a file page review fixes', { timeout: 30_000 }, () => {
   });
 
   // Verifies: FR-AUDIO-019
-  it('LF-10 counts the folder path in the 192 bytes, and explains a name the server refuses', async () => {
+  it('LF-10 explains a name that is too long, and a name the server refuses', async () => {
     const user = userEvent.setup();
     renderAt(UPLOADS);
     const list = await entryList();
@@ -107,8 +107,8 @@ describe('FEAT-021.14a file page review fixes', { timeout: 30_000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Manage this folder' }));
     await user.click(await screen.findByRole('menuitem', { name: 'New folder' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'New folder' });
-    // "Inbox/" is 6 bytes: 188 characters pass on their own, but not inside Inbox.
-    await user.type(within(dialog).getByLabelText(/Name/), 'a'.repeat(188));
+    await user.click(within(dialog).getByLabelText(/Name/));
+    await user.paste('a'.repeat(256));
     await user.click(within(dialog).getByRole('button', { name: 'Create' }));
     expect(await within(dialog).findByText('This name is too long. Use a shorter name.')).toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText(/Name/));

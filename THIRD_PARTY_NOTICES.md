@@ -7,16 +7,19 @@ motif is licensed under the [Apache License 2.0](LICENSE). The parts below belon
 | Part | Where | Licence |
 |---|---|---|
 | Instrument Sans, by The Instrument Sans Project Authors | `web/src/styles/fonts/` | [SIL Open Font License 1.1](web/src/styles/fonts/OFL-instrument-sans.txt) |
+| Spotify's logo and icon, trademarks of Spotify AB | `web/src/components/spotify/` | Not under an open licence; used only to mark what comes from Spotify, after [Spotify's guidelines](https://developer.spotify.com/documentation/design) |
 | Lucide icons, partly from Feather by Cole Bemis | `web/src/icons/` | [ISC and MIT](web/src/icons/LICENSE) |
 
 ## Programs motif runs
 
-They are separate programs; this repository does not contain them. Snapcast's server and FFmpeg are in motif's audio image, as unchanged Debian packages. **Their source code,** and that of every other Debian package in that image, is attached to each [release](https://github.com/KoenigLukas/motif/releases). The rest comes from Debian, Raspberry Pi OS or Docker Hub when you install.
+They are separate programs; this repository does not contain them. Snapcast's server and FFmpeg are in motif's audio image, PipeWire and WirePlumber in its Spotify image, as unchanged Debian packages. **Their source code,** and that of every other Debian package in the two images, is attached to each [release](https://github.com/KoenigLukas/motif/releases). The rest comes from Debian, Raspberry Pi OS or Docker Hub when you install.
 
 | Program | Used for | Licence |
 |---|---|---|
 | Snapcast 0.31 | Sending the music to the speakers | GPL-3.0-or-later |
 | FFmpeg 7.1, as Debian builds it | Reading music files | GPL-2.0-or-later |
+| PipeWire 1.4 and WirePlumber 0.5 | Sound of the Spotify experiment | MIT, parts of PipeWire LGPL-2.1-or-later |
+| Spotify Soloist | The Spotify experiment. In no part of motif: a server where it is turned on downloads it from Spotify | Closed; [Spotify's terms](https://developer.spotify.com/terms) |
 | PostgreSQL | Database | PostgreSQL License |
 | BlueZ | Bluetooth | GPL-2.0-or-later |
 | BlueALSA | Bluetooth sound | MIT |
@@ -31,6 +34,7 @@ The builds download these. The full licence texts are in the finished parts: in 
 |---|---|
 | github.com/apapsch/go-jsonmerge/v2 | MIT |
 | github.com/brutella/dnssd | MIT |
+| github.com/coder/websocket | ISC |
 | github.com/godbus/dbus/v5 | BSD-2-Clause |
 | github.com/google/uuid | BSD-3-Clause |
 | github.com/jackc/pgpassfile | MIT |

@@ -152,7 +152,8 @@ func errBody(code string) string {
 
 func newClient(t *testing.T, ts *testServer, node *identity.Identity, pin string, onPin func(string) error) *Client {
 	t.Helper()
-	c, err := New(Options{BaseURL: ts.URL, Identity: node, PinnedFingerprint: pin, OnPin: onPin, Timeout: 5 * time.Second})
+	// Long for a host that is many times too slow (BUG-080); a test of the limit sets its own.
+	c, err := New(Options{BaseURL: ts.URL, Identity: node, PinnedFingerprint: pin, OnPin: onPin, Timeout: 30 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -382,6 +383,27 @@ func TestRequestPairingCode(t *testing.T) {
 	ts.handle(reply(201, `{"code":"`+pairCode+`"`))
 	if _, err := c.RequestPairingCode(t.Context()); err == nil || strings.Contains(err.Error(), pairCode) {
 		t.Fatalf("err = %v, want a decode error without the code", err)
+	}
+}
+
+// Verifies: FR-DISC-002 (BUG-166: how long a code is valid comes from the
+// server's clock alone)
+func TestPairingCodeValidity(t *testing.T) {
+	ts := newServer(t, nil)
+	c := newClient(t, ts, newKey(t), ts.fingerprint(), nil)
+	for date, want := range map[string]time.Duration{
+		"Fri, 27 Nov 2026 10:00:00 GMT": 10*time.Minute - time.Second,
+		"Fri, 27 Nov 2026 11:00:00 GMT": 0,
+		"yesterday":                     0,
+	} {
+		ts.handle(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Date", date)
+			reply(201, fmt.Sprintf(`{"code":%q,"expiresAt":"2026-11-27T10:10:00Z"}`, pairCode))(w, r)
+		})
+		got, err := c.RequestPairingCode(t.Context())
+		if err != nil || got.ValidFor != want {
+			t.Errorf("answer of %s: valid for %v, %v, want %v", date, got.ValidFor, err, want)
+		}
 	}
 }
 

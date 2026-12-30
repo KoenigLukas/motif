@@ -1,9 +1,11 @@
-import { useId, useRef } from 'react';
+import { useId, useMemo, useRef, type JSX } from 'react';
 import { useIntl } from 'react-intl';
 import { GridList, GridListItem, ListLayout, Virtualizer } from 'react-aria-components';
-import { shownTitle, type PlaybackSession, type Queue } from '../../api';
-import { CoverImage, ErrorAlert, LevelMeter, Message, Pane, sessionCoverUrl, SkeletonBlock } from '../../components';
+import { shownTitle, type PlaybackSession, type Queue, type QueueItem } from '../../api';
+import { CoverImage, ErrorAlert, LevelMeter, Message, Pane, sessionCoverUrl, SkeletonBlock, SpotifyMark } from '../../components';
+import { listRow, RowContent, RowContents, RowElement } from '../../components/RowContent';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useLatest } from '../../hooks/useTimers';
 import { useSessionLight } from '../../theme';
 import { queueItemErrorText, queueText } from '../playback/fileQueueText';
 import { OriginSymbol } from '../playback/OriginSymbol';
@@ -23,62 +25,77 @@ export const NOW_PANE_QUERY = '(min-width: 1181px)';
 const WINDOWED_FROM = 60;
 const ROW_LAYOUT = { estimatedRowHeight: 56, gap: 4 };
 
+/** The states of a row that decide how it is built. */
+const PLAYABLE = 1;
+
 /** Every song in order, the current one marked; a press plays one. Editing is on Playing, with QueueList. */
 function Songs({ queue, songs, sounds }: { readonly queue: Queue; readonly songs: SessionQueue; readonly sounds: boolean }) {
   const intl = useIntl();
   const boxRef = useRef<HTMLDivElement>(null);
-  const { currentPosition, play } = songs;
+  const { currentPosition } = songs;
   useCurrentRowInView(boxRef, currentPosition);
-  const total = queue.items.length;
+  const { items } = queue;
+  const total = items.length;
+  const canPlay = songs.play !== null || songs.isPending;
+  const play = useLatest(songs.play);
+  const rows = useMemo(
+    () => items.map((item) => listRow(item, canPlay && item.position !== currentPosition ? PLAYABLE : 0)),
+    [items, canPlay, currentPosition],
+  );
+  const errorOf = (item: QueueItem) => (item.error ? queueItemErrorText(intl, item.error) : null);
+  const contentOf = (item: QueueItem) => {
+    const skipped = errorOf(item);
+    return (
+      <>
+        <CoverImage libraryId={item.libraryId} itemId={item.coverItemId} size={40} />
+        <span className={styles.songWords}>
+          <span className={styles.songTitle}>{shownTitle(item.title, item.fileName)}</span>
+          {item.artist ? <span className={styles.songLine}>{item.artist}</span> : null}
+          {skipped ? <span className={styles.songLine}>{skipped}</span> : null}
+        </span>
+        {item.position === currentPosition && sounds ? <LevelMeter className={styles.mark} /> : null}
+      </>
+    );
+  };
+  const attributesOf = (item: QueueItem) => {
+    const current = item.position === currentPosition;
+    const place = { name: shownTitle(item.title, item.fileName), position: item.position + 1, total };
+    const label = current
+      ? intl.formatMessage({ id: 'components.queue.fileLabel' }, { ...place, state: intl.formatMessage({ id: 'components.queue.now' }) })
+      : intl.formatMessage({ id: 'components.queue.playedLabel' }, place);
+    return {
+      'aria-label': [label, errorOf(item)].filter(Boolean).join(', '),
+      'aria-current': current ? ('true' as const) : undefined,
+    };
+  };
   const list = (
-    <GridList
-      aria-label={queueText(intl).QUEUE_HEADING}
-      className={styles.list}
-      // New objects on every render, so no row is served from the collection's cache.
-      items={queue.items.map((item) => ({ ...item }))}
-    >
-      {(item) => {
-        const current = item.position === currentPosition;
-        const name = shownTitle(item.title, item.fileName);
-        const skipped = item.error ? queueItemErrorText(intl, item.error) : null;
-        const place = { name, position: item.position + 1, total };
-        const label = current
-          ? intl.formatMessage({ id: 'components.queue.fileLabel' }, { ...place, state: intl.formatMessage({ id: 'components.queue.now' }) })
-          : intl.formatMessage({ id: 'components.queue.playedLabel' }, place);
-        return (
-          <GridListItem
-            id={item.position}
-            textValue={name}
-            aria-label={[label, skipped].filter(Boolean).join(', ')}
-            className={styles.song}
-            onAction={!current && play ? () => play(item.position) : undefined}
-            // GridListItem filters aria-current.
-            render={(props) => (
-              <div {...(props as React.JSX.IntrinsicElements['div'])} aria-current={current ? 'true' : undefined} />
-            )}
-          >
-            <CoverImage libraryId={item.libraryId} itemId={item.coverItemId} size={40} />
-            <span className={styles.songWords}>
-              <span className={styles.songTitle}>{name}</span>
-              {item.artist ? <span className={styles.songLine}>{item.artist}</span> : null}
-              {skipped ? <span className={styles.songLine}>{skipped}</span> : null}
-            </span>
-            {current && sounds ? <LevelMeter className={styles.mark} /> : null}
-          </GridListItem>
-        );
-      }}
+    <GridList aria-label={queueText(intl).QUEUE_HEADING} className={styles.list} items={rows}>
+      {({ item, state }) => (
+        <GridListItem
+          id={item.position}
+          textValue={shownTitle(item.title, item.fileName)}
+          className={styles.song}
+          onAction={state === PLAYABLE ? () => play.current?.(item.position) : undefined}
+          // GridListItem filters aria-current.
+          render={(props) => <RowElement {...(props as JSX.IntrinsicElements['div'])} item={item} />}
+        >
+          <RowContent item={item} />
+        </GridListItem>
+      )}
     </GridList>
   );
   return (
-    <div ref={boxRef} className={styles.songs} aria-busy={songs.isPending || undefined}>
-      {total >= WINDOWED_FROM ? (
-        <Virtualizer layout={ListLayout} layoutOptions={ROW_LAYOUT}>
-          {list}
-        </Virtualizer>
-      ) : (
-        list
-      )}
-    </div>
+    <RowContents render={contentOf} attributes={attributesOf}>
+      <div ref={boxRef} className={styles.songs} aria-busy={songs.isPending || undefined}>
+        {total >= WINDOWED_FROM ? (
+          <Virtualizer layout={ListLayout} layoutOptions={ROW_LAYOUT}>
+            {list}
+          </Virtualizer>
+        ) : (
+          list
+        )}
+      </div>
+    </RowContents>
   );
 }
 
@@ -108,6 +125,7 @@ function PlaybackPane({ session }: { readonly session: PlaybackSession }) {
         <p className={styles.title}>{words.title}</p>
         {words.line ? <p className={styles.line}>{words.line}</p> : null}
         {words.showsState ? null : <span className={vhStyles.visuallyHidden}>{words.state}</span>}
+        <SpotifyMark session={session} full />
       </div>
       {songs.hasQueue ? (
         <section className={styles.queue} aria-labelledby={headingId}>

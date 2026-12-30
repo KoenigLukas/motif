@@ -194,7 +194,7 @@ export async function openCover(grid: Locator, name: string, by: 'click' | 'tap'
 }
 
 /** Chooses a tool of an open folder from the menu "Manage this folder". While it is arranged, "Done" stands in place of the menu. */
-export async function chooseFolderTool(page: Page, item: 'New folder' | 'Arrange' | 'Reset order' | 'Remove cover image'): Promise<void> {
+export async function chooseFolderTool(page: Page, item: 'Upload folder' | 'New folder' | 'Arrange' | 'Reset order' | 'Remove cover image'): Promise<void> {
   await page.getByRole('button', { name: 'Manage this folder', exact: true }).click();
   await page.getByRole('menu', { name: 'Manage this folder' }).getByRole('menuitem', { name: item, exact: true }).click();
 }

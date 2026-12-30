@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { Button as RacButton } from 'react-aria-components';
 import { useIntl } from 'react-intl';
-import { shownTitle, type PlaybackSession } from '../../api';
-import { EntityIcon, IconButton, Link, Pane, PlaybackProgress, usePlaybackPosition } from '../../components';
+import { receivedAtOf, shownTitle, type PlaybackSession } from '../../api';
+import { EntityIcon, IconButton, Link, Pane, PlaybackProgress, SpotifyMark, usePlaybackPosition } from '../../components';
 import { ChevronDownIcon, PencilIcon, SkipBackIcon, SkipForwardIcon } from '../../icons';
 import { StopButton, StopOutcomeAlert } from '../playback/PlaybackBarStop';
 import { sessionWave } from '../playback/playbackPresentation';
@@ -86,6 +86,7 @@ function SongTime({ session, onSeek }: { readonly session: PlaybackSession; read
   const trackKey = `${session.incarnation}/${file?.currentPosition ?? ''}`;
   const shown = usePlaybackPosition({
     positionMs: file?.mediaPositionMs ?? 0,
+    receivedAt: receivedAtOf(session),
     durationMs: file?.mediaDurationMs,
     playing: session.sourceStatus === 'connected',
     key: trackKey,
@@ -237,6 +238,7 @@ export function PlaceHero({ place, art, lastPlayed, onPlay, onEdit, editRef, chi
             </p>
             {words.line ? <p className={styles.line}>{words.line}</p> : null}
             {words.showsState ? null : <span className={vhStyles.visuallyHidden}>{words.state}</span>}
+            <SpotifyMark session={music} full />
           </Passing>
         ) : state.kind === 'quiet' ? (
           again ? <LastPlayed entry={again} className={styles.last} /> : <p className={styles.line}>{intl.formatMessage({ id: 'rooms.detail.quiet' })}</p>

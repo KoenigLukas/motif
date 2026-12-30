@@ -171,6 +171,9 @@ func (h *Helper) handle(ctx context.Context, conn *net.UnixConn, slots chan stru
 		h.decodeRaw(ctx, conn, f, *req.Raw)
 		return
 	}
+	// ffmpeg loads while ffprobe analyses, and waits before it touches the file.
+	p := h.prepareDecode(ctx, f, req.StartMs)
+	defer p.discard()
 	a, ok := h.probe(ctx, conn, f)
 	if !ok {
 		return
@@ -181,11 +184,11 @@ func (h *Helper) handle(ctx context.Context, conn *net.UnixConn, slots chan stru
 	}
 	var perr *Error
 	if errors.As(CheckProfile(a), &perr) {
-		// The client refuses it too; there is no need to start ffmpeg.
+		// The client refuses it too; the waiting ffmpeg never reads it.
 		h.refuse(conn, perr.Kind, perr.Reason)
 		return
 	}
-	h.decode(ctx, conn, f, req.StartMs)
+	h.decode(ctx, conn, f, p)
 }
 
 // refuse sends a failed trailer.
@@ -234,13 +237,59 @@ func (h *Helper) probe(ctx context.Context, conn *net.UnixConn, f *os.File) (Ana
 	return a, true
 }
 
-// decode runs ffmpeg and streams its output as PCM frames, then the trailer.
-func (h *Helper) decode(ctx context.Context, conn *net.UnixConn, f *os.File, startMs int64) {
-	stderr := &boundedBuffer{max: maxStderr}
-	cmd := h.command(ctx, h.FFmpeg, decodeArgs(startMs), f)
-	cmd.Stderr = stderr
-	out, err := cmd.StdoutPipe()
+// preparedDecode is an ffmpeg that is loaded but waits: its first input is an
+// empty metadata file on standard input (decodeArgs), and ffmpeg opens its
+// inputs in order, so it opens the library file only once the helper closes
+// gate. Loading FFmpeg's libraries takes longer than all else at the start of
+// a file, so ffprobe and ffmpeg do it side by side; the file still reaches
+// ffmpeg only after ffprobe's analysis and the input profile (ADR 0073).
+type preparedDecode struct {
+	cmd    *exec.Cmd
+	out    io.Reader
+	stderr *boundedBuffer
+	gate   *os.File // closing it lets ffmpeg open the file
+	cancel context.CancelFunc
+	err    error // why ffmpeg did not start
+	waited bool
+}
+
+// prepareDecode starts ffmpeg for f from startMs on, up to its gate.
+func (h *Helper) prepareDecode(ctx context.Context, f *os.File, startMs int64) *preparedDecode {
+	ctx, cancel := context.WithCancel(ctx)
+	p := &preparedDecode{stderr: &boundedBuffer{max: maxStderr}, cancel: cancel}
+	wait, gate, err := os.Pipe()
 	if err != nil {
+		p.err = err
+		return p
+	}
+	defer func() { _ = wait.Close() }() // the child has its own
+	p.gate = gate
+	p.cmd = h.command(ctx, h.FFmpeg, decodeArgs(startMs), f)
+	p.cmd.Stdin = wait
+	p.cmd.Stderr = p.stderr
+	if p.out, p.err = p.cmd.StdoutPipe(); p.err == nil {
+		p.err = p.cmd.Start()
+	}
+	return p
+}
+
+// discard kills an ffmpeg whose output was not streamed to its end and
+// releases the rest. The gate closes only after the kill.
+func (p *preparedDecode) discard() {
+	p.cancel()
+	if p.err == nil && !p.waited {
+		_ = p.cmd.Wait()
+	}
+	if p.gate != nil {
+		_ = p.gate.Close()
+	}
+}
+
+// decode lets the prepared ffmpeg read f and streams its output as PCM
+// frames, then the trailer.
+func (h *Helper) decode(ctx context.Context, conn *net.UnixConn, f *os.File, p *preparedDecode) {
+	if p.err != nil {
+		h.logger().Error("ffmpeg did not start", "error", p.err)
 		h.refuse(conn, KindUnreadable, "decoder could not start")
 		return
 	}
@@ -248,12 +297,9 @@ func (h *Helper) decode(ctx context.Context, conn *net.UnixConn, f *os.File, sta
 		h.refuse(conn, KindUnreadable, "read error")
 		return
 	}
-	if err := cmd.Start(); err != nil {
-		h.logger().Error("ffmpeg did not start", "error", err)
-		h.refuse(conn, KindUnreadable, "decoder could not start")
-		return
-	}
-	h.stream(ctx, conn, cmd, out, stderr)
+	_ = p.gate.Close()
+	p.waited = true
+	h.stream(ctx, conn, p.cmd, p.out, p.stderr)
 }
 
 // decodeRaw runs ffmpeg in the raw mode (ADR 0077 point 6): f is the read end
@@ -322,8 +368,11 @@ func (h *Helper) stream(ctx context.Context, conn *net.UnixConn, cmd *exec.Cmd, 
 	if ctx.Err() != nil {
 		return // the client closed or the helper shuts down: nobody reads a trailer
 	}
-	t := trailer{ExitOK: werr == nil}
-	if werr != nil {
+	// ffmpeg takes a read error for the end of the file and exits 0, so its
+	// text decides too: a song cut short is no clean end (ADR 0181).
+	_, cut := readFailure(stderr.String())
+	t := trailer{ExitOK: werr == nil && !cut}
+	if !t.ExitOK {
 		t.Kind, t.Reason = classify(stderr.Bytes(), werr)
 		h.logger().Info("decode failed", "kind", t.Kind, "reason", t.Reason)
 	}
@@ -332,7 +381,7 @@ func (h *Helper) stream(ctx context.Context, conn *net.UnixConn, cmd *exec.Cmd, 
 }
 
 // command builds a child with f as its fd 3, fixed arguments, no shell and
-// no standard input; a cancelled ctx kills it with SIGKILL.
+// no standard input unless the caller sets one; a cancelled ctx kills it with SIGKILL.
 func (h *Helper) command(ctx context.Context, path string, args []string, f *os.File) *exec.Cmd {
 	// The path is the operator's -ffmpeg or -ffprobe flag and the arguments
 	// are fixed (probeArgs, decodeArgs); nothing comes from the peer except
@@ -357,18 +406,20 @@ func probeArgs() []string {
 }
 
 // decodeArgs are ffmpeg's fixed arguments: the first audio stream, as s16le
-// stereo 48 kHz on standard output (NFR-AUDIO-004), from startMs on.
+// stereo 48 kHz on standard output (NFR-AUDIO-004), from startMs on. Input 0
+// is the gate of preparedDecode, an empty metadata file that ends when the
+// file may be read; input 1 is the file.
 //
 // There is deliberately no -xerror: decoding is tolerant, so ffmpeg conceals
 // a damaged frame and plays on. A nonzero exit or a read error still ends the
 // stream with a failed trailer, which the server turns into source_error
 // (FR-AUDIO-017).
 func decodeArgs(startMs int64) []string {
-	args := []string{"-nostdin", "-v", "error"}
+	args := []string{"-nostdin", "-v", "error", "-f", "ffmetadata", "-i", "pipe:0"}
 	if startMs > 0 {
 		args = append(args, "-ss", fmt.Sprintf("%d.%03d", startMs/1000, startMs%1000))
 	}
-	return append(append(args, inputArgs...), "-map", "0:a:0", "-vn",
+	return append(append(args, inputArgs...), "-map", "1:a:0", "-vn",
 		"-f", "s16le", "-ar", strconv.Itoa(SampleRate), "-ac", strconv.Itoa(Channels), "pipe:1")
 }
 
@@ -593,18 +644,29 @@ func parseSeconds(s string) *int64 {
 	return &ms
 }
 
+// readFailure returns the fixed reason when text, a child's standard error,
+// says that the file could not be read on: the disk or the share failed.
+func readFailure(text string) (reason string, failed bool) {
+	switch {
+	case strings.Contains(text, "Input/output error"):
+		return "read error", true
+	case strings.Contains(text, "Stale file handle"), strings.Contains(text, "Transport endpoint is not connected"),
+		strings.Contains(text, "Host is down"), strings.Contains(text, "Connection timed out"):
+		return "share unavailable", true
+	}
+	return "", false
+}
+
 // classify maps a failed child to a kind and a fixed reason. FFmpeg's own
 // text is never passed on: it may name paths (IR-AUDIO-003).
 func classify(stderr []byte, err error) (FailureKind, string) {
 	text := string(stderr)
+	reason, unread := readFailure(text)
 	switch {
 	case strings.Contains(text, "Permission denied"):
 		return KindUnreadable, "permission denied"
-	case strings.Contains(text, "Input/output error"):
-		return KindUnreadable, "read error"
-	case strings.Contains(text, "Stale file handle"), strings.Contains(text, "Transport endpoint is not connected"),
-		strings.Contains(text, "Host is down"), strings.Contains(text, "Connection timed out"):
-		return KindUnreadable, "share unavailable"
+	case unread:
+		return KindUnreadable, reason
 	case strings.Contains(text, "matches no streams"), strings.Contains(text, "does not contain any stream"):
 		return KindUnsupported, "no audio stream"
 	case strings.Contains(text, "Invalid data found"):

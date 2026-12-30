@@ -42,6 +42,9 @@ export const playback = translation<typeof en>()({
   'playback.pairing.timeLeft': 'Verbleibende Zeit zum Verbinden: {remaining} (bis {until}).',
   'playback.pairing.disconnected': 'Handy getrennt.',
   'playback.pairing.disconnectedFor': 'Handy getrennt. Es kann sich noch {remaining} wieder verbinden.',
+  'playback.file.unreachable': 'Die Musik ist gerade nicht erreichbar. Die Wiedergabe geht von selbst weiter, sobald sie zurück ist.',
+  'playback.file.unreachableFor':
+    'Die Musik ist gerade nicht erreichbar. Die Wiedergabe geht von selbst weiter, sobald sie zurück ist, und wartet noch {remaining}.',
   'playback.ended.deadline': 'Es hat sich rechtzeitig kein Handy verbunden, die Wiedergabe wurde beendet.',
   'playback.ended.stopped': 'Die Wiedergabe wurde gestoppt.',
   'playback.ended.ended': 'Diese Wiedergabe ist bereits beendet.',
@@ -50,6 +53,7 @@ export const playback = translation<typeof en>()({
   'playback.ended.fileError': 'Die Wiedergabe wurde beendet, weil ein Song nicht gelesen werden konnte.',
   'playback.ended.sourceError': 'Die Wiedergabe wurde beendet, weil die Quelle ausgefallen ist.',
   'playback.ended.sourceLost': 'Das Handy ist nicht zurückgekommen, die Wiedergabe wurde beendet.',
+  'playback.ended.filesLost': 'Die Musik war zu lange nicht erreichbar, die Wiedergabe wurde beendet.',
 
   // The places of a playback (FEAT-159, PB-10)
   'playback.places.add': '{kind, select, speaker {Lautsprecher {name} hinzufügen} speakerGroup {Lautsprechergruppe {name} hinzufügen} other {{name} hinzufügen}}',
@@ -164,6 +168,7 @@ export const playback = translation<typeof en>()({
 
   // File session
   'playback.file.startingReason': 'Verfügbar, sobald die Wiedergabe gestartet ist.',
+  'playback.file.unreachableReason': 'Verfügbar, sobald die Musik wieder erreichbar ist.',
   'playback.file.checkSpeaker': 'Lautsprecher prüfen',
   'playback.file.refused': 'Der Server hat diese Anfrage abgelehnt.',
   'playback.file.queueFailed': 'Die Warteschlange konnte nicht geladen werden.',
@@ -322,4 +327,7 @@ export const playback = translation<typeof en>()({
   'playback.queue.partSkippedUnreadable': 'Übersprungen: Sie konnte nicht gelesen werden',
   'playback.queue.partSkippedUnsupported': 'Übersprungen: keine unterstützte Audiodatei',
   'playback.queue.partSkippedCorrupt': 'Übersprungen: Die Datei scheint beschädigt zu sein',
+  'playback.session.listenOnSpotify': 'Auf Spotify anhören',
+  'playback.session.freeIfPaused': 'Bleibt es pausiert, wird der Ort um {time} von selbst frei.',
+  'playback.ended.pauseExpired': 'Spotify blieb pausiert, deshalb endete die Wiedergabe und der Ort ist frei.',
 });

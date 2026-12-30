@@ -9,8 +9,8 @@ export interface UploadDropZoneProps {
   /** Files chosen with the button or dropped; `folders` names dropped folders (they are never uploaded). */
   onFiles: (files: File[], folders: string[]) => void;
   /**
-   * Dropped folders, walked (FEAT-022): the folders with their files, or `tooMany` when the drop
-   * has more than `MAX_DROP_FILES` files (then nothing of the drop is passed on but this call).
+   * Dropped or chosen folders, walked: the folders with their songs and covers, or `tooMany` when
+   * there are more than `MAX_DROP_FILES` files (then nothing of the drop is passed on but this call).
    * Without it, a dropped folder is reported to `onFiles` by name as before.
    */
   onFolders?: (walk: DropWalk, droppedNames: string[]) => void;

@@ -104,6 +104,17 @@
 }
 
 /* What the room plays, in full, on its own ground so it reads as no speaker; it opens the playback. */
+.songRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.songRow > .song {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 .song {
   display: flex;
   align-items: center;
@@ -261,4 +272,10 @@
 .cabinet[data-off] [data-speaker-cabinet]::after {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--motif-soft);
+}
+
+/* Spotify's mark, a link of its own above the link that covers the row. */
+.spotify {
+  position: relative;
+  z-index: 1;
 }

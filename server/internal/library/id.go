@@ -22,12 +22,15 @@ import (
 	"encoding/base64"
 	"errors"
 	"strings"
+
+	"github.com/KoenigLukas/motif/server/internal/contract/appapi"
 )
 
-// MaxItemIDLen is the longest item ID of the contract (ItemId,
-// ^[A-Za-z0-9_-]{1,256}$). A relative path of more than 192 bytes has a
-// longer ID and is left out of listings.
-const MaxItemIDLen = 256
+// MaxItemIDLen is the longest item ID of the contract (ItemId). A relative path
+// of more than MaxRelLen bytes has a longer ID and is left out of listings. A
+// saved order keeps the IDs of a folder and an entry in one index row, which
+// PostgreSQL limits to 2,704 bytes (ADR 0180).
+const MaxItemIDLen = appapi.RuleItemIdMaxLength
 
 // Sentinel errors. Wrapped errors carry a reason for the log.
 var (

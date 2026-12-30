@@ -52,7 +52,7 @@ export function nameCheck(intl: IntlShape, value: string, folderPath: readonly s
     return intl.formatMessage({ id: 'libraries.files.nameInvalid' });
   }
   // The server counts the path from the library root, the folders above and the name (E8).
-  if (new TextEncoder().encode([...folderPath, name].join('/')).length > MAX_ENTRY_PATH_BYTES) {
+  if (problem === 'tooLong' || new TextEncoder().encode([...folderPath, name].join('/')).length > MAX_ENTRY_PATH_BYTES) {
     return intl.formatMessage({ id: 'libraries.files.nameTooLong' });
   }
   return null;

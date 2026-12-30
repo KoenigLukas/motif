@@ -46,6 +46,13 @@
   scale: 0.94;
 }
 
+/* A cover from Spotify is neither dimmed nor animated (FR-AUDIO-004). */
+.card.card[data-spotify] {
+  opacity: 1;
+  scale: 1;
+  transition: none;
+}
+
 .cover {
   --cover-size: var(--card);
   --cover-radius: 26px;

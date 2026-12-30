@@ -138,7 +138,8 @@ func (s *appServer) BrowseLibrary(ctx context.Context, req appapi.BrowseLibraryR
 // `supported` of the files probed, the folder's `order` custom whenever a
 // saved order exists.
 func (s *appServer) folderView(ctx context.Context, op string, l db.AudioLibrary, root *library.Root, folderRel string, folderID *string, sort library.Sort) (appapi.LibraryFolder, apiError, bool) {
-	entries, err := root.List(ctx, folderRel)
+	listing, err := root.ListFolder(ctx, folderRel)
+	entries := listing.Entries
 	if err != nil {
 		return appapi.LibraryFolder{}, s.libraryReadFailure(ctx, op, err), false
 	}
@@ -185,7 +186,8 @@ func (s *appServer) folderView(ctx context.Context, op string, l db.AudioLibrary
 	// Covers within their time (FR-AUDIO-021, ADR 0158); a file the probe
 	// found unsupported has none.
 	covers := newListingCoverFinder(root, s.checkTimeout(), s.coverNow)
-	addCovers(ctx, covers, folderRel, entries, &view, func(e library.Entry) bool {
+	covers.keepImage(folderRel, listing.Image, listing.HasImage)
+	addCovers(ctx, s.log, covers, folderRel, entries, &view, func(e library.Entry) bool {
 		p, probedFile := byRel[e.Rel]
 		return probedFile && p.Done && !p.Supported
 	})

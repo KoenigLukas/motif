@@ -180,4 +180,40 @@ describe('uploadLibraryFile', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(onSessionEnded).toHaveBeenCalledWith('unauthenticated');
   });
+
+  // Verifies: FR-AUTH-004, FR-APP-017
+  it('sends the file again when another tab renewed the session under way', async () => {
+    const { requests, createRequest } = setup();
+    const onSessionEnded = vi.fn();
+    const wasRenewedSince = vi.fn(() => Promise.resolve(true));
+    const promise = uploadLibraryFile('lib', undefined, makeFile('a.wav'), { createRequest, onSessionEnded, wasRenewedSince });
+    requests[0]!.respond(401, errorBody('unauthenticated'));
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    requests[1]!.respond(201, STORED);
+    expect((await promise).ok).toBe(true);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  // Verifies: FR-AUTH-004, FR-APP-017 (BUG-168)
+  it('keeps the session when another tab renews it for too long', async () => {
+    const { requests, createRequest } = setup();
+    const onSessionEnded = vi.fn();
+    const wasRenewedSince = () => Promise.reject(new DOMException('Too long', 'TimeoutError'));
+    const promise = uploadLibraryFile('lib', undefined, makeFile('a.wav'), { createRequest, onSessionEnded, wasRenewedSince });
+    requests[0]!.respond(401, errorBody('unauthenticated'));
+    const result = await promise;
+    expect(!result.ok && result.error.kind).toBe('network');
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  // Verifies: FR-APP-017
+  it('leaves the end of the session to the shared renewal and fails like a lost connection', async () => {
+    const { requests, createRequest } = setup();
+    const onSessionEnded = vi.fn();
+    const promise = uploadLibraryFile('lib', undefined, makeFile('a.wav'), { createRequest, onSessionEnded, refresh: () => Promise.resolve(false) });
+    requests[0]!.respond(401, errorBody('access_expired'));
+    const result = await promise;
+    expect(!result.ok && result.error.kind).toBe('network');
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
 });

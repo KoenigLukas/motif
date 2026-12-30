@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { NavigationType, useBlocker, type BlockerFunction } from 'react-router';
-import { ConfirmDialog } from '../../components';
+import { ConfirmDialog, useLeaveAnswer } from '../../components';
 
 /**
  * LF-7: leaving the page while uploads run asks "Uploads are still running. Leave this page and
@@ -35,6 +35,7 @@ export function useUploadLeaveGuard(active: boolean, cancelAll: () => void): Rea
     [active],
   );
   const blocker = useBlocker(shouldBlock);
+  const { stay, leave } = useLeaveAnswer(blocker);
 
   useEffect(() => {
     if (!active) {
@@ -58,11 +59,8 @@ export function useUploadLeaveGuard(active: boolean, cancelAll: () => void): Rea
         description={intl.formatMessage({ id: 'libraries.files.leaveBody' })}
         confirmLabel={intl.formatMessage({ id: 'libraries.files.leaveLeave' })}
         cancelLabel={intl.formatMessage({ id: 'libraries.files.leaveStay' })}
-        onCancel={() => blocker.reset()}
-        onConfirm={() => {
-          cancelAll();
-          blocker.proceed();
-        }}
+        onCancel={stay}
+        onConfirm={() => leave(cancelAll)}
       />
     );
   return dialog;

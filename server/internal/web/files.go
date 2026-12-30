@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -72,6 +73,9 @@ func loadBundleFile(bundle fs.FS, name string) bundleFile {
 	return f
 }
 
+// hashedName matches the files whose name the build makes from their content.
+var hashedName = regexp.MustCompile(`^assets/[^/]+-[\w-]{8}\.\w+$`)
+
 // serve answers a GET or HEAD for the bundle file name. A range request gets
 // the plain file, so its offsets count uncompressed bytes.
 func (b bundleFiles) serve(w http.ResponseWriter, r *http.Request, name string) {
@@ -82,10 +86,14 @@ func (b bundleFiles) serve(w http.ResponseWriter, r *http.Request, name string) 
 	}
 	f := load()
 	h := w.Header()
+	if hashedName.MatchString(name) {
+		// Another content has another name (ADR 0171), so a browser need not ask.
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
 	if f.compressed != nil {
 		h.Set("Vary", "Accept-Encoding")
 	}
-	if f.compressed == nil || r.Header.Get("Range") != "" || strings.HasSuffix(r.URL.Path, "/") || !acceptsGzip(r.Header) {
+	if f.compressed == nil || r.Header.Get("Range") != "" || strings.HasSuffix(r.URL.Path, "/") || !AcceptsGzip(r.Header) {
 		if f.etag != "" {
 			h.Set("ETag", f.etag)
 		}
@@ -99,9 +107,9 @@ func (b bundleFiles) serve(w http.ResponseWriter, r *http.Request, name string) 
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(f.compressed))
 }
 
-// acceptsGzip reports whether the client takes gzip: named (or "*") without a
+// AcceptsGzip reports whether the client takes gzip: named (or "*") without a
 // zero weight. The browsers of the web interface all name it.
-func acceptsGzip(h http.Header) bool {
+func AcceptsGzip(h http.Header) bool {
 	wildcard := false
 	for _, part := range strings.Split(strings.Join(h.Values("Accept-Encoding"), ","), ",") {
 		coding, params, _ := strings.Cut(part, ";")

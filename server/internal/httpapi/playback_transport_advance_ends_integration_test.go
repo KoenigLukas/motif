@@ -193,17 +193,16 @@ func TestNaturalEndRetryWithPostgreSQL(t *testing.T) {
 	f.app.library.Timeout = time.Nanosecond
 	inc := f.incarnation(f.s.ID)
 	f.job.Ended(f.ended(nil))
-	for range 3 {
+	for range 2 {
 		f.pass(time.Second, log)
 	}
-	f.want("unavailable", "connected", 0, 3000)
+	f.want("unavailable", "connected", 0, 2000)
 	if got := f.incarnation(f.s.ID); got != inc {
 		t.Errorf("a failed end changed the incarnation to %d", got)
 	}
 	expect(t, "bert", f.bertSub)
 	f.app.library.Timeout = timeout
 	f.media.set(func(m *fakeMedia) { m.openErr = decoder.ErrBusy })
-	f.pass(time.Second, log)
 	f.pass(time.Second, log)
 	if got := f.read(); got.Incarnation != inc || got.File.LastItemError != nil {
 		t.Errorf("busy: incarnation %d (was %d), lastItemError %+v", got.Incarnation, inc, got.File.LastItemError)

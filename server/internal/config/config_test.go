@@ -69,7 +69,7 @@ func TestLoadValid(t *testing.T) {
 		t.Errorf("absolute key path = %q, want %q", got, want)
 	}
 	if cfg.Mode != ModeProduction || cfg.Database.Port != 5432 || cfg.Database.Name != "motif" ||
-		cfg.Database.SSLMode != "prefer" || cfg.Log.Level != "info" {
+		cfg.Database.SSLMode != "prefer" || cfg.Log.Level != "info" || cfg.Spotify != (Spotify{PauseLimit: Duration(10 * time.Minute)}) {
 		t.Errorf("defaults not applied: %+v", cfg)
 	}
 	// Verifies: FR-OPS-008 (retry window of at least 60 seconds by default)
@@ -116,6 +116,7 @@ func TestEveryKeyHasALegalEnvironmentVariable(t *testing.T) {
 		"nodes.pending_max": "50", "nodes.pending_expiry": "48h",
 		"playback.authority_validity": "20s", "playback.authority_renew_within": "5s",
 		"playback.source_wait": "90s", "playback.reconnect_grace": "45s",
+		"spotify.pause_limit":   "3m",
 		"library.check_timeout": "3s", "library.check_interval": "2m",
 		"library.data_root": "/srv/motif-data", "library.upload_max_file_bytes": "5242880",
 		"library.upload_min_free_bytes": "0", "library.upload_max_concurrent": "2",
@@ -144,7 +145,7 @@ func TestEveryKeyHasALegalEnvironmentVariable(t *testing.T) {
 	}
 	if cfg.PublicOrigin != "https://env.example" || cfg.Database.Port != 1234 || cfg.Database.SSLMode != "require" ||
 		cfg.Database.ConnectRetry.Std() != 90*time.Second || cfg.Log.Level != "debug" || cfg.Listen.ClientAPI != ":3" ||
-		cfg.Database.Host != "/env/database.host" || cfg.Keys.HMACKeyFile != resolved(filepath.Dir(path), "/env/keys.hmac_key_file") {
+		cfg.Spotify != (Spotify{Socket: "/env/spotify.socket", PauseLimit: Duration(3 * time.Minute)}) || cfg.Database.Host != "/env/database.host" || cfg.Keys.HMACKeyFile != resolved(filepath.Dir(path), "/env/keys.hmac_key_file") {
 		t.Errorf("not every override applied: %+v", cfg)
 	}
 	wantAuth := Auth{
@@ -339,6 +340,8 @@ func TestLoadInvalidNamesTheKey(t *testing.T) {
 	}{
 		{name: "unknown key", yaml: validYAML + "  passwrd: x\n", want: []string{"key database.passwrd", "unknown key"}},
 		{name: "unknown section", yaml: validYAML + "extra:\n  a: 1\n", want: []string{"key extra", "unknown key"}},
+		{name: "relative Spotify socket", yaml: validYAML + "spotify:\n  socket: run/service.sock\n", want: []string{"key spotify.socket", "absolute path"}},
+		{name: "Spotify pause of no length", yaml: validYAML + "spotify:\n  pause_limit: 0s\n", want: []string{"key spotify.pause_limit", "between 1s and 1h"}},
 		{name: "duplicate key", yaml: validYAML + "public_origin: https://other\n", want: []string{"key public_origin", "set twice"}},
 		{name: "wrong type", yaml: strings.Replace(validYAML, "host: db.example", "host: db.example\n  port: many", 1), want: []string{"key database.port", "integer"}},
 		{name: "bad duration", yaml: validYAML + "  connect_retry: soon\n", want: []string{"key database.connect_retry", "duration"}},

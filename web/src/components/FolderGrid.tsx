@@ -23,6 +23,11 @@ const measures = (width: number) => (width < NARROW ? { tile: 102, gap: 12 } : {
 const ROW_GAP = 24;
 /** The name in one line and the space above it: an estimate, each row is measured. */
 const NAME_HEIGHT = 30;
+/**
+ * The last grid: its width in which window, and how high its rows were on average down to the last one measured.
+ * With them the next grid puts a tile where it stood before, so a page found again shows the same covers (ADR 0172).
+ */
+let seen = { window: 0, outer: 0, height: 0 };
 
 /**
  * React Aria's grid layout with the columns of the style sheet. The library keeps a gap around the grid
@@ -31,7 +36,10 @@ const NAME_HEIGHT = 30;
  */
 class CoverLayout<T> extends GridLayout<T> {
   override update(context: Parameters<GridLayout<T>['update']>[0]): void {
-    const outer = this.virtualizer?.size.width ?? 0;
+    // The first layout comes before the list has a width. The library keeps the height of its tiles as the estimate
+    // for the next one: tiles without a width would be flat, and a hundred of them would fit into the window.
+    const guess = seen.window === window.innerWidth ? seen.outer : window.innerWidth;
+    const outer = this.virtualizer?.size.width || guess;
     // Without a layout (a test page) the width is not finite: the library's own defaults do.
     if (!Number.isFinite(outer)) {
       super.update(context);
@@ -42,14 +50,24 @@ class CoverLayout<T> extends GridLayout<T> {
     const { tile } = measures(width);
     const columns = Math.max(1, Math.floor((width + gap) / (tile + gap)));
     const side = Math.max(1, Math.floor((width - (columns - 1) * gap) / columns));
+    const tileSize = new Size(side, seen.outer === outer ? seen.height : side + NAME_HEIGHT);
     const layoutOptions: GridLayoutOptions = {
       ...context.layoutOptions,
-      minItemSize: new Size(side, side + NAME_HEIGHT),
-      maxItemSize: new Size(side, side + NAME_HEIGHT),
+      minItemSize: tileSize,
+      maxItemSize: tileSize,
       minSpace: new Size(gap, ROW_GAP),
       maxColumns: columns,
     };
     super.update({ ...context, layoutOptions });
+    // The mean of the rows down to the last one measured: they take as much room next time.
+    let [index, measured] = [0, -1];
+    let end = 0;
+    for (const key of this.virtualizer?.collection.getKeys() ?? []) {
+      const tile = this.getLayoutInfo(key);
+      if (tile && !tile.estimatedSize) [measured, end] = [index, tile.rect.maxY];
+      index += 1;
+    }
+    if (measured >= 0) seen = { window: window.innerWidth, outer, height: end / (Math.floor(measured / columns) + 1) - ROW_GAP };
   }
 }
 

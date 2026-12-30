@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMotifApiClient, type Me, type PendingSpeakerList, type PlaybackSessionList } from './index';
 
 function jsonResponse(status: number, body: unknown, headers?: Record<string, string>): Response {
@@ -345,8 +345,9 @@ describe('createMotifApiClient', () => {
     const res = await api.getMe();
     expect(res.ok).toBe(true);
 
-    expect(localGetSpy).not.toHaveBeenCalled();
-    expect(localSetSpy).not.toHaveBeenCalled();
+    // The one thing kept is when the session was renewed.
+    for (const [key] of localGetSpy.mock.calls) expect(key).toBe('motif.session.renewed.v1');
+    for (const call of localSetSpy.mock.calls) expect(call).toEqual(['motif.session.renewed.v1', expect.stringMatching(/^\d+$/)]);
     expect(localRemoveSpy).not.toHaveBeenCalled();
     expect(cookieGetter).not.toHaveBeenCalled();
     expect(cookieSetter).not.toHaveBeenCalled();
@@ -552,14 +553,13 @@ describe('createMotifApiClient', () => {
     expect(onSessionEnded).toHaveBeenCalledTimes(1);
     expect(onSessionEnded).toHaveBeenCalledWith('unauthenticated');
 
-    // FR-APP-004: a transport failure during silent refresh ends the session locally.
+    // FR-APP-004: without an answer to the silent refresh the session may live on, so it stays (ADR 0173).
     const meDuringRefreshNetErr = await api.getMe();
     expect(meDuringRefreshNetErr.ok).toBe(false);
     if (!meDuringRefreshNetErr.ok) {
       expect(meDuringRefreshNetErr.error.kind).toBe('network');
     }
-    expect(onSessionEnded).toHaveBeenCalledTimes(2);
-    expect(onSessionEnded).toHaveBeenLastCalledWith('refresh_failed');
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -729,6 +729,126 @@ describe('streamEvents', () => {
     if (empty.ok) {
       expect(await readAll(empty.data)).toBe('');
     }
+  });
+});
+
+describe('several tabs renew one session', () => {
+  /** The server's rule of FR-AUTH-004 for one browser: the cookies are shared, and a used credential ends the session. */
+  function browser() {
+    let generation = 0;
+    let isExpired = true;
+    let isOver = false;
+    const refreshes: number[] = [];
+    const held: (() => void)[] = [];
+    const tab = (delay: { readonly answers?: boolean } = {}) =>
+      vi.fn(async (req: Request) => {
+        const sent = generation;
+        const isRefresh = new URL(req.url).pathname === '/api/v1/auth/refresh';
+        if (delay.answers && !isRefresh && refreshes.length === 0) await new Promise<void>((resolve) => held.push(resolve));
+        else await Promise.resolve();
+        if (isRefresh) {
+          refreshes.push(sent);
+          if (sent !== generation) isOver = true;
+          if (isOver) return errorResponse(401, 'unauthenticated', 'Used before');
+          await Promise.resolve();
+          generation += 1;
+          isExpired = false;
+          return new Response(null, { status: 204 });
+        }
+        if (isOver || sent !== generation) return errorResponse(401, 'unauthenticated', 'No session');
+        return isExpired ? errorResponse(401, 'access_expired', 'Expired') : jsonResponse(200, SAMPLE_ME);
+      });
+    return { tab, refreshes, letGo: () => held.splice(0).forEach((resolve) => resolve()) };
+  }
+
+  /** The browser's locks, which the test environment lacks: one holder at a time, in order. */
+  function giveLocks(): void {
+    let last: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, {
+        locks: {
+          value: {
+            request: (_name: string, _options: unknown, task: () => Promise<unknown>) => {
+              const run = last.then(task);
+              last = run.catch(() => undefined);
+              return run;
+            },
+          },
+        },
+      }) as Navigator,
+    );
+  }
+
+  beforeEach(giveLocks);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  // Verifies: FR-AUTH-004, FR-APP-004
+  it('renews once for all tabs whose credential ran out at the same time', async () => {
+    const { tab, refreshes } = browser();
+    const onSessionEnded = vi.fn();
+    const tabs = [0, 1, 2].map(() => createMotifApiClient({ fetch: tab(), onSessionEnded }));
+    const answers = await Promise.all(tabs.map((api) => api.getMe()));
+    expect(answers.map(({ ok }) => ok)).toEqual([true, true, true]);
+    expect(refreshes).toEqual([0]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  // Verifies: FR-AUTH-004, FR-APP-004
+  it('sends a request again whose credential another tab replaced under way', async () => {
+    const { tab, letGo } = browser();
+    const onSessionEnded = vi.fn();
+    const slow = createMotifApiClient({ fetch: tab({ answers: true }), onSessionEnded }).getMe();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect((await createMotifApiClient({ fetch: tab(), onSessionEnded }).getMe()).ok).toBe(true);
+    letGo();
+    expect((await slow).ok).toBe(true);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  // Verifies: FR-AUTH-004, FR-APP-004 (BUG-168: a second renewal would send the credential the first one has used)
+  it('fails a request but keeps the session while the renewal of another tab takes too long', async () => {
+    // The lock is held, and the wait for it is over at once.
+    const waits = vi.fn((_name: string, options: { readonly signal: AbortSignal }) =>
+      Promise.reject(options.signal.reason as Error),
+    );
+    vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: { request: waits } } }) as Navigator);
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new DOMException('Too long', 'TimeoutError')));
+    const { tab, refreshes } = browser();
+    const onSessionEnded = vi.fn();
+    const api = createMotifApiClient({ fetch: tab(), onSessionEnded });
+    window.localStorage.setItem('motif.session.renewing.v1', String(Date.now() - 20_000));
+    const refused = await api.getMe();
+    expect(refused.ok ? null : refused.error.kind).toBe('network');
+    expect(refreshes).toEqual([]);
+    await expect(api.wasRenewedSince(Date.now())).rejects.toThrow('Too long');
+    expect(onSessionEnded).not.toHaveBeenCalled();
+
+    // A tab that sleeps since then holds nobody up.
+    window.localStorage.setItem('motif.session.renewing.v1', String(Date.now() - 131_000));
+    expect((await api.getMe()).ok).toBe(true);
+    expect(refreshes).toEqual([0]);
+    expect(window.localStorage.getItem('motif.session.renewing.v1')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  // Verifies: FR-APP-004
+  it.each([
+    ['the connection is lost', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server is busy', () => Promise.resolve(errorResponse(429, 'rate_limited', 'Later'))],
+    ['the server fails', () => Promise.resolve(errorResponse(500, 'internal_error', 'Broken'))],
+  ])('keeps the session when %s at the renewal', async (_what, renewal) => {
+    const onSessionEnded = vi.fn();
+    const api = createMotifApiClient({
+      fetch: (req: Request) =>
+        new URL(req.url).pathname === '/api/v1/auth/refresh' ? renewal() : Promise.resolve(errorResponse(401, 'access_expired', 'Expired')),
+      onSessionEnded,
+    });
+    expect((await api.getMe()).ok).toBe(false);
+    expect(onSessionEnded).not.toHaveBeenCalled();
   });
 });
 

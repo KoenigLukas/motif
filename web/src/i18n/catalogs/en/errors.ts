@@ -77,7 +77,7 @@ export const errors = {
   'errors.stale_queue_revision.recovery': 'The page reloads; try again.',
   'errors.wrong_source.message': 'That control does not apply to this kind of playback.',
   'errors.seek_unavailable.message': 'This song cannot be moved within, because its length is not known.',
-  'errors.control_unavailable.message': 'The phone does not take this control right now.',
+  'errors.control_unavailable.message': 'The phone or Spotify does not take this control right now.',
   'errors.control_unavailable.recovery': 'Open the music app on the phone and try again.',
   'errors.stale_track.message': 'The song has already changed.',
   'errors.pairing_attempt_expired.message':
@@ -125,6 +125,8 @@ export const errors = {
   'errors.database_unavailable.recovery': 'Wait; the page retries by itself.',
   'errors.audio_engine_unavailable.message': "The audio engine isn't ready yet.",
   'errors.audio_engine_unavailable.recovery': 'Wait a moment and try again.',
+  'errors.spotify_unavailable.message': "The Spotify service isn't ready yet.",
+  'errors.spotify_unavailable.recovery': 'Wait a moment and try again.',
   'errors.node_timeout.message': 'A speaker did not answer in time.',
   'errors.node_timeout.recovery': 'Check that it is online and try again.',
   'errors.phone_no_response.message': 'The phone did not react in time.',

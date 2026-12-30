@@ -185,7 +185,13 @@ export function playbackPlaces(
   const groups = many('groups', 'speakerGroup');
   const loose = read.speakers.filter(({ id }) => !shown.has(id)).map((speaker) => single('speakers', speaker));
   const also = session.members.filter(({ speaker }) => !shown.has(speaker.id)).map(({ speaker }) => single('also', speaker));
-  return [...rooms, ...groups, ...loose, ...also].map((place) => toPlaceRow(place, session, others));
+  const rows = [...rooms, ...groups, ...loose, ...also].map((place) => toPlaceRow(place, session, others));
+  // FR-AUDIO-004: a Spotify session stays where Spotify started it, so only the places it plays in are listed.
+  return session.source.kind === 'spotify'
+    ? rows
+        .filter(({ member, state }) => member !== null || ['in', 'joining', 'failed', 'partly'].includes(state.kind))
+        .map((row) => ({ ...row, action: null, blocked: null }))
+    : rows;
 }
 
 /**

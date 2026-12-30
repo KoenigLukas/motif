@@ -26,6 +26,13 @@
 # is reachable from the Playwright container only; 127.0.0.1:39090 is for
 # debugging from the host. It starts with zero nodes; tests create them.
 
+# Spotify (FEAT-066.11): compose.spotify.yaml and compose.fakespotify.yaml go before
+# this file, so the server runs with the Spotify experiment and a fake Soloist.
+# Tests play the phones through the stack control, at
+#   http://motif-integration-control:8080/spotify/devices   (deploy/fakesoloist/phone.go)
+# A free port on 127.0.0.1 is for debugging from the host (docker port
+# motif-integration-spotify-1). No key is set at the start.
+
 name: motif-integration
 
 services:
@@ -96,6 +103,7 @@ services:
     restart: unless-stopped
     environment:
       MOTIF_CONTROL_PROJECT: motif-integration
+      MOTIF_CONTROL_SPOTIFY_URL: http://spotify:9092
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       # Library fixtures (I6.1): generated at start, changed by /library/* calls.

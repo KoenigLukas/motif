@@ -1,8 +1,9 @@
 import { useIntl } from 'react-intl';
 import { useId, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { searchText } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Button, EmptyState, EntityIcon, ErrorAlert, Link, Message, PageHeader, Pane, SearchField, SkeletonBlock, SkeletonList } from '../../components';
+import { Button, EmptyState, EntityIcon, ErrorAlert, Link, Message, PageHeader, Pane, SearchField, SkeletonBlock, SkeletonList, useKeptQuery } from '../../components';
 import { usePlaySheet } from '../playback/PlaySheet';
 import { NowPane } from '../shared/NowPane';
 import { PlaceCard, type HomePlace } from '../shared/PlaceCard';
@@ -20,7 +21,7 @@ const placeKind = ({ kind }: HomePlace) => kind;
 
 /** Case-insensitive substring match on name and description (RM-3, SG-1). */
 function placeMatches({ name, description }: HomePlace, needle: string): boolean {
-  return [name, description ?? ''].some((text) => text.toLowerCase().includes(needle));
+  return [name, description ?? ''].some((text) => searchText(text).includes(needle));
 }
 
 /** Glass in the shape of the cards to come. */
@@ -53,11 +54,11 @@ export function RoomsPage() {
   };
   // The warning of a deletion whose stop is unconfirmed (RM-11, SG-8) stays until dismissed.
   const [warning, setWarning] = useState(() => state?.roomDeletedWarning ?? state?.speakerGroupDeletedWarning ?? null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKeptQuery();
   const { openPlaySheet, playSheet } = usePlaySheet();
   const { places, loading, failed, stale, retry, refresh, speakers } = useHomePlaces();
 
-  const needle = query.trim().toLowerCase();
+  const needle = searchText(query.trim());
   const shown = useMemo(() => (needle ? places.filter((place) => placeMatches(place, needle)) : places), [places, needle]);
   const { sessionItems, otherItems, memory } = useEntityDeck(shown, sessions, placeKind, me?.id, places);
   if (!me) {

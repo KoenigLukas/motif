@@ -2,10 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, noClient, type ApiResult, type PlaybackSession, type Queue } from '../../api';
 import { apiErrorTexts, type NormalizedApiError } from '../../errors';
+import { useHeldAnswer } from '../../hooks/useHeldAnswer';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useLatest } from '../../hooks/useTimers';
 import { useSession } from '../../session/SessionContext';
 import { conflictBody, queueText } from '../playback/fileQueueText';
+import { queueAt } from '../playback/queueAt';
 import { notConfirmedText } from '../playback/fileSessionText';
 import { playbackAbilities } from '../playback/player/PlaybackBarAbilities';
 import { volumeText } from '../playback/volumeText';
@@ -66,7 +68,7 @@ function pressProblem(intl: IntlShape, error: NormalizedApiError, session: Playb
  */
 export function useSessionQueue(session: PlaybackSession): SessionQueue {
   const intl = useIntl();
-  const { api, shellReads, refreshMe } = useSession();
+  const { api, shellReads, refreshMe, held } = useSession();
   const late = useLateNotice();
   const latest = useLatest(session);
   const sessionId = session.id;
@@ -75,7 +77,12 @@ export function useSessionQueue(session: PlaybackSession): SessionQueue {
   const sessionPosition = session.file?.currentPosition;
   const hasQueue = revision !== undefined;
 
-  const [queue, setQueue] = useState<Queue | null>(null);
+  const [queue, setQueue] = useState<Queue | null>(() => held.queues.get(sessionId) ?? null);
+  const shown = queue && queueAt(queue, session);
+  if (shown !== queue) setQueue(shown);
+  /** What was held is read again once; from then on another song alone needs no read (`queueAt`). */
+  const hasRead = useRef(false);
+  const ask = useHeldAnswer(held.queues.of(sessionId));
   const [error, setError] = useState<NormalizedApiError | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [problem, setProblem] = useState<QueueProblem | null>(null);
@@ -87,24 +94,32 @@ export function useSessionQueue(session: PlaybackSession): SessionQueue {
       return noClient();
     }
     const seq = ++readSeq.current;
+    const turn = ask();
     const result = await callApi(() =>
       api.client.GET('/playback/sessions/{sessionId}/queue', { params: { path: { sessionId } } }),
     );
     if (seq === readSeq.current) {
       if (result.ok) {
-        setQueue(result.data);
+        setQueue(turn.accept(result.data));
         setError(null);
-      } else if (result.error.code !== 'not_found' && result.error.code !== 'session_not_active') {
+        return result;
+      }
+      if (!turn.keepsAfter(result.error)) setQueue(null);
+      if (result.error.code !== 'not_found' && result.error.code !== 'session_not_active') {
         // The end of the playback comes with the shell's own read.
         setError(result.error);
       }
     }
     return result;
-  }, [api, sessionId]);
+  }, [api, sessionId, ask]);
 
+  const isCurrent = shown !== null && shown.queueRevision === revision && shown.currentPosition === sessionPosition;
+  const isCurrentRef = useLatest(isCurrent);
   useEffect(() => {
-    if (hasQueue) void Promise.resolve().then(read);
-  }, [hasQueue, revision, sessionPosition, read]);
+    if (!hasQueue || (hasRead.current && isCurrentRef.current)) return;
+    hasRead.current = true;
+    void Promise.resolve().then(read);
+  }, [hasQueue, revision, sessionPosition, read, isCurrentRef]);
   useLiveRead({
     resourceTypes: ['queue'],
     match: (event) => hasQueue && (event.resourceId === undefined || event.resourceId === sessionId),

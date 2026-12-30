@@ -19,9 +19,11 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/decoder"
 	"github.com/KoenigLukas/motif/server/internal/events"
+	"github.com/KoenigLukas/motif/server/internal/library"
 	"github.com/KoenigLukas/motif/server/internal/playback"
 	"github.com/KoenigLukas/motif/server/internal/store"
 	"github.com/KoenigLukas/motif/server/internal/store/db"
+	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
 
 // The media of file and Bluetooth sessions (FEAT-040, ADR 0073; FEAT-044,
@@ -66,6 +68,12 @@ type SessionMedia interface {
 	// Play makes s the session's current item from startMs on; it owns s
 	// from here, also on an error (playback.Engine.Play).
 	Play(sessionID uuid.UUID, incarnation int64, s playback.PCMStream, startMs int64) (uint64, error)
+	// Following reports whether the audio of another item goes on behind the
+	// session's current one. Unfollow gives that item up; Adopt makes it the
+	// current one once the current one ended (playback.Engine; ADR 0167).
+	Following(sessionID uuid.UUID) bool
+	Unfollow(sessionID uuid.UUID)
+	Adopt(sessionID uuid.UUID, incarnation int64) (token uint64, ok bool)
 	// Pause stops the session's current item and returns its heard position,
 	// which Position keeps returning until the next Play
 	// (playback.Engine.Pause). false: the engine has no such session.
@@ -118,6 +126,9 @@ func (noMedia) Play(_ uuid.UUID, _ int64, s playback.PCMStream, _ int64) (uint64
 	}
 	return 0, errNoMedia
 }
+func (noMedia) Following(uuid.UUID) bool                                             { return false }
+func (noMedia) Unfollow(uuid.UUID)                                                   {}
+func (noMedia) Adopt(uuid.UUID, int64) (uint64, bool)                                { return 0, false }
 func (noMedia) Pause(uuid.UUID) (int64, bool)                                        { return 0, false }
 func (noMedia) Position(uuid.UUID) (int64, bool)                                     { return 0, false }
 func (noMedia) Hold(context.Context, uuid.UUID) (audio.HoldID, error)                { return 0, nil }
@@ -133,10 +144,10 @@ func (noMedia) TestStatus(context.Context, string) (audio.TestStatus, error) {
 }
 func (noMedia) EndTest(context.Context, string) error { return nil }
 
-// itemEndBinder is implemented by a SessionMedia that reports the ends of
-// the items it plays (MediaBridge).
-type itemEndBinder interface {
-	BindItemEnd(func(playback.ItemEnd))
+// itemBinder is implemented by a SessionMedia that reports the ends of the
+// items it plays and asks for the one that follows (MediaBridge).
+type itemBinder interface {
+	BindItems(ended func(playback.ItemEnd), follow func(uuid.UUID, uint64) (playback.PCMStream, bool))
 }
 
 // mediaItemEnd receives the engine's item ends and hands them to the
@@ -290,6 +301,22 @@ func (s *appServer) playItem(ctx context.Context, op string, sid uuid.UUID, inca
 	return nil
 }
 
+// adoptItem makes the item heard since the current one ended the session's
+// current item and remembers its token. When it is gone, the advance that
+// tries again opens the item anew.
+func (s *appServer) adoptItem(ctx context.Context, op string, sid uuid.UUID, incarnation int64) transportAnswer {
+	token, ok := s.media.Adopt(sid, incarnation)
+	if !ok {
+		s.log.LogAttrs(ctx, slog.LevelError, "the audio engine no longer has the item that followed", slog.String("operation", op),
+			slog.String("session_id", sid.String()))
+		return errMediaNotTaken
+	}
+	s.log.LogAttrs(ctx, slog.LevelInfo, "prepared item taken", slog.String("operation", op), slog.String("session_id", sid.String()),
+		slog.Bool("without_silence", true))
+	s.tokens.set(sid, token)
+	return nil
+}
+
 // afterMedia is the context of the store steps a control runs once it
 // changed the media (the engine paused or plays another item): not ended by
 // the request, with a fresh store.QueryTimeout. Ending them early would leave
@@ -333,9 +360,9 @@ func (s *appServer) mediaLost(op string, id pgtype.UUID) {
 
 const opSourceError = "sourceError"
 
-// failSource handles an item end with an error (a decode or read failure in
-// the middle of a file, a FIFO write failure; FR-AUDIO-017, ADR 0073 point
-// 5): under the session lock, for the current token (0: whatever plays),
+// failSource handles an item end that fails the source (a decode failure in
+// the middle of a file, a FIFO write failure; a file that cannot be read on is
+// continueSong's; FR-AUDIO-017, ADR 0073 point 5): under the session lock, for the current token (0: whatever plays),
 // the source becomes source_error with its deadline now, playbackSession
 // changed is published, and the session ends normally (endDue, which the
 // deadline job repeats when it fails here). An end that no longer applies
@@ -404,15 +431,23 @@ func (s *appServer) mediaReady(ctx context.Context, op string) startAnswer {
 // library.check_timeout) is the only one on the decode. The stream it returns is kept for the
 // activation, which hands it to the engine; every other path closes it
 // (firstItem.close). decodeRefusal maps the failures.
+// A stream opened ahead (beginFirstItem) is taken when it is of this file.
 func (s *appServer) openFirstItem(ctx context.Context, fq *fileQueue) (playback.PCMStream, startAnswer) {
-	l := fq.library
+	if stream, answer := fq.ahead.take(fq.items[0].rel); stream != nil || answer != nil {
+		return stream, answer
+	}
+	return s.openForStart(ctx, fq.library, fq.items[0].rel)
+}
+
+// openForStart opens the file at rel of the library for the decoder.
+func (s *appServer) openForStart(ctx context.Context, l db.AudioLibrary, rel string) (playback.PCMStream, startAnswer) {
 	root, err := s.libraryRoot(l.Kind, l.RootPath, l.ExpectedMountSource)
 	if err != nil {
 		s.log.LogAttrs(ctx, slog.LevelInfo, "library root not usable", slog.String("operation", opStart), slog.String("reason", err.Error()))
 		return nil, errLibraryUnavailable
 	}
 	octx, cancel := context.WithTimeout(ctx, s.checkTimeout())
-	f, err := root.OpenFile(octx, fq.items[0].rel)
+	f, err := root.OpenFile(octx, rel)
 	cancel()
 	if err != nil {
 		return nil, s.fileReadFailure(ctx, opStart, err)
@@ -457,6 +492,68 @@ func (s *appServer) decodeRefusal(ctx context.Context, err error) startAnswer {
 	}
 	s.log.LogAttrs(ctx, level, "decoder failed", slog.String("operation", opStart), slog.String("error", err.Error()))
 	return errDecoderFailed
+}
+
+// aheadItem is the file a start will most likely begin with, opened while the
+// rest of its queue is still being looked at (ADR 0171).
+type aheadItem struct {
+	rel    string
+	cancel context.CancelFunc
+	done   chan struct{} // closed once stream and answer are set
+	stream playback.PCMStream
+	answer startAnswer
+}
+
+// beginFirstItem opens the file at rel in the background, after the same probe
+// that comes before every decode. A file that does not pass it is left to the
+// start itself, which skips or refuses it. The caller hands the result to
+// openFirstItem or calls abandon.
+func (s *appServer) beginFirstItem(ctx context.Context, l db.AudioLibrary, root *library.Root, rel string) *aheadItem {
+	ctx, cancel := context.WithCancel(ctx)
+	a := &aheadItem{rel: rel, cancel: cancel, done: make(chan struct{})}
+	go func() {
+		defer close(a.done)
+		_ = supervise.Recover(s.log, "first item of a start", func() error { // a panic leaves it to the start
+			if res, err := checkLibraryFile(ctx, root, rel); err == nil && res.Verdict == library.ProbeSupported {
+				a.stream, a.answer = s.openForStart(ctx, l, rel)
+			}
+			return nil
+		})
+	}()
+	return a
+}
+
+// take waits for the file and returns its stream or refusal; both are nil
+// when another file is wanted or this one was not opened.
+func (a *aheadItem) take(rel string) (playback.PCMStream, startAnswer) {
+	if a == nil {
+		return nil, nil
+	}
+	if a.rel != rel {
+		a.abandon()
+		return nil, nil
+	}
+	<-a.done
+	return a.stream, a.answer
+}
+
+// abandon ends the opening and closes its stream, without waiting for it.
+func (a *aheadItem) abandon() {
+	a.cancel()
+	go func() {
+		<-a.done
+		if a.stream != nil {
+			_ = a.stream.Close()
+		}
+	}()
+}
+
+// abandonUnless abandons ahead unless fq, the queue it was begun for, has it: a
+// refusal or a panic in between leaves no decoder running.
+func abandonUnless(fq *fileQueue, ahead *aheadItem) {
+	if fq == nil || fq.ahead != ahead {
+		ahead.abandon()
+	}
 }
 
 // firstItem holds the decoded first item of a file start from the decisive
@@ -507,7 +604,7 @@ func (s *appServer) startMedia(ctx context.Context, a *admitted, incarnation int
 		return err
 	}
 	if a.file == nil {
-		return nil // Bluetooth: the capture upload plays (client_capture.go)
+		return nil // live sound comes later: client_capture.go, spotify_session.go
 	}
 	// The engine owns the stream from here, also on an error.
 	token, err := s.media.Play(sid, incarnation, a.first.take(), 0)
@@ -528,6 +625,8 @@ func (s *appServer) releaseMedia(ctx context.Context, id pgtype.UUID) {
 	s.next.Forget(sid) // before the drop: it stops the preparation from adding
 	s.ready.drop(sid)
 	s.pauseHolds.take(sid)
+	s.songBreaks.forget(sid)
+	s.fileWaits.forget(sid)
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), store.QueryTimeout)
 	defer cancel()
 	if err := s.media.RemoveSession(rctx, sid); err != nil {

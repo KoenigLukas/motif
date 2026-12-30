@@ -1,4 +1,4 @@
-import { useNow } from '../../hooks/useTimers';
+import { useServerNow } from '../../hooks/useTimers';
 import { useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi } from '../../api';
@@ -208,6 +208,6 @@ function Countdown({
   readonly children: (leftMs: number) => ReactNode;
 }) {
   const end = new Date(expiresAt).getTime();
-  const now = useNow(1000, (now) => end > now);
+  const now = useServerNow(1000, (now) => end > now);
   return <>{children(end - now)}</>;
 }

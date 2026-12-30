@@ -9,7 +9,7 @@ vars:
   # Licenses allowed for code linked into shipped binaries (ADR 0018).
   ALLOWED_LICENSES: Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,MPL-2.0
   # Programs shipped in releases. node-sim is test infrastructure and never shipped.
-  SHIPPED: ./cmd/motif-server/... ./cmd/motif-decoder/...
+  SHIPPED: ./cmd/motif-server/... ./cmd/motif-decoder/... ./cmd/motif-spotify/...
   # Compose files (ADR 0009, ADR 0021, ADR 0025). Project names come from the files.
   COMPOSE_BASE: -f deploy/compose/compose.yaml
   DEV_COMPOSE: docker compose {{.COMPOSE_BASE}} -f deploy/compose/compose.dev.yaml
@@ -22,7 +22,7 @@ vars:
   STAGING_SETTING: >-
     staging_setting() { eval "v=\${$1:-}"; [ -n "$v" ] || v=$(sed -n "s/^[[:space:]]*\(export[[:space:]][[:space:]]*\)\{0,1\}$1[[:space:]]*=//p" .staging/env | tail -n 1 | tr -d "\r\"'" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'); printf '%s' "$v"; }
   # Integration stack (docs/integration.md, I0.1): own project, files and folder.
-  INTEGRATION_COMPOSE: docker compose -p motif-integration {{.COMPOSE_BASE}} -f deploy/compose/compose.integration.yaml
+  INTEGRATION_COMPOSE: docker compose -p motif-integration {{.COMPOSE_BASE}} -f deploy/compose/compose.spotify.yaml -f deploy/compose/compose.fakespotify.yaml -f deploy/compose/compose.integration.yaml
   # A built web bundle to embed. Empty: the bundle is built from this checkout
   # in the web toolchain container (web/dist). CI builds it in its own step and
   # passes it: `task integration:up WEB_DIST=<folder>`.
@@ -289,6 +289,23 @@ tasks:
     cmds:
       - docker buildx build --platform linux/{{ARCH}} -f deploy/receiver.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.RECEIVER_IMAGE}} .
 
+  image:spotify:
+    desc: Build the Spotify image (motif-spotify, built in the image, with PipeWire and WirePlumber for Spotify Soloist, FEAT-066, ADR 0168) for the host architecture and load it as motif-spotify:local. Soloist itself is not in it, because Spotify forbids redistributing it
+    cmds:
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/spotify.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t motif-spotify:local .
+
+  build:fakesoloist:
+    desc: Build the fake of Spotify Soloist (deploy/fakesoloist, test infrastructure, never shipped) for the host's Linux architecture into dist/fakesoloist/, which the test stacks mount into motif-spotify:local
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: "{{ARCH}}"
+    cmds:
+      # Renamed into place: another stack of this checkout may be starting it.
+      - go build -trimpath -ldflags "-s -w" -o dist/fakesoloist/soloist.new ./deploy/fakesoloist
+      - mv -f dist/fakesoloist/soloist.new dist/fakesoloist/soloist
+      - install -m 0644 e2e/testdata/spotify/soloist.json dist/fakesoloist/soloist.json
+
   fixtures:tones:
     desc: Regenerate the WAV and FLAC tone fixtures of the sound test (the MP3, M4A, Ogg and Opus ones come from ffmpeg, see deploy/library-fixture/tones/README.md)
     cmds:
@@ -349,9 +366,10 @@ tasks:
       - task: image:host
       - task: image:audio
       - task: image:node-sim
+      - task: image:spotify
 
   images:race:
-    desc: Build the server, audio and node-sim images of the end-to-end tests with the race detector on, for the host architecture, and load them as motif-server:race, motif-audio:race and motif-node-sim:race; the development binary goes to dist/race/dev. For test:e2e RACE=1 (FEAT-139); never shipped
+    desc: Build the server, audio, node-sim and Spotify images of the end-to-end tests with the race detector on, for the host architecture, and load them as motif-server:race, motif-audio:race, motif-node-sim:race and motif-spotify:race; the development binary goes to dist/race/dev. For test:e2e RACE=1 (FEAT-139); never shipped
     vars:
       # Linked statically, so the images keep the distroless base without a C library; netgo and
       # osusergo keep the pure Go resolver and user lookup of the cgo-free release build.
@@ -368,6 +386,7 @@ tasks:
       - docker buildx build --platform linux/{{ARCH}} -f deploy/Dockerfile {{.BUILD_ARGS}} --build-arg BINARY_DIR=dist/race --load -t motif-server:race .
       - docker buildx build --platform linux/{{ARCH}} -f deploy/audio.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --build-arg RACE=1 --load -t motif-audio:race .
       - docker buildx build --platform linux/{{ARCH}} -f deploy/node-sim.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --build-arg BINARY_DIR=dist/race/node-sim --load -t motif-node-sim:race .
+      - docker buildx build --platform linux/{{ARCH}} -f deploy/spotify.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --build-arg RACE=1 --load -t motif-spotify:race .
 
   dev:init:
     desc: Write the development secrets (certificates, HMAC key, database password, each marked as development-only, plus the DEVELOPMENT-ONLY marker) into .dev/, idempotent; extra arguments after --, for example -ip 192.168.1.20
@@ -557,6 +576,8 @@ tasks:
       - task: image:node-sim
       - task: image:audio
       - task: image:receiver
+      - task: image:spotify
+      - task: build:fakesoloist
 
   integration:down:
     desc: Remove the integration stack - containers, volumes and the network motif-integration - and server/.integration/
@@ -573,15 +594,32 @@ tasks:
       MOTIF_E2E_IMAGE_TAG: '{{if eq .RACE "1"}}race{{else}}local{{end}}'
       MOTIF_DEV_BINARY_DIR: '{{if eq .RACE "1"}}dist/race/dev{{else}}dist/dev{{end}}'
     cmds:
-      - '{{.BUILD_LOCK}} go tool task {{if eq .RACE "1"}}images:race{{else}}images:e2e{{end}} image:receiver WEB_DIST="{{.WEB_DIST}}" VERSION="{{.VERSION}}"'
+      - '{{.BUILD_LOCK}} go tool task {{if eq .RACE "1"}}images:race{{else}}images:e2e{{end}} image:receiver build:fakesoloist WEB_DIST="{{.WEB_DIST}}" VERSION="{{.VERSION}}"'
       - go test -tags e2e -parallel {{.PARALLEL | default "$((($(nproc)+1)/2))"}} -count={{.COUNT | default "1"}} -timeout {{.TIMEOUT | default "20m"}} {{.TEST_FLAGS}} -v {{if .RUN}}-run '{{.RUN}}' {{end}}./e2e/...
 
-  test:install:
-    desc: The install test (FEAT-004) - the real install.sh on a machine of its own (a privileged container with its own Docker daemon) with the real speaker agent on it and on a second device; nothing is published on this host. The machine gets images built here; FULL=1 builds them on the machine as a user does and prints time, memory and disk. Heavy - run it under scripts/heavy-lock.sh, one at a time (needs Docker)
+  test:spotify:
+    desc: The contact test of Spotify Soloist, the pipe sinks and the Spotify service (FEAT-066) alone, without the images of test:e2e. MOTIF_SOLOIST_DIR=<folder> is the Docker host's folder with the downloaded binary `soloist`; without it the tests skip. MOTIF_SOLOIST_DOWNLOAD=1 also runs the test that downloads Soloist from Spotify and starts it; nothing else downloads anything. Run it under scripts/heavy-lock.sh (needs Docker)
+    env:
+      MOTIF_SOLOIST_DIR: '{{.MOTIF_SOLOIST_DIR}}'
+      MOTIF_SOLOIST_DOWNLOAD: '{{.MOTIF_SOLOIST_DOWNLOAD}}'
+    cmds:
+      - task: image:spotify
+      - go test -tags e2e -parallel 1 -count=1 -timeout 10m -v -run '^TestSpotify' ./e2e/...
+
+  bundle:spotify-test:
+    desc: Build a test version with the Spotify experiment as one file for the owner's Raspberry Pi (FEAT-066) - dist/motif-<version>-spotify-test...-arm64.tar with the server, audio and spotify images, install.sh and the guide deploy/install/spotify-test.md, from the committed checkout. It refuses to contain Spotify Soloist and is never published. BUNDLE_ARCH=amd64 builds it for x86_64. Heavy - run it under scripts/heavy-lock.sh (needs Docker)
     env:
       WEB_DIST: "{{.WEB_DIST}}"
     cmds:
-      - bash tools/install-test/run.sh {{if .FULL}}--full{{end}}
+      - sh deploy/install/spotify-test-bundle.sh build {{.BUNDLE_ARCH | default "arm64"}}
+
+  test:install:
+    desc: The install test (FEAT-004) - the real install.sh on a machine of its own (a privileged container with its own Docker daemon) with the real speaker agent on it and on a second device; nothing is published on this host. The machine gets images built here; FULL=1 builds them on the machine as a user does and prints time, memory and disk. SPOTIFY=1 tests only the Spotify experiment (FEAT-066) - install.sh --spotify and --no-spotify, then a test bundle over the main this branch holds (BASE=<commit> takes another version) and back. Heavy - run it under scripts/heavy-lock.sh, one at a time (needs Docker)
+    env:
+      WEB_DIST: "{{.WEB_DIST}}"
+      BASE: "{{.BASE}}"
+    cmds:
+      - bash tools/install-test/run.sh {{if .FULL}}--full{{end}}{{if .SPOTIFY}}--spotify{{end}}
 
   load:run:
     desc: The load run of FEAT-047 - the stack at the D-083 scale (32 speakers, 8 sessions, 20 accounts, software receivers; Compose project motif-load, 127.0.0.1:28444) sampled every 10 s for DURATION (default 30m), output in .load/<UTC stamp>/ (summary.md, summary.json, samples.csv, receivers.csv, events.jsonl, env.json); SESSIONS steps the load down (default 8), FLOOD=1 adds the flood phase (100 random-ID snapclients and 500 idle connections on 1704) for FLOOD_DURATION (default 10m). Exit 0 only when every target passes; the stack is removed at the end. Heavy - run it under scripts/heavy-lock.sh (needs Docker)

@@ -3,7 +3,7 @@ import { wavBytes } from './audioFixtures';
 import { settle } from './axe';
 import { expect, test } from './driver/fixtures';
 import type { Driver, TestUser } from './driver/types';
-import { fieldByLabel } from './helpers';
+import { fieldByLabel, LAYOUT_TIMEOUT_MS } from './helpers';
 import { callMock } from './live';
 import { playSheet, startWithBluetooth } from './playbackHelpers';
 import {
@@ -353,10 +353,11 @@ test.describe('A room and what stands on its page', () => {
     const confirmation = openDialog(page, `Delete room ${attic.name}?`);
     await expect(openDialog(page, 'Edit details')).toHaveCount(0);
     await confirmation.getByRole('button', { name: 'Delete room' }).click();
+    // First of all: a toast is gone after six seconds, which a slow host needs for the rest.
+    await expectToast(page, `Room ${attic.name} deleted.`);
     await expect(page).toHaveURL(/\/rooms$/);
     await expect(mainHeading(page)).toHaveText('Home');
     await expect(mainHeading(page)).toBeFocused();
-    await expectToast(page, `Room ${attic.name} deleted.`);
     await expect(placeCard(page, attic.name)).toHaveCount(0);
   });
 
@@ -389,7 +390,7 @@ test.describe('A room and what stands on its page', () => {
           };
         });
         expect(found).toEqual({ outside: [], small: [], overlaps: [], cut: 0, page: 0 });
-      }, `at ${width} px`).toPass({ timeout: 5_000 });
+      }, `at ${width} px`).toPass({ timeout: LAYOUT_TIMEOUT_MS });
     }
   });
 
@@ -414,7 +415,7 @@ test.describe('A room and what stands on its page', () => {
         expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(volumeBox.y);
         expect(playBox.x + playBox.width).toBeLessThanOrEqual(frame.x + frame.width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-      }, `at ${width} px`).toPass({ timeout: 5_000 });
+      }, `at ${width} px`).toPass({ timeout: LAYOUT_TIMEOUT_MS });
     }
   });
 

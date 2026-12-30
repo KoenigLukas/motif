@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLatest, useNow, useRateLimitCountdown, useSlow, type RateLimit } from './useTimers';
+import { noteServerTime } from '../api';
+import { useLatest, useServerNow, useRateLimitCountdown, useSlow, type RateLimit } from './useTimers';
 
 describe('timer hooks', () => {
   beforeEach(() => {
@@ -38,8 +39,9 @@ describe('timer hooks', () => {
     expect(result.current).toBe(false);
   });
 
-  it('useNow ticks at its interval while active and stops when inactive', () => {
-    const { result, rerender } = renderHook(({ active }) => useNow(1000, active), { initialProps: { active: true } });
+  // Verifies: FR-AUDIO-002
+  it('useServerNow ticks at its interval while active and stops when inactive', () => {
+    const { result, rerender } = renderHook(({ active }) => useServerNow(1000, active), { initialProps: { active: true } });
     const first = result.current;
     act(() => vi.advanceTimersByTime(2000));
     expect(result.current).toBe(first + 2000);
@@ -48,9 +50,22 @@ describe('timer hooks', () => {
     expect(result.current).toBe(first + 2000);
   });
 
-  it('useNow stops at a deadline when active is a function of the reading', () => {
+  // Verifies: FR-AUDIO-002 (the deadlines are times of the server's clock)
+  it('useServerNow follows the server on a device whose clock is an hour ahead', () => {
+    const answerNow = (ago: number) => new Response(null, { headers: { Date: new Date(Date.now() - ago).toUTCString() } });
+    noteServerTime(answerNow(3_600_000), Date.now());
+    const { result } = renderHook(() => useServerNow(1000));
+    act(() => vi.advanceTimersByTime(2000));
+    expect(Math.abs(result.current - (Date.now() - 3_600_000))).toBeLessThan(1000);
+    noteServerTime(answerNow(0), Date.now());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(result.current).toBe(Date.now());
+  });
+
+  // Verifies: FR-AUDIO-002
+  it('useServerNow stops at a deadline when active is a function of the reading', () => {
     const end = Date.now() + 2500;
-    const { result } = renderHook(() => useNow(1000, (now) => end > now));
+    const { result } = renderHook(() => useServerNow(1000, (now) => end > now));
     for (let second = 0; second < 10; second += 1) {
       act(() => vi.advanceTimersByTime(1000));
     }

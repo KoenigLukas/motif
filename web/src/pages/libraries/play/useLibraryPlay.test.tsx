@@ -256,7 +256,7 @@ describe('useLibraryPlay', { timeout: 30_000 }, () => {
     let isLooking = false;
     server.use(
       http.post('*/playback/sessions', () => {
-        if (wentThrough) controls.startRoomPlayback(MOCK_IDS.atticRoom);
+        if (wentThrough) controls.startRoomPlayback(MOCK_IDS.atticRoom, 'file');
         isLooking = true;
         return HttpResponse.error();
       }),
@@ -420,7 +420,7 @@ describe('useLibraryPlay', { timeout: 30_000 }, () => {
     let isSilent = false;
     server.use(
       http.post('*/playback/sessions', () => {
-        controls.startRoomPlayback(MOCK_IDS.atticRoom);
+        controls.startRoomPlayback(MOCK_IDS.atticRoom, 'file');
         isSilent = true;
         return HttpResponse.error();
       }),
@@ -465,13 +465,28 @@ describe('useLibraryPlay', { timeout: 30_000 }, () => {
     };
   }
 
+  // Verifies: FR-PLAY-007
+  it('does not take a Spotify session, which nobody started, for the unanswered start', async () => {
+    const user = await open('Attic');
+    server.use(
+      http.post('*/playback/sessions', () => {
+        const id = controls.startRoomPlayback(MOCK_IDS.atticRoom, 'file');
+        store.playback.find(id)!.source = { kind: 'spotify', displayName: 'Attic' };
+        return HttpResponse.error();
+      }),
+    );
+    await press(user, 'Play Rock in Attic');
+    expect(await screen.findByRole('alertdialog', { name: 'Rock did not start.' }, WAIT)).toBeInTheDocument();
+    expect(screen.queryByText('Playing Rock in Attic.')).toBeNull();
+  });
+
   // Verifies: FR-APP-006, FR-APP-017
   it('looks for an unanswered start also after the user has left the page, and tells only its end', async () => {
     const { letGo } = await startHeld();
     await act(() => testRouter().navigate('/elsewhere'));
     await screen.findByTestId(ELSEWHERE_TEST_ID);
     await letGo(() => {
-      controls.startRoomPlayback(MOCK_IDS.atticRoom);
+      controls.startRoomPlayback(MOCK_IDS.atticRoom, 'file');
       return HttpResponse.error();
     });
     expect(await screen.findByText('Playing Rock in Attic.', {}, WAIT)).toBeInTheDocument();

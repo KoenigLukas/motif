@@ -69,9 +69,11 @@ func decodeFrom(ctx context.Context, c *decoder.Client, path string, startMs int
 	return s.Analysis(), int(n), end
 }
 
-// Verifies: FR-AUDIO-017
-func TestDecoderStartOffsetEachFormat(t *testing.T) {
-	t.Parallel()
+// startDecoder runs the motif-decoder of the motif-audio image with the given
+// ffprobe, and returns its container, the folder it shares with this test and
+// its socket there.
+func startDecoder(t *testing.T, ffprobe string) (name, dir, sock string) {
+	t.Helper()
 	// The folder is under TMPDIR, which the toolchain mounts at the engine's own path.
 	dir, err := os.MkdirTemp("", "decoder-contact-")
 	if err != nil {
@@ -81,18 +83,28 @@ func TestDecoderStartOffsetEachFormat(t *testing.T) {
 	if err := os.Chmod(dir, 0o777); err != nil { // #nosec G302 -- the decoder's user 65532 must create the socket.
 		t.Fatal(err)
 	}
-	name := "motif-decoder-contact-" + filepath.Base(dir)
+	name = "motif-decoder-contact-" + filepath.Base(dir)
 	docker(t, "run", "-d", "--name", name, "--network", "none", "--read-only", "--cap-drop", "ALL",
 		"--security-opt", "no-new-privileges:true", "-v", dir+":/run/motif-audio", audioImage,
-		"motif-decoder", "-socket=/run/motif-audio/decoder.sock", "-ffmpeg=/usr/bin/ffmpeg", "-ffprobe=/usr/bin/ffprobe", "-max-procs=4")
+		"motif-decoder", "-socket=/run/motif-audio/decoder.sock", "-ffmpeg=/usr/bin/ffmpeg", "-ffprobe="+ffprobe, "-max-procs=4")
 	t.Cleanup(func() {
 		failOnRaces(t, name, name)
 		_ = exec.Command("docker", "rm", "-f", "-v", name).Run() // #nosec G204 -- a name of this test; t.Context() has ended here.
 	})
-	sock := filepath.Join(dir, "decoder.sock")
+	sock = filepath.Join(dir, "decoder.sock")
 	waitFor(t, 20*time.Second, "the decoder socket", func() bool { _, err := os.Stat(sock); return err == nil })
+	return name, dir, sock
+}
 
-	c := &decoder.Client{SocketPath: sock, FirstPCMTimeout: 15 * time.Second, IdleTimeout: 15 * time.Second}
+func decoderClient(sock string) *decoder.Client {
+	return &decoder.Client{SocketPath: sock, FirstPCMTimeout: 15 * time.Second, IdleTimeout: 15 * time.Second}
+}
+
+// Verifies: FR-AUDIO-017
+func TestDecoderStartOffsetEachFormat(t *testing.T) {
+	t.Parallel()
+	_, _, sock := startDecoder(t, "/usr/bin/ffprobe")
+	c := decoderClient(sock)
 	var got []offsetResult
 	for _, tf := range toneFiles {
 		path := filepath.Join(serverDir(t), "deploy", "library-fixture", "tones", tf.file)

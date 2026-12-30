@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
-import { shownTitle, type PlaybackSession } from '../api';
-import { IconButton, Link, PlaybackProgress, usePlaybackPosition } from '../components';
+import { receivedAtOf, shownTitle, type PlaybackSession } from '../api';
+import { IconButton, Link, PlaybackProgress, SpotifyMark, usePlaybackPosition } from '../components';
 import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from '../icons';
 import { OriginSymbol } from '../pages/playback/OriginSymbol';
 import {
@@ -142,6 +142,7 @@ function Progress({
   const trackKey = `${session.incarnation}/${file?.currentPosition ?? ''}`;
   const shown = usePlaybackPosition({
     positionMs: file?.mediaPositionMs ?? 0,
+    receivedAt: receivedAtOf(session),
     durationMs: file?.mediaDurationMs,
     playing: session.sourceStatus === 'connected',
     key: trackKey,
@@ -239,7 +240,14 @@ export function PlaybackBarSession({
         data-has-transport={hasTransport || undefined}
         data-has-progress={can.position || undefined}
       >
-        <Song session={session} name={name} />
+        {session.source.kind === 'spotify' ? (
+          <div className={styles.songBox}>
+            <Song session={session} name={name} />
+            <SpotifyMark session={session} />
+          </div>
+        ) : (
+          <Song session={session} name={name} />
+        )}
         {hasTransport || hasStop ? (
           <Transport session={session} name={name} can={can} control={control}>
             {/* Behind the other keys, never beside the volume (D-266). */}

@@ -3,6 +3,7 @@ import { gotoMocked, submitSignIn } from '../helpers';
 import { callMock } from '../live';
 import type {
   Driver,
+  FakeSpotify,
   DriverRole,
   LibraryControls,
   LibraryEntryView,
@@ -87,6 +88,10 @@ async function mintInPage(
 export class MockDriver implements Driver {
   readonly kind = 'mock' as const;
   readonly stack = NO_STACK;
+  fakeSpotify(): FakeSpotify {
+    return unsupported('fakeSpotify');
+  }
+
   readonly libraryControls: LibraryControls = {
     removeFile: () => unsupported('libraryControls.removeFile'),
     hideRoot: () => unsupported('libraryControls.hideRoot'),

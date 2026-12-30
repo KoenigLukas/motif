@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useIntl } from 'react-intl';
 import type { ApiResult, PlaybackSession } from '../../api';
-import { Button, EntityIcon, Link, Pane, useToast } from '../../components';
+import { Button, EntityIcon, Link, Pane, SpotifyMark, useToast } from '../../components';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
 import type { RefreshResult } from '../../hooks/useResource';
 import { useSession } from '../../session/SessionContext';
@@ -111,6 +111,7 @@ function SongWords({ session }: { readonly session: PlaybackSession }) {
       <p className={styles.title}>{title}</p>
       {line ? <p className={styles.line}>{line}</p> : null}
       {showsState ? null : <span className={vhStyles.visuallyHidden}>{state}</span>}
+      <SpotifyMark session={session} className={styles.spotify} />
     </>
   );
 }

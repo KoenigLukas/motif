@@ -235,6 +235,12 @@ type SpeakerPosition struct {
 	Y         int32
 }
 
+type SpotifyTarget struct {
+	ID        pgtype.UUID
+	SpeakerID pgtype.UUID
+	RoomID    pgtype.UUID
+}
+
 type User struct {
 	ID            pgtype.UUID
 	Username      string

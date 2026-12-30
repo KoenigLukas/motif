@@ -1,5 +1,6 @@
 // The title and artist reader (ADR 0096, FR-APP-016): an own bounded reader
-// over the probe buffer only. It reuses the block, frame and box walkers of
+// over the probe buffer, with a few more reads for tags that lie behind it
+// (ADR 0178). It reuses the block, frame and box walkers of
 // the picture locator (picture.go) and the Ogg page parser (duration.go).
 
 package library
@@ -7,6 +8,7 @@ package library
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"io"
 	"math"
 	"strings"
@@ -23,16 +25,20 @@ const (
 	// maxLength every title and artist of app-api.yaml shares.
 	MaxTagRunes = appapi.RuleLibraryEntryTitleMaxLength
 	// maxTagScanBytes bounds the header reads of one tag scan; all of them
-	// come from the probe buffer in memory.
+	// come from the pieces in memory.
 	maxTagScanBytes = 4 * ProbeWindow
-	// pastWindow is the limit the walkers get: the probe buffer is the start
-	// of a longer file, so a tag, block or box may run past its end and is
-	// read as far as it lies in the buffer.
+	// maxTagPieces is the most pieces of ProbeWindow bytes one tag scan reads
+	// from the file behind the probe buffer (ADR 0178). A song needs one or
+	// two: the index at the end of an M4A file, and what follows a long table
+	// in it.
+	maxTagPieces = 4
+	// pastWindow is the limit the walkers get: what can be read may be only the
+	// start of a longer file, so a tag, block or box may run past its end and
+	// is read as far as it goes.
 	pastWindow = math.MaxInt64
 )
 
-// Tags are the title and artist a file names in the tags inside its probe
-// window. Each is valid UTF-8 without control characters, trimmed and at
+// Tags are the title and artist a file names in its tags. Each is valid UTF-8 without control characters, trimmed and at
 // most MaxTagRunes characters; empty means absent.
 type Tags struct {
 	Title  string
@@ -42,27 +48,107 @@ type Tags struct {
 // complete reports whether both values are found.
 func (t Tags) complete() bool { return t.Title != "" && t.Artist != "" }
 
-// readTags reads the tags of b, the probe buffer of one file. A malformed or
-// truncated structure gives no value, never an error.
-func readTags(b []byte) Tags { return tagsIn(bytes.NewReader(b), b) }
+// readTags reads the tags of b, the probe buffer of one file. whole is that file
+// when it goes on behind b and may be read further, else nil. A malformed or
+// truncated structure gives no value, never an error; the error is that of
+// reading whole.
+func readTags(b []byte, whole *io.SectionReader) (Tags, error) {
+	p := &tagPieces{window: b, whole: whole}
+	defer p.release()
+	t := tagsIn(p, p)
+	return t, p.err
+}
+
+// tagPieces are the bytes one tag scan can see: the probe buffer, and the piece
+// of the file read last.
+type tagPieces struct {
+	window []byte
+	whole  *io.SectionReader // nil: nothing behind window
+	buf    *[ProbeWindow]byte
+	at     int64 // where piece starts in the file
+	piece  []byte
+	reads  int
+	err    error
+}
+
+func (p *tagPieces) release() {
+	if p.buf != nil {
+		windows.Put(p.buf)
+	}
+}
+
+// size is how far the bytes can be read.
+func (p *tagPieces) size() int64 {
+	if p.whole == nil {
+		return int64(len(p.window))
+	}
+	return p.whole.Size()
+}
+
+// slice returns [off, off+n), reading a piece from the file when it lies behind
+// the window. It is valid until the next call.
+func (p *tagPieces) slice(off, n int64) ([]byte, bool) {
+	if off < 0 || n < 0 || off > p.size() || n > p.size()-off {
+		return nil, false
+	}
+	if off+n <= int64(len(p.window)) {
+		return p.window[off : off+n], true
+	}
+	if off < p.at || off+n > p.at+int64(len(p.piece)) {
+		if n > ProbeWindow || !p.load(off) || n > int64(len(p.piece)) {
+			return nil, false
+		}
+	}
+	return p.piece[off-p.at : off-p.at+n], true
+}
+
+// load reads the piece at off, unless the scan has read enough.
+func (p *tagPieces) load(off int64) bool {
+	if p.whole == nil || p.err != nil || p.reads == maxTagPieces {
+		return false
+	}
+	p.reads++
+	if p.buf == nil {
+		p.buf = windows.Get().(*[ProbeWindow]byte)
+	}
+	n, err := p.whole.ReadAt(p.buf[:], off)
+	p.at, p.piece = off, p.buf[:n]
+	if err != nil && !errors.Is(err, io.EOF) {
+		p.err, p.piece = err, nil
+		return false
+	}
+	return true
+}
+
+func (p *tagPieces) ReadAt(b []byte, off int64) (int, error) {
+	d, ok := p.slice(off, int64(len(b)))
+	if !ok {
+		return 0, io.EOF
+	}
+	return copy(b, d), nil
+}
 
 // tagScan is one tag scan: the bounded header reads go through the embedded
-// scan, the values are sliced from b, the same bytes.
+// scan, the values are sliced from p, the same bytes.
 type tagScan struct {
 	*budgetScan
-	b []byte
+	p *tagPieces
 	t Tags
 }
 
-// tagsIn is readTags with the header reads going through r, which reads b.
-func tagsIn(r io.ReaderAt, b []byte) Tags {
-	s := &tagScan{budgetScan: &budgetScan{r: r, size: int64(len(b)), limit: maxTagScanBytes}, b: b}
+// tagsIn is readTags with the header reads going through r, which reads p.
+func tagsIn(r io.ReaderAt, p *tagPieces) Tags {
+	b := p.window
+	s := &tagScan{budgetScan: &budgetScan{r: r, size: p.size(), limit: maxTagScanBytes}, p: p}
 	switch {
 	case bytes.HasPrefix(b, []byte("fLaC")):
 		s.flacTags(4)
 	case bytes.HasPrefix(b, []byte("ID3")):
 		s.id3Tags()
-		if at, ok := s.flacAfterID3(); ok && !s.t.complete() {
+		if s.t.complete() {
+			break
+		}
+		if at, ok := s.flacAfterID3(); ok {
 			s.flacTags(at)
 		}
 	case bytes.HasPrefix(b, []byte("OggS")):
@@ -78,30 +164,25 @@ func tagsIn(r io.ReaderAt, b []byte) Tags {
 	return s.t
 }
 
-// window returns the part of [start, end) that lies in the buffer.
-func (s *tagScan) window(start, end int64) []byte {
-	if start < 0 || start > s.size || end < start {
-		return nil
+// start returns the part of [start, end) that can be read, at most ProbeWindow
+// bytes of it.
+func (s *tagScan) start(start, end int64) []byte {
+	if d, ok := s.p.slice(start, min(end-start, s.size-start, ProbeWindow)); ok {
+		return d
 	}
-	return s.b[start:min(end, s.size)]
-}
-
-// whole returns [start, start+n) when it lies wholly in the buffer.
-func (s *tagScan) whole(start, n int64) ([]byte, bool) {
-	if start < 0 || n < 0 || start > s.size || n > s.size-start {
-		return nil, false
-	}
-	return s.b[start : start+n], true
+	// Behind the last read allowed: what the window holds of it.
+	n := int64(len(s.p.window))
+	return s.p.window[min(max(start, 0), n):min(max(end, 0), n)]
 }
 
 // flacTags reads the VORBIS_COMMENT block among the metadata blocks that
-// start at pos, as far as it lies in the buffer.
+// start at pos, as far as it can be read.
 func (s *tagScan) flacTags(pos int64) {
 	s.flacBlocks(pos, pastWindow, func(typ byte, start, end int64) bool {
 		if typ != 4 {
 			return false
 		}
-		vorbisComment(s.window(start, end), &s.t)
+		vorbisComment(s.start(start, end), &s.t)
 		return true
 	})
 }
@@ -191,8 +272,8 @@ func oggCommentPacket(b []byte) []byte {
 }
 
 // id3Tags reads TIT2 and TPE1 of an ID3v2.3 or ID3v2.4 tag, as far as the
-// tag lies in the buffer. Frames that are unsynchronised, compressed or
-// encrypted are skipped by the walker; a frame cut by the buffer gives no value.
+// tag can be read. Frames that are unsynchronised, compressed or
+// encrypted are skipped by the walker; a frame that cannot be read whole gives no value.
 func (s *tagScan) id3Tags() {
 	s.id3Frames(pastWindow, func(id string, _ byte, start, n int64) bool {
 		var dst *string
@@ -204,7 +285,7 @@ func (s *tagScan) id3Tags() {
 		default:
 			return false
 		}
-		if d, ok := s.whole(start, n); ok && *dst == "" {
+		if d, ok := s.p.slice(start, n); ok && *dst == "" {
 			*dst = id3Text(d)
 		}
 		return s.t.complete()
@@ -290,7 +371,7 @@ func (s *tagScan) mp4Tags() {
 
 // mp4Text returns the first non-empty UTF-8 data atom in the item [start, end).
 // A data atom is 4 bytes version and type (1 = UTF-8), 4 bytes locale, then
-// the value; one cut by the buffer gives no value.
+// the value; one that cannot be read whole gives no value.
 func (s *tagScan) mp4Text(start, end int64) string {
 	for pos := start; s.next(); {
 		typ, payload, next, ok := s.mp4Box(pos, end)
@@ -298,7 +379,7 @@ func (s *tagScan) mp4Text(start, end int64) string {
 			return ""
 		}
 		pos = next
-		d, whole := s.whole(payload, next-payload)
+		d, whole := s.p.slice(payload, next-payload)
 		if typ != "data" || !whole || len(d) < 8 || binary.BigEndian.Uint32(d) != 1 {
 			continue
 		}

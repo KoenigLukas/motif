@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router';
-import { callApi, noClient, type User, type UserGroup } from '../../api';
+import { callApi, noClient, searchText, type User, type UserGroup } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
   Avatar,
@@ -15,6 +15,7 @@ import {
   SettingRows,
   SkeletonList,
   useToast,
+  useKeptQuery,
 } from '../../components';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import vhStyles from '../../components/visuallyHidden.module.css';
@@ -30,8 +31,8 @@ import { memberNamesText } from './userGroupText';
 
 /** Case-insensitive substring match on the name (UL-3). */
 export function userGroupMatches(group: UserGroup, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return needle === '' || group.name.toLowerCase().includes(needle);
+  const needle = searchText(query.trim());
+  return needle === '' || searchText(group.name).includes(needle);
 }
 
 /** More groups than this get a search field; fewer are seen at once. */
@@ -57,7 +58,7 @@ export function AdminUserGroupsPage() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const intl = useIntl();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKeptQuery();
   const [isCreating, setIsCreating] = useState(false);
 
   const groups = useAdminResource<readonly UserGroup[]>(async (signal) => {

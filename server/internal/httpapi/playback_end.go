@@ -44,8 +44,12 @@ func endBecause(r appapi.PlaybackSessionEndReason) endCause {
 }
 
 // deadlineCause is the endCause of a passed source deadline: the reason
-// follows the source status at that moment (deadlineReason).
+// follows the source status at that moment (deadlineReason). A Spotify session
+// that stayed paused is wait_expired (D-279).
 func deadlineCause(p db.PlaybackSession) appapi.PlaybackSessionEndReason {
+	if p.Source == string(appapi.SourceKindSpotify) && p.SourceStatus == string(appapi.PlaybackSessionSourceStatusPaused) {
+		return appapi.PlaybackSessionEndReasonWaitExpired
+	}
 	return deadlineReason(appapi.PlaybackSessionSourceStatus(p.SourceStatus))
 }
 
@@ -228,8 +232,8 @@ type begun struct {
 	audience events.Audience
 	// view is the session as committed (with view set only).
 	view *appapi.PlaybackSession
-	// file is set for a session with server-side media (file and Bluetooth,
-	// playback.HasServerMedia), whose media the end releases.
+	// file is set for a session with server-side media
+	// (playback.HasServerMedia), which the end releases.
 	file bool
 }
 

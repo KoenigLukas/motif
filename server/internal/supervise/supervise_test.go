@@ -161,3 +161,59 @@ func TestRecover(t *testing.T) {
 		})
 	}
 }
+
+// Verifies: NFR-OPS-004 (many parts run at once within the bound, each once;
+// an error or a panic in one is returned and ends the rest)
+func TestEach(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	var (
+		mu      sync.Mutex
+		runs    [100]int
+		running int
+		most    int
+	)
+	err := Each(log, "part", len(runs), 4, func(i int) error {
+		mu.Lock()
+		runs[i]++
+		running++
+		most = max(most, running)
+		mu.Unlock()
+		time.Sleep(100 * time.Microsecond)
+		mu.Lock()
+		running--
+		mu.Unlock()
+		return nil
+	})
+	if err != nil || most > 4 {
+		t.Errorf("err = %v, %d at once, want at most 4", err, most)
+	}
+	for i, n := range runs {
+		if n != 1 {
+			t.Errorf("part %d ran %d times", i, n)
+		}
+	}
+
+	plain := errors.New("plain failure")
+	for name, tc := range map[string]struct {
+		fail func() error
+		want error
+	}{
+		"error": {func() error { return plain }, plain},
+		"panic": {func() error { panic("boom") }, ErrPanicked},
+	} {
+		started := 0
+		err := Each(log, "part", 10, 1, func(i int) error {
+			started++
+			if i == 2 {
+				return tc.fail()
+			}
+			return nil
+		})
+		if !errors.Is(err, tc.want) || started != 3 {
+			t.Errorf("%s: err = %v after %d parts, want %v after 3", name, err, started, tc.want)
+		}
+	}
+	if err := Each(log, "part", 0, 4, func(int) error { return plain }); err != nil {
+		t.Errorf("no parts: %v", err)
+	}
+}

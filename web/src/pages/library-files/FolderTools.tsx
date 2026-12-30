@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
+import { walkChosenFiles } from '../../api';
 import { Button, type PlayAction, RowMenu, UploadDropZone, type RowMenuItem, type UploadDropZoneProps } from '../../components';
 import { joinClasses } from '../../components/classNames';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
@@ -19,11 +20,14 @@ export interface FolderToolsProps {
   readonly isEmpty?: boolean;
 }
 
+/** A browser that knows the attribute but still offers single files (iPhone before iOS 18.4) returns them without a folder. */
+const canChooseFolder = () => 'webkitdirectory' in HTMLInputElement.prototype;
+
 /** The menu button of the tools, which takes the focus back when one of their dialogs closes. */
 export const toolsMenuButton = () => document.querySelector<HTMLElement>('[data-folder-menu]');
 
 /**
- * The tools of the open folder, for most of them of those who manage the library: Upload, and a menu with the rest;
+ * The tools of the open folder, for most of them of those who manage the library: Upload, and a menu with the rest, "Upload folder" among it;
  * while the folder is arranged, "Done" stands in place of the menu. The drop zone of LF-6 is the Upload
  * button at rest; while files are dragged over the window it covers the page.
  */
@@ -32,6 +36,7 @@ export function FolderTools({ upload, append, onNewFolder, arrange, reset, onRem
   const isDragging = useFileDrag(upload !== undefined);
   const { focusAfterDialog } = useFocusHelpers();
   const doneRef = useRef<HTMLButtonElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const isArranging = arrange?.isOn ?? false;
 
   // "Arrange" may first have to read the saved order: the focus follows once the button is another one.
@@ -50,7 +55,9 @@ export function FolderTools({ upload, append, onNewFolder, arrange, reset, onRem
   if (append) {
     tools.push({ id: 'append', label: intl.formatMessage({ id: 'libraryPlay.addToQueue' }), isDisabled: Boolean(append.isDisabled || append.isPending) });
   }
-  if (onNewFolder) tools.push({ id: 'newFolder', label: intl.formatMessage({ id: 'libraries.files.newFolder' }), separatorBefore: tools.length > 0 });
+  const onFolders = canChooseFolder() ? upload?.onFolders : undefined;
+  if (onFolders) tools.push({ id: 'uploadFolder', label: intl.formatMessage({ id: 'libraries.files.uploadFolder' }), separatorBefore: tools.length > 0 });
+  if (onNewFolder) tools.push({ id: 'newFolder', label: intl.formatMessage({ id: 'libraries.files.newFolder' }), separatorBefore: tools.length > 0 && !onFolders });
   if (arrange) tools.push({ id: 'arrange', label: intl.formatMessage({ id: 'libraries.files.arrange' }) });
   if (reset) {
     tools.push({ id: 'reset', label: intl.formatMessage({ id: 'libraries.files.resetOrder' }), isDisabled: reset.isDisabled });
@@ -60,6 +67,7 @@ export function FolderTools({ upload, append, onNewFolder, arrange, reset, onRem
   }
   const run = (id: string) => {
     if (id === 'append') append?.onPress();
+    else if (id === 'uploadFolder') folderInput.current?.click();
     else if (id === 'newFolder') onNewFolder?.();
     else if (id === 'arrange') setArranging(true);
     else if (id === 'reset') reset?.onPress();
@@ -69,9 +77,25 @@ export function FolderTools({ upload, append, onNewFolder, arrange, reset, onRem
   return (
     <div className={styles.tools}>
       {upload ? (
-        <div className={joinClasses(styles.upload, isDragging && styles.dropping, isEmpty && styles.worded)}>
+        <div className={joinClasses(styles.upload, isDragging && styles.dropping, isEmpty && styles.worded)} data-worded={isEmpty || undefined}>
           <UploadDropZone {...upload} />
         </div>
+      ) : null}
+      {onFolders ? (
+        <input
+          ref={folderInput}
+          type="file"
+          multiple
+          {...{ webkitdirectory: '' }}
+          hidden
+          data-testid="upload-folder-input"
+          onChange={(event) => {
+            const { walk, names, files } = walkChosenFiles(Array.from(event.target.files ?? []));
+            event.target.value = '';
+            if (files.length > 0 && !walk.tooMany) upload?.onFiles(files, []);
+            if (walk.tooMany || names.length > 0) onFolders(walk, [...names]);
+          }}
+        />
       ) : null}
       {isArranging ? (
         <Button ref={doneRef} variant="primary" onPress={() => setArranging(false)}>

@@ -192,32 +192,47 @@ func TestFailedUpdateGoesBack(t *testing.T) {
 	}
 }
 
-// An update that was cut off by a power failure runs no trap.
-//
+// cutOff installs a version and ends the run without a trap, as a power failure
+// does, once env names its image.
+func (m *machine) cutOff(image string, args ...string) {
+	m.t.Helper()
+	m.set("cut", "")
+	m.write(m.bin+"/sync", "#!/bin/sh\n[ ! -e \"$STUB/cut\" ] || ! grep -q '"+image+"' \"$MOTIF_INSTALL_TEST_ROOT/etc/motif/env\" || { exec 9>&-; kill -KILL \"$PPID\"; }\n")
+	if out, code := m.install(args...); code == 0 || strings.Contains(out, "Going back") {
+		m.t.Fatalf("not cut off: exit %d\n%s", code, out)
+	}
+	if err := os.Remove(m.st + "/cut"); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
 // Verifies: FR-OPS-015 (the next run keeps the backup from before the update as its way back, unless the
-// new version runs meanwhile)
+// new version runs meanwhile, or the old one still does: then it saves the data again, with the files of the
+// version that runs)
 func TestCutOffUpdateKeepsItsBackup(t *testing.T) {
 	t.Parallel()
-	for name, running := range map[string]bool{"the new version does not run": false, "the new version runs": true} {
+	const none, before, after = "the new version does not run", "the old version still runs", "the new version runs"
+	for _, name := range []string{none, before, after} {
 		t.Run(name, func(t *testing.T) {
 			m := newMachine(t)
 			m.installed()
-			old := m.serverImage()
+			old, state, env := m.serverImage(), m.stateFiles(), read(t, m.root+"/etc/motif/env")
+			compose := m.clone + "/server/deploy/compose/compose.yaml"
+			m.write(compose, read(t, compose)+"# the new version\n")
 			m.commit()
 			cut := m.commitImage()
-			m.set("cut", "")
-			m.write(m.bin+"/sync", "#!/bin/sh\n[ ! -e \"$STUB/cut\" ] || ! grep -q '"+cut+"' \"$MOTIF_INSTALL_TEST_ROOT/etc/motif/env\" || { exec 9>&-; kill -KILL \"$PPID\"; }\n")
-			if out, code := m.install("--yes"); code == 0 || strings.Contains(out, "Going back") {
-				t.Fatalf("not cut off: exit %d\n%s", code, out)
-			}
-			if err := os.Remove(m.st + "/cut"); err != nil {
-				t.Fatal(err)
-			}
+			m.cutOff(cut, "--yes")
 			first := m.backups("update")
 			want, saved := old, len(first)
-			if running {
+			switch name {
+			case before: // the power failed after the Compose files and before env
+				m.write(m.root+"/etc/motif/env", env)
+				m.set("server-state", old+" healthy")
+				saved++
+			case after:
 				m.set("server-state", cut+" healthy")
-				want, saved = cut, len(first)+1
+				want = cut
+				saved++
 			}
 			m.commit()
 			m.set("broken", m.commitImage())
@@ -225,9 +240,13 @@ func TestCutOffUpdateKeepsItsBackup(t *testing.T) {
 			if code != 1 || m.serverImage() != want || len(m.backups("update")) != saved {
 				t.Errorf("exit %d, image %s (want %s), backups %v\n%s", code, m.serverImage(), want, m.backups("update"), out)
 			}
-			if got := strings.Contains(out, "An earlier update did not finish"); got == running {
+			if got := strings.Contains(out, "An earlier update did not finish"); got != (name == none) {
 				t.Errorf("names the unfinished update: %v\n%s", got, out)
 			}
+			if name != after && m.stateFiles() != state {
+				t.Errorf("other files than before the update:\n%s\nbefore:\n%s", m.stateFiles(), state)
+			}
+			m.contains(read(t, m.root+"/etc/motif/release"), "commit="+strings.TrimPrefix(want, "motif-server:installed-"))
 		})
 	}
 }

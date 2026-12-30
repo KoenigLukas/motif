@@ -104,6 +104,16 @@
   font-size: 0.875rem;
 }
 
+.place[data-spotify] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-inline-end: 0;
+}
+
+/* Large: at the far end of the pane. */
+.large > .spotify {
+  margin-inline-start: auto;
+}
+
 /* ---------- Nothing is shown yet: large panes to choose from ---------- */
 .panes {
   display: grid;
@@ -211,6 +221,7 @@
 
   /* The round symbol of the chip says it already. */
   .place .song,
+  .place > .spotify,
   .place .name > :not(b) {
     display: none;
   }

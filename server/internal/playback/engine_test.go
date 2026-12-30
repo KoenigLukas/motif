@@ -227,6 +227,31 @@ func TestEnginePositionCountsHeardFrames(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-003 (BUG-164: nothing of a song is written before its
+// speakers have joined, and a pause meanwhile keeps its beginning)
+func TestEngineWaitsForTheSpeakers(t *testing.T) {
+	fifo := &memFIFO{}
+	e := memEngine(t, fifo, &atomic.Int64{}, 0, newEndRecorder())
+	id, joined := uuid.New(), make(chan struct{})
+	first := newFakeStream(pcm(oneSecondPCM), 1000, nil)
+	if _, err := e.PlayWhen(id, 1, first, 0, joined); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	if got := fifo.written(); got != 0 {
+		t.Fatalf("%d bytes written before the speakers joined", got)
+	}
+	if ms, ok := e.Pause(id); !ok || ms != 0 || !first.isClosed() {
+		t.Errorf("Pause = %d, %v, stream closed %v; want 0, true, true", ms, ok, first.isClosed())
+	}
+	if _, err := e.PlayWhen(id, 2, newFakeStream(pcm(oneSecondPCM), 1000, nil), 0, joined); err != nil {
+		t.Fatal(err)
+	}
+	close(joined)
+	e.Back(id)
+	waitFor(t, "the song written from its beginning", func() bool { return fifo.written() == leadMs*bytesPerMs+oneSecondPCM })
+}
+
 // Verifies: FR-AUDIO-017 (pause keeps the position: the decode ends, the
 // heard position at the pause is kept until the next Play, no end follows).
 func TestEnginePauseKeepsPosition(t *testing.T) {
@@ -308,7 +333,8 @@ func TestEngineDropsBacklogOnlyOnASwitch(t *testing.T) {
 	if _, err := e.Play(id, 1, newFakeStream(pcm(8192), 4096, nil), 0); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "the replacing item written", func() bool { return fifo.written() == 3*8192 })
+	e.Back(id)
+	waitFor(t, "the replacing item written", func() bool { return fifo.written() == leadMs*bytesPerMs+3*8192 })
 	if n := discards.Load(); n != 1 {
 		t.Fatalf("discards after a replace = %d, want 1", n)
 	}
@@ -367,7 +393,7 @@ func TestEngineStreamErrorEndsPromptly(t *testing.T) {
 			e := memEngine(t, fifo, &backlog, 1000, rec)
 			id := uuid.New()
 			s := newFakeStream(pcm(8192), 4096, tc.end)
-			tok, err := e.Play(id, 1, s, 0)
+			tok, err := e.Play(id, 1, s, 1000)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -378,6 +404,9 @@ func TestEngineStreamErrorEndsPromptly(t *testing.T) {
 			var de *decoder.Error
 			if tc.end != nil && (!errors.As(end.Err, &de) || de.Kind != decoder.KindCorrupt) {
 				t.Errorf("Err = %v, want the decoder's corrupt error", end.Err)
+			}
+			if want := int64(1000 + 8192/bytesPerMs); tc.end != nil && end.PositionMs != want {
+				t.Errorf("PositionMs = %d, want %d, up to where it was written", end.PositionMs, want)
 			}
 			if tc.write != nil && !errors.Is(end.Err, syscall.EIO) {
 				t.Errorf("Err = %v, want the write error", end.Err)

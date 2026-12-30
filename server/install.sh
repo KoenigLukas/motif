@@ -13,6 +13,10 @@
 # comes back with that data (FEAT-005, ADR 0147). A new major version of
 # PostgreSQL gets the data from that backup (FEAT-190, ADR 0162).
 #
+# --spotify adds the Spotify experiment (compose.spotify.yaml, ADR 0168). From an
+# unpacked test bundle (deploy/install/spotify-test-bundle.sh) the script loads the
+# bundle's images and keeps the version before it for --go-back.
+#
 # Exit status: 0 installed, 1 failed on the way, 2 wrong usage or a failed check
 # (nothing was changed).
 #
@@ -50,9 +54,9 @@ STATE=$root/etc/motif
 unset CDPATH GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE \
 	COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES \
 	DOCKER_CONTEXT DOCKER_DEFAULT_PLATFORM BUILDX_BUILDER \
-	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
+	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SPOTIFY_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
 	MOTIF_PUBLIC_ORIGIN MOTIF_LAN_ADDRESS MOTIF_MUSIC_DIR MOTIF_MUSIC_BIND MOTIF_CERTIFICATE_SUM \
-	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT
+	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT MOTIF_STREAM_BUFFER_MS
 export DOCKER_HOST=unix:///var/run/docker.sock
 export LC_ALL=C
 PATH=$PATH:/usr/sbin:/sbin
@@ -72,15 +76,24 @@ Installs the motif server from this clone, or updates it to the clone's commit.
   --music <folder>         an existing music folder; the server reads it below
                            /srv/motif-music (the exact path is printed)
   --no-music               forget the music folder of an earlier run
+  --sound-buffer <ms>      how long the speakers hold the sound before it plays,
+                           100 to 10000 (default: 1000). Less is heard sooner
+                           after Play and Next; too little for the Wi-Fi gives
+                           gaps
   --allow-public-address   install although the machine's address is public
   --yes                    do not ask before updating an existing server
   --build                  build the images of a new version on this machine
                            instead of downloading them (slow on a Raspberry Pi)
   --no-backup              update without saving the data first; there is no way
                            back then (for a server whose database is broken)
+  --spotify                add the Spotify Connect experiment, which is off otherwise
+  --no-spotify             remove it again
+  --go-back                after a test version: bring back the version before it,
+                           with the data saved then
   --help                   show this help
 
-A later run keeps --address and --music unless they are given again.
+A later run keeps --address, --music, --sound-buffer and --spotify unless they
+are given again.
 USAGE
 }
 
@@ -128,7 +141,7 @@ finish() {
 		status=1
 	elif [ "$stage" != check ]; then
 		repair_secrets
-		rm -rf "$STATE/.secrets.new" "$STATE/.new-file" "$STATE/.previous.new"
+		rm -rf "$STATE/.secrets.new" "$STATE/.new-file" "$STATE/.previous.new" "$STATE/.before-test.new"
 		[ "$status" = 0 ] || status=1
 	elif [ "$status" != 0 ]; then
 		status=2
@@ -144,7 +157,8 @@ go_back() {
 	set +e
 	trap '' HUP INT TERM PIPE
 	say ""
-	say "The update failed. Going back to the previous version; this can take some minutes."
+	[ -n "$want_back" ] || say "The update failed."
+	say "Going back to the previous version; this can take some minutes."
 	log=$root/var/backups/motif/last-rollback.log
 	(
 		set -e
@@ -168,16 +182,32 @@ go_back() {
 	) </dev/null >"$log" 2>&1
 	failed=$? # the subshell as a condition would run without its set -e
 	if [ "$failed" = 0 ]; then
+		# The version before the test runs again, so nothing leads back to it any more.
+		if [ "$(image_commit "$before_test")" = "$(image_commit "$STATE")" ]; then
+			saved=$(cat "$before_test/backup") backup=$(cat "$STATE/previous/backup")
+			[ "$saved" = "$backup" ] || ! cmp -s "$saved" "$backup" || rm -f "$saved" # the second name
+			rm -rf "$before_test"
+		fi
 		rm -rf "$STATE/previous" "$STATE/.paused"
+		if [ -n "$spotify" ] && [ -z "$(setting MOTIF_SPOTIFY_IMAGE)" ]; then # made by the version that failed
+			for volume in $spotify_run $spotify_data_new; do docker volume rm "$volume" >/dev/null 2>&1; done
+		fi
 		say "The previous version is running again, with the data saved before the update."
 	else
 		tail -n 15 "$log"
 		say ""
-		say "Going back failed too, so motif may not be running. The data from before the update is in"
-		say "  $(cat "$STATE/previous/backup")"
-		say "After fixing the cause, run this script again."
+		if [ -n "$want_back" ]; then
+			say "Going back failed, so motif may not be running. The data from before the test is in"
+			say "  $(cat "$STATE/previous/backup")"
+			say "After fixing the cause, try to go back again:"
+			say "  sudo $(quote "$server_dir/install.sh") --go-back"
+		else
+			say "Going back failed too, so motif may not be running. The data from before the update is in"
+			say "  $(cat "$STATE/previous/backup")"
+			say "After fixing the cause, run this script again."
+		fi
 	fi
-	say "Details and the messages of the failed version: $log"
+	if [ -n "$want_back" ]; then say "Details: $log"; else say "Details and the messages of the failed version: $log"; fi
 }
 
 sum_of() { sha256sum "$1" 2>/dev/null | cut -d ' ' -f 1; }
@@ -203,6 +233,14 @@ repair_secrets() {
 # Values of our own files are read, never executed.
 setting() { sed -n "s/^$1='\(.*\)'\$/\1/p" "${2:-$STATE/env}" 2>/dev/null || true; }
 
+released() { sed -n "s/^$1=//p" "$STATE/release" 2>/dev/null || true; }
+
+# The first 12 characters of the commit that a folder's env and its release file
+# name. In $STATE they differ while an update is not finished.
+image_commit() { setting MOTIF_SERVER_IMAGE "$1/env" | sed 's/.*:installed-//'; }
+release_commit() { sed -n 's/^commit=\(.\{12\}\).*/\1/p' "$1/release" 2>/dev/null || true; }
+one_version() { [ "$(image_commit "$1")" = "$(release_commit "$1")" ]; }
+
 have() { command -v "$1" >/dev/null 2>&1; }
 
 quote() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
@@ -213,9 +251,76 @@ this_command() {
 	printf 'sudo %s' "$(quote "$server_dir/install.sh")"
 	[ -z "$music_given" ] || printf ' --music %s' "$(quote "$music_given")"
 	[ -z "$no_music" ] || printf ' --no-music'
+	[ -z "$sound_buffer" ] || printf ' --sound-buffer %s' "$sound_buffer"
 	[ -z "$allow_public" ] || printf ' --allow-public-address'
 	[ -z "$build_here" ] || printf ' --build'
+	[ -z "$spotify_given" ] || printf ' --spotify'
+	[ -z "$no_spotify" ] || printf ' --no-spotify'
 	[ $# = 0 ] || printf ' %s' "$@"
+}
+
+# answered reads an answer and succeeds on a yes.
+answered() {
+	read -r answer || answer=
+	case $answer in y | Y | yes | Yes | YES) ;; *) return 1 ;; esac
+}
+
+# confirm <question> <what --yes does>: ends the script without a yes.
+confirm() {
+	[ -z "$yes" ] || return 0
+	if [ ! -t 0 ]; then
+		say "Nothing was changed: there is no terminal to ask on. Run again with --yes to $2." >&2
+		exit 2
+	fi
+	printf '%s [y/N] ' "$1"
+	if ! answered; then
+		say "Nothing was changed."
+		exit 2
+	fi
+}
+
+# --- Spotify (ADR 0168) and test versions ----------------------------------------
+
+spotify_run=${PROJECT}_spotify-run
+spotify_data=${PROJECT}_spotify-data
+before_test=$STATE/before-test
+
+# spotify_volume prints the volume's name when it exists, and fails when Docker
+# does not list its volumes: that is not "no data".
+spotify_volume() { docker volume ls --quiet --filter "name=^$spotify_data\$"; }
+
+# forget_spotify removes what the Spotify service left, once its container is
+# gone: the key and the sign-ins only after a yes, never because of --yes.
+forget_spotify() {
+	docker volume rm "$spotify_run" >/dev/null 2>&1 || true
+	if stored=$(spotify_volume) && [ -z "$stored" ]; then return 0; fi
+	say ""
+	if [ -z "$yes" ] && [ -t 0 ]; then
+		printf 'Also delete the Spotify key and sign-ins that are stored on this machine? [y/N] '
+		if answered && docker volume rm "$spotify_data" >/dev/null; then
+			say "The Spotify key and sign-ins are deleted."
+			return 0
+		fi
+	fi
+	say "The Spotify key and sign-ins are still stored on this machine. To delete them:"
+	say "  sudo docker volume rm $spotify_data"
+}
+
+# remove_old_images removes those of other commits: a Pi's disk is small, and an
+# older server could not use the updated database anyway. One that a container
+# still uses stays, and so does the version before a test.
+remove_old_images() {
+	keep=" $(setting MOTIF_SERVER_IMAGE) $(setting MOTIF_AUDIO_IMAGE) $(setting MOTIF_SPOTIFY_IMAGE) $(cut -d ' ' -f 2 "$before_test/images" 2>/dev/null | tr '\n' ' ')"
+	docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=motif-*:installed-*' |
+		while read -r image; do
+			case $keep in *" $image "*) continue ;; esac
+			case $image in
+			motif-server:installed-* | motif-audio:installed-* | motif-spotify:installed-*)
+				[ -n "$(docker ps --all --quiet --filter "ancestor=$image")" ] ||
+					docker image rm "$image" >/dev/null 2>&1 || true
+				;;
+			esac
+		done
 }
 
 # --- the music folder --------------------------------------------------------
@@ -313,19 +418,24 @@ role=
 address=
 music=
 no_music=
+sound_buffer=
 allow_public=
 yes=
 no_backup=
 build_here=
+spotify=
+no_spotify=
+want_back=
 
 while [ $# -gt 0 ]; do
 	case $1 in
-	--role | --address | --music)
+	--role | --address | --music | --sound-buffer)
 		if [ $# -lt 2 ] || [ -z "$2" ]; then usage_error "$1 needs a value"; fi
 		case $1 in
 		--role) role=$2 ;;
 		--address) address=$2 ;;
 		--music) music=$2 ;;
+		--sound-buffer) sound_buffer=$2 ;;
 		esac
 		shift
 		;;
@@ -334,6 +444,9 @@ while [ $# -gt 0 ]; do
 	--yes) yes=1 ;;
 	--no-backup) no_backup=1 ;;
 	--build) build_here=1 ;;
+	--spotify) spotify=1 ;;
+	--no-spotify) no_spotify=1 ;;
+	--go-back) want_back=1 ;;
 	--help | -h)
 		usage
 		exit 0
@@ -350,6 +463,17 @@ speaker | both) usage_error "--role $role is not available: this script installs
 esac
 music_given=$music
 [ -z "$music" ] || [ -z "$no_music" ] || usage_error "--music and --no-music exclude each other"
+spotify_given=$spotify
+[ -z "$spotify" ] || [ -z "$no_spotify" ] || usage_error "--spotify and --no-spotify exclude each other"
+case $sound_buffer in
+'') ;;
+*[!0-9]* | 0* | ??????*) usage_error "--sound-buffer must be a number from 100 to 10000 (milliseconds), not $sound_buffer" ;;
+*)
+	if [ "$sound_buffer" -lt 100 ] || [ "$sound_buffer" -gt 10000 ]; then
+		usage_error "--sound-buffer must be a number from 100 to 10000 (milliseconds), not $sound_buffer"
+	fi
+	;;
+esac
 if [ -n "$address" ]; then
 	address=$(printf '%s' "$address" | tr '[:upper:]' '[:lower:]')
 	is_ipv4 "$address" || is_host_name "$address" ||
@@ -383,12 +507,25 @@ case $(uname -n) in
 motif | motif.*) say "Warning: this machine is named motif, the name under which the server announces itself. Speakers still find it, but another host name avoids a conflict over motif.local." ;;
 esac
 
-# The clone.
+# The clone, or an unpacked test bundle, which has no git history.
 server_dir=$(cd "$(dirname "$0")" && pwd -P)
 clone=$(dirname "$server_dir")
 commit=
 dirty=no
-if ! have git; then
+test_version=
+bundle=$server_dir/deploy/install/test-bundle
+in_bundle() { sed -n "s/^$1=//p" "$bundle"; }
+if [ -f "$bundle" ] && [ ! -e "$clone/.git" ]; then
+	test_version=$(in_bundle version)
+	commit=$(in_bundle commit)
+	(cd "$clone" && sha256sum --check --status SHA256SUMS) 2>/dev/null ||
+		problem "The test bundle in $clone is damaged. Copy and unpack it again."
+	case $(uname -m)/$(in_bundle arch) in
+	x86_64/amd64 | aarch64/arm64) ;;
+	*) problem "This test bundle is for $(in_bundle arch), and this machine is $(uname -m)." ;;
+	esac
+	[ -z "$build_here$no_backup" ] || problem "A test bundle has its own images and always saves the data first. Leave out --build and --no-backup."
+elif ! have git; then
 	problem "git is missing. Install the package git."
 else
 	# Root may read a clone that belongs to another user, and never writes to it.
@@ -405,6 +542,12 @@ fi
 short=$(printf %.12s "$commit")
 server_image=motif-server:installed-$short
 audio_image=motif-audio:installed-$short
+spotify_image=motif-spotify:installed-$short
+# version_of <commit>: what a person calls it, the number of a published version first.
+version_of() {
+	version=$(git -C "$server_dir" describe --tags --exact-match --match 'v[0-9]*' "$1" 2>/dev/null) || version=
+	printf '%scommit %.12s' "${version:+${version#v}, }" "$1"
+}
 
 # Docker.
 docker_ok=
@@ -440,17 +583,60 @@ else
 fi
 
 # What is installed already.
-released() { sed -n "s/^$1=//p" "$STATE/release" 2>/dev/null || true; }
-
 old_commit=$(released commit)
 old_address=$(setting MOTIF_ADDRESS)
 old_origin=$(setting MOTIF_PUBLIC_ORIGIN)
 old_lan=$(setting MOTIF_LAN_ADDRESS)
 old_bind=$(setting MOTIF_MUSIC_BIND)
+stream_buffer=${sound_buffer:-$(setting MOTIF_STREAM_BUFFER_MS)}
 tried_image=$(setting MOTIF_SERVER_IMAGE)
 address_from="given with --address"
 [ -n "$address" ] || address_from="kept from an earlier run"
 address=${address:-$old_address}
+
+# The way back from a test version. It uses the images and files that were kept.
+move_database=
+spotify_data_new=
+if [ -n "$want_back" ]; then
+	if [ ! -f "$before_test/backup" ] || [ ! -f "$(cat "$before_test/backup")" ]; then
+		problem "There is no version from before a test to go back to."
+	elif [ -n "$docker_ok" ]; then
+		while read -r id name; do
+			docker image inspect "$id" >/dev/null 2>&1 || problem "The image $name of the version before the test is gone."
+		done <"$before_test/images"
+		one_version "$before_test" ||
+			problem "The files in $before_test are of two versions of motif, so they do not lead back to the one before the test. The data saved before a test is in $root/var/backups/motif, in the files that end in -before-test.tar."
+	fi
+	stop_on_problems
+	say "This brings back the version before the test (commit $(release_commit "$before_test")) with the data saved then:"
+	say "  $(cat "$before_test/backup")"
+	say "What was changed since is saved in $root/var/backups/motif, but motif no longer shows it."
+	confirm "Go back now?" "go back"
+	stage=work
+	rm -rf "$STATE/.previous.new" "$STATE/previous"
+	cp -a "$before_test" "$STATE/.previous.new"
+	mv "$STATE/.previous.new" "$STATE/previous"
+	go_back
+	[ "$failed" = 0 ] || exit 1
+	remove_old_images
+	forget_spotify
+	exit 0
+fi
+
+# The Spotify experiment: as given, or as before.
+old_spotify=$(setting MOTIF_SPOTIFY_IMAGE)
+[ -z "$old_spotify" ] || [ -n "$no_spotify" ] || spotify=1
+if [ -n "$spotify" ]; then
+	[ -f "$server_dir/deploy/compose/compose.spotify.yaml" ] ||
+		problem "This version of motif has no Spotify experiment. To install it without, use --no-spotify."
+	if [ -n "$docker_ok" ]; then
+		if ! stored=$(spotify_volume); then
+			problem "Docker did not list its volumes, so it is not clear whether a Spotify key is stored here."
+		elif [ -z "$stored" ]; then
+			spotify_data_new=$spotify_data
+		fi
+	fi
+fi
 
 containers=
 db_volume=
@@ -514,7 +700,6 @@ drop_databases_but() {
 old_postgres=$(released postgres_image)
 postgres_old=$(data_major)
 recorded_major=$(setting MOTIF_DATABASE_MAJOR)
-move_database=
 database_mb=0
 if [ "$database_ready" = yes ] && [ -n "$postgres_old" ] && [ -n "$postgres_new" ] && [ "$postgres_old" != "$postgres_new" ]; then
 	if [ "$postgres_old" = unclear ]; then
@@ -523,6 +708,8 @@ if [ "$database_ready" = yes ] && [ -n "$postgres_old" ] && [ -n "$postgres_new"
 		problem "The data is in PostgreSQL $postgres_old, and this version of motif has only PostgreSQL $postgres_new. Use a newer version of motif."
 	elif [ ! -f "$STATE/release" ] || [ ! -d "$STATE/compose" ]; then
 		problem "This version brings PostgreSQL $postgres_new, but the installation with PostgreSQL $postgres_old was never finished. Finish it first with the version that began it."
+	elif [ -n "$test_version" ]; then
+		problem "This test version brings PostgreSQL $postgres_new, and there is no way back from that. Use a test version with PostgreSQL $postgres_old."
 	elif [ -n "$no_backup" ]; then
 		problem "This version brings PostgreSQL $postgres_new, which gets the data from the backup. Run the script without --no-backup."
 	else
@@ -667,11 +854,17 @@ release_images=deploy/install/release-images
 published() { sed -n "s/^$1=//p" "$server_dir/$release_images"; }
 server_download=
 audio_download=
-if [ -z "$build_here" ] && [ "$dirty" = no ] && [ -n "$commit" ] && [ -f "$server_dir/$release_images" ] &&
+spotify_built=motif-spotify:local
+if [ -n "$test_version" ]; then
+	server_download=motif-server:bundle-$short
+	audio_download=motif-audio:bundle-$short
+	spotify_built=motif-spotify:bundle-$short
+elif [ -z "$build_here" ] && [ "$dirty" = no ] && [ -n "$commit" ] && [ -f "$server_dir/$release_images" ] &&
 	[ "$(git -C "$server_dir" log -1 --format=%H -- "$release_images")" = "$commit" ]; then
 	server_download=$(published server)
 	audio_download=$(published audio)
-	for name in "$server_download" "$audio_download"; do
+	[ -z "$spotify" ] || spotify_built=$(published spotify)
+	for name in "$server_download" "$audio_download" ${spotify:+"$spotify_built"}; do
 		printf '%s\n' "$name" | grep -Eqx '[a-z0-9][a-z0-9./:_-]*@sha256:[0-9a-f]{64}' ||
 			problem "The file server/$release_images does not name its images by digest. Clone the repository again, or add --build."
 	done
@@ -681,6 +874,7 @@ fi
 # or downloaded.
 image_id() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null || true; }
 fetch=build
+fetch_spotify=$spotify
 [ -z "$server_download" ] || fetch=download
 if [ -n "$docker_ok" ] && [ "$dirty" = no ] && [ -n "$commit" ] && [ "$old_commit" = "$commit" ] && [ "$(released dirty)" = no ]; then
 	id=$(image_id "$server_image")
@@ -688,11 +882,25 @@ if [ -n "$docker_ok" ] && [ "$dirty" = no ] && [ -n "$commit" ] && [ "$old_commi
 		id=$(image_id "$audio_image")
 		if [ -n "$id" ] && [ "$id" = "$(released audio_image)" ]; then fetch=; fi
 	fi
+	if [ -n "$spotify" ]; then
+		id=$(image_id "$spotify_image")
+		if [ -n "$id" ] && [ "$id" = "$(released spotify_image)" ]; then fetch_spotify=; fi
+	fi
 fi
-if [ -n "$fetch$move_database" ]; then
+build= # what is built here
+[ "$fetch" != build ] || build="image:host image:audio"
+if [ -n "$test_version" ]; then # its images are loaded together
+	[ -z "$fetch_spotify" ] || fetch=download
+	[ -z "$fetch" ] || fetch_spotify=$spotify
+elif [ -n "$fetch_spotify" ] && [ -z "$server_download" ]; then
+	build="${build:+$build }image:spotify"
+fi
+if [ -n "$fetch$fetch_spotify$move_database" ]; then
 	need=0
 	verb="Moving the database"
-	case $fetch in
+	work=${fetch:-${fetch_spotify:+download}}
+	[ -z "$build" ] || work=build
+	case $work in
 	build) need=$MIN_FREE_DISK_MB verb=Building ;;
 	download) need=$MIN_FREE_DISK_DOWNLOAD_MB verb=Downloading ;;
 	esac
@@ -702,7 +910,7 @@ if [ -n "$fetch$move_database" ]; then
 		problem "Only $free MB are free on the disk of $docker_root. $verb needs $need MB."
 	fi
 fi
-if [ "$fetch" = build ]; then
+if [ -n "$build" ]; then
 	free=$(awk '$1 == "MemAvailable:" { print int($2 / 1024) }' "$root/proc/meminfo")
 	if [ -n "$free" ] && [ "$free" -lt "$MIN_FREE_MEMORY_MB" ]; then
 		problem "Only $free MB of memory are free. Building needs $MIN_FREE_MEMORY_MB MB."
@@ -716,9 +924,11 @@ stop_on_problems
 # --- what will happen ------------------------------------------------------
 
 say "motif installer: role server$([ -n "$role" ] || printf ' (the default; a speaker is the package motif-node)')"
-say "  Commit:   $short$([ "$dirty" = no ] || printf ' with local changes that are not committed')"
+say "  Version:  $(version_of "$commit")$([ "$dirty" = no ] || printf ' with local changes that are not committed')"
 say "  Address:  $origin"
 say "  Music:    ${music:-no folder (--music adds one)}"
+[ -z "$spotify" ] || say "  Spotify:  on (an experiment; --no-spotify removes it)"
+[ -z "$test_version" ] || say "  Test:     $test_version, which is not a release"
 
 # An update that failed on the way is one still: it asks again.
 #
@@ -737,7 +947,7 @@ if [ "$database_ready" = yes ]; then
 fi
 if [ -n "$update" ]; then
 	say ""
-	say "This updates the installed server (commit $(printf %.12s "${old_commit:-unknown}")). Music stops while it restarts."
+	say "This updates the installed server ($(version_of "${old_commit:-unknown}")). Music stops while it restarts."
 	if [ -n "$no_backup" ]; then
 		say "The data is not saved first (--no-backup), so there is no way back."
 	else
@@ -746,21 +956,7 @@ if [ -n "$update" ]; then
 		[ -z "$move_database" ] ||
 			say "The data moves from PostgreSQL $postgres_old to $postgres_new. motif is off meanwhile, for some minutes."
 	fi
-	if [ -z "$yes" ]; then
-		if [ ! -t 0 ]; then
-			say "Nothing was changed: there is no terminal to ask on. Run again with --yes to update." >&2
-			exit 2
-		fi
-		printf 'Update now? [y/N] '
-		read -r answer || answer=
-		case $answer in
-		y | Y | yes | Yes | YES) ;;
-		*)
-			say "Nothing was changed."
-			exit 2
-			;;
-		esac
-	fi
+	confirm "Update now?" update
 fi
 
 # --- images: a running server keeps running ----------------------------------
@@ -768,23 +964,30 @@ fi
 stage=work
 repair_secrets
 secrets=$STATE/secrets
-case $fetch in
-build)
+if [ -n "$build" ]; then
 	say ""
 	say "Building the images. The first time this can take more than half an hour on a Raspberry Pi."
-	sh "$server_dir/toolchain.sh" go tool task image:host image:audio </dev/null ||
+	# shellcheck disable=SC2086 # one task per word
+	sh "$server_dir/toolchain.sh" go tool task $build </dev/null ||
 		die "building the images failed (see above). The installation was not changed."
-	;;
-download)
+fi
+if [ "$fetch" = download ] && [ -n "$test_version" ]; then
+	say ""
+	say "Loading the images of the test bundle. This can take some minutes."
+	for name in server audio ${spotify:+spotify}; do
+		docker load --quiet --input "$server_dir/deploy/install/images/$name.tar" </dev/null >/dev/null ||
+			die "loading the $name image failed (see above). The installation was not changed."
+	done
+elif [ -z "$build" ] && [ -n "$fetch$fetch_spotify" ]; then
 	say ""
 	say "Downloading the images."
-	for name in "$server_download" "$audio_download"; do
+	# shellcheck disable=SC2086 # no name has a space
+	for name in ${fetch:+$server_download $audio_download} ${fetch_spotify:+$spotify_built}; do
 		docker pull "$name" </dev/null ||
 			die "downloading $name failed (see above). The installation was not changed.
 Run this script again to go on with the download, or add --build to build the images here."
 	done
-	;;
-esac
+fi
 [ -n "$postgres_image" ] || die "no PostgreSQL image in compose.yaml"
 if [ -z "$(image_id "$postgres_image")" ]; then
 	docker pull "$postgres_image" </dev/null || die "downloading PostgreSQL failed. The installation was not changed."
@@ -886,19 +1089,50 @@ if [ -n "$update" ]; then
 			die "the data could not be saved (see above). The installation was not changed.
 To update without a way back, add --no-backup."
 		say "  $backup"
-		rm -rf "$previous" "$STATE/.previous.new"
+		if [ -f "$previous/backup" ] && grep -Fqx "$(image_id "$tried_image") $tried_image" "$previous/images"; then
+			# Cut off before the switch: the version in $previous still runs, but some
+			# files in $STATE may be the new version's already.
+			printf '%s\n' "$backup" >"$STATE/.new-file"
+			mv -f "$STATE/.new-file" "$previous/backup"
+			sync
 		# Without a version that was once installed there is nothing to go back to.
-		if [ -f "$STATE/release" ] && [ -d "$STATE/compose" ]; then
+		elif rm -rf "$previous" "$STATE/.previous.new" && [ -f "$STATE/release" ] && [ -d "$STATE/compose" ]; then
 			mkdir "$STATE/.previous.new"
 			cp -a "$STATE/env" "$STATE/release" "$STATE/compose" "$STATE/.previous.new/"
+			# Cut off after the switch: the new version runs, and release is still the old one's.
+			if ! one_version "$STATE"; then
+				sed "s/^commit=.*/commit=$(image_commit "$STATE")/; s/^dirty=.*/dirty=yes/" "$STATE/release" >"$STATE/.previous.new/release"
+				# With a way back from a test it may be the test, which must never become that way back.
+				[ ! -d "$before_test" ] || grep -q '^test_version=' "$STATE/.previous.new/release" ||
+					echo 'test_version=unknown' >>"$STATE/.previous.new/release"
+			fi
 			printf '%s\n' "$backup" >"$STATE/.previous.new/backup"
-			for name in "$tried_image" "$(setting MOTIF_AUDIO_IMAGE)"; do
+			for name in "$tried_image" "$(setting MOTIF_AUDIO_IMAGE)" ${old_spotify:+"$old_spotify"}; do
 				id=$(image_id "$name")
 				[ -z "$id" ] || printf '%s %s\n' "$id" "$name"
 			done >"$STATE/.previous.new/images"
 			mv "$STATE/.previous.new" "$previous"
 			sync
 		fi
+	fi
+	# The version before a test is kept with its images, before anything of it is
+	# replaced. While env and release differ, a switch was cut off: what is kept
+	# already is right then, and the present version may be a test.
+	if [ -n "$test_version" ] && [ -d "$previous" ] && ! grep -q '^test_version=' "$previous/release" &&
+		{ [ ! -d "$before_test" ] || one_version "$STATE"; }; then
+		backup=$(cat "$previous/backup")
+		# A second name, which the next updates do not remove.
+		saved=$(printf %s "$backup" | sed 's/-update\(_[0-9]*\)\{0,1\}\.tar$/-before-test.tar/')
+		[ "$saved" = "$backup" ] || ln -f "$backup" "$saved" 2>/dev/null ||
+			{ cp -p "$backup" "$saved.new" && sync && mv -f "$saved.new" "$saved"; } ||
+			die "the saved data could not be kept for the way back (see above). The installation was not changed."
+		rm -rf "$STATE/.before-test.new"
+		cp -a "$previous" "$STATE/.before-test.new"
+		printf '%s\n' "$saved" >"$STATE/.before-test.new/backup"
+		sync
+		rm -rf "$before_test"
+		mv "$STATE/.before-test.new" "$before_test"
+		sync
 	fi
 	[ ! -d "$previous" ] || stage=switch
 fi
@@ -914,6 +1148,10 @@ download)
 	docker image rm "$server_download" "$audio_download" >/dev/null 2>&1 || true
 	;;
 esac
+if [ -n "$fetch_spotify" ]; then
+	docker tag "$spotify_built" "$spotify_image"
+	[ -z "$server_download" ] || docker image rm "$spotify_built" >/dev/null 2>&1 || true
+fi
 
 # --- state in /etc/motif ------------------------------------------------------
 
@@ -953,6 +1191,13 @@ fi
 for f in compose/compose.yaml compose/compose.install.yaml install/compose.music.yaml install/db-owner.sql; do
 	put 0644 "$STATE/compose/${f#*/}" <"$server_dir/deploy/$f"
 done
+rm -f "$STATE/compose/compose.spotify.yaml"
+spotify_env=
+if [ -n "$spotify" ]; then
+	put 0644 "$STATE/compose/compose.spotify.yaml" <"$server_dir/deploy/compose/compose.spotify.yaml"
+	spotify_env="
+MOTIF_SPOTIFY_IMAGE='$spotify_image'"
+fi
 
 certificate_sum=$(sum_of "$secrets/browser.crt")
 # What browsers have met so far: after an update that was cut off, env may name
@@ -975,8 +1220,9 @@ MOTIF_ADDRESS='$address'
 MOTIF_MUSIC_DIR='$music'
 MOTIF_MUSIC_BIND='$music_bind'
 MOTIF_CERTIFICATE_SUM='$certificate_sum'
+MOTIF_STREAM_BUFFER_MS='${stream_buffer:-1000}'
 MOTIF_DATABASE_READY='$database_ready'
-MOTIF_DATABASE_MAJOR='$database_major'
+MOTIF_DATABASE_MAJOR='$database_major'$spotify_env
 ENV
 	sync
 }
@@ -991,6 +1237,7 @@ rm -rf "$STATE/.secrets.old" # from here on the backup is the way back
 
 compose() {
 	if [ -n "$music" ]; then set -- -f "$STATE/compose/compose.music.yaml" "$@"; fi
+	if [ -n "$spotify" ]; then set -- -f "$STATE/compose/compose.spotify.yaml" "$@"; fi
 	docker compose --project-name "$PROJECT" --env-file "$STATE/env" \
 		-f "$STATE/compose/compose.yaml" -f "$STATE/compose/compose.install.yaml" "$@" </dev/null
 }
@@ -1059,12 +1306,17 @@ say "Starting the services."
 compose up --detach --remove-orphans --wait --wait-timeout "$START_TIMEOUT_SECONDS" || start_failed
 
 # Only now is this commit the installed one.
+more=
+[ -z "$spotify" ] || more="
+spotify_image=$(image_id "$spotify_image")"
+[ -z "$test_version" ] || more="$more
+test_version=$test_version"
 put 0644 "$STATE/release" <<RELEASE
 commit=$commit
 dirty=$dirty
 server_image=$(image_id "$server_image")
 audio_image=$(image_id "$audio_image")
-postgres_image=$postgres_image
+postgres_image=$postgres_image$more
 RELEASE
 sync
 
@@ -1085,6 +1337,7 @@ esac
 stage=work
 paused=
 rm -rf "$previous" "$STATE/.paused"
+[ -n "$test_version" ] || rm -rf "$before_test"
 # Only a database whose data was moved, by this run or by one that was cut off.
 if [ -n "$move_database" ] || [ "$recorded_major" = "$postgres_new" ]; then
 	drop_databases_but "$postgres_new" || say "The old database could not be removed from the volume $DB_VOLUME. The next run tries again."
@@ -1096,18 +1349,8 @@ fi
 administrator=$(compose exec -T db psql --username=motif --dbname=motif --no-align --tuples-only \
 	--command='SELECT EXISTS (SELECT 1 FROM users WHERE is_admin)' 2>/dev/null) || administrator=
 
-# The images of earlier commits: a Pi's disk is small, and an older server could
-# not use the updated database anyway. One that a container still uses stays.
-docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=motif-*:installed-*' |
-	while read -r image; do
-		case $image in
-		"$server_image" | "$audio_image") ;;
-		motif-server:installed-* | motif-audio:installed-*)
-			[ -n "$(docker ps --all --quiet --filter "ancestor=$image")" ] ||
-				docker image rm "$image" >/dev/null 2>&1 || true
-			;;
-		esac
-	done
+remove_old_images
+[ -z "$no_spotify" ] || forget_spotify
 
 # --- hand-off ----------------------------------------------------------------
 
@@ -1123,7 +1366,14 @@ else
 fi
 host=${origin#https://}
 say ""
-if [ -n "$authority" ] && in_home "$host"; then
+if [ -n "$authority" ] && in_home "$host" && [ -n "$update" ] && [ "$administrator" = t ] &&
+	[ -z "$new_certificate" ] && [ "$old_origin" = "$origin" ]; then
+	say "Your phones and computers stay set up. A new one is set up at: http://$host/trust"
+	say "The command that prints the certificate's fingerprint for it:"
+	say "  sudo docker compose -p $PROJECT exec server /motif-server fingerprint"
+	say ""
+	say "Speakers have an update of their own: install the new speaker package on each."
+elif [ -n "$authority" ] && in_home "$host"; then
 	say "Set up each phone and computer once: http://$host/trust"
 	say "Without that, its browser warns about motif's certificate."
 	[ -z "$new_certificate" ] || say "The certificate is new: every device warns once more until it is set up."
@@ -1181,6 +1431,19 @@ if [ -n "$music" ]; then
 			say "read-only (option ro)."
 		fi
 	fi
+	say ""
+fi
+if [ -n "$spotify" ]; then
+	say "Spotify (an experiment): enter your key in the administration, under Spotify."
+	say "Its receivers use this machine's own network. If a firewall runs here, it must let in"
+	say "UDP 5353 and the TCP ports that Spotify's program chooses at each start."
+	say ""
+fi
+if [ -n "$test_version" ] && [ -f "$before_test/backup" ]; then
+	say "This is a test version. Back to the version before it, with the data saved before the test:"
+	say "  sudo $(quote "$server_dir/install.sh") --go-back"
+	say "Keep this folder until then. The saved data is in"
+	say "  $(cat "$before_test/backup")"
 	say ""
 fi
 say "Ports motif needs from your local network:"

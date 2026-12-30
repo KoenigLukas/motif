@@ -14,9 +14,21 @@ import (
 // across all Root values for it. Calls beyond it wait for a slot within
 // their timeout. When every slot is held by a call that was already given
 // up (a hung share), further calls return ErrHung at once without
-// starting a goroutine, so a hung share holds at most this many goroutines
-// and OS threads, however often it is asked (FR-AUDIO-015).
-const MaxCallsPerRoot = 4
+// starting a goroutine. Together with ExtraReaders this is the most goroutines
+// and OS threads a hung share holds, however often it is asked
+// (FR-AUDIO-015).
+const MaxCallsPerRoot = 8
+
+// ExtraReaders is how many goroutines all calls against one root path together
+// may start beside the one each call has (ADR 0169). A call takes them only
+// while they are free and does the work alone otherwise, so calls inside each
+// other cannot multiply them and none waits for them.
+const ExtraReaders = 16
+
+// CoverReaders is how many cover look-ups of one listing run at once, each one
+// call at a time, so that a large folder leaves slots to other requests
+// (ADR 0169).
+const CoverReaders = MaxCallsPerRoot - 2
 
 // ErrHung is the ErrUnavailable of a call that was refused at once because
 // every slot of its root is held by an earlier call that still hangs: nothing
@@ -28,6 +40,7 @@ type gate struct {
 	slots chan struct{}
 	users int // calls holding or waiting for a slot; the gate is dropped at 0
 	stuck int // calls given up by their caller that are still running
+	extra int // goroutines at work beside those of the calls (ExtraReaders)
 }
 
 var gates = struct {
@@ -67,6 +80,33 @@ func addStuck(g *gate, n int) {
 	g.stuck += n
 }
 
+// takeReaders takes up to want of the free ExtraReaders of r's root, for a
+// call that runs inside its gate. free gives n of them back, all before the
+// call ends.
+func (r *Root) takeReaders(want int) (got int, free func(n int)) {
+	gates.Lock()
+	defer gates.Unlock()
+	g := gates.m[r.path]
+	if g == nil {
+		return 0, func(int) {} // outside a call there is no gate to count in
+	}
+	got = min(want, ExtraReaders-g.extra)
+	g.extra += got
+	return got, func(n int) {
+		gates.Lock()
+		defer gates.Unlock()
+		g.extra -= n
+	}
+}
+
+// each is supervise.Each inside a call of r: on the goroutine every call has
+// and as many of the ExtraReaders as are free, at most workers together.
+func (r *Root) each(name string, n, workers int, fn func(i int) error) error {
+	extra, free := r.takeReaders(max(0, min(workers, n)-1))
+	defer free(extra)
+	return supervise.Each(r.log, name, n, 1+extra, fn) //nolint:wrapcheck // fn's own error
+}
+
 // bounded runs f in its own goroutine and waits at most timeout for it,
 // including the wait for a slot of key's gate (FR-AUDIO-015 "Unresponsive
 // share"). When the time runs out first, it returns ErrUnavailable at once;
@@ -74,7 +114,8 @@ func addStuck(g *gate, n int) {
 //
 // Go cannot interrupt a blocked system call, so a goroutine stuck on a hung
 // share runs on until the call returns (for a hard NFS mount, possibly
-// never). The gate caps such goroutines at MaxCallsPerRoot per root path.
+// never). The gate caps such goroutines per root path at MaxCallsPerRoot and
+// the ExtraReaders they started.
 // A result that arrives after the caller gave up is passed to cleanup (for
 // example to close an open file), so no file descriptor leaks once the call
 // returns.

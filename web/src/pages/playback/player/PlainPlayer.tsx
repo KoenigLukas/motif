@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
-import { callWithApi, readRememberedPhones, type PlaybackSession } from '../../../api';
+import { callWithApi, readRememberedPhones, serverNow, type PlaybackSession } from '../../../api';
 import { Alert, IconButton, Message } from '../../../components';
 import { useResource } from '../../../hooks/useResource';
-import { useLatest, useNow } from '../../../hooks/useTimers';
+import { useLatest, useServerNow } from '../../../hooks/useTimers';
 import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from '../../../icons';
 import { useSession } from '../../../session/SessionContext';
 import type { SessionSlotContext } from '../PlaybackSessionSlots';
-import { countdownText, reconnectText } from '../sessionText';
+import { countdownText, formatTimeOfDay } from '../sessionText';
 import { playbackAbilities } from './PlaybackBarAbilities';
 import { useFileControl } from './PlaybackBarFile';
 import { PlayerWords } from './PlayerWords';
+import { ReconnectLine } from './ReconnectLine';
 import { skipName } from './skipName';
 import vhStyles from '../../../components/visuallyHidden.module.css';
 import { KeysWithStop } from './StopPlace';
@@ -23,12 +24,6 @@ import styles from './PlainPlayer.module.css';
 function captureNameOf(session: PlaybackSession, originName: string | null): string | null {
   const capture = session.members.find((member) => member.speaker.id === session.sourceSpeakerId) ?? session.members[0];
   return capture?.speaker.name ?? (session.origin.kind === 'speaker' ? originName : null);
-}
-
-function ReconnectLine({ deadline }: { readonly deadline: string | null }) {
-  const intl = useIntl();
-  const now = useNow(1000, deadline !== null);
-  return <p className={styles.text}>{reconnectText(intl, deadline, now)}</p>;
 }
 
 /**
@@ -82,8 +77,8 @@ function WaitingPanel({
   const intl = useIntl();
   const { session, originName, isStarter } = context;
   const deadline = session.sourceDeadlineAt ?? null;
-  const [firstReadAt] = useState(() => Date.now());
-  const now = useNow(1000, deadline !== null);
+  const [firstReadAt] = useState(serverNow);
+  const now = useServerNow(1000, deadline !== null);
   const text = countdownText(intl, deadline, now, firstReadAt);
 
   // SP-16: "1 minute left" and "15 seconds left" are announced once each, politely.
@@ -222,7 +217,7 @@ function PlainKeys({ context, name }: { readonly context: SessionSlotContext; re
 }
 
 /**
- * The song and the keys of a playback without a queue, music from a phone (PB-9). What it offers comes from
+ * The song and the keys of a playback without a queue, music from a phone or from Spotify (PB-9). What it offers comes from
  * `playbackAbilities`; while it waits for its phone the way to connect stands in place of the keys.
  */
 export function PlainPlayer({
@@ -247,7 +242,15 @@ export function PlainPlayer({
       {sourceStatus === 'source_error' ? (
         <Alert variant="danger" title={intl.formatMessage({ id: 'playback.session.sourceFailed' })} />
       ) : null}
-      {sourceStatus === 'reconnect_wait' ? <ReconnectLine deadline={session.sourceDeadlineAt ?? null} /> : null}
+      {sourceStatus === 'reconnect_wait' ? <ReconnectLine session={session} /> : null}
+      {sourceStatus === 'paused' && session.source.kind === 'spotify' && session.sourceDeadlineAt ? (
+        <p className={styles.hint}>
+          {intl.formatMessage(
+            { id: 'playback.session.freeIfPaused' },
+            { time: formatTimeOfDay(intl, session.sourceDeadlineAt) },
+          )}
+        </p>
+      ) : null}
       {sourceStatus === 'waiting' ? <WaitingPanel context={context} pairing={pairing} announce={announce} /> : null}
       <PlainKeys context={context} name={originName ?? intl.formatMessage({ id: 'playback.file.thisPlayback' })} />
       <p className={vhStyles.visuallyHidden}>

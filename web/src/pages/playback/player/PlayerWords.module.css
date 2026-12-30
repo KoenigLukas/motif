@@ -10,6 +10,35 @@
   overflow-wrap: anywhere;
 }
 
+/* The song of Spotify is the way to it (FR-AUDIO-004). */
+.titleLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.spotify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--motif-space-3);
+}
+
+.listen {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--motif-touch-target-min);
+  color: var(--motif-ink);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.titleLink:focus-visible,
+.listen:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: 2px;
+}
+
 /* Beside the song, as on a card. */
 .words:has(> .stop) {
   grid-template-columns: minmax(0, 1fr) auto;

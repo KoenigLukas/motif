@@ -93,6 +93,32 @@ describe('usePlaybackPosition', () => {
     expect(result.current).toBe(631_000);
   });
 
+  // Verifies: FR-APP-016 (BUG-182: a clock drawn a minute after the report begins with that minute, once)
+  it('begins with the time since the report came, and counts it only once', () => {
+    vi.useFakeTimers();
+    const receivedAt = Date.now() - 60_000;
+    const { result, rerender } = renderHook(
+      (p: { positionMs: number; playing: boolean; receivedAt?: number }) => usePlaybackPosition({ durationMs: 200_000, ...p }),
+      { initialProps: { positionMs: 3_000, playing: true, receivedAt } },
+    );
+    expect(result.current).toBe(63_000);
+    rerender({ positionMs: 3_000, playing: false, receivedAt });
+    rerender({ positionMs: 3_000, playing: true, receivedAt });
+    expect(result.current).toBe(63_000);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current).toBe(64_000);
+    // Another report, also an older one of another playback, is taken with its own age.
+    rerender({ positionMs: 5_000, playing: true, receivedAt: Date.now() - 10_000 });
+    expect(result.current).toBe(15_000);
+    // A paused song waits where it was, and one past its end stays at the end.
+    rerender({ positionMs: 7_000, playing: false, receivedAt });
+    expect(result.current).toBe(7_000);
+    rerender({ positionMs: 190_000, playing: true, receivedAt });
+    expect(result.current).toBe(200_000);
+  });
+
   it('keeps the value reached when paused, goes on from there, and ignores a clock set back', () => {
     vi.useFakeTimers();
     const { result, rerender } = renderHook(

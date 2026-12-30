@@ -321,6 +321,13 @@ var fastCover = coverTiming{
 	retries: []time.Duration{time.Hour, 2 * time.Hour, 3 * time.Hour},
 }
 
+// patientCover is for a phone that answers: the limits of the product, so
+// that a loaded machine does not end an exchange.
+var patientCover = coverTiming{
+	connect: coverDefaults.connect, fetch: coverDefaults.fetch, packet: coverDefaults.packet,
+	grace: fastCover.grace, retries: fastCover.retries,
+}
+
 // covers is the client with the phone already there.
 func covers(t *testing.T, f *fakePhone, tm coverTiming, opts ...CoverOption) *Covers {
 	t.Helper()
@@ -359,7 +366,7 @@ func appear(t *testing.T, c *Covers, f *fakePhone) *Covers {
 func TestCoverFetchRecordedExchange(t *testing.T) {
 	f := recordedPhone()
 	log := &syncBuffer{}
-	c := covers(t, f, fastCover, CoverLog(slog.New(slog.NewTextHandler(log, nil))))
+	c := covers(t, f, patientCover, CoverLog(slog.New(slog.NewTextHandler(log, nil))))
 	b, err := c.Fetch(context.Background(), handle)
 	if err != nil || !bytes.Equal(b, variant280) {
 		t.Fatalf("Fetch: %d bytes, %v", len(b), err)
@@ -436,7 +443,7 @@ func TestCoverPictureChoice(t *testing.T) {
 					f.objects[k] = v
 				}
 			}
-			c := covers(t, f, fastCover)
+			c := covers(t, f, patientCover)
 			b, err := c.Fetch(context.Background(), handle)
 			if !bytes.Equal(b, s.want) || (s.want == nil) != errors.Is(err, ErrNoCover) {
 				t.Fatalf("Fetch: %d bytes, %v; want %d", len(b), err, len(s.want))

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"runtime"
 	"sync"
 
 	"github.com/google/uuid"
@@ -18,7 +19,7 @@ import (
 )
 
 // Small covers (getLibraryCover with size=small; FR-AUDIO-021, ADR 0130):
-// scaled on request, one at a time, and kept in memory.
+// scaled on request, a few at once (ADR 0169), and kept in memory.
 
 const (
 	// smallCoverCacheBytes bounds the charged bytes of the cache.
@@ -27,7 +28,13 @@ const (
 	// key, the list and the map. It is all that "serve the stored picture"
 	// costs, so it also bounds the number of entries.
 	smallCoverCharge = 512
+	// maxSmallCoverSlots is the most pictures read and scaled at once.
+	maxSmallCoverSlots = 8
 )
+
+// smallCoverSlots is how many pictures are scaled at once: half the
+// processors, so that music and the other requests keep the rest.
+func smallCoverSlots() int { return min(max(runtime.GOMAXPROCS(0)/2, 1), maxSmallCoverSlots) }
 
 // smallCoverKey names one small cover. The ETag is made from the item, its
 // size and its modification time only, so the library belongs to the key.
@@ -49,38 +56,50 @@ func (e *smallCoverEntry) charge() int { return smallCoverCharge + len(e.data) }
 type smallCovers struct {
 	shrink func([]byte) ([]byte, bool)
 	limit  int
-	// slot is held while a picture is read and scaled, so that one runs at a
-	// time. What the picture before it left uncollected comes on top of its
-	// memory; library.ShrinkCover returns it for a large one.
-	slot chan struct{}
+	// slots are held while a picture is read and scaled.
+	// library.ShrinkCover bounds what the pictures need together.
+	slots chan struct{}
 
-	mu      sync.Mutex
+	mu sync.Mutex
+	// making has the pictures being read and scaled; the channel closes when
+	// that is over, whatever came of it.
+	making  map[smallCoverKey]chan struct{}
 	used    int
 	order   *list.List // of *smallCoverEntry, most recently used first
 	entries map[smallCoverKey]*list.Element
 }
 
-func newSmallCovers(limit int, shrink func([]byte) ([]byte, bool)) *smallCovers {
-	return &smallCovers{shrink: shrink, limit: limit, slot: make(chan struct{}, 1),
-		order: list.New(), entries: map[smallCoverKey]*list.Element{}}
+func newSmallCovers(limit, slots int, shrink func([]byte) ([]byte, bool)) *smallCovers {
+	return &smallCovers{shrink: shrink, limit: limit, slots: make(chan struct{}, slots),
+		making: map[smallCoverKey]chan struct{}{},
+		order:  list.New(), entries: map[smallCoverKey]*list.Element{}}
 }
 
 // get is the small cover for key, or nil when the stored picture is to be
 // served. read reads the stored picture; it runs only when the cache has no
 // answer. An error is that of read or the end of ctx, and is not remembered.
 func (c *smallCovers) get(ctx context.Context, key smallCoverKey, read func() ([]byte, error)) ([]byte, error) {
-	if data, ok := c.lookup(key); ok {
-		return data, nil
+	for {
+		data, made, others := c.lookup(key)
+		if made {
+			return data, nil
+		}
+		if others == nil {
+			break // this request makes it
+		}
+		select {
+		case <-others:
+		case <-ctx.Done():
+			return nil, ctx.Err() //nolint:wrapcheck // the caller maps it
+		}
 	}
+	defer c.made(key)
 	select {
-	case c.slot <- struct{}{}:
+	case c.slots <- struct{}{}:
 	case <-ctx.Done():
 		return nil, ctx.Err() //nolint:wrapcheck // the caller maps it
 	}
-	defer func() { <-c.slot }()
-	if data, ok := c.lookup(key); ok { // made while waiting
-		return data, nil
-	}
+	defer func() { <-c.slots }()
 	if err := ctx.Err(); err != nil {
 		return nil, err //nolint:wrapcheck // the caller maps it
 	}
@@ -96,19 +115,32 @@ func (c *smallCovers) get(ctx context.Context, key smallCoverKey, read func() ([
 	return data, nil
 }
 
-func (c *smallCovers) lookup(key smallCoverKey) ([]byte, bool) {
+// lookup is the picture for key (ok), or the channel that closes when another
+// request is done making it. Without either the caller makes it, and calls
+// made in the end.
+func (c *smallCovers) lookup(key smallCoverKey) (data []byte, ok bool, others chan struct{}) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	el, ok := c.entries[key]
-	if !ok {
-		return nil, false
+	if el, ok := c.entries[key]; ok {
+		c.order.MoveToFront(el)
+		return el.Value.(*smallCoverEntry).data, true, nil
 	}
-	c.order.MoveToFront(el)
-	return el.Value.(*smallCoverEntry).data, true
+	if others := c.making[key]; others != nil {
+		return nil, false, others
+	}
+	c.making[key] = make(chan struct{})
+	return nil, false, nil
 }
 
-// store adds an entry whose key the cache does not hold (the caller has the
-// slot) and drops the least recently used ones over the limit.
+func (c *smallCovers) made(key smallCoverKey) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	close(c.making[key])
+	delete(c.making, key)
+}
+
+// store adds an entry whose key the cache does not hold (only the caller makes
+// it) and drops the least recently used ones over the limit.
 func (c *smallCovers) store(e *smallCoverEntry) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -24,6 +24,16 @@ const RequiredVersion = "0.31.0"
 // that is not admitted to a session, or whose session is held, plays it.
 const LobbyStream = "lobby"
 
+const (
+	// admitWindow is how long after a member began to wait for its admission
+	// the reconcile looks for its media client every AdmitPoll (ADR 0175).
+	admitWindow = 10 * time.Second
+	// joinSpread is how long after its first member a new session waits for
+	// the others before its first song starts, joinWait how long at all.
+	joinSpread = 500 * time.Millisecond
+	joinWait   = 3 * time.Second
+)
+
 // errLogEvery bounds how often a failing reconcile is logged at error level.
 const errLogEvery = time.Minute
 
@@ -49,7 +59,16 @@ type Member struct {
 type member struct {
 	Member
 	admitted bool
-	group    string // snapserver group of the client when last seen
+	waiting  time.Time // since when it is not admitted
+	group    string    // snapserver group of the client when last seen
+}
+
+// leave marks the member as not admitted; it waits again from now on.
+func (mb *member) leave(now time.Time) {
+	if mb.admitted {
+		mb.waiting = now
+	}
+	mb.admitted = false
 }
 
 type session struct {
@@ -58,6 +77,11 @@ type session struct {
 	// clients stay in lobby while any remains.
 	holds   map[HoldID]struct{}
 	members map[string]*member // by speaker ID
+	// joined is closed once the members of the start are admitted, or were
+	// waited for long enough (Joined); added and first are when the session
+	// and its first member came, first zero before that.
+	joined       chan struct{}
+	added, first time.Time
 }
 
 // HoldID names one hold of a session's clients (Hold); Resume releases only
@@ -73,6 +97,10 @@ type Manager struct {
 	// SlowPoll when none is and between start attempts.
 	FastPoll time.Duration
 	SlowPoll time.Duration
+	// AdmitPoll is the interval while a member waits for its media client
+	// to connect, for admitWindow at most: the wait for the next poll is
+	// silence for the listener (ADR 0175).
+	AdmitPoll time.Duration
 
 	client *Client
 	cfg    config.Audio
@@ -103,16 +131,17 @@ func NewManager(client *Client, cfg config.Audio, log *slog.Logger, now func() t
 		now = time.Now
 	}
 	return &Manager{
-		FastPoll: 500 * time.Millisecond,
-		SlowPoll: 5 * time.Second,
-		client:   client,
-		cfg:      cfg,
-		log:      log,
-		now:      now,
-		readyErr: errNotStarted,
-		sessions: map[string]*session{},
-		tests:    map[string]struct{}{},
-		wake:     make(chan struct{}, 1),
+		FastPoll:  500 * time.Millisecond,
+		SlowPoll:  5 * time.Second,
+		AdmitPoll: 50 * time.Millisecond,
+		client:    client,
+		cfg:       cfg,
+		log:       log,
+		now:       now,
+		readyErr:  errNotStarted,
+		sessions:  map[string]*session{},
+		tests:     map[string]struct{}{},
+		wake:      make(chan struct{}, 1),
 	}
 }
 
@@ -195,17 +224,26 @@ func (m *Manager) poke() {
 	}
 }
 
-// interval is FastPoll while any session is registered, SlowPoll when idle.
+// interval is AdmitPoll while a member waits for its admission (admitWindow
+// at most), FastPoll while any session is registered, SlowPoll when idle.
 // A session member that reconnects, or whose volume changed, plays on its
 // group's stream until the next poll sees it: one FastPoll bounds that window
 // (NFR-AUDIO-005); snapserver's notifications stay off (ADR 0069 point 4).
 func (m *Manager) interval() time.Duration {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if len(m.sessions) > 0 {
-		return m.FastPoll
+	if len(m.sessions) == 0 {
+		return m.SlowPoll
 	}
-	return m.SlowPoll
+	now := m.now()
+	for _, s := range m.sessions {
+		for _, mb := range s.members {
+			if !mb.admitted && now.Sub(mb.waiting) < admitWindow {
+				return min(m.AdmitPoll, m.FastPoll)
+			}
+		}
+	}
+	return m.FastPoll
 }
 
 // startup is the version check and the start sweep: no session survives a
@@ -323,10 +361,11 @@ func (m *Manager) AddSession(ctx context.Context, sessionID string, members map[
 	}
 	s, ok := m.sessions[sessionID]
 	if !ok {
-		s = &session{stream: StreamName(sessionID), holds: map[HoldID]struct{}{}, members: map[string]*member{}}
+		s = &session{stream: StreamName(sessionID), holds: map[HoldID]struct{}{}, members: map[string]*member{},
+			joined: make(chan struct{}), added: m.now()}
 		m.sessions[sessionID] = s
 	}
-	s.put(members)
+	s.put(members, m.now())
 	m.mu.Unlock()
 	defer m.poke()
 	return m.addStream(ctx, sessionID)
@@ -350,20 +389,20 @@ func (m *Manager) AddMembers(sessionID string, members map[string]Member) error 
 	if !ok {
 		return fmt.Errorf("%w: %s", ErrUnknownSession, sessionID)
 	}
-	s.put(members)
+	s.put(members, m.now())
 	m.poke()
 	return nil
 }
 
 // put registers members; one known under the same media client ID keeps its
 // admission. m.mu is held.
-func (s *session) put(members map[string]Member) {
+func (s *session) put(members map[string]Member, now time.Time) {
 	for speakerID, mb := range members {
 		if cur, ok := s.members[speakerID]; ok && cur.MediaClientID == mb.MediaClientID {
 			cur.Member = mb
 			continue
 		}
-		s.members[speakerID] = &member{Member: mb}
+		s.members[speakerID] = &member{Member: mb, waiting: now}
 	}
 }
 
@@ -463,6 +502,46 @@ func (m *Manager) Admitted(sessionID, speakerID string) bool {
 		}
 	}
 	return false
+}
+
+// Joined returns the channel that is closed once a new session's members are
+// admitted, so that its first song can start and everyone hears its beginning
+// (ADR 0175). It is closed too when only some of them came within joinSpread of
+// the first, or none within joinWait; it stays closed for the rest of the
+// session. nil: no such session.
+func (m *Manager) Joined(sessionID string) <-chan struct{} {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s, ok := m.sessions[sessionID]; ok {
+		return s.joined
+	}
+	return nil
+}
+
+// join closes the joined channel of the sessions that need not wait any more.
+func (m *Manager) join() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := m.now()
+	for _, s := range m.sessions {
+		select {
+		case <-s.joined:
+			continue
+		default:
+		}
+		in := 0
+		for _, mb := range s.members {
+			if mb.admitted {
+				in++
+			}
+		}
+		if in > 0 && s.first.IsZero() {
+			s.first = now
+		}
+		if in == len(s.members) || (!s.first.IsZero() && now.Sub(s.first) >= joinSpread) || now.Sub(s.added) >= joinWait {
+			close(s.joined)
+		}
+	}
 }
 
 // SetVolume remembers a member's volume and applies it to snapserver when the
@@ -665,6 +744,7 @@ func (s *session) sortedMembers() []*member {
 func (m *Manager) reconcile(ctx context.Context) {
 	m.op.Lock()
 	defer m.op.Unlock()
+	defer m.join()
 	if err := m.reconcileOnce(ctx); err != nil {
 		now := m.now()
 		if !m.failing || now.Sub(m.lastErrLog) >= errLogEvery {
@@ -808,7 +888,7 @@ func (m *Manager) wanted(have map[string]bool) (map[string]wanted, map[string]st
 		if !have[s.stream] {
 			// snapserver restarted: nobody is on this stream any more.
 			for _, mb := range s.members {
-				mb.admitted = false
+				mb.leave(m.now())
 			}
 		}
 	}
@@ -821,7 +901,8 @@ func (m *Manager) unseen(want map[string]wanted, seen map[string]bool) {
 	defer m.mu.Unlock()
 	for id, w := range want {
 		if !seen[id] {
-			w.mb.admitted, w.mb.group = false, ""
+			w.mb.leave(m.now())
+			w.mb.group = ""
 		}
 	}
 }
@@ -854,7 +935,8 @@ func (m *Manager) isolate(ctx context.Context, g Group, want map[string]wanted) 
 	m.mu.Lock()
 	for _, c := range g.Clients {
 		if w, ok := want[c.ID]; ok {
-			w.mb.admitted, w.mb.group = false, ""
+			w.mb.leave(m.now())
+			w.mb.group = ""
 		}
 	}
 	m.mu.Unlock()
@@ -917,6 +999,11 @@ func (m *Manager) admit(ctx context.Context, w wanted, g *Group, c SnapClient) e
 
 func (m *Manager) setAdmitted(mb *member, admitted bool, group string) {
 	m.mu.Lock()
-	mb.admitted, mb.group = admitted, group
+	if admitted {
+		mb.admitted = true
+	} else {
+		mb.leave(m.now())
+	}
+	mb.group = group
 	m.mu.Unlock()
 }

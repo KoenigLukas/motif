@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Navigate } from 'react-router';
-import { callApi, noClient, type Room, type Speaker } from '../../api';
+import { callApi, noClient, searchText, type Room, type Speaker } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
   ErrorAlert,
@@ -15,6 +15,7 @@ import {
   SpeakerCabinet,
   StateScene,
   type SceneTiles,
+  useKeptQuery,
 } from '../../components';
 import { ChevronRightIcon } from '../../icons';
 import vhStyles from '../../components/visuallyHidden.module.css';
@@ -55,11 +56,11 @@ function groupSpeakers(speakers: readonly Speaker[]): SpeakerGroupOfRoom[] {
 
 /** Case-insensitive substring match on name and description (SK-6). */
 export function speakerMatches(speaker: Speaker, query: string): boolean {
-  const needle = query.trim().toLowerCase();
+  const needle = searchText(query.trim());
   return (
     needle === '' ||
-    speaker.name.toLowerCase().includes(needle) ||
-    (speaker.description ?? '').toLowerCase().includes(needle)
+    searchText(speaker.name).includes(needle) ||
+    searchText(speaker.description ?? '').includes(needle)
   );
 }
 
@@ -72,7 +73,7 @@ export function SpeakersPage({ beside }: { readonly beside?: SpeakerBeside | und
   const { api, me, pendingCount } = useSession();
   const intl = useIntl();
   const countId = useId();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKeptQuery();
   const [filter, setFilter] = useState<ConnectionFilter>('all');
   const { openPlaySheet, playSheet } = usePlaySheet();
   const [announcement, setAnnouncement] = useState('');

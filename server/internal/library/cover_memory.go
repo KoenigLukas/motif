@@ -1,6 +1,9 @@
 package library
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 // noCoverAge is how long "this folder has no cover" is remembered: a picture
 // written into a song that is already there does not change the folder's
@@ -63,6 +66,29 @@ func (r *Root) RememberPicture(e Entry, has bool) bool {
 	}
 	r.covers.songs.put(k, has)
 	return true
+}
+
+// rememberPictureIn is RememberPicture for a file of which only the first bytes
+// are at hand, when they are enough to tell: a listing reads them anyway
+// (ProbeEntries), which saves its cover look-up from opening the file again.
+func (r *Root) rememberPictureIn(e Entry, window []byte) {
+	s := &budgetScan{r: windowOnly(window), size: e.Size, limit: MaxPictureScanBytes}
+	// A picture found is one, whatever else lies behind the window.
+	if _, has := s.picture(); has || s.err == nil {
+		r.RememberPicture(e, has)
+	}
+}
+
+// windowOnly reads from the first bytes of a file and fails behind them.
+type windowOnly []byte
+
+var errBehindWindow = errors.New("behind the bytes at hand")
+
+func (w windowOnly) ReadAt(p []byte, off int64) (int, error) {
+	if off < 0 || off > int64(len(w))-int64(len(p)) {
+		return 0, errBehindWindow
+	}
+	return copy(p, w[off:]), nil
 }
 
 // RememberedFolderCover is the item ID of the cover of the folder e, just

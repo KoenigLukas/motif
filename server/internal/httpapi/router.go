@@ -71,6 +71,9 @@ func (m *Mux) HandleFunc(pattern string, handler func(http.ResponseWriter, *http
 	}
 	m.routes = append(m.routes, pattern)
 	var h http.Handler = http.HandlerFunc(handler)
+	if gzipOperations[op.ID] {
+		h = compressLong(h)
+	}
 	h = m.authorize(op, h)
 	h = recoverPanics(op.ID, m.log, h)
 	h = logRequests(op.ID, pattern, m.log, h)

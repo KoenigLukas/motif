@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/KoenigLukas/motif/server/internal/contracttest"
 )
@@ -123,7 +122,7 @@ func sendShared(t *testing.T, n *Node, key *tls.Certificate, method, path string
 	if req.ContentType != nil {
 		ct = *req.ContentType
 	}
-	r, err := apiCallErr(t, n, key, method, path, ct, body, 5*time.Second, check)
+	r, err := apiCallErr(t, n, key, method, path, ct, body, testWait, check)
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
 	}

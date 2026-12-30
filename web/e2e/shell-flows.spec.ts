@@ -8,6 +8,7 @@ import {
   E2E_TEXT,
   fieldByLabel,
   gotoMocked,
+  LAYOUT_TIMEOUT_MS,
 } from './helpers';
 import { rowEntry, SESSION_IDS, sessionBar, showInBar } from './playbackHelpers';
 
@@ -306,7 +307,7 @@ test('the player bar keeps Stop behind the play keys from 768 px, with and witho
           };
         });
         expect(found).toEqual({ apartFromKeys: true, apartFromVolume: true, overlaps: 0, outside: 0, page: 0 });
-      }, `${place} at ${width} px`).toPass({ timeout: 5_000 });
+      }, `${place} at ${width} px`).toPass({ timeout: LAYOUT_TIMEOUT_MS });
     }
     await page.setViewportSize({ width: 768, height: 800 });
   }
@@ -328,7 +329,7 @@ test('Playing keeps Stop off the volume at every width', async ({ page, driver }
         expect(volumeBox!.y - (stopBox!.y + stopBox!.height)).toBeGreaterThanOrEqual(8);
         expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-      }, `${session} at ${width} px`).toPass({ timeout: 5_000 });
+      }, `${session} at ${width} px`).toPass({ timeout: LAYOUT_TIMEOUT_MS });
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   }

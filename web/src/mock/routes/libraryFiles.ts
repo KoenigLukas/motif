@@ -21,7 +21,7 @@ interface ItemParams extends LibraryParams {
   itemId: string;
 }
 
-const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
+const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,1280}$/;
 
 /** The answer of the gates every write shares: the library and the caller, or the refusal. */
 type Gated =

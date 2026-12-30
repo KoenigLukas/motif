@@ -6,6 +6,7 @@ import { shell as enShell } from '../../src/i18n/catalogs/en/shell';
 import { appLanguage, tokenOf } from '../helpers';
 import type {
   Driver,
+  FakeSpotify,
   DriverRole,
   GrantResource,
   GrantRight,
@@ -38,6 +39,7 @@ import type {
   TestUser,
   WriteResult,
 } from './types';
+import { StackFakeSpotify } from './spotify';
 import { adoptPending, findPending, SimControl, waitSpeakerOnline } from './sim';
 
 type Schemas = components['schemas'];
@@ -277,6 +279,14 @@ export class StackDriver implements Driver {
     },
     restartServer: () => this.control('/server/restart'),
   };
+
+  /** True once a test took the fake Spotify, whose key dispose() then removes. */
+  private spotifyUsed = false;
+
+  fakeSpotify(): FakeSpotify {
+    this.spotifyUsed = true;
+    return new StackFakeSpotify(requiredEnv('MOTIF_INTEGRATION_CONTROL_URL'));
+  }
 
   firstAdmin(): TestUser {
     return firstAdminUser();
@@ -1021,6 +1031,10 @@ export class StackDriver implements Driver {
   }
 
   private async disposeClients(): Promise<void> {
+    if (this.spotifyUsed) {
+      const removed = await (await this.admin()).delete(`${API}/spotify/key`);
+      expect(removed.ok(), `deleteSpotifyKey: ${removed.status()}`).toBe(true);
+    }
     await this.sim?.dispose();
     // Libraries are global on the stack: move hidden roots back and delete what the test created, so
     // later tests do not see it (a library a queue still uses answers 409 and stays).

@@ -90,10 +90,11 @@ const NO_ROWS: readonly PlaceRow[] = [];
 export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlaces {
   const { session, onChanged, onHandedOver, onSessionGone, onUnreleased } = options;
   const intl = useIntl();
-  const { api, sessions, refreshSessions } = useSession();
+  const { api, sessions, refreshSessions, held } = useSession();
   const late = useLateNotice();
-  const { state, retry, refresh } = useResource<PlacesAndSpeakersRead>(async (signal) =>
-    api ? readPlaces(api, signal) : noClient(),
+  const { state, retry, refresh } = useResource<PlacesAndSpeakersRead>(
+    async (signal) => (api ? readPlaces(api, signal) : noClient()),
+    held.list('places'),
   );
   useLiveRead({ resourceTypes: ['room', 'speakerGroup', 'speaker', 'playbackSession', 'rights'], read: refresh });
 

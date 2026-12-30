@@ -1,6 +1,8 @@
 import createClient, { removeTrailingSlash, type Client, type Middleware } from 'openapi-fetch';
 import { API_BASE_PATH } from './base';
 import type { paths } from './generated/app-api';
+import { aloneAmongTabs, isRenewedSince, noteRenewal } from './renewal';
+import { noteReceived } from './receivedAt';
 import type { Me, Readiness } from './schemas';
 import {
   normalizeHttpError,
@@ -55,9 +57,11 @@ export interface MotifApiClient {
   /**
    * Renews the session through the client's single-flight refresh (a refresh in flight is joined;
    * the server rotates the refresh token without grace, FR-AUTH-004). True when the session was
-   * renewed. The upload client uses it so two uploads never send two refreshes.
+   * renewed, or was since `sentAt` in any tab. The upload client uses it so two uploads never send two refreshes.
    */
-  refreshSingleFlight(): Promise<boolean>;
+  refreshSingleFlight(sentAt?: number): Promise<boolean>;
+  /** Whether a 401 to a request sent then comes from a renewal meanwhile, in any tab: it may be sent once more. */
+  wasRenewedSince(sentAt: number): Promise<boolean>;
   logout(options?: ApiCallOptions): Promise<ApiResult<void>>;
   listPlaybackSessions(options?: ApiCallOptions): Promise<ApiResult<PlaybackSessionList>>;
   listPendingSpeakers(options?: ApiCallOptions): Promise<ApiResult<PendingSpeakerList>>;
@@ -180,6 +184,7 @@ export async function callApi<T>(
   try {
     const result = await operation();
     if (result.response.ok) {
+      noteReceived(result.data);
       return {
         ok: true,
         data: result.data as T,
@@ -226,7 +231,7 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
     return fetchFn(request);
   };
 
-  const retryRequests = new Map<string, Request>();
+  const retryRequests = new Map<string, { readonly request: Request; readonly sentAt: number }>();
   let inFlightRefresh: Promise<RefreshOutcome> | null = null;
 
   const notifyForNonAuthStatus = async (
@@ -251,12 +256,14 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
     }
   };
 
-  const runSingleFlightRefresh = (): Promise<RefreshOutcome> => {
+  /** Renews the session for a request sent at `sentAt`, unless that was done since. */
+  const runSingleFlightRefresh = (sentAt: number): Promise<RefreshOutcome> => {
     if (inFlightRefresh !== null) {
       return inFlightRefresh;
     }
 
-    inFlightRefresh = (async (): Promise<RefreshOutcome> => {
+    inFlightRefresh = aloneAmongTabs(async (): Promise<RefreshOutcome> => {
+      if (isRenewedSince(sentAt)) return { ok: true };
       const refreshRequest = new Request(`${resolvedBaseUrl}/auth/refresh`, {
         method: 'POST',
         credentials: 'same-origin',
@@ -265,21 +272,17 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
         },
       });
 
-      let refreshResponse: Response;
-      try {
-        refreshResponse = await invokeFetch(refreshRequest);
-      } catch (error) {
-        options?.onSessionEnded?.('refresh_failed');
-        throw error;
-      }
+      // Without an answer nothing is known of the session: the call fails as any other without the server.
+      const refreshResponse = await invokeFetch(refreshRequest);
       if (refreshResponse.ok) {
+        noteRenewal();
         return { ok: true };
       }
 
       const { bodyText, normalized } = await readErrorResponse(refreshResponse, false);
 
       await notifyForNonAuthStatus(refreshResponse, '/auth/refresh', 'POST', normalized);
-      if (normalized.code !== 'database_unavailable') {
+      if (refreshResponse.status < 500 && refreshResponse.status !== 429) {
         options?.onSessionEnded?.('refresh_failed');
       }
 
@@ -289,18 +292,20 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
         bodyText,
         headers: Array.from(refreshResponse.headers.entries()),
       };
-    })().finally(() => {
+    }).finally(() => {
       inFlightRefresh = null;
     });
 
     return inFlightRefresh;
   };
 
+  const wasRenewedSince = (sentAt: number): Promise<boolean> => aloneAmongTabs(() => Promise.resolve(isRenewedSince(sentAt)));
+
   const sessionMiddleware: Middleware = {
     onRequest({ request, schemaPath, id }) {
       if (!NO_REFRESH_PATHS.has(schemaPath)) {
         // Clone before fetch consumes the request body so a 401 refresh replay works for POST/PUT/PATCH.
-        retryRequests.set(id, request.clone());
+        retryRequests.set(id, { request: request.clone(), sentAt: Date.now() });
       }
       return undefined;
     },
@@ -309,7 +314,7 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
       return undefined;
     },
     async onResponse({ request, response, schemaPath, id }) {
-      const retryRequest = retryRequests.get(id);
+      const retry = retryRequests.get(id);
       retryRequests.delete(id);
 
       if (response.ok) {
@@ -332,8 +337,11 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
 
       const { normalized } = await readErrorResponse(response, true);
 
-      if (normalized.code === 'access_expired' && !NO_REFRESH_PATHS.has(schemaPath)) {
-        const refreshOutcome = await runSingleFlightRefresh();
+      const isExpired = normalized.code === 'access_expired';
+      // Sent before a renewal and answered after it: the server no longer knows the credential of then.
+      const isStale = normalized.code === 'unauthenticated' && retry !== undefined && (await wasRenewedSince(retry.sentAt));
+      if (retry !== undefined && (isExpired || isStale)) {
+        const refreshOutcome: RefreshOutcome = isStale ? { ok: true } : await runSingleFlightRefresh(retry.sentAt);
         if (!refreshOutcome.ok) {
           return new Response(refreshOutcome.bodyText.length > 0 ? refreshOutcome.bodyText : null, {
             status: refreshOutcome.status,
@@ -341,7 +349,7 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
           });
         }
 
-        const retriedResponse = await invokeFetch(retryRequest ?? request);
+        const retriedResponse = await invokeFetch(retry.request);
         if (retriedResponse.status === 401) {
           options?.onSessionEnded?.('refresh_failed');
         } else if (retriedResponse.status === 403 || retriedResponse.status === 503) {
@@ -415,9 +423,11 @@ export function createMotifApiClient(options?: MotifApiClientOptions): MotifApiC
       return callApi(() => client.POST('/auth/refresh', { signal: callOptions?.signal }));
     },
 
-    async refreshSingleFlight(): Promise<boolean> {
+    wasRenewedSince,
+
+    async refreshSingleFlight(sentAt = Date.now()): Promise<boolean> {
       try {
-        return (await runSingleFlightRefresh()).ok;
+        return (await runSingleFlightRefresh(sentAt)).ok;
       } catch {
         return false;
       }

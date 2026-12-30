@@ -1207,6 +1207,114 @@ export interface paths {
         patch: operations["updateSpeakerGroup"];
         trace?: never;
     };
+    "/spotify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the state of the Spotify Connect experiment
+         * @description Says whether the server runs with the experiment, whether a key is
+         *     set, what the receiver software does, and which speakers and rooms
+         *     are visible (2.4.0, D-279, FR-AUDIO-004). The key itself is never
+         *     returned. Without the experiment `enabled` is false and the rest is
+         *     empty; the other operations then answer `404 not_found`.
+         */
+        get: operations["getSpotifySettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/spotify/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Store the Spotify Soloist API key
+         * @description Stores or replaces the key that an administrator created with their
+         *     own Spotify account (2.4.0, D-279, ADR 0168). With
+         *     `acceptTerms: true` the administrator accepts Spotify's terms and
+         *     lets the server download Spotify Soloist from Spotify and renew it.
+         *     The server cannot tell whether Spotify accepts the key: Soloist
+         *     reports that only when someone connects.
+         */
+        put: operations["setSpotifyKey"];
+        post?: never;
+        /**
+         * Remove the Spotify Soloist API key
+         * @description Removes the key and every stored Spotify sign-in, ends the running
+         *     Spotify sessions and hides every speaker and room from Spotify
+         *     (2.4.0, D-279). The visibility choices stay for a later key.
+         *     Repeating the call changes nothing.
+         */
+        delete: operations["deleteSpotifyKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/speakers/{speakerId}/spotify-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                speakerId: components["parameters"]["SpeakerId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Show or hide a speaker in Spotify
+         * @description Decides whether the speaker appears as a device in the Spotify apps
+         *     on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+         *     is set and the speaker is free and online. Hiding it while Spotify
+         *     plays on it ends that session. Repeating the call changes nothing.
+         *     `404 not_found` also when the server runs without the experiment.
+         */
+        put: operations["setSpeakerSpotifyVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rooms/{roomId}/spotify-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Show or hide a room in Spotify
+         * @description Decides whether the room appears as a device in the Spotify apps
+         *     on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+         *     is set and the room is free and online. Hiding it while Spotify
+         *     plays on it ends that session. Repeating the call changes nothing.
+         *     `404 not_found` also when the server runs without the experiment.
+         */
+        put: operations["setRoomSpotifyVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/playback/sessions": {
         parameters: {
             query?: never;
@@ -1342,6 +1450,7 @@ export interface paths {
          *     Other errors: `409 session_not_active`, `409 speaker_offline`,
          *     `409 no_online_member`, `409 group_empty`, and
          *     `503 audio_engine_unavailable`. Nothing changes on any error.
+         *     A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
          */
         post: operations["addPlaybackTarget"];
         delete?: never;
@@ -1378,6 +1487,7 @@ export interface paths {
          *     session instead), or the place holds the speaker that receives the
          *     phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
          *     `503` when other changes of places keep it from being done now.
+         *     A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
          */
         post: operations["removePlaybackTarget"];
         delete?: never;
@@ -1423,9 +1533,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pause a file or Bluetooth session
+         * Pause a session
          * @description Keeps the current item, position and reservations (FR-AUDIO-017).
-         *     A Spotify session answers `409 wrong_source` (D-050).
+         *     For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+         *     Spotify took it, and the state follows as a session event.
+         *     `409 control_unavailable` means that Spotify does not take it now or
+         *     did not confirm it, also because its service cannot be reached; an
+         *     unconfirmed control may still take effect.
          *     For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
          *     to the phone. `200` means the phone confirmed the pause; the session in the
          *     answer is as it was read, and the phone's state and song follow as
@@ -1454,10 +1568,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Resume a paused file or Bluetooth session
+         * Resume a paused session
          * @description Continues at the retained position after current authority and
-         *     synchronization checks (FR-AUDIO-017). A Spotify session answers
-         *     `409 wrong_source` (D-050).
+         *     synchronization checks (FR-AUDIO-017). For a Spotify session
+         *     see `pausePlayback` (2.4.0).
+         *     `409 library_unavailable`: the file could not be checked in time, or
+         *     its library cannot be read now (2.3.0, D-282); the session stays
+         *     paused.
          *     For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
          *     to the phone. `200` means the phone confirmed that it plays; the session in the
          *     answer is as it was read, and the phone's state and song follow as
@@ -1499,8 +1616,8 @@ export interface paths {
          *     with the field `positionMs` and the problem `out_of_range`.
          *     Non-file sessions answer `409 wrong_source`; a session that is not
          *     active answers `409 session_not_active`.
-         *     `409 library_unavailable`: the file could not be checked in time;
-         *     nothing changed. When the file no longer opens, the session continues
+         *     `409 library_unavailable`: the file could not be checked in time, or
+         *     its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
          *     as `resumePlayback` does over such an item.
          */
         post: operations["seekPlayback"];
@@ -1534,7 +1651,8 @@ export interface paths {
          *     a new random order, whose first item is not the one that last played
          *     when two items differ; with shuffle off it takes the original order.
          *     A continuation that changes the order advances `queueRevision`.
-         *     `409 library_unavailable`: no item could be checked in time; nothing
+         *     `409 library_unavailable`: no item could be checked in time, or none
+         *     opened and a library cannot be read now (2.3.0, D-282); nothing
          *     changed.
          *     `409 stale_queue_revision` (`details.currentQueueRevision`): the
          *     request carried a `queueRevision` and the queue has changed since
@@ -1552,6 +1670,8 @@ export interface paths {
          *     is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
          *     the control now (`controls`). `504 phone_no_response`: the phone did
          *     not confirm it within 3 seconds.
+         *     For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+         *     a session event.
          */
         post: operations["nextQueueItem"];
         delete?: never;
@@ -1582,7 +1702,8 @@ export interface paths {
          *     paused (FR-AUDIO-017). The queue's order and revision do
          *     not change, unless trying later items continues from the first item as
          *     in `nextQueueItem`.
-         *     `409 library_unavailable`: no item could be checked in time; nothing
+         *     `409 library_unavailable`: no item could be checked in time, or none
+         *     opened and a library cannot be read now (2.3.0, D-282); nothing
          *     changed.
          *     `409 stale_incarnation` whose `currentIncarnation` equals the one sent
          *     means queue edits interrupted the advance repeatedly: re-read the
@@ -1592,6 +1713,9 @@ export interface paths {
          *     song before. `200` means it was sent: a phone does not report that it
          *     started the same song again, so there is no `phone_no_response` here.
          *     `409 control_unavailable`: the phone does not take the control now.
+         *     For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+         *     a session event, and Spotify decides between the start of the
+         *     song and the song before.
          */
         post: operations["previousQueueItem"];
         delete?: never;
@@ -1629,8 +1753,8 @@ export interface paths {
          *     another item; nothing changed.
          *     Non-file sessions answer `409 wrong_source`; a session that is not
          *     active answers `409 session_not_active`.
-         *     `409 library_unavailable`: the file could not be checked in time;
-         *     nothing changed.
+         *     `409 library_unavailable`: the file could not be checked in time, or
+         *     its library cannot be read now (2.3.0, D-282); nothing changed.
          */
         post: operations["playQueueItem"];
         delete?: never;
@@ -1710,7 +1834,8 @@ export interface paths {
         /**
          * Read the cover of the song a phone plays
          * @description Serves the picture named by `bluetoothTrack.coverId` (1.18.0, D-243,
-         *     FR-AUDIO-023, ADR 0125), as the phone sent it: JPEG or PNG by its
+         *     FR-AUDIO-023, ADR 0125) or `spotifyTrack.coverId` (2.4.0, D-279,
+         *     FR-AUDIO-004), as the phone or Spotify sent it: JPEG or PNG by its
          *     first bytes, at most 512 KiB. Every picture has its own `coverId`,
          *     so its URL never shows another one. The interface requests only IDs
          *     it was given. The response carries `X-Content-Type-Options: nosniff`,
@@ -1986,8 +2111,8 @@ export interface paths {
          *     leaves nothing behind, and an existing entry is never overwritten.
          *
          *     Codes: `400 validation_failed` (field `name`: more than one path
-         *     segment, a control character, a leading dot, or a relative path
-         *     over 192 bytes), `409 name_taken`, `409 library_read_only`,
+         *     segment, a control character, a leading dot, over 255 bytes, or a
+         *     relative path over 960 bytes), `409 name_taken`, `409 library_read_only`,
          *     `409 library_unavailable`, `413 body_too_large` (over the configured
          *     maximum upload size), `507 storage_full`. `429 rate_limited` is also
          *     answered while the configured number of concurrent uploads is in
@@ -2732,8 +2857,10 @@ export interface components {
              *     `lifecycle` is `stopping` or `ending`. `stopped`: a user stopped
              *     it, or a removal ended it. `queue_finished`: the last file ended
              *     or was skipped. `wait_expired`: no source connected within the
-             *     initial wait. `source_lost`: the Bluetooth phone did not return
-             *     within the grace time. `source_error`: the source failed, which
+             *     initial wait, or a Spotify session was paused for 10 minutes (2.4.0,
+             *     D-279). `source_lost`: the Bluetooth phone did not return
+             *     within the grace time, or the library of a file session was not
+             *     readable for 10 minutes (2.3.0, D-282). `source_error`: the source failed, which
              *     includes the loss of the capturing node or of every member, and
              *     a start that failed while a member still refuses its cleanup. The
              *     server keeps no record of an ended session (D-048, D-224): a
@@ -2754,8 +2881,13 @@ export interface components {
             /**
              * @description `waiting`: initial source wait, deadline in `sourceDeadlineAt`
              *     (2 minutes by default, D-044). `reconnect_wait`: Bluetooth phone
-             *     grace, 60 seconds (FR-AUDIO-016). `paused`: file session paused, or
-             *     the phone is connected and does not play (1.18.0, D-243).
+             *     grace, 60 seconds (FR-AUDIO-016), or a file session whose library
+             *     cannot be read, at most 10 minutes (2.3.0, D-282): it goes on by
+             *     itself, and only Stop is taken. Both have their deadline in
+             *     `sourceDeadlineAt`. `paused`: file session paused, or
+             *     the phone is connected and does not play (1.18.0, D-243), or Spotify
+             *     is paused, with the end of its 10 minutes in `sourceDeadlineAt`
+             *     (2.4.0, D-279).
              *     `source_error`: the source failed; ending follows.
              * @enum {string}
              */
@@ -2766,9 +2898,10 @@ export interface components {
              *     Use on its origin (1.18.0, D-243, FR-AUDIO-023): `pausePlayback`,
              *     `resumePlayback`, `nextQueueItem` and `previousQueueItem`. For a
              *     file session all four while it is connected or paused; for a
-             *     Bluetooth session those the phone's player takes. Empty while the
-             *     source waits, reconnects or failed, once the session is
-             *     `stopping` or `ending`, and for Spotify. The interface offers
+             *     Bluetooth session those the phone's player takes, and for a
+             *     Spotify session those Spotify takes (2.4.0). Empty while the
+             *     source waits, reconnects or failed, and once the session is
+             *     `stopping` or `ending`. The interface offers
              *     only these. Stop is always possible and not listed.
              */
             readonly controls?: ("pause" | "resume" | "next" | "previous")[];
@@ -2839,6 +2972,71 @@ export interface components {
                 status: "awaiting_answer" | "accepted" | "failed";
             } | null;
             bluetoothTrack?: components["schemas"]["BluetoothTrack"];
+            spotifyTrack?: components["schemas"]["SpotifyTrack"];
+        };
+        /**
+         * @description The song, episode or chapter a Spotify session plays (2.4.0, D-279, FR-AUDIO-004). Shown to everyone who may read the
+         *     session, always with Spotify's logo and, where `url` is given, a link to it, as Spotify's Developer Policy asks.
+         *     Absent while Spotify names nothing and once the session is `stopping` or `ending`. A new song is announced on the
+         *     event stream like every session change, but does not raise `incarnation`.
+         */
+        SpotifyTrack: {
+            title: string;
+            /** @description The artists or the show, joined with a comma. Absent when Spotify gives none. */
+            artist?: string;
+            /** @description Absent when Spotify gives none. */
+            album?: string;
+            /** @description The page of the item at Spotify. Absent when the item has none, as for an advertisement. */
+            url?: string;
+            /**
+             * @description The cover, read with `getSessionCover`. It may come later than the title, as another change of the session, and goes
+             *     with the song. Absent when Spotify gives none or it could not be fetched.
+             */
+            coverId?: components["schemas"]["Id"];
+        };
+        /** @description The Spotify Connect experiment as an administrator sees it (2.4.0, D-279). */
+        SpotifySettings: {
+            /** @description Whether the server was installed with the experiment. */
+            enabled: boolean;
+            keySet: boolean;
+            /** @description Spotify Soloist, the receiver software the server downloads from Spotify. */
+            receiver: {
+                /**
+                 * @description `none`: no key yet, so nothing was downloaded. `downloading`: the first download runs. `ready`: it can run.
+                 *     `error`: it could not be downloaded or started. `expired`: the build passed its 90 days and no newer one could be
+                 *     fetched. `unavailable`: the server does not reach the receiver service.
+                 * @enum {string}
+                 */
+                state: "none" | "downloading" | "ready" | "error" | "expired" | "unavailable";
+                /** @description Present once a build is installed. */
+                version?: string;
+                /** @description When the installed build stops working. The server renews it well before. */
+                expiresAt?: components["schemas"]["Timestamp"];
+            };
+            /** @description The speakers and rooms made visible, speakers first, each kind ordered by name. */
+            targets: {
+                target: components["schemas"]["Target"];
+                name: string;
+                /**
+                 * @description `visible`: Spotify apps can choose it. `playing`: a Spotify session runs on it. `busy`: hidden while another
+                 *     session uses it or one of its speakers. `offline`: hidden while none of its speakers is online. `stopped`: hidden
+                 *     because the receiver does not run (see `receiver`).
+                 * @enum {string}
+                 */
+                state: "visible" | "playing" | "busy" | "offline" | "stopped";
+            }[];
+        };
+        SpotifyKeyRequest: {
+            /** @description Never returned and never logged. */
+            key: string;
+            /**
+             * @description The administrator accepts Spotify's terms and the download from Spotify.
+             * @constant
+             */
+            acceptTerms: true;
+        };
+        SpotifyVisibility: {
+            visible: boolean;
         };
         /**
          * @description The song the phone of a Bluetooth session plays, as the phone names it (1.15.0, D-237, FR-PLAY-007). Shown to everyone
@@ -2935,7 +3133,7 @@ export interface components {
                 enabled?: boolean;
             };
         };
-        /** @description Opaque library item reference. Never a host path (FR-AUDIO-013). */
+        /** @description Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180). */
         ItemId: string;
         Library: {
             id: components["schemas"]["Id"];
@@ -3026,12 +3224,13 @@ export interface components {
              */
             coverItemId?: components["schemas"]["ItemId"];
         };
-        /** @description One path segment. The server refuses separators, control characters and a leading dot (ADR 0063). */
+        /** @description One path segment of at most 255 bytes (192 before 2.2.0, D-281). The server refuses separators, control characters and a leading dot (ADR 0063). */
         LibraryEntryName: string;
         /**
          * @description `default`: the folder's saved order where one exists, entries not named in it following
-         *     in filename order, and filename order otherwise. `name`: case-insensitive filename
-         *     order with the original name as tie-break. `newest`: `modifiedAt` descending, then
+         *     in filename order, and filename order otherwise. `name`: filename order:
+         *     accents and umlauts beside their base letter, numbers by their value ("2" before "10"),
+         *     upper and lower case alike, the original name as tie-break (2.1.1, D-280). `newest`: `modifiedAt` descending, then
          *     name. Folders come before files in every sort (FR-AUDIO-020).
          * @enum {string}
          */
@@ -3131,7 +3330,7 @@ export interface components {
          *     added for `node-api.yaml` and `client-api.yaml` through this list,
          *     starting with version 1.1.0.
          */
-        ErrorCode: string & ("invalid_request" | "invalid_content_type" | "validation_failed" | "password_policy" | "invitation_invalid" | "recovery_link_invalid" | "pairing_code_invalid" | "source_unsupported" | "output_unknown" | "item_unsupported" | "role_unsupported" | "unauthenticated" | "access_expired" | "invalid_credentials" | "forbidden" | "wrong_password" | "origin_rejected" | "not_found" | "username_taken" | "name_taken" | "last_administrator" | "default_group_protected" | "speaker_busy" | "member_required" | "target_playing" | "speaker_not_idle" | "group_empty" | "no_online_member" | "speaker_offline" | "session_not_active" | "stale_incarnation" | "stale_queue_revision" | "wrong_source" | "seek_unavailable" | "control_unavailable" | "stale_track" | "pairing_attempt_expired" | "library_unavailable" | "library_in_use" | "library_read_only" | "speaker_not_in_room" | "speaker_not_pending" | "administrator_recovery" | "speaker_not_adopted" | "credential_already_claimed" | "output_unavailable" | "media_client_version_mismatch" | "administrator_self_delete" | "storage_full" | "body_too_large" | "rate_limited" | "throttled" | "too_many_streams" | "internal_error" | "cleanup_failed" | "node_refused" | "database_unavailable" | "audio_engine_unavailable" | "node_timeout" | "phone_no_response");
+        ErrorCode: string & ("invalid_request" | "invalid_content_type" | "validation_failed" | "password_policy" | "invitation_invalid" | "recovery_link_invalid" | "pairing_code_invalid" | "source_unsupported" | "output_unknown" | "item_unsupported" | "role_unsupported" | "unauthenticated" | "access_expired" | "invalid_credentials" | "forbidden" | "wrong_password" | "origin_rejected" | "not_found" | "username_taken" | "name_taken" | "last_administrator" | "default_group_protected" | "speaker_busy" | "member_required" | "target_playing" | "speaker_not_idle" | "group_empty" | "no_online_member" | "speaker_offline" | "session_not_active" | "stale_incarnation" | "stale_queue_revision" | "wrong_source" | "seek_unavailable" | "control_unavailable" | "stale_track" | "pairing_attempt_expired" | "library_unavailable" | "library_in_use" | "library_read_only" | "speaker_not_in_room" | "speaker_not_pending" | "administrator_recovery" | "speaker_not_adopted" | "credential_already_claimed" | "output_unavailable" | "media_client_version_mismatch" | "administrator_self_delete" | "storage_full" | "body_too_large" | "rate_limited" | "throttled" | "too_many_streams" | "internal_error" | "cleanup_failed" | "node_refused" | "database_unavailable" | "audio_engine_unavailable" | "spotify_unavailable" | "node_timeout" | "phone_no_response");
         /** @description Optional machine-readable context. Only the members relevant to the code are present. */
         ErrorDetails: {
             /** @description Per-field validation problems (`validation_failed`, `password_policy`). */
@@ -3299,7 +3498,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description `database_unavailable` or `audio_engine_unavailable`. */
+        /** @description `database_unavailable`, `audio_engine_unavailable` or `spotify_unavailable`. */
         ServiceUnavailable: {
             headers: {
                 "Retry-After"?: number;
@@ -5151,6 +5350,139 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getSpotifySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifySettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setSpotifyKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpotifyKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description The settings after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifySettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteSpotifyKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setSpeakerSpotifyVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                speakerId: components["parameters"]["SpeakerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpotifyVisibility"];
+            };
+        };
+        responses: {
+            /** @description The visibility as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifyVisibility"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setRoomSpotifyVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpotifyVisibility"];
+            };
+        };
+        responses: {
+            /** @description The visibility as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotifyVisibility"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listPlaybackSessions: {

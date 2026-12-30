@@ -82,8 +82,8 @@ describe('re-read scheduler', () => {
     expect(pending).toHaveLength(1);
   });
 
-  // Verifies: CON-APP-002 (T8: the same read at most once per second, exactly one trailing read), NFR-SEC-001
-  it('paces reads to one per second with one trailing read', async () => {
+  // Verifies: CON-APP-002 (T8: exactly one trailing read), NFR-SEC-001
+  it('reads once more for all events that came shortly after the first', async () => {
     const { live, make, answer } = setup();
     const { handle } = make();
     speakerChanged(live, 's1');
@@ -91,13 +91,43 @@ describe('re-read scheduler', () => {
     for (let i = 0; i < 5; i += 1) {
       speakerChanged(live, `s${i}`);
     }
-    expect(handle.reads()).toBe(1);
-    await vi.advanceTimersByTimeAsync(REREAD_TIMING.paceMs - 1);
+    await vi.advanceTimersByTimeAsync(REREAD_TIMING.gapMs - 1);
     expect(handle.reads()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(handle.reads()).toBe(2);
     await answer();
     await vi.advanceTimersByTimeAsync(5_000);
+    expect(handle.reads()).toBe(2);
+  });
+
+  // Verifies: FR-PLAY-010, NFR-SEC-001 (T8: a few reads at once, then one per second)
+  it('follows a few changes at once and paces a view that keeps changing', async () => {
+    const { live, make } = setup();
+    const { handle } = make({ read: () => Promise.resolve(OK) });
+    const change = async (seconds: number) => {
+      for (let i = 0; i < seconds * 20; i += 1) {
+        speakerChanged(live, 's1');
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    await change(0.7);
+    expect(handle.reads()).toBe(REREAD_TIMING.burst);
+    await change(20);
+    expect(handle.reads()).toBeLessThanOrEqual(REREAD_TIMING.burst + 21);
+    await vi.advanceTimersByTimeAsync(REREAD_TIMING.paceMs * REREAD_TIMING.burst);
+    const before = handle.reads();
+    await change(0.7);
+    expect(handle.reads()).toBe(before + REREAD_TIMING.burst);
+  });
+
+  // Verifies: FR-PLAY-010 (a device whose clock is corrected)
+  it('goes on reading at once after the clock was set back', async () => {
+    const { live, make, answer } = setup();
+    const { handle } = make();
+    speakerChanged(live, 's1');
+    await answer();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    speakerChanged(live, 's1');
     expect(handle.reads()).toBe(2);
   });
 

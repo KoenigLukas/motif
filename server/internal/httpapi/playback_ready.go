@@ -24,8 +24,10 @@ import (
 // The next item of a playing file session is opened ahead (ADR 0165): while
 // an item plays, playback.Preparations calls prepareNext, which opens the
 // item that would follow at its natural end and keeps the decode waiting.
-// An advance, or the choice of that item, takes it (takeReady) instead of
-// opening the file while nobody hears anything.
+// At that end the engine goes on with it at once (readyItems.lend) and the
+// advance adopts it (ADR 0167). Any other advance, or the choice of that
+// item, takes it (takeReady) instead of opening the file while nobody hears
+// anything.
 
 const opPrepareNext = "prepareNext"
 
@@ -71,6 +73,8 @@ type preparedFile struct {
 	durationMs *int64
 	stream     playback.PCMStream
 	at         time.Time
+	// lent: the engine has the stream and plays it behind the current item.
+	lent bool
 }
 
 // aheadFailure is why an item did not open ahead.
@@ -105,6 +109,11 @@ type readySession struct {
 	lapCurrent  int32
 	// hangs counts the looks a share without an answer ended.
 	hangs int
+	// changes counts the session's changes, and seen is their number when the
+	// present look began. settled: a look ended with next as the item that
+	// follows for certain.
+	changes, seen uint64
+	settled       bool
 }
 
 func (r *readySession) firm(k itemKey) bool {
@@ -113,10 +122,10 @@ func (r *readySession) firm(k itemKey) bool {
 }
 
 func (r *readySession) closeNext() {
-	if r.next != nil {
+	if r.next != nil && !r.next.lent {
 		_ = r.next.stream.Close()
-		r.next = nil
 	}
+	r.next, r.settled = nil, false
 }
 
 // readyItems holds the prepared items. Only a session's own preparation adds
@@ -128,13 +137,8 @@ type readyItems struct {
 	opening int
 }
 
-// follow brings the session's entry in line with the item playing (token)
-// and the items that may follow it. Another item playing forgets the
-// refusals and the drawn lap; what no longer follows is forgotten, and a
-// prepared file closed.
-func (r *readyItems) follow(id uuid.UUID, token uint64, items []db.ListQueueItemsRow) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+// entry returns the session's entry, a new one when it has none; r.mu is held.
+func (r *readyItems) entry(id uuid.UUID) *readySession {
 	e := r.m[id]
 	if e == nil {
 		e = &readySession{}
@@ -143,8 +147,40 @@ func (r *readyItems) follow(id uuid.UUID, token uint64, items []db.ListQueueItem
 		}
 		r.m[id] = e
 	}
+	return e
+}
+
+// look begins a look at the session.
+func (r *readyItems) look(id uuid.UUID) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.entry(id)
+	e.seen, e.settled = e.changes, false
+}
+
+// changed notes that the session changed: until the next look, nothing is
+// known to follow.
+func (r *readyItems) changed(id uuid.UUID) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if e := r.m[id]; e != nil {
+		e.changes++
+	}
+}
+
+// follow brings the session's entry in line with the item playing (token)
+// and the items that may follow it. Another item playing forgets the
+// refusals and the drawn lap; what no longer follows is forgotten, and a
+// prepared file closed.
+func (r *readyItems) follow(id uuid.UUID, token uint64, items []db.ListQueueItemsRow) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.entry(id)
 	if e.token != token || e.refused == nil {
 		e.token, e.refused, e.lap, e.hangs = token, map[itemKey]aheadFailure{}, nil, 0
+		if e.next != nil && e.next.lent {
+			e.closeNext() // it plays, or was given up
+		}
 	}
 	follows := make(map[itemKey]bool, len(items))
 	for _, it := range items {
@@ -188,7 +224,8 @@ func (r *readyItems) ready(id uuid.UUID, k itemKey) bool {
 }
 
 // state reports whether the session has a prepared file, and whether one of
-// items before it is worth another try.
+// items before it is worth another try. Without such a one, the file is the
+// one to follow (lend).
 func (r *readyItems) state(id uuid.UUID, items []db.ListQueueItemsRow) (ready, doubt bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -205,7 +242,35 @@ func (r *readyItems) state(id uuid.UUID, items []db.ListQueueItemsRow) (ready, d
 			doubt = true
 		}
 	}
+	e.settled = e.next != nil && !doubt
 	return e.next != nil, doubt
+}
+
+// lend is playback.EngineOptions.Follow: it gives the engine the prepared
+// file to play behind the item with token, unless the session changed since
+// it was found or an item before it may still open. The entry stays, for the
+// advance to find (lentItem).
+func (r *readyItems) lend(id uuid.UUID, token uint64) (playback.PCMStream, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.m[id]
+	if e == nil || e.next == nil || e.next.lent || e.token != token || !e.settled || e.seen != e.changes {
+		return nil, false
+	}
+	e.next.lent = true
+	return e.next.stream, true
+}
+
+// lentItem reports whether the engine plays k behind the session's current
+// item, and its duration.
+func (r *readyItems) lentItem(id uuid.UUID, k itemKey) (durationMs *int64, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.m[id]
+	if e == nil || e.next == nil || !e.next.lent || e.next.key != k {
+		return nil, false
+	}
+	return e.next.durationMs, true
 }
 
 // reserve takes a place for an item about to be opened; false: every place is
@@ -236,7 +301,7 @@ func (r *readyItems) free() {
 func (r *readyItems) expire(id uuid.UUID, t time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if e := r.m[id]; e != nil && e.next != nil && !e.next.at.After(t) {
+	if e := r.m[id]; e != nil && e.next != nil && !e.next.lent && !e.next.at.After(t) {
 		e.closeNext()
 	}
 }
@@ -334,11 +399,11 @@ func (r *readyItems) take(id uuid.UUID, k itemKey) *preparedFile {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	e := r.m[id]
-	if e == nil || e.next == nil || e.next.key != k {
+	if e == nil || e.next == nil || e.next.lent || e.next.key != k {
 		return nil
 	}
 	p := e.next
-	e.next = nil
+	e.next, e.settled = nil, false
 	return p
 }
 
@@ -361,6 +426,13 @@ type nextPlan struct {
 	left *time.Duration
 	// ended: the session is gone, or plays no file and never will.
 	ended bool
+}
+
+// prepareAgain has the session's next item looked for again after a change of
+// what it plays or of its queue.
+func (s *appServer) prepareAgain(id uuid.UUID) {
+	s.ready.changed(id)
+	s.next.Kick(id)
 }
 
 // planNext reads the plan of a session that plays a file; false when it does
@@ -413,6 +485,7 @@ func (s *appServer) planNext(ctx context.Context, id uuid.UUID) (plan nextPlan, 
 // would follow the current one and keeps it ready (lookAhead).
 func (s *appServer) prepareNext(ctx context.Context, id uuid.UUID) time.Duration {
 	ctx = context.WithValue(ctx, advanceRetryKey{}, true) // failures here are the advance's to report
+	s.ready.look(id)
 	plan, plays, fail := s.planNext(ctx, id)
 	switch {
 	case fail != nil:
@@ -566,16 +639,39 @@ func (s *appServer) takeReady(pctx context.Context, op string, q *db.Queries, ro
 	return openedItem{ok: true, durationMs: p.durationMs, stream: p.stream}, true
 }
 
-// openNext is openCandidate for an advance: the prepared item when it is it,
-// and no second try of an item the preparation found not to open. The look at
-// the prepared file and a usual open after it share one check bound, so a
-// candidate takes no longer than candidateTimeout.
-func (s *appServer) openNext(dctx context.Context, check time.Duration, op string, q *db.Queries, roots map[pgtype.UUID]*library.Root, session pgtype.UUID, it db.ListQueueItemsRow) (openedItem, error) {
+// adoptable returns the item the engine plays behind the ended one when it is
+// it and its library still allows it; the engine keeps the stream. false:
+// another item is to play.
+func (s *appServer) adoptable(ctx context.Context, op string, q *db.Queries, roots map[pgtype.UUID]*library.Root, sid uuid.UUID, it db.ListQueueItemsRow) (openedItem, bool, error) {
+	durationMs, ok := s.ready.lentItem(sid, keyOf(it))
+	if !ok || !s.media.Following(sid) {
+		return openedItem{}, false, nil
+	}
+	root, err := s.queueRoot(ctx, op, q, roots, it.LibraryID)
+	if err != nil || root == nil { // root nil: the usual open answers why
+		return openedItem{}, false, err
+	}
+	return openedItem{ok: true, durationMs: durationMs, heard: true}, true, nil
+}
+
+// openNext is openCandidate for an advance: no second try of an item the
+// preparation found not to open; at a natural end the item heard already
+// (adoptable), else the prepared item when it is it. other is called before
+// any item but the one heard already is opened. The look at the prepared file
+// and a usual open after it share one check bound, so a candidate takes no
+// longer than candidateTimeout.
+func (s *appServer) openNext(dctx context.Context, check time.Duration, op string, natural bool, other func(), q *db.Queries, roots map[pgtype.UUID]*library.Root, session pgtype.UUID, it db.ListQueueItemsRow) (openedItem, error) {
 	if f, ok := s.ready.refused(store.UUIDOf(session), keyOf(it)); ok {
 		s.log.LogAttrs(dctx, slog.LevelInfo, "queue item skipped: it did not open ahead", slog.String("operation", op),
 			slog.String("session_id", store.UUIDOf(session).String()), slog.String("code", string(f.code)))
 		return openedItem{code: f.code, slowAhead: f.slow}, nil
 	}
+	if natural {
+		if opened, ok, err := s.adoptable(dctx, op, q, roots, store.UUIDOf(session), it); ok || err != nil {
+			return opened, err
+		}
+	}
+	other()
 	pctx, cancel := context.WithTimeout(dctx, check)
 	defer cancel()
 	if opened, ok := s.takeReady(pctx, op, q, roots, session, it); ok {

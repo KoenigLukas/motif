@@ -64,8 +64,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // Multi-screen axe and responsive checks start a fresh mock worker for each page.
   timeout: 60_000,
+  // Also for a host that is several times too slow (BUG-171); what is right passes at once.
   expect: {
-    timeout: 10_000,
+    timeout: 20_000,
   },
   use: {
     // Must be localhost (not 127.0.0.1) so the origin is a secure context for MSW.

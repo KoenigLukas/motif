@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './driver/fixtures';
 import { callMock } from './live';
-import { cleanups, groundOf, playerOnPage, quietGround, runCleanups, settledGround } from './playbackHelpers';
+import { cleanups, groundOf, playerOnPage, quietGround, runCleanups, sessionBar, settledGround } from './playbackHelpers';
 import {
   advanceElsewhere,
   appendCoveredFile,
@@ -407,6 +407,31 @@ test.describe('FEAT-114.1 session view layout', () => {
     await expect.poll(() => offsets('rtl')).toBeLessThan(0.01);
   });
 
+  // Verifies: FR-APP-016 (BUG-182: every place shows the time the song has reached, also one drawn long after the last read)
+  test('BUG-182 the bar and the card go on with the time of the player page', async ({ page, driver }) => {
+    test.skip(driver.kind !== 'mock', 'the clock is of the page; the mock sets the length of the song');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const q = await openQueue(page, driver);
+    await callMock(page, 'setMediaDuration', sessionIdOf(q.path), 2, 245_000);
+    const time = (scope: Locator) =>
+      scope.getByRole('slider', { name: `Position in ${q.current}` }).getAttribute('aria-valuenow').then(Number);
+    const main = page.locator('main');
+    await expect.poll(() => time(main), { timeout: 15_000 }).toBeGreaterThanOrEqual(6);
+    const bar = sessionBar(page, q.patio);
+    for (const place of ['Home', 'Library', 'Home']) {
+      await page.getByRole('navigation').getByRole('link', { name: place, exact: true }).first().click();
+      await expect(bar).toBeVisible();
+      expect(await time(bar), `on ${place}`).toBeGreaterThanOrEqual(6);
+    }
+    // Paused, it stays where it is, wherever it is drawn again.
+    await bar.getByRole('button', { name: /^Pause/ }).click();
+    await expect(bar.getByRole('button', { name: /^Resume/ })).toBeVisible();
+    const paused = await time(bar);
+    await page.waitForTimeout(2_500);
+    await page.getByRole('navigation').getByRole('link', { name: 'Library', exact: true }).first().click();
+    expect(Math.abs((await time(bar)) - paused)).toBeLessThanOrEqual(1);
+  });
+
   // Verifies: FR-APP-016, NFR-APP-002 (BUG-064: the times stand at both ends of the line with the same air)
   test('BUG-064 the times stand at both ends of the progress line with the same air between', async ({
     page,
@@ -491,10 +516,18 @@ test.describe('FEAT-114.1 session view layout', () => {
       const [row, box] = await Promise.all([chosen.boundingBox(), list.boundingBox()]);
       return { x: row!.x - box!.x, y: row!.y - box!.y, width: row!.width, height: row!.height };
     };
-    const before = await boxInList();
+    // The rows stand by an estimate until they are measured, so the first box counts once it stays.
+    let before = await boxInList();
+    await expect
+      .poll(async () => {
+        const last = before;
+        before = await boxInList();
+        return JSON.stringify(before) === JSON.stringify(last);
+      }, { intervals: [200] })
+      .toBe(true);
     await chosen.click();
     await expect(chosen).toHaveAttribute('aria-current', 'true');
-    expect(await boxInList()).toEqual(before);
+    await expect.poll(boxInList).toEqual(before);
     // Far past the rows drawn at first: the list follows the current song by itself, the page stays.
     for (let i = 0; i < 20; i += 1) {
       await callMock(page, 'advanceQueue', sessionIdOf(q.path));

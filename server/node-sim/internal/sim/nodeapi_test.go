@@ -114,7 +114,7 @@ func apiCallBad(t *testing.T, n *Node, key *tls.Certificate, method, path, body 
 
 func apiCallChecked(t *testing.T, n *Node, key *tls.Certificate, method, path, body string, check contracttest.Check) apiResp {
 	t.Helper()
-	r, err := apiCallErr(t, n, key, method, path, "application/json", body, 5*time.Second, check)
+	r, err := apiCallErr(t, n, key, method, path, "application/json", body, testWait, check)
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
 	}
@@ -123,7 +123,7 @@ func apiCallChecked(t *testing.T, n *Node, key *tls.Certificate, method, path, b
 
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(8 * time.Second)
+	deadline := time.Now().Add(testWait)
 	for time.Now().Before(deadline) {
 		if cond() {
 			return

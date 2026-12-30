@@ -55,6 +55,7 @@ var texts = map[string]*text{
 				{Text: "Tap “More Details”, then the certificate, and compare the SHA-256 fingerprint."},
 				{Text: "Go back, tap “Install” and follow the steps."},
 				{Text: "Open Settings, General, About, Certificate Trust Settings. Switch the certificate on. Without this step the warning stays."},
+				{Text: "Your device now warns that others could see private data sent to websites. It says this for every certificate that you install yourself; yours counts only for home addresses. Tap “Continue”."},
 			}, Remove: "Settings, General, VPN & Device Management. Tap the profile, then “Remove Profile”."},
 			{ID: android, Name: "Android", Steps: []step{
 				{Text: "Tap “Download certificate”."},
@@ -119,6 +120,7 @@ var texts = map[string]*text{
 				{Text: "Tippe auf „Mehr Details“, dann auf das Zertifikat, und vergleiche den SHA-256-Fingerabdruck."},
 				{Text: "Geh zurück, tippe auf „Installieren“ und folge den Schritten."},
 				{Text: "Öffne Einstellungen, Allgemein, Info, Zertifikatsvertrauenseinstellungen. Schalte das Zertifikat ein. Ohne diesen Schritt bleibt die Warnung."},
+				{Text: "Dein Gerät warnt jetzt, dass andere private Daten sehen könnten, die an Websites geschickt werden. Das sagt es bei jedem Zertifikat, das du selbst installierst; deines gilt nur für Adressen bei dir zu Hause. Tippe auf „Weiter“."},
 			}, Remove: "Einstellungen, Allgemein, VPN und Geräteverwaltung. Tippe auf das Profil, dann auf „Profil entfernen“."},
 			{ID: android, Name: "Android", Steps: []step{
 				{Text: "Tippe auf „Zertifikat laden“."},

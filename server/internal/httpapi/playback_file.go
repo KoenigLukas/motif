@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"path"
 	"slices"
 	"time"
@@ -71,6 +72,8 @@ type fileQueue struct {
 	// only the answer to the start says so.
 	limited bool
 	caller  Caller
+	// ahead is the first file being opened, nil when it was not begun.
+	ahead *aheadItem
 }
 
 // libraryForFiles is the library check of a file start and of an append
@@ -235,7 +238,7 @@ func (s *appServer) fileLimit() int {
 // looked at. No error of listing or probing the files after it refuses the
 // start (only the end of ctx does): without the listing it starts alone, and
 // files that could not be probed are queued unverified.
-func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, rel string, sortParam *appapi.LibrarySort, continueFolder bool) (*fileQueue, startAnswer) {
+func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, rel string, sortParam *appapi.LibrarySort, continueFolder bool) (fq *fileQueue, _ startAnswer) {
 	// The check of the file and its duration share one bound.
 	dctx, dcancel := context.WithTimeout(ctx, s.checkTimeout())
 	defer dcancel()
@@ -246,7 +249,10 @@ func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLib
 	duration := s.itemDuration(dctx, opStart, root, rel)
 	items := []fileItem{item}
 	limited := false
+	var ahead *aheadItem
 	if continueFolder {
+		ahead = s.beginFirstItem(ctx, l, root, rel)
+		defer func() { abandonUnless(fq, ahead) }()
 		after, err := s.filesAfter(ctx, l, root, rel, sortParam)
 		if err != nil {
 			s.log.LogAttrs(ctx, slog.LevelInfo, "files after the pressed one not listed",
@@ -255,19 +261,15 @@ func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLib
 		if most := s.fileLimit() - 1; len(after) > most {
 			after, limited = after[:most], true
 		}
-		rels := make([]string, len(after))
-		for i, e := range after {
-			rels[i] = e.Rel
-		}
 		probe := s.probeFollowing
 		if probe == nil {
-			probe = func(ctx context.Context, root *library.Root, rels []string) ([]library.FileProbe, error) {
-				return root.ProbeFiles(ctx, rels)
+			probe = func(ctx context.Context, root *library.Root, files []library.Entry) ([]library.FileProbe, error) {
+				return root.ProbeEntries(ctx, files)
 			}
 		}
 		var probes []library.FileProbe
 		if len(after) > 0 { // an empty probe would still wait for a storage that hangs
-			probes, err = probe(ctx, root, rels)
+			probes, err = probe(ctx, root, after)
 			if err != nil {
 				s.log.LogAttrs(ctx, slog.LevelInfo, "files after the pressed one not probed",
 					slog.String("operation", opStart), slog.String("reason", err.Error()))
@@ -281,8 +283,8 @@ func (s *appServer) singleFileQueue(ctx context.Context, c Caller, l db.AudioLib
 		s.logLeftOut(ctx, opStart, skipped)
 		items = append(items, rest...)
 	}
-	fq := s.startQueue(ctx, c, l, root, items, nil, duration)
-	fq.limited = limited
+	fq = s.startQueue(ctx, c, l, root, items, nil, duration)
+	fq.limited, fq.ahead = limited, ahead
 	return fq, nil
 }
 
@@ -362,16 +364,23 @@ func (s *appServer) folderOrders(ctx context.Context, libID pgtype.UUID) (map[st
 // walked files in queue order (resolveFolder), with the first item's duration
 // and the covers; ranks is each entry's place in the unshuffled order, nil
 // without shuffle.
-func (s *appServer) folderQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, files []library.Entry, ranks map[string]int32) (*fileQueue, startAnswer) {
+func (s *appServer) folderQueue(ctx context.Context, c Caller, l db.AudioLibrary, root *library.Root, files []library.Entry, ranks map[string]int32) (fq *fileQueue, _ startAnswer) {
 	// The check of the first item and its duration share one bound.
 	dctx, dcancel := context.WithTimeout(ctx, s.checkTimeout())
 	defer dcancel()
+	var ahead *aheadItem
+	if len(files) > 0 {
+		ahead = s.beginFirstItem(ctx, l, root, files[0].Rel)
+		defer func() { abandonUnless(fq, ahead) }()
+	}
 	items, _, answer := s.resolveFolder(ctx, opStart, root, files)
 	if answer != nil {
 		return nil, answer
 	}
 	duration := s.itemDuration(dctx, opStart, root, items[0].rel)
-	return s.startQueue(ctx, c, l, root, items, ranks, duration), nil
+	fq = s.startQueue(ctx, c, l, root, items, ranks, duration)
+	fq.ahead = ahead
+	return fq, nil
 }
 
 // startQueue completes the queue of a start from its checked items in play
@@ -391,7 +400,7 @@ func (s *appServer) startQueue(ctx context.Context, c Caller, l db.AudioLibrary,
 // resolveFile is the decisive check of a single-file start: the file must
 // open inside the root and pass the probe.
 func (s *appServer) resolveFile(ctx context.Context, op string, root *library.Root, rel string) (fileItem, startAnswer) {
-	res, err := checkLibraryFile(ctx, root, rel)
+	res, err := probeLibraryFile(ctx, root, rel, library.ProbeOpened)
 	if err != nil {
 		return fileItem{}, s.fileReadFailure(ctx, op, err)
 	}
@@ -401,28 +410,26 @@ func (s *appServer) resolveFile(ctx context.Context, op string, root *library.Ro
 		return fileItem{}, errItemUnsupported
 	}
 	id, _ := library.EncodeItemID(rel) // rel came from a valid item ID
-	return fileItem{rel: rel, itemID: id, name: path.Base(rel), tags: res.Tags, probed: true}, nil
+	return fileItem{rel: rel, itemID: id, name: library.ShownName(path.Base(rel)), tags: res.Tags, probed: true}, nil
 }
 
 // resolveFolder builds the queue items of a folder start or append from its
-// walked files in queue order (FR-AUDIO-014): one Root.ProbeFiles call;
-// supported files stay, and so do files the probe did not reach before its
-// deadline. The first item must be checked: while the first kept file is
-// unprobed, the files from it on are probed again, all within one library
-// check timeout from the start of the folder's probing; when it passes first,
-// the answer is 409 library_unavailable. No file left is 400
+// walked files in queue order (FR-AUDIO-014): one Root.ProbeEntries call,
+// which reads only the files it does not know (ADR 0171); supported files stay,
+// and so do files the probe did not reach before its deadline. The first item
+// must be read now (checkFirstQueued), all within one library check timeout
+// from the start of the folder's probing; when it passes first, the answer is
+// 409 library_unavailable. No file left is 400
 // item_unsupported. skipped counts the files left out as not supported or not
 // readable.
 func (s *appServer) resolveFolder(ctx context.Context, op string, root *library.Root, files []library.Entry) (_ []fileItem, skipped int, _ startAnswer) {
-	rels := make([]string, len(files))
-	for i, e := range files {
-		rels[i] = e.Rel
-	}
 	deadline := time.Now().Add(s.checkTimeout())
-	probes, err := root.ProbeFiles(ctx, rels)
+	probes, err := root.ProbeEntries(ctx, files)
 	if err == nil {
 		err = checkFirstQueued(probes, func(from int) ([]library.FileProbe, error) {
-			return root.ProbeFiles(ctx, rels[from:])
+			return root.ProbeEntries(ctx, files[from:])
+		}, func(i int) ([]library.FileProbe, error) {
+			return root.ProbeFiles(ctx, []string{files[i].Rel})
 		}, deadline, time.Now)
 	}
 	switch {
@@ -468,10 +475,12 @@ var (
 // checkFirstQueued makes sure the first file a folder start keeps (supported,
 // or not reached by the probe) is a probed, supported one: while the first
 // kept file is unprobed, reprobe(from) probes the files from it on again and
-// its results replace those in probes. It returns errNoQueueableFile when no
+// its results replace those in probes. Its verdict may be a remembered one of a
+// file that cannot be read any more, so read(i) reads the file itself, and one
+// that fails is left out like any other. It returns errNoQueueableFile when no
 // file is kept, errProbeDeadline when now() reaches deadline (or a pass
 // reaches no file) before the first kept file is probed, or reprobe's error.
-func checkFirstQueued(probes []library.FileProbe, reprobe func(from int) ([]library.FileProbe, error), deadline time.Time, now func() time.Time) error {
+func checkFirstQueued(probes []library.FileProbe, reprobe, read func(i int) ([]library.FileProbe, error), deadline time.Time, now func() time.Time) error {
 	for {
 		first := -1
 		for i, p := range probes {
@@ -483,12 +492,14 @@ func checkFirstQueued(probes []library.FileProbe, reprobe func(from int) ([]libr
 		switch {
 		case first < 0:
 			return errNoQueueableFile
-		case probes[first].Done:
-			return nil
 		case !now().Before(deadline):
 			return errProbeDeadline
 		}
-		more, err := reprobe(first)
+		wasProbed, look := probes[first].Done, reprobe
+		if wasProbed {
+			look = read
+		}
+		more, err := look(first)
 		if err != nil {
 			return err
 		}
@@ -496,6 +507,9 @@ func checkFirstQueued(probes []library.FileProbe, reprobe func(from int) ([]libr
 			return errProbeDeadline // no progress: too slow to check even one file
 		}
 		copy(probes[first:], more)
+		if wasProbed && more[0].Supported {
+			return nil
+		}
 	}
 }
 
@@ -525,6 +539,12 @@ func (s *appServer) fileReadFailure(ctx context.Context, op string, err error) s
 // file that opened but could not be read otherwise is ProbeCorrupt with Err
 // set. For the start and for an item that becomes current (A6.7).
 func checkLibraryFile(ctx context.Context, root *library.Root, rel string) (library.ProbeResult, error) {
+	return probeLibraryFile(ctx, root, rel, func(f *os.File) library.ProbeResult { return library.Probe(f) })
+}
+
+// probeLibraryFile is checkLibraryFile with the probe to use:
+// library.ProbeOpened when the tags count, which may read more of the file.
+func probeLibraryFile(ctx context.Context, root *library.Root, rel string, probe func(*os.File) library.ProbeResult) (library.ProbeResult, error) {
 	f, err := root.OpenFile(ctx, rel)
 	if err != nil {
 		return library.ProbeResult{}, err
@@ -534,7 +554,7 @@ func checkLibraryFile(ctx context.Context, root *library.Root, rel string) (libr
 	defer func() { _ = f.Close() }()
 	done := make(chan library.ProbeResult, 1)
 	if err := root.Do(ctx, func() error {
-		done <- library.Probe(f)
+		done <- probe(f)
 		return nil
 	}); err != nil {
 		return library.ProbeResult{}, err

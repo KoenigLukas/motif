@@ -45,7 +45,10 @@ type ItemEnd struct {
 	Incarnation int64
 	// Token is the one Play returned for the item.
 	Token uint64
-	Err   error
+	// PositionMs is the media position up to which the item was written: an
+	// item opened again there goes on without a gap or a repeat.
+	PositionMs int64
+	Err        error
 }
 
 // EngineOptions configures an Engine.
@@ -58,6 +61,12 @@ type EngineOptions struct {
 	// OnEnd is called once per Play token whose item ended or failed, on
 	// its own goroutine. nil: ends are not reported.
 	OnEnd func(ItemEnd)
+	// Follow returns the stream to write right behind the item with token,
+	// whose stream has just ended cleanly, so that no silence is heard
+	// between them (ADR 0167); the engine owns it from then on, and Adopt
+	// makes it the current item. false: nothing is ready. It must not block.
+	// nil: nothing ever follows.
+	Follow func(sessionID uuid.UUID, token uint64) (PCMStream, bool)
 	// Now is the clock for logs; nil: time.Now.
 	Now func() time.Time
 	// Log receives the FIFO outages; nil: discarded.
@@ -85,6 +94,9 @@ type EngineOptions struct {
 	// (the real FIFO, an *os.File) are watched. 0: 10 s.
 	StallTimeout time.Duration
 }
+
+// StartWait is the longest an item waits for its session's speakers (PlayWhen).
+const StartWait = 5 * time.Second
 
 // DefaultStallTimeout is EngineOptions.StallTimeout's default.
 const DefaultStallTimeout = 10 * time.Second
@@ -122,6 +134,7 @@ type Engine struct {
 	fifoPath func(uuid.UUID) string
 	bufferMs int64
 	onEnd    func(ItemEnd)
+	follow   func(uuid.UUID, uint64) (PCMStream, bool)
 	now      func() time.Time
 	log      *slog.Logger
 	open     func(string) (io.WriteCloser, error)
@@ -144,9 +157,14 @@ type engineSession struct {
 	wake chan struct{} // a new current item (buffered, 1)
 	quit chan struct{} // closed by Stop
 	done chan struct{} // closed when the writer goroutine returned
+	// drains are the play-outs that run beside the writer (startFollower).
+	drains sync.WaitGroup
 
-	mu      sync.Mutex
-	cur     *engineItem // the current item; nil while paused
+	mu  sync.Mutex
+	cur *engineItem // the current item; nil while paused
+	// after is written behind cur, whose stream has ended, until Adopt makes
+	// it the current item.
+	after   *engineItem
 	paused  bool
 	keptMs  int64 // the heard position at the pause
 	w       io.WriteCloser
@@ -154,26 +172,38 @@ type engineSession struct {
 	// flush: an item was replaced or paused before its audio played out;
 	// the writer drops the FIFO's backlog before it writes again.
 	flush bool
+	// stale: the reader may still hold the last ms of such an item; the next
+	// one starts with a lead (engine_lead.go).
+	stale bool
 }
 
-// engineItem is one Play.
+// engineItem is one Play, or an item that follows one (Follow).
 type engineItem struct {
 	token       uint64
 	incarnation int64
 	s           PCMStream
 	startMs     int64
+	// ready, when set, is closed once the item may be written (PlayWhen).
+	ready <-chan struct{}
 	// live marks a live stream (PlayLive): its end is never reported and
 	// its tail is not waited for.
-	live       bool
+	live bool
+	// lead is the silence written before the item, in bytes; led is closed
+	// once it was read, back by Back. Set before the item plays; 0 and nil
+	// for an item without one (engine_lead.go).
+	lead       int64
+	led, back  chan struct{}
+	backOnce   sync.Once
 	cancel     chan struct{} // closed (cancelItem) when replaced, paused or stopped
 	cancelOnce sync.Once
 	closeOnce  sync.Once
 
 	// Guarded by the session's mu.
-	written int64 // bytes of this item written into the FIFO
+	written int64 // bytes of this item written into the FIFO, its lead included
 	lastMs  int64 // the last position reported, which never decreases
 	fed     bool  // the writer is done with it
 	ended   bool  // its end was decided (reported or not)
+	endErr  error // why it ended before Adopt, which then reports it
 }
 
 func (it *engineItem) closeStream() { it.closeOnce.Do(func() { _ = it.s.Close() }) }
@@ -196,6 +226,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		fifoPath: opts.FIFOPath,
 		bufferMs: int64(max(opts.StreamBufferMs, 0)),
 		onEnd:    opts.OnEnd,
+		follow:   opts.Follow,
 		now:      opts.Now,
 		log:      opts.Log,
 		open:     opts.OpenFIFO,
@@ -229,16 +260,24 @@ func NewEngine(opts EngineOptions) *Engine {
 // replaced (next, previous, repeat; the caller moved the clients to lobby
 // first): the writer drops what it left in the FIFO before it writes the new
 // item (FEAT-040.18), so the new item is heard from its own first frame and
-// its position counts only its own frames. An item that already ended (its
+// its position counts only its own frames. The new item then waits until the
+// caller moved the clients back (AwaitLead, Back). An item that already ended (its
 // audio played out: the natural end) leaves nothing to drop. The engine owns
 // s from here and closes it. The token names the item in its ItemEnd.
 func (e *Engine) Play(sessionID uuid.UUID, incarnation int64, s PCMStream, startMs int64) (uint64, error) {
-	return e.play(sessionID, incarnation, s, startMs, false)
+	return e.play(sessionID, incarnation, s, startMs, false, nil)
+}
+
+// PlayWhen is Play for an item whose first frame waits until ready is closed,
+// StartWait at most: what is written before the speakers of a new session have
+// joined is heard by nobody (ADR 0175). A nil ready does not wait.
+func (e *Engine) PlayWhen(sessionID uuid.UUID, incarnation int64, s PCMStream, startMs int64, ready <-chan struct{}) (uint64, error) {
+	return e.play(sessionID, incarnation, s, startMs, false, ready)
 }
 
 // PlayLive makes s the session's current item as a live stream: the
-// Bluetooth capture of ADR 0077 point 6, which has no queue, no position and
-// no natural end. Unlike Play it never starts a session: the session must be
+// Bluetooth capture of ADR 0077 point 6, or a LivePipe's sound, which has no
+// queue, no position and no natural end. Unlike Play it never starts a session: the session must be
 // known (Add), else ErrUnknownSession, so an upload that raced the session's
 // Stop cannot bring back a writer for a session that ended (review D-3 of
 // FEAT-044.6). It replaces a current file item as Play does, dropping what
@@ -255,7 +294,7 @@ func (e *Engine) Play(sessionID uuid.UUID, incarnation int64, s PCMStream, start
 // and the play-out of a finished item, never the input. The caller learns of
 // the end through its own stream (Read's error, Close).
 func (e *Engine) PlayLive(sessionID uuid.UUID, s PCMStream) (uint64, error) {
-	return e.play(sessionID, 0, s, 0, true)
+	return e.play(sessionID, 0, s, 0, true, nil)
 }
 
 // ErrUnknownSession is PlayLive's answer for a session the engine does not
@@ -290,7 +329,13 @@ func (e *Engine) addLocked(sessionID uuid.UUID) *engineSession {
 	return ss
 }
 
-func (e *Engine) play(sessionID uuid.UUID, incarnation int64, s PCMStream, startMs int64, live bool) (uint64, error) {
+// newItemLocked is an item with the next token; e.mu is held.
+func (e *Engine) newItemLocked(incarnation int64, s PCMStream, startMs int64, live bool) *engineItem {
+	e.token++
+	return &engineItem{token: e.token, incarnation: incarnation, s: s, startMs: startMs, lastMs: startMs, live: live, cancel: make(chan struct{})}
+}
+
+func (e *Engine) play(sessionID uuid.UUID, incarnation int64, s PCMStream, startMs int64, live bool, ready <-chan struct{}) (uint64, error) {
 	if s == nil {
 		return 0, errors.New("playback engine: no stream")
 	}
@@ -305,16 +350,8 @@ func (e *Engine) play(sessionID uuid.UUID, incarnation int64, s PCMStream, start
 		_ = s.Close()
 		return 0, ErrUnknownSession
 	}
-	e.token++
-	it := &engineItem{
-		token:       e.token,
-		incarnation: incarnation,
-		s:           s,
-		startMs:     max(startMs, 0),
-		live:        live,
-		cancel:      make(chan struct{}),
-	}
-	it.lastMs = it.startMs
+	it := e.newItemLocked(incarnation, s, max(startMs, 0), live)
+	it.ready = ready
 	ss, ok := e.sessions[sessionID]
 	if !ok {
 		ss = e.addLocked(sessionID)
@@ -328,14 +365,22 @@ func (e *Engine) play(sessionID uuid.UUID, incarnation int64, s PCMStream, start
 		// A live item replacing a live one keeps the old capture's tail
 		// (PlayLive).
 		if keepTail := live && old.live; !old.ended && !keepTail {
-			ss.flush = true
+			ss.replacedLocked()
 		}
 	}
+	after := ss.dropAfterLocked()
+	if ss.stale && !live {
+		it.addLead()
+	}
+	ss.stale = false
 	ss.cur, ss.paused, ss.keptMs = it, false, 0
 	ss.mu.Unlock()
 	e.mu.Unlock()
 	if old != nil {
 		old.closeStream()
+	}
+	if after != nil {
+		after.closeStream()
 	}
 	select {
 	case ss.wake <- struct{}{}:
@@ -359,11 +404,14 @@ func (e *Engine) Pause(sessionID uuid.UUID) (int64, bool) {
 // pause is Pause on a session found under e.mu, which may have been stopped
 // since.
 func (e *Engine) pause(ss *engineSession) (int64, bool) {
-	ms, ok, it := e.pauseItem(ss)
+	ms, ok, it, after := e.pauseItem(ss)
 	if it == nil {
 		return ms, ok
 	}
 	it.closeStream()
+	if after != nil {
+		after.closeStream()
+	}
 	select {
 	case ss.wake <- struct{}{}:
 	default:
@@ -372,19 +420,19 @@ func (e *Engine) pause(ss *engineSession) (int64, bool) {
 }
 
 // pauseItem is the part of pause under the session's lock: it stores the
-// position and returns the item it paused, whose stream the caller closes; nil
-// when there was nothing to pause. The lock is released by defer, so no panic
+// position and returns the item it paused and the one written behind it, whose
+// streams the caller closes; nil when there was nothing to pause. The lock is released by defer, so no panic
 // of the backlog reader leaves it held.
-func (e *Engine) pauseItem(ss *engineSession) (ms int64, ok bool, it *engineItem) {
+func (e *Engine) pauseItem(ss *engineSession) (ms int64, ok bool, it, after *engineItem) {
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 	if ss.stopped {
 		// A Stop or Close raced this Pause (session found before e.mu was
 		// released, stopped since): the session is gone.
-		return 0, false, nil
+		return 0, false, nil, nil
 	}
 	if ss.paused || ss.cur == nil {
-		return ss.keptMs, ss.paused, nil
+		return ss.keptMs, ss.paused, nil, nil
 	}
 	it = ss.cur
 	ms = e.heardLocked(ss, it)
@@ -392,10 +440,11 @@ func (e *Engine) pauseItem(ss *engineSession) (ms int64, ok bool, it *engineItem
 	if !it.ended {
 		// What is still in the FIFO lies after the kept position: a resume
 		// plays it again from there, so the writer drops it.
-		ss.flush = true
+		ss.replacedLocked()
 	}
+	after = ss.dropAfterLocked()
 	ss.cur, ss.paused, ss.keptMs = nil, true, ms
-	return ms, true, it
+	return ms, true, it, after
 }
 
 // PositionMs is the heard media position of the session's current item: its
@@ -467,6 +516,7 @@ func (e *Engine) stop(ss *engineSession) {
 	if it != nil {
 		it.cancelItem()
 	}
+	after := ss.dropAfterLocked()
 	// No current item stays behind: a Pause or PositionMs that found the
 	// session before it was removed sees it stopped and empty.
 	ss.cur, ss.paused, ss.keptMs = nil, false, 0
@@ -476,6 +526,9 @@ func (e *Engine) stop(ss *engineSession) {
 	close(ss.quit)
 	if it != nil {
 		it.closeStream()
+	}
+	if after != nil {
+		after.closeStream()
 	}
 	if w != nil {
 		_ = w.Close() // also ends a Write blocked on a full pipe
@@ -489,7 +542,8 @@ func (e *Engine) session(id uuid.UUID) *engineSession {
 	return e.sessions[id]
 }
 
-// heardLocked computes the item's heard position; ss.mu is held.
+// heardLocked computes the current item's heard position; ss.mu is held. What
+// was written behind the item counts too, up to the item's end.
 func (e *Engine) heardLocked(ss *engineSession, it *engineItem) int64 {
 	var backlog int64
 	if ss.w != nil {
@@ -497,8 +551,12 @@ func (e *Engine) heardLocked(ss *engineSession, it *engineItem) int64 {
 			backlog = int64(n)
 		}
 	}
-	heard := max(it.written-backlog, 0)
-	ms := it.startMs + heard/bytesPerMs - e.bufferMs
+	behind := int64(0)
+	if ss.after != nil {
+		behind = ss.after.written
+	}
+	heard := max(it.soundLocked()+behind-backlog, 0)
+	ms := it.startMs + min(heard/bytesPerMs-e.bufferMs, it.soundLocked()/bytesPerMs)
 	ms = max(ms, it.startMs, it.lastMs)
 	it.lastMs = ms
 	return ms
@@ -508,6 +566,7 @@ func (e *Engine) heardLocked(ss *engineSession, it *engineItem) int64 {
 // for the next one.
 func (e *Engine) run(ss *engineSession) {
 	defer close(ss.done)
+	defer ss.drains.Wait()
 	for {
 		it, w, flush := e.next(ss)
 		if flush {
@@ -533,13 +592,21 @@ func (e *Engine) run(ss *engineSession) {
 	}
 }
 
-// next takes the writer's next item (nil: none, or the current one is fed),
+// replacedLocked notes that an item was replaced or paused while it played;
+// ss.mu is held.
+func (ss *engineSession) replacedLocked() { ss.flush, ss.stale = true, true }
+
+// next takes the writer's next item (nil: none, or it is fed): the one behind
+// the current item when there is one, else the current item; with it come
 // its FIFO writer and whether to drop the backlog first. The lock is released
 // by defer, so no panic leaves it held.
 func (e *Engine) next(ss *engineSession) (it *engineItem, w io.WriteCloser, flush bool) {
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
 	it = ss.cur
+	if ss.after != nil {
+		it = ss.after
+	}
 	if it != nil && it.fed {
 		it = nil
 	}
@@ -571,6 +638,16 @@ func (e *Engine) feedRecovered(ss *engineSession, it *engineItem) {
 
 // feed writes one item into the FIFO until it ends, fails or is replaced.
 func (e *Engine) feed(ss *engineSession, it *engineItem) {
+	if !e.await(it) {
+		e.release(ss, it)
+		return
+	}
+	if it.lead > 0 {
+		if err := e.leadIn(ss, it); err != nil {
+			e.finish(ss, it, err)
+			return
+		}
+	}
 	buf := make([]byte, engineChunk)
 	fill := 0
 	for {
@@ -607,7 +684,9 @@ func (e *Engine) feed(ss *engineSession, it *engineItem) {
 				e.finish(ss, it, nil)
 				return
 			}
-			e.drain(ss, it)
+			if !e.startFollower(ss, it) {
+				e.drain(ss, it)
+			}
 			return
 		}
 		err := it.s.Err()
@@ -617,6 +696,23 @@ func (e *Engine) feed(ss *engineSession, it *engineItem) {
 		e.finish(ss, it, err)
 		return
 	}
+}
+
+// await waits until the item may be written (PlayWhen); false when it was
+// canceled meanwhile.
+func (e *Engine) await(it *engineItem) bool {
+	if it.ready == nil {
+		return true
+	}
+	t := time.NewTimer(StartWait)
+	defer t.Stop()
+	select {
+	case <-it.ready:
+	case <-t.C:
+	case <-it.cancel:
+		return false
+	}
+	return true
 }
 
 // write writes p, whole frames, into the FIFO, opening it first. A write
@@ -768,17 +864,19 @@ func (e *Engine) writer(ss *engineSession, it *engineItem) io.WriteCloser {
 // a pipe nobody reads: the writer reopens the path (the tail is lost) and the
 // item ends. A backlog that does not shrink for e.stall on a writer with a
 // write deadline (snapserver stopped reading) ends the item with an error.
+// While another item is written behind this one, the writer reopens a
+// replaced FIFO, and only the bytes before that item's count here.
 func (e *Engine) drain(ss *engineSession, it *engineItem) {
 	ss.mu.Lock()
 	it.fed = true
 	ss.mu.Unlock()
 	least, since := -1, time.Now()
 	for {
-		w, backlog := e.backlogOf(ss)
+		w, backlog, followed := e.backlogOf(ss, it)
 		if backlog <= 0 {
 			break
 		}
-		if fifoReplaced(ss.path, w) {
+		if !followed && fifoReplaced(ss.path, w) {
 			e.log.Warn("session FIFO file replaced, reopening", "session_id", ss.id)
 			e.dropWriter(ss, it, w)
 			if nw, err := e.open(ss.path); err == nil {
@@ -812,20 +910,25 @@ func (e *Engine) drain(ss *engineSession, it *engineItem) {
 	e.finish(ss, it, nil)
 }
 
-// backlogOf returns the FIFO writer and the bytes still in its pipe (0 when
-// unknown). The injected backlog reader runs under ss.mu, released by defer.
-func (e *Engine) backlogOf(ss *engineSession) (io.WriteCloser, int) {
+// backlogOf returns the FIFO writer, the bytes in its pipe up to the item's
+// last one (0 when unknown) and whether another item is written behind it.
+// The injected backlog reader runs under ss.mu, released by defer.
+func (e *Engine) backlogOf(ss *engineSession, it *engineItem) (w io.WriteCloser, backlog int, followed bool) {
 	ss.mu.Lock()
 	defer ss.mu.Unlock()
-	w := ss.w
+	followed = ss.after != nil && ss.after != it
+	w = ss.w
 	if w == nil {
-		return nil, 0
+		return nil, 0, followed
 	}
 	n, err := e.backlog(w)
 	if err != nil {
-		return w, 0
+		return w, 0, followed
 	}
-	return w, n
+	if followed {
+		n -= int(min(ss.after.written, int64(n)))
+	}
+	return w, n, followed
 }
 
 // sleep waits d; false when the item was canceled meanwhile.
@@ -849,12 +952,12 @@ func (e *Engine) release(ss *engineSession, it *engineItem) {
 }
 
 // finish ends the item and reports it, unless it was replaced, paused or
-// stopped meanwhile. The callback runs on its own goroutine. A live item's
-// end is never reported; its failure is logged.
+// stopped meanwhile. An item still behind the current one keeps its end for
+// Adopt. A live item's end is never reported; its failure is logged.
 func (e *Engine) finish(ss *engineSession, it *engineItem, err error) {
 	ss.mu.Lock()
 	report := !it.ended && ss.cur == it && !ss.stopped && !it.canceled()
-	it.fed, it.ended = true, true
+	it.fed, it.ended, it.endErr = true, true, err
 	ss.mu.Unlock()
 	it.closeStream()
 	if it.live {
@@ -863,12 +966,23 @@ func (e *Engine) finish(ss *engineSession, it *engineItem, err error) {
 		}
 		return
 	}
-	if report && e.onEnd != nil {
-		end := ItemEnd{SessionID: ss.id, Incarnation: it.incarnation, Token: it.token, Err: err}
-		go func() {
-			_ = supervise.Recover(e.log, "playback item end", func() error { e.onEnd(end); return nil })
-		}()
+	if report {
+		e.report(ss, it, err)
 	}
+}
+
+// report hands the item's end to OnEnd, on a goroutine of its own.
+func (e *Engine) report(ss *engineSession, it *engineItem, err error) {
+	if e.onEnd == nil {
+		return
+	}
+	ss.mu.Lock()
+	reached := it.startMs + it.soundLocked()/bytesPerMs
+	ss.mu.Unlock()
+	end := ItemEnd{SessionID: ss.id, Incarnation: it.incarnation, Token: it.token, PositionMs: reached, Err: err}
+	go func() {
+		_ = supervise.Recover(e.log, "playback item end", func() error { e.onEnd(end); return nil })
+	}()
 }
 
 // readerGone reports a write error that means the reader of an injected

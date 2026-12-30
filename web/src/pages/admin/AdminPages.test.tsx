@@ -175,7 +175,7 @@ describe('C1.5 administration screens against the MSW App API mock', { timeout: 
       expect(document.body.textContent).not.toContain(token);
       expect(main().getByRole('button', { name: 'Create a link' })).toBeInTheDocument();
       // A4: Done removed itself; focus moves to the button that issues a new link.
-      expect(main().getByRole('button', { name: 'Create a link' })).toHaveFocus();
+      await waitFor(() => expect(main().getByRole('button', { name: 'Create a link' })).toHaveFocus());
     });
 
     // Verifies: FR-AUTH-009, FR-PERM-012, FR-APP-008 (PA-17, E10)

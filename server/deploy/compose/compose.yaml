@@ -17,6 +17,10 @@
 #                       ports (443, 80, 9443, 1704: the speakers' media port).
 #   MOTIF_PUBLIC_ORIGIN  the https address users open; the HTTP listener
 #                       redirects to it. Passed to the server (key public_origin).
+#   MOTIF_STREAM_BUFFER_MS  how long a speaker holds the sound before it plays
+#                       it, 100 to 10000 (1000). Less is heard sooner after Play
+#                       and Next; too little for the Wi-Fi gives gaps. For
+#                       snapserver and the server together (ADR 0069 point 10).
 #
 # The system never pulls an image at startup (CON-OPS-001): the installer builds
 # or pulls every image before `docker compose up`.
@@ -56,7 +60,7 @@ services:
     image: ${MOTIF_AUDIO_IMAGE:-motif-audio:local}
     pull_policy: never
     restart: unless-stopped
-    command: ["snapserver", "-c", "/etc/snapserver.conf"]
+    command: ["snapserver", "-c", "/etc/snapserver.conf", "--stream.buffer=${MOTIF_STREAM_BUFFER_MS:-1000}"]
     user: "65532:65532"
     volumes:
       # FIFOs of the streams. A new volume takes the owner of the image's
@@ -122,6 +126,7 @@ services:
       # Only names of configuration keys (ADR 0028): the server refuses any
       # other MOTIF_ variable.
       MOTIF_PUBLIC_ORIGIN: ${MOTIF_PUBLIC_ORIGIN:-https://motif.local}
+      MOTIF_AUDIO_STREAM_BUFFER_MS: ${MOTIF_STREAM_BUFFER_MS:-1000}
     volumes:
       # The server's only writable path (the root file system is read-only).
       - speaker-logs:/var/lib/motif/speaker-logs

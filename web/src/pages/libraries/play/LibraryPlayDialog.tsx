@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import { Heading } from 'react-aria-components';
 import type { PlaybackSession } from '../../../api';
-import { Button, DialogSurface, EntityIcon, Pane, sessionCoverUrl } from '../../../components';
+import { Button, DialogSurface, EntityIcon, Pane, sessionCoverUrl, SpotifyMark } from '../../../components';
 import overlay from '../../../components/Overlay.module.css';
 import { LoaderIcon, PlayIcon } from '../../../icons';
 import { useOriginEntity, usePlaceLight } from '../../../theme';
@@ -150,6 +150,7 @@ function Ending({ ending: { session, places } }: { readonly ending: EndingPlayba
         {track?.title ? <p className={styles.song}>{track.title}</p> : null}
         {track?.artist ? <p className={styles.quiet}>{track.artist}</p> : null}
         {isElsewhere ? <p className={styles.quiet}>{joinNames(intl, places)}</p> : null}
+        <SpotifyMark session={session} full />
       </div>
     </Pane>
   );

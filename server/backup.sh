@@ -8,7 +8,8 @@
 #
 # A backup is one tar file: the database (pg_dump), the settings and keys of
 # /etc/motif and, only when asked for, the uploaded music. It holds secrets, so
-# only root may read it.
+# only root may read it. The key and the sign-ins of the Spotify experiment (volume
+# motif_spotify-data) are never in it (ADR 0168).
 #
 # Exit status: 0 done, 1 failed, 2 wrong usage or a refused file (nothing was
 # changed).
@@ -32,9 +33,9 @@ BACKUPS=$root/var/backups/motif
 
 # The caller's environment must not win over /etc/motif/env.
 unset CDPATH COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES DOCKER_CONTEXT TAR_OPTIONS \
-	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
+	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SPOTIFY_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
 	MOTIF_PUBLIC_ORIGIN MOTIF_LAN_ADDRESS MOTIF_MUSIC_DIR MOTIF_MUSIC_BIND MOTIF_CERTIFICATE_SUM \
-	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT
+	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT MOTIF_STREAM_BUFFER_MS
 export DOCKER_HOST=unix:///var/run/docker.sock
 export LC_ALL=C
 PATH=$PATH:/usr/sbin:/sbin
@@ -79,6 +80,7 @@ setting() { sed -n "s/^$1='\(.*\)'\$/\1/p" "$STATE/env"; }
 
 compose() {
 	if [ -n "$(setting MOTIF_MUSIC_BIND)" ]; then set -- -f "$STATE/compose/compose.music.yaml" "$@"; fi
+	if [ -n "$(setting MOTIF_SPOTIFY_IMAGE)" ]; then set -- -f "$STATE/compose/compose.spotify.yaml" "$@"; fi
 	docker compose --project-name "$PROJECT" --env-file "$STATE/env" \
 		-f "$STATE/compose/compose.yaml" -f "$STATE/compose/compose.install.yaml" "$@" </dev/null >&2
 }

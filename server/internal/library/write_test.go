@@ -65,6 +65,23 @@ func leftovers(t *testing.T, dir string) []string {
 	return out
 }
 
+// Verifies: FR-AUDIO-013 (a file or folder whose name is no UTF-8 is listed
+// with a name that JSON and the database take, and its ID still finds it)
+func TestListNamesOfOldComputers(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, "J\xfcrgen/", "J\xfcrgen/Gr\xfc\xdfe \x96 ü.flac")
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	for folder, want := range map[string]string{"": "folder:Jürgen", "J\xfcrgen": "file:Grüße \ufffd ü.flac"} {
+		got, err := r.List(t.Context(), folder)
+		if err != nil || !equal(names(got), []string{want}) {
+			t.Fatalf("List(%q) = %v, %v, want %s", folder, names(got), err, want)
+		}
+		if rel, err := DecodeItemID(got[0].ItemID); err != nil || rel != got[0].Rel {
+			t.Errorf("the ID of %s = %q, %v, want %q", want, rel, err, got[0].Rel)
+		}
+	}
+}
+
 // Verifies: FR-AUDIO-018, NFR-SEC-001 (a name is one safe path segment)
 func TestValidateName(t *testing.T) {
 	for _, tc := range []struct {
@@ -74,7 +91,7 @@ func TestValidateName(t *testing.T) {
 		{"song.flac", true},
 		{"Song – 01 ünï.flac", true},
 		{"a b", true},
-		{strings.Repeat("a", 192), true},
+		{strings.Repeat("a", 255), true},
 		{"", false},
 		{".", false},
 		{"..", false},
@@ -90,20 +107,20 @@ func TestValidateName(t *testing.T) {
 		{"a\x7fb", false},
 		{"a\u0085b", false},
 		{"bad\xffutf8", false},
-		{strings.Repeat("a", 193), false},
+		{strings.Repeat("a", 256), false},
 	} {
 		err := ValidateName(tc.name)
 		if tc.ok != (err == nil) || (!tc.ok && !errors.Is(err, ErrInvalidName)) {
 			t.Errorf("ValidateName(%q) = %v, ok want %v", tc.name, err, tc.ok)
 		}
 	}
-	// The relative path keeps the 192-byte limit of ADR 0054.
-	folder := strings.Repeat("f", 100)
-	if _, err := ChildRel(folder, strings.Repeat("a", 92)); !errors.Is(err, ErrInvalidName) {
-		t.Errorf("ChildRel over 192 bytes = %v, want ErrInvalidName", err)
+	// The relative path keeps the 960-byte limit of ADR 0180.
+	folder := strings.Repeat(strings.Repeat("f", 199)+"/", 3) + strings.Repeat("g", 200)
+	if _, err := ChildRel(folder, strings.Repeat("a", 160)); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("ChildRel over 960 bytes = %v, want ErrInvalidName", err)
 	}
-	if rel, err := ChildRel(folder, strings.Repeat("a", 91)); err != nil || len(rel) != 192 {
-		t.Errorf("ChildRel at 192 bytes = %q, %v", rel, err)
+	if rel, err := ChildRel(folder, strings.Repeat("a", 159)); err != nil || len(rel) != 960 {
+		t.Errorf("ChildRel at 960 bytes = %q, %v", rel, err)
 	}
 	if _, err := ChildRel("../x", "a"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("ChildRel bad folder = %v, want ErrNotFound", err)

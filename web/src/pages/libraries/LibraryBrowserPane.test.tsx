@@ -460,4 +460,24 @@ describe('LibraryBrowserPane modes', { timeout: 30_000 }, () => {
     await user.type(await screen.findByLabelText('Filter this folder', {}, WAIT), 'disc 1');
     expect(await screen.findByRole('button', { name: 'Add all songs in All tracks (500 entries), not only the 10 shown' })).toBeTruthy();
   });
+
+  // Verifies: FR-APP-017, FR-AUDIO-021
+  it('append: a search is there again on the way back up, and not in the folder it led to', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(60);
+    const user = userEvent.setup();
+    const many = (word: string) => Array.from({ length: 31 }, (_, index) => ({ type: 'folder' as const, name: `${word} ${index + 1}`, children: [] }));
+    renderInSession(<LibraryBrowserPane mode="append" onChoose={() => undefined} onDone={() => undefined} />, 'libraries-user', () => {
+      controls.deleteLibraryExternally(LIBRARY_IDS.familyLibrary);
+      controls.addLibraryEntries(LIBRARY_IDS.musicLibrary, null, [{ type: 'folder', name: 'Boxes', children: many('Box') }, ...many('Shelf')]);
+    });
+    const search = () => screen.findByLabelText('Filter this folder', {}, WAIT);
+    await user.type(await search(), 'boxes');
+    await user.click(await folder('Boxes'));
+    await folder('Box 1');
+    expect(await search()).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: /^Up to/ }));
+    await folder('Boxes');
+    expect(await search()).toHaveValue('boxes');
+    expect(screen.queryByRole('button', { name: 'Open Shelf 1' })).toBeNull();
+  });
 });

@@ -42,7 +42,11 @@ export function useVolumeDraft(
   const lastInput = useRef<'pointer' | 'keyboard'>('pointer');
   const timer = useRef<number | undefined>(undefined);
   const inFlight = useRef(false);
-  const queued = useRef<number | null>(null);
+  const queued = useRef<{ readonly value: number; readonly move: number } | null>(null);
+  /** Goes up with every move of the slider: an answer takes back only the value it was sent with. */
+  const moves = useRef(0);
+  /** The value let go of last: sent, or about to be. */
+  const released = useRef({ value: confirmed, move: 0 });
   const held = useRef(false);
   const holdTimer = useRef<number | undefined>(undefined);
   const confirmedRef = useRef(confirmed);
@@ -68,22 +72,35 @@ export function useVolumeDraft(
   }
 
   const abandon = useCallback(() => {
-    if (timer.current === undefined && !inFlight.current && queued.current === null) {
-      setDraft(null);
+    if (moves.current === released.current.move && (timer.current !== undefined || inFlight.current || queued.current !== null)) {
+      return;
     }
+    moves.current = released.current.move;
+    setDraft(inFlight.current || queued.current !== null ? released.current.value : null);
   }, []);
 
   useEffect(() => {
     if (isDisabled) abandon();
   }, [abandon, isDisabled]);
 
-  async function run(value: number): Promise<void> {
+  /** What was chosen up to `move` is settled: the confirmed value shows, unless the user has moved on since. */
+  function settle(move: number): void {
+    const next = queued.current;
+    queued.current = null;
+    if (next !== null) {
+      void run(next.value, next.move);
+    } else if (move === moves.current) {
+      setDraft(null);
+    }
+  }
+
+  async function run(value: number, move: number): Promise<void> {
     if (inFlight.current || held.current) {
-      queued.current = value;
+      queued.current = { value, move };
       return;
     }
     if (value === confirmedRef.current) {
-      setDraft(null);
+      settle(move);
       return;
     }
     inFlight.current = true;
@@ -98,23 +115,13 @@ export function useVolumeDraft(
           held.current = false;
           const next = queued.current;
           queued.current = null;
-          if (next === null) {
-            setDraft(null);
-          } else {
-            void run(next);
-          }
+          if (next !== null) void run(next.value, next.move);
         }, holdSeconds * 1000);
-        if (queued.current === null) {
+        if (queued.current === null && move === moves.current) {
           setDraft(null);
         }
       } else {
-        const next = queued.current;
-        queued.current = null;
-        if (next === null) {
-          setDraft(null);
-        } else {
-          void run(next);
-        }
+        settle(move);
       }
     }
   }
@@ -125,19 +132,23 @@ export function useVolumeDraft(
     onChange: (value) => {
       if (disabledRef.current) return;
       stopKeyTimer();
+      moves.current += 1;
       setDraft(value);
     },
     onChangeEnd: (value) => {
       if (disabledRef.current) return;
       stopKeyTimer();
+      moves.current += 1;
+      const move = moves.current;
+      released.current = { value, move };
       setDraft(value);
       if (lastInput.current === 'keyboard') {
         timer.current = window.setTimeout(() => {
           timer.current = undefined;
-          void run(value);
+          void run(value, move);
         }, KEY_SETTLE_MS);
       } else {
-        void run(value);
+        void run(value, move);
       }
     },
     inputProps: {

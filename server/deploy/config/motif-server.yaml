@@ -110,3 +110,7 @@ audio:
   fifo_dir: /run/motif-audio # absolute; per-session pipe sources shared with the audio container
   decoder_socket: /run/motif-audio/decoder.sock # absolute; the confined decoder's socket
   stream_buffer_ms: 1000 # 100 to 10000; must match the [stream] buffer of snapserver
+# The optional Spotify Connect experiment (FR-AUDIO-004, ADR 0168).
+spotify:
+  socket: "" # empty = off; else the absolute path of the Spotify service's socket
+  pause_limit: 10m # a session paused for longer ends (D-279), 1s to 1h

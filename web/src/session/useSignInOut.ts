@@ -12,6 +12,7 @@ import {
   clearAllSessionData,
   clearPendingCount,
   endEpoch,
+  setUser,
   type SessionCore,
 } from './useSessionStore';
 
@@ -21,7 +22,7 @@ export function useSignInOut(
   fetchSessions: ShellListRead<PlaybackSessionList>,
   fetchPending: ShellListRead<PendingSpeakerList>,
 ) {
-  const { bootEpochRef, unconfirmedSignOutRef, hadSessionRef, meRef, bootPhaseRef, signingOutRef } =
+  const { bootEpochRef, unconfirmedSignOutRef, hadSessionRef, bootPhaseRef, signingOutRef } =
     core;
 
   const signIn = useCallback(
@@ -52,8 +53,7 @@ export function useSignInOut(
       core.setSignInNotice(null);
       core.setSuppressNextOnUnauth(false);
       core.setBootError(null);
-      meRef.current = result.data;
-      core.setMe(result.data);
+      setUser(core, result.data);
       // Set at once: the shell's live views read before the provider's effects run.
       bootPhaseRef.current = 'authenticated';
       core.setBootPhase('authenticated');
@@ -80,7 +80,6 @@ export function useSignInOut(
       bootEpochRef,
       unconfirmedSignOutRef,
       hadSessionRef,
-      meRef,
       bootPhaseRef,
     ],
   );

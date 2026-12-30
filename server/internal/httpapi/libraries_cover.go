@@ -14,6 +14,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -22,6 +23,7 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/library"
 	"github.com/KoenigLukas/motif/server/internal/store"
+	"github.com/KoenigLukas/motif/server/internal/supervise"
 )
 
 func init() {
@@ -54,9 +56,12 @@ const (
 
 // coverFinder resolves covers below one root within a step budget and a
 // deadline, caching what it found so a folder and its files share the work.
-// What the root remembers (library.CoverMemory) costs neither.
+// What the root remembers (library.CoverMemory) costs neither. Its look-ups
+// may run at once; two of the same item then may both read it.
 type coverFinder struct {
-	root  *library.Root
+	root *library.Root
+	// mu guards steps, cut, imgs and pics; it is not held during a read.
+	mu    sync.Mutex
 	steps int
 	// deadline, when not zero, ends the lookups once now() reaches it; cut
 	// then says so.
@@ -96,6 +101,8 @@ func newListingCoverFinder(root *library.Root, checkTimeout time.Duration, now f
 }
 
 func (c *coverFinder) spend() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if c.steps <= 0 {
 		return false
 	}
@@ -112,6 +119,8 @@ func (c *coverFinder) spend() bool {
 // (ErrUnavailable while ctx runs) as cut: a later request may reach it.
 func (c *coverFinder) stop(ctx context.Context, err error) bool {
 	if errors.Is(err, library.ErrUnavailable) || ctx.Err() != nil {
+		c.mu.Lock()
+		defer c.mu.Unlock()
 		c.steps = 0
 		if !c.deadline.IsZero() && ctx.Err() == nil {
 			c.cut = true
@@ -134,7 +143,10 @@ func folderRelOf(rel string) string {
 // known is false when the lookup was not made, failed or could not read a
 // candidate, so the answer must not be remembered.
 func (c *coverFinder) image(ctx context.Context, folderRel string) (id string, ok, known bool) {
-	if r, done := c.imgs[folderRel]; done {
+	c.mu.Lock()
+	r, done := c.imgs[folderRel]
+	c.mu.Unlock()
+	if done {
 		return r.id, r.ok, !r.unread
 	}
 	if !c.spend() {
@@ -149,18 +161,30 @@ func (c *coverFinder) image(ctx context.Context, folderRel string) (id string, o
 		c.stop(ctx, err)
 		return "", false, false
 	}
+	r = c.keepImage(folderRel, img, ok)
+	return r.id, r.ok, !r.unread
+}
+
+// keepImage takes the answer of FindFolderImage for a folder, also one that a
+// listing of the folder brought along.
+func (c *coverFinder) keepImage(folderRel string, img library.FolderImage, ok bool) coverImage {
 	r := coverImage{ok: ok, unread: img.Unread}
 	if ok {
 		r.id = img.Entry.ItemID
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.imgs[folderRel] = r
-	return r.id, r.ok, !r.unread
+	return r
 }
 
 // embedded tells whether the file e has an embedded picture. An entry with a
 // modification time, one just listed, is remembered.
 func (c *coverFinder) embedded(ctx context.Context, e library.Entry) picture {
-	if v, done := c.pics[e.Rel]; done {
+	c.mu.Lock()
+	v, done := c.pics[e.Rel]
+	c.mu.Unlock()
+	if done {
 		return v
 	}
 	if has, known := c.root.RememberedPicture(e); known {
@@ -172,12 +196,25 @@ func (c *coverFinder) embedded(ctx context.Context, e library.Entry) picture {
 	_, ok, err := c.root.EmbeddedPicture(ctx, e.Rel)
 	if err != nil {
 		if !c.stop(ctx, err) {
-			c.pics[e.Rel] = picture{} // not tried again in this request
+			c.keep(e, picture{}) // not tried again in this request
 		}
 		return picture{}
 	}
-	c.pics[e.Rel] = picture{has: ok, known: true, kept: c.root.RememberPicture(e, ok)}
-	return c.pics[e.Rel]
+	return c.keep(e, picture{has: ok, known: true, kept: c.root.RememberPicture(e, ok)})
+}
+
+func (c *coverFinder) keep(e library.Entry, p picture) picture {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pics[e.Rel] = p
+	return p
+}
+
+// left reports whether steps are left.
+func (c *coverFinder) left() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.steps > 0
 }
 
 // fileCover is the cover of the file e: its folder's image, otherwise its own
@@ -224,7 +261,7 @@ func (c *coverFinder) firstEmbedded(ctx context.Context, files []library.Entry) 
 		if p.has {
 			return e.ItemID, complete
 		}
-		if !p.known && c.steps <= 0 {
+		if !p.known && !c.left() {
 			break
 		}
 	}
@@ -275,9 +312,10 @@ func (c *coverFinder) subfolderCover(ctx context.Context, folder library.Entry) 
 
 // addCovers sets the cover of the folder and of its entries in the listing
 // (view.Entries is in the order of entries), and coversIncomplete when the
-// deadline of c ended the lookups. unsupported tells for a file whether the
+// deadline of c ended the lookups. Several entries are looked at at once
+// (ADR 0169). unsupported tells for a file whether the
 // probe found it unsupported (such a file has no cover).
-func addCovers(ctx context.Context, c *coverFinder, folderRel string, entries []library.Entry, view *appapi.LibraryFolder, unsupported func(library.Entry) bool) {
+func addCovers(ctx context.Context, log *slog.Logger, c *coverFinder, folderRel string, entries []library.Entry, view *appapi.LibraryFolder, unsupported func(library.Entry) bool) {
 	var files []library.Entry
 	for _, e := range entries {
 		if e.Type == library.EntryFile && !unsupported(e) {
@@ -287,7 +325,7 @@ func addCovers(ctx context.Context, c *coverFinder, folderRel string, entries []
 	if id, kind := c.folderCover(ctx, folderRel, files); id != "" {
 		view.CoverItemId, view.CoverKind = &id, &kind
 	}
-	cover := func(i int) {
+	cover := func(i int) error {
 		var id string
 		switch e := entries[i]; {
 		case e.Type == library.EntryFolder:
@@ -298,19 +336,23 @@ func addCovers(ctx context.Context, c *coverFinder, folderRel string, entries []
 		if id != "" {
 			view.Entries[i].CoverItemId = &id
 		}
+		return nil
 	}
 	// Folders whose "no cover" has expired come last, so looking at them again
 	// does not keep the time from entries never looked at.
-	var again []int
+	var first, again []int
 	for i, e := range entries {
 		if e.Type == library.EntryFolder && c.root.ExpiredNoCover(e) {
 			again = append(again, i)
-			continue
+		} else {
+			first = append(first, i)
 		}
-		cover(i)
 	}
-	for _, i := range again {
-		cover(i)
+	for _, part := range [][]int{first, again} {
+		// The look-ups return no error; a panic, logged, leaves entries without
+		// their cover for this answer.
+		_ = supervise.Each(log, "library cover look-up", len(part), library.CoverReaders,
+			func(n int) error { return cover(part[n]) })
 	}
 	if c.cut {
 		view.CoversIncomplete = &c.cut

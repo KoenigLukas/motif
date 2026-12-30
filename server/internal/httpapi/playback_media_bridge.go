@@ -38,8 +38,9 @@ type MediaBridge struct {
 	manager *audio.Manager
 	engine  *playback.Engine
 
-	mu    sync.Mutex
-	onEnd func(playback.ItemEnd)
+	mu     sync.Mutex
+	onEnd  func(playback.ItemEnd)
+	follow func(uuid.UUID, uint64) (playback.PCMStream, bool)
 }
 
 // NewMediaBridge builds the bridge. Run must be started for file starts to
@@ -55,6 +56,7 @@ func NewMediaBridge(o MediaBridgeOptions) *MediaBridge {
 		FIFOPath:       func(id uuid.UUID) string { return b.manager.FIFOPath(id.String()) },
 		StreamBufferMs: o.Audio.StreamBufferMs,
 		OnEnd:          b.itemEnded,
+		Follow:         b.following,
 		Now:            o.Now,
 		Log:            log,
 	})
@@ -69,11 +71,22 @@ func (b *MediaBridge) Run(ctx context.Context) error { return b.manager.Start(ct
 // stops before the manager (ADR 0073).
 func (b *MediaBridge) Close() { b.engine.Close() }
 
-// BindItemEnd sets the receiver of the engine's item ends.
-func (b *MediaBridge) BindItemEnd(f func(playback.ItemEnd)) {
+// BindItems sets the receiver of the engine's item ends and what gives it the
+// item that follows one (playback.EngineOptions).
+func (b *MediaBridge) BindItems(ended func(playback.ItemEnd), follow func(uuid.UUID, uint64) (playback.PCMStream, bool)) {
 	b.mu.Lock()
-	b.onEnd = f
+	b.onEnd, b.follow = ended, follow
 	b.mu.Unlock()
+}
+
+func (b *MediaBridge) following(sessionID uuid.UUID, token uint64) (playback.PCMStream, bool) {
+	b.mu.Lock()
+	f := b.follow
+	b.mu.Unlock()
+	if f == nil {
+		return nil, false
+	}
+	return f(sessionID, token)
 }
 
 func (b *MediaBridge) itemEnded(e playback.ItemEnd) {
@@ -143,9 +156,21 @@ func (b *MediaBridge) RemoveMembers(ctx context.Context, sessionID uuid.UUID, cl
 	return b.manager.RemoveMembers(ctx, sessionID.String(), bySpeaker(clients))
 }
 
-// Play implements SessionMedia.
+// Play implements SessionMedia. The first item of a session waits for its
+// speakers (ADR 0175); a later one finds them there.
 func (b *MediaBridge) Play(sessionID uuid.UUID, incarnation int64, s playback.PCMStream, startMs int64) (uint64, error) {
-	return b.engine.Play(sessionID, incarnation, s, startMs)
+	return b.engine.PlayWhen(sessionID, incarnation, s, startMs, b.manager.Joined(sessionID.String()))
+}
+
+// Following implements SessionMedia.
+func (b *MediaBridge) Following(sessionID uuid.UUID) bool { return b.engine.Following(sessionID) }
+
+// Unfollow implements SessionMedia.
+func (b *MediaBridge) Unfollow(sessionID uuid.UUID) { b.engine.Unfollow(sessionID) }
+
+// Adopt implements SessionMedia.
+func (b *MediaBridge) Adopt(sessionID uuid.UUID, incarnation int64) (uint64, bool) {
+	return b.engine.Adopt(sessionID, incarnation)
 }
 
 // Pause implements SessionMedia.
@@ -161,9 +186,17 @@ func (b *MediaBridge) Hold(ctx context.Context, sessionID uuid.UUID) (audio.Hold
 	return b.manager.Hold(ctx, sessionID.String())
 }
 
-// Resume implements SessionMedia.
+// Resume implements SessionMedia. The clients go back once nothing of the item
+// before can be heard any more, and the item that plays now starts when they
+// are there (playback.Engine, AwaitLead). An error lets it start too: the
+// manager's reconcile moves the clients back.
 func (b *MediaBridge) Resume(ctx context.Context, sessionID uuid.UUID, hold audio.HoldID) error {
-	return b.manager.Resume(ctx, sessionID.String(), hold)
+	b.engine.AwaitLead(ctx, sessionID)
+	err := b.manager.Resume(ctx, sessionID.String(), hold)
+	if !b.manager.Held(sessionID.String()) {
+		b.engine.Back(sessionID)
+	}
+	return err
 }
 
 // SetVolume implements SessionMedia.

@@ -15,6 +15,8 @@ export function formatClock(ms: number): string {
 export interface PlaybackPositionInput {
   /** The position the server reported, in ms. */
   positionMs: number;
+  /** When that report came (`receivedAtOf`), in ms: a clock drawn later begins with the time since. Absent: now. */
+  receivedAt?: number | undefined;
   /** The file's length in ms; absent when unknown. */
   durationMs?: number | null | undefined;
   /** True while the file plays: the position then advances locally once a second. */
@@ -23,17 +25,23 @@ export interface PlaybackPositionInput {
   key?: string | number | null | undefined;
 }
 
+/** The ms since a report came; 0 when that is not known. */
+const timeSince = (receivedAt: number | undefined): number =>
+  receivedAt === undefined ? 0 : Math.max(0, Date.now() - receivedAt);
+
 /**
- * The shown position of a playing file: the reported one plus the time that passed while `playing`,
+ * The shown position of a playing file: the reported one plus the time that passed since, while `playing`,
  * re-aligned whenever `positionMs`, `durationMs` or `key` change, and clamped to the duration. The
  * timer only draws (a background tab throttles it); the time comes from the clock, and a clock set
  * back adds nothing. No timer runs while paused or at the end; a pause keeps the value reached.
  */
-export function usePlaybackPosition({ positionMs, durationMs, playing, key }: PlaybackPositionInput): number {
+export function usePlaybackPosition({ positionMs, receivedAt, durationMs, playing, key }: PlaybackPositionInput): number {
   const signature = `${positionMs}|${durationMs ?? ''}|${key ?? ''}`;
-  const [played, setPlayed] = useState({ signature, ms: 0 });
+  // Once per report, before it is painted: no place shows the old time for a moment.
+  const begin = () => ({ signature, ms: playing ? timeSince(receivedAt) : 0 });
+  const [played, setPlayed] = useState(begin);
   if (played.signature !== signature) {
-    setPlayed({ signature, ms: 0 });
+    setPlayed(begin());
   }
   const cap = durationMs != null && durationMs >= 0 ? durationMs : Number.POSITIVE_INFINITY;
   const shown = Math.min(Math.max(0, positionMs) + (played.signature === signature ? played.ms : 0), cap);

@@ -8,13 +8,13 @@ import type { HomePlace } from '../shared/PlaceCard';
 
 type Items<T> = ApiResult<{ readonly items: readonly T[] }>;
 
-function useList<T>(read: (api: MotifApiClient, signal: AbortSignal) => Promise<Items<T>>): Resource<readonly T[]> {
-  const { api } = useSession();
+function useList<T>(name: 'rooms' | 'speakerGroups' | 'speakers', read: (api: MotifApiClient, signal: AbortSignal) => Promise<Items<T>>): Resource<readonly T[]> {
+  const { api, held } = useSession();
   return useResource<readonly T[]>(async (signal) => {
     if (!api) return noClient();
     const result = await read(api, signal);
     return result.ok ? { ...result, data: result.data.items } : result;
-  });
+  }, held.list(name));
 }
 
 /** Keeps a list of rooms or groups current; a speaker counts only while it is a member. */
@@ -52,9 +52,9 @@ export interface HomePlaces {
 
 /** Everything on Home that can play. Each list is read alone, so one that fails hides no other. */
 export function useHomePlaces(): HomePlaces {
-  const rooms = useList<Room>((api, signal) => callApi(() => api.client.GET('/rooms', { signal })));
-  const groups = useList<SpeakerGroup>((api, signal) => callApi(() => api.client.GET('/speaker-groups', { signal })));
-  const speakers = useList<Speaker>((api, signal) => callApi(() => api.client.GET('/speakers', { signal })));
+  const rooms = useList<Room>('rooms', (api, signal) => callApi(() => api.client.GET('/rooms', { signal })));
+  const groups = useList<SpeakerGroup>('speakerGroups', (api, signal) => callApi(() => api.client.GET('/speaker-groups', { signal })));
+  const speakers = useList<Speaker>('speakers', (api, signal) => callApi(() => api.client.GET('/speakers', { signal })));
   const live = [
     useLiveMembers('room', rooms),
     useLiveMembers('speakerGroup', groups),

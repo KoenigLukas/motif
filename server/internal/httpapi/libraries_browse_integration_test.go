@@ -54,14 +54,6 @@ func (f folderJSON) names() []string {
 
 func itemIDOf(rel string) string { return base64.RawURLEncoding.EncodeToString([]byte(rel)) }
 
-// minimalWAV is a 44.1 kHz 16-bit stereo PCM WAV header without samples.
-func minimalWAV() []byte {
-	le32 := func(v uint32) []byte { return binary.LittleEndian.AppendUint32(nil, v) }
-	le16 := func(v uint16) []byte { return binary.LittleEndian.AppendUint16(nil, v) }
-	fmtChunk := slices.Concat([]byte("fmt "), le32(16), le16(1), le16(2), le32(44100), le32(44100*4), le16(4), le16(16))
-	return slices.Concat([]byte("RIFF"), le32(uint32(4+len(fmtChunk))), []byte("WAVE"), fmtChunk, []byte("data"), le32(0)) //nolint:gosec // test builder
-}
-
 // taggedFLAC is a supported FLAC (44.1 kHz stereo 16 bit STREAMINFO) with a
 // VORBIS_COMMENT block naming its title and artist (ADR 0096).
 func taggedFLAC(title, artist string) []byte {

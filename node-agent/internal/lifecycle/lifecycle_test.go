@@ -415,6 +415,33 @@ func TestSetupRenewsCodeAndClaimsCredential(t *testing.T) {
 	}
 }
 
+// Verifies: FR-DISC-002 (BUG-166: a node whose clock is wrong, as after a
+// start without a network, shows each code for as long as it is valid)
+func TestSetupKeepsTheCodeOnAWrongClock(t *testing.T) {
+	for name, off := range map[string]time.Duration{"ahead": -48 * time.Hour, "behind": 48 * time.Hour} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, state.State{ServerURL: serverURL})
+			h.api.register = func(n int) (controlclient.RegisterResult, error) {
+				if n < 6 {
+					return pending(n)
+				}
+				return adopted(n)
+			}
+			h.api.code = func(int) (controlclient.Code, error) {
+				return controlclient.Code{Code: "C", ExpiresAt: h.clock.Now().Add(off + 25*time.Second), ValidFor: 25 * time.Second}, nil
+			}
+			h.api.issue = issued
+			if err := h.l.Setup(h.ctx); err != nil {
+				t.Fatalf("Setup: %v", err)
+			}
+			codes := h.api.callsOf("code")
+			if len(codes) != 2 || codes[1].at.Sub(codes[0].at) != 25*time.Second {
+				t.Errorf("code requests %v, want one more after 25 s", codes)
+			}
+		})
+	}
+}
+
 // Verifies: NFR-DISC-005, NFR-DISC-001 (10 s until the server answers, then
 // its interval; transient errors retried at the next period, no backoff)
 func TestSetupRetriesTransientErrorsAtThePeriod(t *testing.T) {

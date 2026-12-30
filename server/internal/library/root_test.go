@@ -4,11 +4,15 @@ package library
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -345,5 +349,121 @@ func TestNewRefuses(t *testing.T) {
 				t.Errorf("New = %v, want ErrInvalidRoot", err)
 			}
 		})
+	}
+}
+
+// Verifies: FR-AUDIO-014 (files before subfolders, in order), D-224 (the
+// limit): the folders a walk reads ahead come in the order of the listing.
+func TestWalkKeepsTheOrderOfFoldersReadAhead(t *testing.T) {
+	dir := t.TempDir()
+	var want []string
+	for a := range 12 {
+		for b := range 12 {
+			rel := fmt.Sprintf("artist %02d/album %02d/song.flac", a, b)
+			writeTree(t, dir, rel)
+			want = append(want, rel)
+		}
+	}
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	order := func(_ string, es []Entry) (files, folders []Entry) {
+		for _, e := range es {
+			if e.Type == EntryFile {
+				files = append(files, e)
+			} else {
+				folders = append(folders, e)
+			}
+		}
+		return files, folders
+	}
+	walk := func(limit int) {
+		t.Helper()
+		got, limited, err := r.WalkFiles(t.Context(), "", limit, order)
+		if err != nil || limited != (limit < len(want)) {
+			t.Fatalf("limit %d: limited = %v, %v", limit, limited, err)
+		}
+		rels := make([]string, len(got))
+		for i, e := range got {
+			rels[i] = e.Rel
+		}
+		if !equal(rels, want[:limit]) {
+			t.Errorf("limit %d: %v", limit, rels)
+		}
+	}
+	walk(len(want))
+	walk(30)
+	// The same while other calls hold every extra reader: the walk reads alone.
+	g, err := enter(r.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer leave(r.path, g)
+	got, free := r.takeReaders(ExtraReaders + 1)
+	if got != ExtraReaders {
+		t.Fatalf("took %d readers, want %d", got, ExtraReaders)
+	}
+	defer free(got)
+	walk(len(want))
+}
+
+// Verifies: FR-AUDIO-013: a storage that fails on one entry hides that one, not
+// its folder.
+func TestLookLeavesOutWhatCannotBeLookedAt(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, "a.flac", "b.flac")
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	failing := func(bad ...string) func(string) (fs.FileInfo, error) {
+		return func(name string) (fs.FileInfo, error) {
+			if slices.Contains(bad, name) {
+				return nil, syscall.EIO
+			}
+			return os.Lstat(filepath.Join(dir, name))
+		}
+	}
+	all := []string{"a.flac", "b.flac"}
+	infos, err := r.look(all, failing("a.flac"))
+	if err != nil || infos[0] != nil || infos[1] == nil {
+		t.Errorf("one bad entry: infos = %v, err = %v", infos, err)
+	}
+	if _, err := r.look(all, failing(all...)); !errors.Is(err, syscall.EIO) {
+		t.Errorf("only bad entries: err = %v, want EIO", err)
+	}
+	if infos, err := r.look([]string{"gone.flac"}, failing()); err != nil || infos[0] != nil {
+		t.Errorf("an entry that is gone: infos = %v, err = %v", infos, err)
+	}
+}
+
+// Verifies: FR-AUDIO-014 (the displayed order), FR-AUDIO-013 (a link that
+// leaves the root), FR-AUDIO-021 (the folder image is no entry): a folder so
+// large that several readers look at it lists as a small one does.
+func TestListFolderOfManyEntries(t *testing.T) {
+	dir := t.TempDir()
+	var want []string
+	for i := range 3 * looksPerReader {
+		name := fmt.Sprintf("Song %03d.flac", i)
+		if i%2 == 1 {
+			name = strings.ToLower(name)
+		}
+		writeTree(t, dir, name)
+		want = append(want, "file:"+name)
+	}
+	writeTree(t, dir, ".hidden.flac", "sub/x.flac")
+	want = append(want, "folder:sub")
+	symlink(t, t.TempDir(), filepath.Join(dir, "outside"))
+	if err := os.WriteFile(filepath.Join(dir, "cover.jpg"), jpegFile(5), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	l, err := r.ListFolder(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := names(l.Entries); !equal(got, want) {
+		t.Errorf("entries = %v, want %v", got, want)
+	}
+	if !l.HasImage || l.Image.Entry.Name != "cover.jpg" || l.Image.MediaType != MediaJPEG {
+		t.Errorf("image = %+v, %v; want cover.jpg", l.Image, l.HasImage)
+	}
+	if e := l.Entries[0]; e.Size == 0 || e.ModifiedAt.IsZero() {
+		t.Errorf("%s has no size or time: %+v", e.Name, e)
 	}
 }

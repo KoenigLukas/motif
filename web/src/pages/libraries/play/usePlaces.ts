@@ -42,9 +42,12 @@ function lastPlayed(userId: string | undefined, places: readonly Place[]): Place
  * chosen playback, the place played last, the first place that can play.
  */
 export function usePlaces(chosenSession: PlaybackSession | null): Places {
-  const { api, me } = useSession();
+  const { api, me, held: heldAnswers } = useSession();
   const userId = me?.id;
-  const { state, retry, refresh: read } = useResource<PlacesRead>(async (signal) => (api ? readPlaces(api, signal) : noClient()));
+  const { state, retry, refresh: read } = useResource<PlacesRead>(
+    async (signal) => (api ? readPlaces(api, signal) : noClient()),
+    heldAnswers.list('places'),
+  );
   useLiveRead({ resourceTypes: ['room', 'speakerGroup', 'speaker', 'playbackSession', 'rights'], read });
 
   const [picked, setPicked] = useState<PlaceRef | null>(() => readLibraryPlace(userId));

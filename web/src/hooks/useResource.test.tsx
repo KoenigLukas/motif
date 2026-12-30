@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api';
+import { normalizeNetworkError } from '../errors';
+import { createHeldAnswers } from '../session/heldAnswers';
 import { useResource } from './useResource';
 
 function deferred<T>() {
@@ -72,5 +74,29 @@ describe('useResource (shared by the profile and administration pages)', () => {
     second.resolve({ ok: true, data: 'fresh' } as ApiResult<string>);
     expect((await older).superseded).toBe(true);
     expect((await newer).superseded).toBeUndefined();
+  });
+
+  // Verifies: FR-APP-006 (what a page showed before is there at once and is read again)
+  it('starts with what was last read, which only the server can take away', async () => {
+    const list = createHeldAnswers().list<string>('rooms');
+    list.put('of before');
+    const open = async (result: ApiResult<string>) => {
+      const read = deferred<string>();
+      const { result: hook } = renderHook(() => useResource(() => read.promise, list));
+      expect(hook.current.state).toEqual({ status: 'ready', data: 'of before' });
+      await act(async () => {
+        read.resolve(result);
+        await read.promise;
+      });
+      return hook.current.state;
+    };
+    const lost = normalizeNetworkError();
+    expect(await open({ ok: false, error: lost, status: null } as ApiResult<string>)).toEqual({ status: 'ready', data: 'of before' });
+    const refused = { ...lost, kind: 'api', code: 'forbidden' } as unknown as typeof lost;
+    expect(await open({ ok: false, error: refused, status: 403 } as ApiResult<string>)).toEqual({ status: 'error', error: refused });
+    expect(list.get()).toBeUndefined();
+    list.put('of before');
+    expect(await open({ ok: true, data: 'of now', status: 200 } as ApiResult<string>)).toEqual({ status: 'ready', data: 'of now' });
+    expect(list.get()).toBe('of now');
   });
 });

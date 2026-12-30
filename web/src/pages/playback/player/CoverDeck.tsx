@@ -146,11 +146,14 @@ export function CoverDeck({
             data-card={session.id}
             data-middle={index === middle || undefined}
             data-rests={sessionWave(session) === 'moving' && at !== -1 ? undefined : ''}
+            data-spotify={session.source.kind === 'spotify' || undefined}
           >
             {/* Only the card in the middle moves. */}
             {Math.abs(index - middle) <= 1 ? (
               <SessionCover
-                session={session}
+                // A cover from Spotify is never cut by the edge of the screen: only the middle card draws it.
+                session={session.source.kind === 'spotify' && index !== middle ? undefined : session}
+                placeId={session.origin.id}
                 moving={index === middle && at !== -1 && sessionWave(session) === 'moving'}
                 className={styles.cover}
                 full

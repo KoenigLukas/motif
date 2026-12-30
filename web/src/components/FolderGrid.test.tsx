@@ -84,8 +84,8 @@ describe('FolderGrid', () => {
     screen.getAllByRole('row')[0]!.focus();
     await user.keyboard('{Enter}');
     expect(started.mock.calls).toEqual([['Folder 1 in Studio'], ['open Folder 1 from Studio']]);
-    // Only the tiles in the page are asked for their buttons.
-    expect(new Set(asked.mock.calls.flat()).size).toBeLessThan(100);
+    // Only the tiles in the page are asked for their buttons, also by the first layout, which has no width yet.
+    expect(new Set(asked.mock.calls.flat()).size).toBeLessThan(40);
   });
 
   // Verifies: FR-AUDIO-021, NFR-APP-002

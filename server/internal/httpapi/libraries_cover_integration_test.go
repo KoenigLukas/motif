@@ -492,7 +492,7 @@ func TestAddCoversLooksAtExpiredFoldersLast(t *testing.T) {
 		return root.FindFolderImage(ctx, rel)
 	}
 	view := appapi.LibraryFolder{Entries: make([]appapi.LibraryEntry, len(entries))}
-	addCovers(t.Context(), c, "", entries, &view, func(library.Entry) bool { return false })
+	addCovers(t.Context(), nil, c, "", entries, &view, func(library.Entry) bool { return false })
 	// The listed folder first, then b, never looked at, then a.
 	if want := []string{"", "b", "a"}; !slices.Equal(looked, want) {
 		t.Errorf("looked at %q, want %q", looked, want)

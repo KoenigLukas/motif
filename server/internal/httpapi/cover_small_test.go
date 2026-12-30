@@ -20,7 +20,7 @@ type smallCoverProbe struct {
 }
 
 func newSmallCoverProbe(t *testing.T, limit int) *smallCoverProbe {
-	return &smallCoverProbe{t: t, smallCovers: newSmallCovers(limit, func(b []byte) ([]byte, bool) {
+	return &smallCoverProbe{t: t, smallCovers: newSmallCovers(limit, 1, func(b []byte) ([]byte, bool) {
 		return b[:len(b)/2], string(b) != "keep"
 	})}
 }
@@ -87,7 +87,7 @@ func smallCoversOneAtATime(t *testing.T) {
 	p := newSmallCoverProbe(t, smallCoverCacheBytes)
 	key := smallCoverKey{uuid.New(), "a"}
 
-	p.slot <- struct{}{} // another picture is being scaled
+	p.slots <- struct{}{} // another picture is being scaled
 	ctx, cancel := context.WithCancel(t.Context())
 	ended := make(chan error, 1)
 	go func() {
@@ -107,11 +107,11 @@ func smallCoversOneAtATime(t *testing.T) {
 			}
 		})
 	}
-	synctest.Wait() // all of them wait for the slot
+	synctest.Wait() // one waits for the slot, the others for it
 	if len(p.entries) != 0 {
 		t.Error("the cancelled waiter left an entry")
 	}
-	<-p.slot
+	<-p.slots
 	wg.Wait()
 	if got := p.reads.Load(); got != 1 {
 		t.Errorf("%d reads for one picture", got)
@@ -129,4 +129,39 @@ func smallCoversOneAtATime(t *testing.T) {
 	if got := p.ask(failing, "backagain!"); got != "backa" {
 		t.Errorf("after a failure and a panic = %q", got)
 	}
+}
+
+// Verifies: FR-AUDIO-021, ADR 0169 (as many pictures as there are slots are
+// made at once, and no more)
+func TestSmallCoversSeveralAtOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := newSmallCovers(smallCoverCacheBytes, 2, func(b []byte) ([]byte, bool) { return b, true })
+		var reading atomic.Int32
+		release := make(chan struct{})
+		var wg sync.WaitGroup
+		for _, etag := range []string{"a", "b", "c", "d", "e"} {
+			wg.Go(func() {
+				got, err := c.get(t.Context(), smallCoverKey{etag: etag}, func() ([]byte, error) {
+					reading.Add(1)
+					defer reading.Add(-1)
+					<-release
+					return []byte(etag), nil
+				})
+				if err != nil || string(got) != etag {
+					t.Errorf("%s = %q, %v", etag, got, err)
+				}
+			})
+		}
+		for left := 5; left > 0; left-- {
+			synctest.Wait()
+			if got := reading.Load(); got != min(int32(left), 2) {
+				t.Errorf("%d pictures at once with %d left", got, left)
+			}
+			release <- struct{}{}
+		}
+		wg.Wait()
+		if len(c.making) != 0 || len(c.slots) != 0 {
+			t.Errorf("%d pictures and %d slots are still held", len(c.making), len(c.slots))
+		}
+	})
 }

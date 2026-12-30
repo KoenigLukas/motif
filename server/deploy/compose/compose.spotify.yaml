@@ -1,0 +1,63 @@
+# The Spotify Connect experiment (FEAT-066, ADR 0168): the override of
+# compose.yaml and compose.install.yaml that only `install.sh --spotify` uses.
+# Without the option an installation has none of it.
+#
+#   MOTIF_SPOTIFY_IMAGE  motif-spotify image; install.sh writes it to
+#                       /etc/motif/env. The default is the local build of
+#                       `task image:spotify`.
+
+services:
+  # PipeWire and, once an administrator has entered a key, Spotify Soloist, which
+  # the service downloads itself: the image has none. Nothing depends on this
+  # service, so the server runs without it too.
+  spotify:
+    image: ${MOTIF_SPOTIFY_IMAGE:-motif-spotify:local}
+    pull_policy: never
+    restart: unless-stopped
+    # Phones find Soloist by multicast DNS and connect to a port it chooses.
+    network_mode: host
+    # Soloist's crash reporter leaves its parent; init collects it.
+    init: true
+    user: "65532:65532"
+    volumes:
+      - spotify-run:/run/motif-spotify
+      - spotify-data:/var/lib/motif-spotify
+    tmpfs:
+      - /tmp:uid=65532,gid=65532,mode=0700,size=64m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A receiver needs about 40 MiB before a sign-in and more while it plays:
+    # this is room for about ten. Raspberry Pi OS ignores the memory limit
+    # unless its memory cgroup is switched on. The second number counts threads.
+    mem_limit: 1g
+    pids_limit: 1024
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/motif-spotify/service.sock"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  server:
+    environment:
+      MOTIF_SPOTIFY_SOCKET: /run/motif-spotify/service.sock
+    volumes:
+      - spotify-run:/run/motif-spotify
+
+volumes:
+  # The socket, the pipes with the sound and PipeWire's own files. In memory and
+  # owned by the user of both services, whichever starts first.
+  spotify-run:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=65532,gid=65532,mode=0700,size=64m
+  # The key, Spotify Soloist and the sign-ins, for this service only. In no
+  # backup (ADR 0168, point 6).
+  spotify-data:

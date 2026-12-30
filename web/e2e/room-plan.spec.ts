@@ -265,18 +265,6 @@ test.describe('Touch on a phone', () => {
     // The page scrolls inside the shell's main element, behind the bars.
     const scrollTop = () => page.evaluate(() => document.querySelector('main')?.scrollTop ?? -1);
 
-    // A swipe that starts on the empty floor scrolls the page.
-    const floor = await planToScreen(page, 60, 60);
-    expect(await scrollTop()).toBe(0);
-    await touch('touchStart', floor);
-    for (let step = 1; step <= 10; step += 1) {
-      await touch('touchMove', { x: floor.x, y: floor.y - step * 15 });
-    }
-    await touch('touchEnd');
-    await expect.poll(scrollTop).toBeGreaterThan(40);
-    expect(await placed()).toBe(0);
-    await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0));
-
     // A drag that starts on the marker moves it, and the page stays where it is.
     const to = await planToScreen(page, 150, 100);
     const from = await centreOf(planMarker(page, lamp.name));
@@ -302,6 +290,19 @@ test.describe('Touch on a phone', () => {
     const tap = await planToScreen(page, 450, 300);
     await page.touchscreen.tap(tap.x, tap.y);
     await expectPlacedNear(page, 4.5, 3);
+
+    // A swipe that starts on the empty floor scrolls the page and places nothing. It comes last: the page rolls on
+    // when the finger has let go, on a busy host also into whatever follows.
+    const writes = await placed();
+    const floor = await planToScreen(page, 60, 60);
+    expect(await scrollTop()).toBe(0);
+    await touch('touchStart', floor);
+    for (let step = 1; step <= 10; step += 1) {
+      await touch('touchMove', { x: floor.x, y: floor.y - step * 15 });
+    }
+    await touch('touchEnd');
+    await expect.poll(scrollTop).toBeGreaterThan(40);
+    expect(await placed()).toBe(writes);
   });
 
   // Verifies: FR-SPKR-009, FR-APP-006 (RP-14, RP-20: one finger drags; its drag outlives the chip it began on)

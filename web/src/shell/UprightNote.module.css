@@ -1,0 +1,44 @@
+/* The whole screen of a phone held sideways, 320 px high and more (D-283). */
+.note[open] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--motif-space-2);
+  margin: 0;
+  padding: var(--motif-space-4) max(var(--motif-space-4), env(safe-area-inset-right, 0px)) max(var(--motif-space-4), env(safe-area-inset-bottom, 0px))
+    max(var(--motif-space-4), env(safe-area-inset-left, 0px));
+  border: 0;
+  background: var(--motif-base);
+  color: var(--motif-ink);
+  text-align: center;
+}
+
+.phone {
+  margin-block-end: var(--motif-space-2);
+  color: var(--motif-accent);
+  animation: turn 700ms var(--motif-easing-standard) 300ms backwards;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--motif-font-size-xl);
+  font-weight: var(--motif-font-weight-bold);
+  line-height: var(--motif-line-height-snug);
+}
+
+.body {
+  margin: 0 0 var(--motif-space-3);
+  color: var(--motif-soft);
+}
+
+/* From how the phone is held to how it should be. */
+@keyframes turn {
+  from {
+    rotate: -90deg;
+  }
+}

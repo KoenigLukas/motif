@@ -16,6 +16,18 @@ html {
   background-color: var(--motif-wall);
 }
 
+/* The player on a phone colours the whole screen (usePageLight). Safari takes this colour for the strips behind the
+   status bar and its own bar, where no element of the page reaches: the middle of the page's light. */
+html[data-page-lit] {
+  background-color: oklch(from var(--motif-page-ground, var(--motif-wall)) var(--motif-pane-l) calc(c * var(--motif-tint) * 0.8) h);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  html[data-page-lit] {
+    background-color: var(--motif-base);
+  }
+}
+
 /* The page: one gray, a little lighter at the top, with fine grain so no bands show.
    It is fixed, so pages move over it. */
 html::before {

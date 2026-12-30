@@ -14,9 +14,12 @@
 //	                        runs again (readiness may still be pending)
 //	POST /library/folders, /library/files/remove, /library/folders/hide and
 //	     /library/folders/unhide  library fixtures (library.go, I6.1)
+//	/spotify/...            the phones of the fake Spotify service: the rest of
+//	                        the path goes to its control (deploy/fakesoloist/phone.go),
+//	                        which also gives the answer
 //	GET  /health            200 {"ok":true}
 //
-// Every answer is JSON: {"ok":true} or {"ok":false,"error":"..."}.
+// Every other answer is JSON: {"ok":true} or {"ok":false,"error":"..."}.
 // `stackcontrol healthcheck` calls /health for the container health check.
 package main
 
@@ -28,6 +31,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"time"
@@ -65,9 +69,14 @@ func main() {
 		fmt.Fprintf(os.Stderr, "stackcontrol: library fixtures: %v\n", err)
 		os.Exit(1)
 	}
+	h, err := withSpotify(newHandlerWithLibrary(eng, time.Second, 120*time.Second, lib), os.Getenv("MOTIF_CONTROL_SPOTIFY_URL"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "stackcontrol: MOTIF_CONTROL_SPOTIFY_URL: %v\n", err)
+		os.Exit(1)
+	}
 	srv := &http.Server{
 		Addr:              listenAddr,
-		Handler:           newHandlerWithLibrary(eng, time.Second, 120*time.Second, lib),
+		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -128,6 +137,22 @@ func newHandlerWithLibrary(eng engine, interval, timeout time.Duration, lib *lib
 		libraryRoutes(mux, lib)
 	}
 	return mux
+}
+
+// withSpotify passes /spotify/... on to the control of the fake Spotify service at
+// target. Without a target there is none.
+func withSpotify(h http.Handler, target string) (http.Handler, error) {
+	if target == "" {
+		return h, nil
+	}
+	to, err := url.Parse(target)
+	if err != nil {
+		return nil, err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", h)
+	mux.Handle("/spotify/", http.StripPrefix("/spotify", &httputil.ReverseProxy{Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(to) }}))
+	return mux, nil
 }
 
 func reply(w http.ResponseWriter, code int, err error) {

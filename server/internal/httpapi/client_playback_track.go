@@ -62,6 +62,12 @@ func phoneConnected(p db.PlaybackSession) bool {
 	return p.Source == string(appapi.SourceKindBluetooth) && phoneStatus(appapi.PlaybackSessionSourceStatus(p.SourceStatus))
 }
 
+// sourceTakesControls reports whether p plays from a phone or from Spotify,
+// which take the controls themselves, and is connected to it.
+func sourceTakesControls(p db.PlaybackSession) bool {
+	return p.Source != string(appapi.SourceKindFile) && phoneStatus(appapi.PlaybackSessionSourceStatus(p.SourceStatus))
+}
+
 // trackChanged keeps the song the capture node reports while the phone of a
 // Bluetooth session is connected; anything else has no effect. The text is
 // cleaned again here, and a value with nothing left counts as absent. A song
@@ -167,8 +173,8 @@ func bluetoothTrackView(r *playback.Registry, p db.PlaybackSession) *appapi.Blue
 }
 
 // controlsView is PlaybackSession.controls, never nil: all four for an active
-// file session that plays or is paused, the phone's for a Bluetooth session
-// with a connected phone, none otherwise.
+// file session that plays or is paused, those the phone or Spotify takes for
+// one of their sessions that does, none otherwise.
 func controlsView(r *playback.Registry, p db.PlaybackSession) *[]appapi.PlaybackSessionControls {
 	var c playback.PhoneControls
 	switch {
@@ -176,7 +182,7 @@ func controlsView(r *playback.Registry, p db.PlaybackSession) *[]appapi.Playback
 		if p.Lifecycle == string(appapi.PlaybackSessionLifecycleActive) && phoneStatus(appapi.PlaybackSessionSourceStatus(p.SourceStatus)) {
 			c = playback.PhoneControls{Pause: true, Resume: true, Next: true, Previous: true}
 		}
-	case phoneConnected(p) && p.Lifecycle == string(appapi.PlaybackSessionLifecycleActive):
+	case sourceTakesControls(p) && p.Lifecycle == string(appapi.PlaybackSessionLifecycleActive):
 		c = r.PhoneControls(store.UUIDOf(p.ID))
 	}
 	out := []appapi.PlaybackSessionControls{}

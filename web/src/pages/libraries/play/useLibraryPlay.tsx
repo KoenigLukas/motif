@@ -393,6 +393,8 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
             !known.has(session.id) &&
             session.lifecycle !== 'ending' &&
             isSamePlace(session.origin, target) &&
+            // A Spotify session has no `startedBy` either, and is never this start (FR-AUDIO-004).
+            session.source.kind === 'file' &&
             (session.startedBy == null || session.startedBy.id === me?.id),
         );
         if (found) {

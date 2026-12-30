@@ -7,6 +7,7 @@ import {
   clearAllSessionData,
   clearPendingCount,
   endEpoch,
+  setUser,
   type SessionCore,
 } from './useSessionStore';
 
@@ -19,7 +20,7 @@ export function useSessionEnd(
   core: SessionCore,
   fetchPending: ShellListRead<PendingSpeakerList>,
 ) {
-  const { hadSessionRef, bootPhaseRef, isRefreshingRightsRef, meRef, unconfirmedSignOutRef } = core;
+  const { hadSessionRef, bootPhaseRef, isRefreshingRightsRef, unconfirmedSignOutRef } = core;
 
   const handleSessionEnded = useCallback(
     // The reason (401 unauthenticated or failed renewal) does not choose the screen; whether
@@ -88,8 +89,7 @@ export function useSessionEnd(
             return;
           }
           if (res.ok) {
-            meRef.current = res.data;
-            core.setMe(res.data);
+            setUser(core, res.data);
             if (!res.data.isAdmin) {
               clearPendingCount(core);
             } else {
@@ -101,7 +101,7 @@ export function useSessionEnd(
         }
       })();
     },
-    [core, fetchPending, bootPhaseRef, isRefreshingRightsRef, meRef],
+    [core, fetchPending, bootPhaseRef, isRefreshingRightsRef],
   );
 
   const endLocalSession = useCallback(

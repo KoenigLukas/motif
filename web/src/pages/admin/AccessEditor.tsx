@@ -8,6 +8,7 @@ import {
   type Grant,
   type GrantsByKind,
   noClient,
+  searchText,
   type Speaker,
   type UserRights,
 } from '../../api';
@@ -644,7 +645,7 @@ function AccessSection({
             secondary: intl.formatMessage({ id: 'admin.access.notInList' }),
           }));
   const allRows = [...listRows, ...unknownRows];
-  const query = search.trim().toLowerCase();
+  const query = searchText(search.trim());
   // Where the saved access to each item comes from, the direct grant among it (ER-2).
   const sources = useMemo(() => {
     const byItem = new Map<string, readonly AccessSource[]>();
@@ -665,7 +666,7 @@ function AccessSection({
   const visibleRows = allRows.filter(
     (row) =>
       (!onlyGranted || hasAccess(row.id) || pinned.has(row.id)) &&
-      (query === '' || row.name.toLowerCase().includes(query)),
+      (query === '' || searchText(row.name).includes(query)),
   );
   const grantedCount = listRows.filter((row) => hasAccess(row.id)).length;
   const kindTitle = kindText(intl, kind, 'title');

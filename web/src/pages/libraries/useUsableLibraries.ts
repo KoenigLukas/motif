@@ -62,7 +62,7 @@ const NONE: readonly Library[] = [];
  * resync. The host decides what to show from `status`.
  */
 export function useUsableLibraries(): UsableLibraries {
-  const { api } = useSession();
+  const { api, held } = useSession();
   const [forbidden, setForbidden] = useState(false);
   const resource = useResource<readonly Library[]>(async (signal) => {
     if (!api) {
@@ -70,7 +70,7 @@ export function useUsableLibraries(): UsableLibraries {
     }
     const result = await callApi(() => api.client.GET('/libraries', { signal }));
     return result.ok ? { ...result, data: result.data.items } : result;
-  });
+  }, held.list('libraries'));
   const { refresh: read, retry: retryRead, state } = resource;
 
   const track = useCallback(async () => {

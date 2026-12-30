@@ -4,6 +4,8 @@ package httpapi
 
 import (
 	"github.com/google/uuid"
+
+	"github.com/KoenigLukas/motif/server/internal/playback"
 )
 
 // The helpers of fakeMedia that only the integration tests use (the dev
@@ -37,4 +39,16 @@ func (m *fakeMedia) currentToken(id uuid.UUID) uint64 {
 		return s.token
 	}
 	return 0
+}
+
+// goOn is the engine at the end of the current item's stream: it asks lend
+// for the item that follows, and reports whether it plays one.
+func (m *fakeMedia) goOn(sessionID uuid.UUID, lend func(uuid.UUID, uint64) (playback.PCMStream, bool)) bool {
+	s, ok := lend(sessionID, m.currentToken(sessionID))
+	if ok {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		m.sessions[sessionID].after, _ = s.(*fakePCM)
+	}
+	return ok
 }

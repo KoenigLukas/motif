@@ -58,7 +58,7 @@ func errSeekOutOfRange() apiError {
 // gives the clients back after the commit. Every seek is a change, also to
 // the present position: the incarnation advances once and playbackSession
 // changed is published. A file that no longer opens continues as a resume
-// over it (resumeOver); checks that run out of time answer 409
+// over it (resumeOver); checks that run out of time and a library that cannot be read answer 409
 // library_unavailable, a busy decoder 503 audio_engine_unavailable; both
 // change nothing.
 func (s *appServer) SeekPlayback(ctx context.Context, req appapi.SeekPlaybackRequestObject) (appapi.SeekPlaybackResponseObject, error) {

@@ -16,6 +16,21 @@
   box-shadow: var(--motif-shadow-1);
 }
 
+/*
+ * A cover from Spotify as its rules ask (FR-AUDIO-004): whole, and its corners rounded by 4 px, on a large screen
+ * by 8 px, not by ours.
+ */
+.art[data-spotify-cover] > .cover:not([data-cover='placeholder']) {
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+@media (min-width: 1181px) {
+  .art[data-spotify-cover] > .cover:not([data-cover='placeholder']) {
+    border-radius: 8px;
+  }
+}
+
 /* Without a cover: a tile with the hills of the place, or a symbol where there is none; gray until the colour of the place is known. */
 .art > .cover[data-cover='placeholder'] {
   display: grid;

@@ -1,0 +1,71 @@
+/*
+ * Spotify's own rules: the icon at least 21 px, the logo at least 70 px wide, and around them a clear space of half
+ * the icon's height. Their drawing reaches to about 96 % of the file, so 24 px of icon is 22 px of mark.
+ */
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  border-radius: var(--motif-radius-sm);
+}
+
+.mark > img {
+  display: block;
+  block-size: auto;
+}
+
+.icon {
+  padding: 11px;
+}
+
+.icon > img {
+  inline-size: 24px;
+}
+
+.full {
+  padding: 12px 12px 12px 0;
+}
+
+.full > img {
+  inline-size: 92px;
+}
+
+/* A link is a target of at least 44 px; the icon with its clear space is 46. */
+.link {
+  min-inline-size: var(--motif-touch-target-min);
+  min-block-size: var(--motif-touch-target-min);
+}
+
+.full.link {
+  justify-content: flex-start;
+}
+
+.link:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Black on a light surface, white on a dark one; the dark theme is chosen as in glass.css. */
+.mark > .onDark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .mark > .onLight {
+    display: none;
+  }
+
+  :global(:root:not([data-theme='light'])) .mark > .onDark {
+    display: block;
+  }
+}
+
+:global(:root[data-theme='dark']) .mark > .onLight {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .mark > .onDark {
+  display: block;
+}

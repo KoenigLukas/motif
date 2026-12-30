@@ -1001,6 +1001,7 @@ SET source_status = $1,
     queue_current_position = $2::integer,
     media_position_ms = $3::bigint,
     media_duration_ms = $4::bigint,
+    source_deadline_at = NULL,
     incarnation = incarnation + 1
 WHERE id = $5 AND source = 'file'
 RETURNING incarnation
@@ -1017,7 +1018,8 @@ type SetFileSessionTransportParams struct {
 // Sets the transport state of a file session (FR-AUDIO-017, ADR 0073):
 // the source status (connected or paused), the
 // current queue position, the retained media position and the current
-// item's duration (null: not known; FR-AUDIO-022), and increases the
+// item's duration (null: not known; FR-AUDIO-022), ends a wait for the file
+// (WaitForSessionFile), and increases the
 // incarnation; returns the new value. The queue revision stays: it
 // counts queue edits, and an edit bound to the old incarnation is stale.
 // Take LockPlaybackSession first. No row: no live file session has the ID.
@@ -1408,4 +1410,30 @@ func (q *Queries) TxStatus(ctx context.Context, xid int64) (string, error) {
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const waitForSessionFile = `-- name: WaitForSessionFile :one
+UPDATE playback_sessions
+SET source_status = 'reconnect_wait',
+    source_deadline_at = $1::timestamptz,
+    media_position_ms = $2::bigint,
+    incarnation = incarnation + 1
+WHERE id = $3 AND source = 'file'
+RETURNING incarnation
+`
+
+type WaitForSessionFileParams struct {
+	SourceDeadlineAt time.Time
+	MediaPositionMs  int64
+	ID               pgtype.UUID
+}
+
+// Has a file session wait until source_deadline_at for a library that
+// cannot be read (ADR 0181), at the media position reached, and increases
+// the incarnation; returns the new value. Take LockPlaybackSession first.
+func (q *Queries) WaitForSessionFile(ctx context.Context, arg WaitForSessionFileParams) (int64, error) {
+	row := q.db.QueryRow(ctx, waitForSessionFile, arg.SourceDeadlineAt, arg.MediaPositionMs, arg.ID)
+	var incarnation int64
+	err := row.Scan(&incarnation)
+	return incarnation, err
 }

@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { audioFixtures, noisyPngBytes, wavBytes } from './audioFixtures';
@@ -50,6 +53,29 @@ test.describe('Libraries list and file page', () => {
     await expect(page.getByRole('progressbar', { name: 'Uploading Chime.wav' })).toBeVisible();
     await expect(uploadList(page).getByText('Uploaded')).toBeVisible();
     await expect(songs(page, opened.name).getByText('Chime.wav')).toBeVisible();
+  });
+
+  // Verifies: LF-6, LF-7, FR-AUDIO-018, FR-AUDIO-019
+  test('LF-6 a chosen folder is uploaded with its subfolder, without the files that are no music', async ({ page, driver }) => {
+    const opened = await openUploads(page, driver);
+    const album = path.join(await mkdtemp(path.join(tmpdir(), 'motif-')), 'Harbour');
+    await mkdir(path.join(album, 'Disc 2'), { recursive: true });
+    const wav = audioFixtures.wav().buffer;
+    await Promise.all([
+      writeFile(path.join(album, 'One.wav'), wav),
+      writeFile(path.join(album, 'Disc 2', 'Two.wav'), wav),
+      writeFile(path.join(album, 'notes.txt'), 'x'),
+    ]);
+    const chooser = page.waitForEvent('filechooser');
+    await chooseFolderTool(page, 'Upload folder');
+    await (await chooser).setFiles(album);
+    await expect(page.getByText('1 file is neither a song nor a cover and was left out.')).toBeVisible();
+    await expect(uploadList(page).getByText('Uploaded')).toHaveCount(2);
+    await folders(page, opened.name).getByRole('row', { name: 'Harbour' }).click();
+    await expect(songs(page, 'Harbour').getByText('One.wav')).toBeVisible();
+    await folders(page, 'Harbour').getByRole('row', { name: 'Disc 2' }).click();
+    await expect(songs(page, 'Disc 2').getByText('Two.wav')).toBeVisible();
+    await rm(path.dirname(album), { recursive: true });
   });
 
   // Verifies: LF-13, FR-AUDIO-020, NFR-APP-002 (BUG-032: focus is back on the handle after a real keyboard drop)
@@ -300,20 +326,91 @@ test.describe('The Library of a listener', () => {
       .poll(async () => {
         await page.mouse.move(600, 400);
         await page.mouse.wheel(0, 20_000);
-        return page.getByRole('main').getByText('Song 99.mp3', { exact: true }).isVisible();
+        return page.getByRole('main').getByText('Song 300.mp3', { exact: true }).isVisible();
       })
       .toBe(true);
     expect(await rows.count()).toBeLessThan(150);
   });
 
+  // Verifies: FR-APP-002, FR-APP-017
+  test('a folder opened far down leads back to the same covers, and a search is still there', async ({ page }) => {
+    await openMusic(page);
+    await callMock(page, 'addLibraryEntries', LIBRARY_IDS.music, null,
+      Array.from({ length: 300 }, (_, index) => ({ type: 'folder', name: `Shelf ${index + 1}${' with a long name'.repeat(index % 4)}`, children: [] })));
+    await expect(page.getByRole('searchbox')).toBeVisible();
+    await page.mouse.move(600, 400);
+    for (let turn = 0; turn < 12; turn += 1) {
+      await page.mouse.wheel(0, 500);
+      await page.waitForTimeout(30);
+    }
+    const inSight = () => page.getByRole('main').getByRole('row').evaluateAll((rows) =>
+      rows.filter((row) => row.getBoundingClientRect().top > 150 && row.getBoundingClientRect().bottom < 650).map((row) => row.textContent));
+    // The wheel's last way is still under way when the page is busy: the tiles are taken once they stand.
+    let before: Awaited<ReturnType<typeof inSight>> = [];
+    await expect.poll(async () => {
+      const last = before;
+      before = await inSight();
+      return before.length > 1 && before.join() === last.join();
+    }, { intervals: [200] }).toBe(true);
+    const tile = page.getByRole('main').getByRole('button', { name: `Open ${before[0]}`, exact: true });
+    // Playwright scrolls the tile clear of the bars before it presses it: the place is the one after that.
+    await tile.hover();
+    const top = (await tile.boundingBox())!.y;
+    await tile.click();
+    // The folder is shown, so the grid is gone and is built anew on the way back.
+    await expect(page.getByRole('heading', { level: 1, name: before[0]!, exact: true })).toBeVisible();
+    await page.goBack();
+    // The tiles above stand at an estimated height until they are drawn, which FolderGrid takes from the last
+    // grid. The place is then right within about a row (260 px), and without it four or five rows off (FEAT-237).
+    await expect.poll(async () => ((await tile.count()) === 1 ? Math.abs((await tile.boundingBox())!.y - top) : null)).toBeLessThan(500);
+
+    await page.getByRole('searchbox').fill('shelf 299');
+    await page.getByRole('main').getByRole('button', { name: /^Open Shelf 299/ }).click();
+    await expect(page).toHaveURL(/folder=/);
+    await page.goBack();
+    await expect(page.getByRole('searchbox')).toHaveValue('shelf 299');
+  });
+
+  // Verifies: FR-APP-017
+  test('a cover stays lifted while the pointer rests on its lower edge, and a click there opens it', async ({ page }) => {
+    await openMusic(page);
+    const cover = page.getByRole('main').getByRole('button', { name: /^Open Rock/ });
+    await cover.scrollIntoViewIfNeeded();
+    const box = (await cover.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 1);
+    await expect.poll(async () => (await cover.boundingBox())!.y).toBe(box.y - 4);
+    // Half a second, frame by frame: it dropped and rose again without end when it was lifted off the pointer.
+    const places = await cover.evaluate(async (element) => {
+      const seen = new Set<number>();
+      for (let frame = 0; frame < 30; frame += 1) {
+        await new Promise(requestAnimationFrame);
+        seen.add(element.getBoundingClientRect().y);
+      }
+      return [...seen];
+    });
+    expect(places).toEqual([box.y - 4]);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 1);
+    await expect(page.getByRole('heading', { level: 1, name: 'Rock' })).toBeVisible();
+  });
+
+  // Each screen is eight axe scans, so each has a test and its time to itself (BUG-170).
   // Verifies: NFR-APP-002, FR-APP-017
-  test('the Library passes axe and fits, open and in a folder, for a listener and while arranging', async ({ page }) => {
+  test('the open Library of a listener passes axe and fits', async ({ page }) => {
     await openMusic(page);
     await expectPasses(page, 'Library');
+  });
+
+  // Verifies: NFR-APP-002, FR-APP-017
+  test('a folder with songs passes axe and fits', async ({ page }) => {
+    await openMusic(page);
     await page.getByRole('button', { name: /^Open Rock/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Rock' })).toBeVisible();
     await expect(songs(page, 'Rock')).toBeVisible();
     await expectPasses(page, 'Folder');
+  });
+
+  // Verifies: NFR-APP-002, FR-APP-017
+  test('the Library of a manager passes axe and fits, and a song is named by its visible words', async ({ page }) => {
     await gotoMocked(page, `/libraries/${LIBRARY_IDS.uploadsLibrary}?mockScenario=${RIGHTS}`);
     await expect(folders(page, 'Uploads')).toBeVisible();
     await expectPasses(page, 'Library of a manager');
@@ -323,7 +420,11 @@ test.describe('The Library of a listener', () => {
     await expect(songs(page, 'Album').getByRole('button', { name: /^Play Morning Light, The Mock Quartet, in / })).toBeVisible();
     const named = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).analyze();
     expect(named.violations.flatMap(({ nodes }) => nodes.map(({ html }) => html))).toEqual([]);
-    await page.getByRole('link', { name: 'Up to Uploads' }).click();
+  });
+
+  // Verifies: NFR-APP-002, FR-APP-017
+  test('the Library passes axe and fits while a manager arranges it', async ({ page }) => {
+    await gotoMocked(page, `/libraries/${LIBRARY_IDS.uploadsLibrary}?mockScenario=${RIGHTS}`);
     await expect(folders(page, 'Uploads')).toBeVisible();
     await chooseFolderTool(page, 'Arrange');
     await expect(page.getByRole('grid', { name: 'Files in Uploads' })).toBeVisible();

@@ -56,6 +56,9 @@ _SOURCE_STATES = {
 _POSITION_TOLERANCE_S = 2
 # "Play next" costs one request per song; an album fits, a library does not.
 _MAX_MOVES = 50
+# What an edit is refused with when the song or the queue changed meanwhile.
+_MOVED_ON = ("stale_incarnation", "stale_queue_revision")
+_EDIT_TRIES = 3
 
 
 async def async_setup_entry(
@@ -484,12 +487,23 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
     # ---- Queue and libraries -----------------------------------------------------
 
     async def _edit_queue(self, edit: dict[str, Any]) -> dict[str, Any]:
-        """Change the queue, on a fresh read: its revision is not in every event."""
+        """Change the queue, on a fresh read: its revision is not in every event.
+
+        When the song or the queue changes right then, the edit is refused and
+        goes out again on a new read.
+        """
         client = self.coordinator.client
-        session = await client.session(self._playing()["id"])
-        if "file" not in session:
-            raise _refused("no_queue")
-        return await client.edit_queue(session, edit)
+        session_id = self._playing()["id"]
+        for tries_left in reversed(range(_EDIT_TRIES)):
+            session = await client.session(session_id)
+            if "file" not in session:
+                raise _refused("no_queue")
+            try:
+                return await client.edit_queue(session, edit)
+            except MotifApiError as err:
+                if err.code not in _MOVED_ON or not tries_left:
+                    raise
+        raise AssertionError  # The last try returns or raises.
 
     async def async_browse_media(
         self,
@@ -546,12 +560,16 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         added = queue["added"]
         first = len(queue["items"]) - added
         if enqueue is MediaPlayerEnqueue.PLAY:
-            await client.control(
-                _bound(queue),
-                "play-item",
-                queueRevision=queue["queueRevision"],
-                position=first,
-            )
+            jump = {"queueRevision": queue["queueRevision"], "position": first}
+            try:
+                await client.control(_bound(queue), "play-item", **jump)
+            except MotifApiError as err:
+                if err.code != "stale_incarnation":
+                    raise
+                # The next song has started; a queue changed by somebody else
+                # is still refused by its revision.
+                session = await client.session(queue["sessionId"])
+                await client.control(session, "play-item", **jump)
         elif enqueue is MediaPlayerEnqueue.NEXT:
             following = queue["currentPosition"] + 1
             if first == following:

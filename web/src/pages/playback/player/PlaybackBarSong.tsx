@@ -58,7 +58,12 @@ export function PlaybackCover({
   const hue = usePlaceHue(session.origin.id);
   const figure = usePlaceFigure(session.origin.id);
   return (
-    <span className={joinClasses(styles.cover, className)} {...hueProps(hue)} aria-hidden="true">
+    <span
+      className={joinClasses(styles.cover, className)}
+      {...hueProps(hue)}
+      data-spotify-cover={(session.source.kind === 'spotify' && url !== null && url !== failedUrl) || undefined}
+      aria-hidden="true"
+    >
       {url !== null && url !== failedUrl ? (
         <img src={url} alt="" decoding="async" onError={() => setFailedUrl(url)} />
       ) : figure ? (

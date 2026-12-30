@@ -79,6 +79,18 @@ type Config struct {
 	Discovery Discovery `yaml:"discovery"`
 	// Audio is where nodes fetch the media stream (ADR 0069, IR-AUDIO-002).
 	Audio Audio `yaml:"audio"`
+	// Spotify is the optional Spotify Connect experiment (D-279, ADR 0168).
+	Spotify Spotify `yaml:"spotify"`
+}
+
+// Spotify holds how the server reaches the Spotify service (FR-AUDIO-004).
+type Spotify struct {
+	// Socket is the absolute path of the service's Unix socket. Empty (the
+	// default) means the server runs without the experiment.
+	Socket string `yaml:"socket"`
+	// PauseLimit is how long a Spotify session may stay paused before it ends
+	// and frees its speakers (D-279).
+	PauseLimit Duration `yaml:"pause_limit"`
 }
 
 // Audio holds the media endpoint the server tells every node in prepareNodeSession.
@@ -308,6 +320,7 @@ const (
 	DefaultAuthorityValidity   = 30 * time.Second
 	DefaultSourceWait          = 2 * time.Minute
 	DefaultReconnectGrace      = 60 * time.Second
+	DefaultSpotifyPauseLimit   = 10 * time.Minute
 	authorityRenewWithinDivide = 3
 )
 
@@ -430,6 +443,7 @@ func defaults() Config {
 			SourceWait:        Duration(DefaultSourceWait),
 			ReconnectGrace:    Duration(DefaultReconnectGrace),
 		},
+		Spotify: Spotify{PauseLimit: Duration(DefaultSpotifyPauseLimit)},
 		Library: Library{
 			CheckTimeout:  Duration(DefaultLibraryCheckTimeout),
 			CheckInterval: Duration(DefaultLibraryCheckInterval),
@@ -742,6 +756,10 @@ func validate(cfg *Config, dir string) []Problem {
 	if cfg.Audio.StreamBufferMs < 100 || cfg.Audio.StreamBufferMs > 10000 {
 		add("audio.stream_buffer_ms", "must be between 100 and 10000, got %d", cfg.Audio.StreamBufferMs)
 	}
+	if cfg.Spotify.Socket != "" && !filepath.IsAbs(cfg.Spotify.Socket) {
+		add("spotify.socket", "must be empty or an absolute path, got %q", cfg.Spotify.Socket)
+	}
+	ps = append(ps, checkRanges([]durationRange{{"spotify.pause_limit", cfg.Spotify.PauseLimit, time.Second, time.Hour}}, nil)...)
 
 	addrs := map[string]string{}
 	for _, a := range []struct {

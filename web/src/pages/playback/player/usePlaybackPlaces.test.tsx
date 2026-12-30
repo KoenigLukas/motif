@@ -137,7 +137,7 @@ describe('usePlaybackPlaces', { timeout: 30_000 }, () => {
     );
     await press(MOCK_IDS.patioRoom);
     await waitFor(() => expect(events).toEqual(['unconfirmed', 'handedOver']), WAIT);
-    expect(hook().rows.every((candidate) => candidate.action === null)).toBe(true);
+    await waitFor(() => expect(hook().rows.every((candidate) => candidate.action === null)).toBe(true), WAIT);
   });
 
   // Verifies: FR-PLAY-013, FR-APP-006

@@ -86,6 +86,9 @@ type Options struct {
 	// Link limits the announcement to one interface and one IPv4 address;
 	// the zero value announces on every multicast interface.
 	Link Link
+	// ifaces limits the announcement without a Link to these interfaces;
+	// tests only.
+	ifaces []string
 }
 
 // Service builds the DNS-SD service of the Client API: on Options.Link with
@@ -101,11 +104,12 @@ func service(o Options, typ string, port int, txt map[string]string) (dnssd.Serv
 		h = os.Hostname
 	}
 	cfg := dnssd.Config{
-		Name: InstanceName(o.InstanceName, h),
-		Type: typ,
-		Port: port,
-		Text: txt,
-		Host: o.Host,
+		Name:   InstanceName(o.InstanceName, h),
+		Type:   typ,
+		Port:   port,
+		Text:   txt,
+		Host:   o.Host,
+		Ifaces: o.ifaces,
 	}
 	if o.Link != (Link{}) {
 		cfg.Ifaces = []string{o.Link.Interface}

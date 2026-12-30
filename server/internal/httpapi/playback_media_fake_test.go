@@ -76,6 +76,8 @@ type fakeFeed struct {
 	since   time.Time
 	playing bool
 	keptMs  int64
+	// after is the item heard behind this one (goOn).
+	after *fakePCM
 }
 
 func newFakeMedia() *fakeMedia {
@@ -200,13 +202,52 @@ func (m *fakeMedia) Play(sessionID uuid.UUID, incarnation int64, s playback.PCMS
 	m.record("play %s inc=%d at=%d stream=%t", sessionID, incarnation, startMs, s != nil)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if old := m.sessions[sessionID]; old != nil && old.stream != nil {
-		_ = old.stream.Close()
+	if old := m.sessions[sessionID]; old != nil {
+		old.giveUp()
+		if old.stream != nil {
+			_ = old.stream.Close()
+		}
 	}
 	m.token++
 	pcm, _ := s.(*fakePCM)
 	m.sessions[sessionID] = &fakeFeed{stream: pcm, token: m.token, startMs: startMs, since: m.clock(), playing: true}
 	return m.token, nil
+}
+
+// giveUp closes the item behind s, as every change of the current item does.
+func (s *fakeFeed) giveUp() {
+	if s.after != nil {
+		_ = s.after.Close()
+		s.after = nil
+	}
+}
+
+func (m *fakeMedia) Following(sessionID uuid.UUID) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.sessions[sessionID]
+	return s != nil && s.after != nil
+}
+
+func (m *fakeMedia) Unfollow(sessionID uuid.UUID) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s := m.sessions[sessionID]; s != nil {
+		s.giveUp()
+	}
+}
+
+func (m *fakeMedia) Adopt(sessionID uuid.UUID, incarnation int64) (uint64, bool) {
+	m.record("adopt %s inc=%d", sessionID, incarnation)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.sessions[sessionID]
+	if s == nil || s.after == nil {
+		return 0, false
+	}
+	m.token++
+	m.sessions[sessionID] = &fakeFeed{stream: s.after, token: m.token, since: m.clock(), playing: true}
+	return m.token, true
 }
 
 func (m *fakeMedia) Pause(sessionID uuid.UUID) (int64, bool) {
@@ -217,6 +258,7 @@ func (m *fakeMedia) Pause(sessionID uuid.UUID) (int64, bool) {
 	if s == nil {
 		return 0, false
 	}
+	s.giveUp()
 	if s.playing {
 		s.keptMs, s.playing = m.heard(s), false
 		if s.stream != nil {
@@ -280,8 +322,11 @@ func (m *fakeMedia) StopFeed(sessionID uuid.UUID) {
 	m.record("stop %s", sessionID)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if s := m.sessions[sessionID]; s != nil && s.stream != nil {
-		_ = s.stream.Close()
+	if s := m.sessions[sessionID]; s != nil {
+		s.giveUp()
+		if s.stream != nil {
+			_ = s.stream.Close()
+		}
 	}
 	delete(m.sessions, sessionID)
 }

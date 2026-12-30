@@ -26,12 +26,13 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/keys"
 )
 
-// The images under test: the builds of `task image:host`, `image:audio` and
-// `image:node-sim`, or with MOTIF_E2E_IMAGE_TAG=race those of `task images:race`.
+// The images under test: the builds of `task image:host`, `image:audio`,
+// `image:node-sim` and `image:spotify`, or with MOTIF_E2E_IMAGE_TAG=race those of `task images:race`.
 var (
 	releaseImage = "motif-server:" + imageTag()
 	audioImage   = "motif-audio:" + imageTag()
 	nodeSimImage = "motif-node-sim:" + imageTag()
+	spotifyImage = "motif-spotify:" + imageTag()
 )
 
 // devImage is the tag the development stack builds in the tests, so they

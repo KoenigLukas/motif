@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { serverNow } from '../api';
 
 /** The latest value, for answers that arrive after newer renders. */
 export function useLatest<T>(value: T): { readonly current: T } {
@@ -26,17 +27,17 @@ export function useSlow(active: boolean, ms: number): boolean {
 }
 
 /**
- * A clock that re-reads `Date.now()` every `intervalMs` while active; never a live region.
+ * The server's clock, read again every `intervalMs` while active, for its deadlines; never a live region.
  * `active` may be a function of the latest reading, to stop at a deadline.
  */
-export function useNow(intervalMs = 1000, active: boolean | ((now: number) => boolean) = true): number {
-  const [now, setNow] = useState(() => Date.now());
+export function useServerNow(intervalMs = 1000, active: boolean | ((now: number) => boolean) = true): number {
+  const [now, setNow] = useState(serverNow);
   const isActive = typeof active === 'function' ? active(now) : active;
   useEffect(() => {
     if (!isActive) {
       return;
     }
-    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
+    const timer = window.setInterval(() => setNow(serverNow()), intervalMs);
     return () => window.clearInterval(timer);
   }, [isActive, intervalMs]);
   return now;

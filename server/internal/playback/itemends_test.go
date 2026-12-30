@@ -177,6 +177,32 @@ func TestItemEndsRetry(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-017 (FEAT-232: a try that asks for a longer wait is
+// repeated after it, not after a second)
+func TestItemEndsRetryLater(t *testing.T) {
+	at := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	now := func() time.Time { return at }
+	log := slog.New(slog.DiscardHandler)
+	calls := 0
+	e := NewItemEnds()
+	e.Bind(func(context.Context, ItemEnd, bool) error {
+		calls++
+		return fmt.Errorf("wrapped: %w", RetryLater{Err: errors.New("library_unavailable"), Wait: 5 * time.Second})
+	}, 1)
+	e.Ended(ItemEnd{SessionID: uuid.New(), Token: 1})
+	for _, step := range []struct {
+		after time.Duration
+		calls int
+	}{{0, 1}, {4 * time.Second, 1}, {time.Second, 2}} {
+		at = at.Add(step.after)
+		e.Pass(t.Context(), now, log)
+		e.Wait()
+		if calls != step.calls {
+			t.Errorf("after %s more: %d tries, want %d", step.after, calls, step.calls)
+		}
+	}
+}
+
 // Verifies: NFR-OPS-004 (a panic in an item end is logged and counts as a
 // failed end: its slot is freed for other sessions and it is retried after
 // a second instead of the process ending)

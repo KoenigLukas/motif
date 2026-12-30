@@ -1,10 +1,10 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, Route, Routes, useNavigate } from 'react-router';
+import { Link, Route, Routes, useNavigate, type Blocker } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { mockServerLifecycle, testRouter } from '../test/mockApp';
 import { TestRouter } from '../test/router';
-import { useLeaveGuard } from './useLeaveGuard';
+import { useLeaveAnswer, useLeaveGuard } from './useLeaveGuard';
 
 mockServerLifecycle('user-groups-admin');
 
@@ -62,6 +62,19 @@ describe('useLeaveGuard (CD4 Q4)', () => {
     await user.click(screen.getByRole('button', { name: 'Stay' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('heading', { name: 'Editor' })).toBeInTheDocument();
+  });
+
+  // Verifies: FR-APP-007
+  it('takes only the first answer when both buttons are pressed before the dialog has gone', () => {
+    const blocked = { state: 'blocked', reset: vi.fn(), proceed: vi.fn() } as unknown as Blocker;
+    const { result } = renderHook(() => useLeaveAnswer(blocked));
+    const cancelUploads = vi.fn();
+    result.current.stay();
+    result.current.leave(cancelUploads);
+    result.current.stay();
+    expect(blocked.reset).toHaveBeenCalledOnce();
+    expect(blocked.proceed).not.toHaveBeenCalled();
+    expect(cancelUploads).not.toHaveBeenCalled();
   });
 
   // Verifies: FR-APP-007 (UD-6: "the back button")

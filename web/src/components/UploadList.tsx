@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { isRetryable, type UploadFailure, type UploadItem } from '../api/uploadQueue';
 import { apiErrorTexts } from '../errors';
@@ -80,7 +80,8 @@ export function formatUploadSize(intl: IntlShape, bytes: number): string {
   return intl.formatMessage({ id: 'components.upload.size.gigabytes' }, { value: number(bytes / (1024 * 1024 * 1024)) });
 }
 
-function UploadRow({
+/** Drawn again only when its own file changed: the queue keeps the other items as they are. */
+const UploadRow = memo(function UploadRow({
   item,
   onCancel,
   onRetry,
@@ -98,7 +99,9 @@ function UploadRow({
   const showRetry = isRetryable(state);
 
   let status;
-  if (state.kind === 'waiting') {
+  if (state.kind === 'waiting' && state.isInterrupted) {
+    status = intl.formatMessage({ id: 'components.upload.interrupted' });
+  } else if (state.kind === 'waiting') {
     status =
       folder === undefined
         ? intl.formatMessage({ id: 'components.upload.waiting' })
@@ -175,7 +178,7 @@ function UploadRow({
       </span>
     </li>
   );
-}
+});
 
 /**
  * The upload list (FR-AUDIO-018, FR-APP-017; flow library-files LF-7). One row per file with the

@@ -220,7 +220,7 @@ describe('live updates in the app shell (C2.6)', { timeout: 30_000 }, () => {
       },
       { type: 'resource_changed', resourceType: 'rights', resourceId: MOCK_IDS.lenaUser },
     );
-    // Within the 1-second pacing of the reload on open (T8).
+    // Within the pacing of the reload on open (T8).
     await waitFor(
       () =>
         expect(
@@ -311,8 +311,11 @@ describe('live updates in the app shell (C2.6)', { timeout: 30_000 }, () => {
     expect(screen.queryByText(/has ended\./)).not.toBeInTheDocument();
   });
 
-  // Verifies: FR-APP-002 (review D-3: refresh_failed after a network failure closes the stream)
-  it('closes the stream when renewal fails with a network error (D-3, refresh_failed)', async () => {
+  // Verifies: FR-APP-002, FR-APP-004 (review D-3: refresh_failed closes the stream; without an answer the session stays, ADR 0173)
+  it.each([
+    ['closes the stream when the renewal is refused (D-3, refresh_failed)', () => HttpResponse.json({ error: { code: 'unauthenticated', message: 'No session' } }, { status: 401 }), true],
+    ['keeps the page and its stream when the renewal gets no answer', () => HttpResponse.error(), false],
+  ])('%s', async (_name, answer, isOver) => {
     fakeTimers();
     const { getLocation } = renderApp();
     await screen.findByRole('heading', { level: 1, name: 'Speakers' });
@@ -320,12 +323,19 @@ describe('live updates in the app shell (C2.6)', { timeout: 30_000 }, () => {
     await advance(1_100);
 
     controls.setFault('/me', { kind: 'error', code: 'access_expired', once: true });
-    server.use(http.post('*/auth/refresh', () => HttpResponse.error()));
+    let renewals = 0;
+    server.use(
+      http.post('*/auth/refresh', () => {
+        renewals += 1;
+        return answer();
+      }),
+    );
     controls.emitEvent(
       { type: 'resource_changed', resourceType: 'user', resourceId: MOCK_IDS.annaUser },
     );
-    await waitFor(() => expect(getLocation().pathname).toBe('/signin'));
-    expect(openStreams()).toBe(0);
+    await waitFor(() => expect(renewals).toBe(1));
+    await waitFor(() => expect(getLocation().pathname).toBe(isOver ? '/signin' : '/speakers'));
+    expect(openStreams()).toBe(isOver ? 0 : 1);
     const opens = count('streamEvents');
     await advance(LIVE_TIMING.backoffCapMs * 2);
     expect(count('streamEvents')).toBe(opens);

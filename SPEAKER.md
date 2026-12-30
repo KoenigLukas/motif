@@ -20,6 +20,8 @@ Download `motif-node_<version>_arm64.deb` from the [latest release](https://gith
 scp motif-node_<version>_arm64.deb <user>@<speaker>:
 ```
 
+To check the download first, get `SHA256SUMS` from the same release into the same folder and run `sha256sum --check --ignore-missing SHA256SUMS`: it must say OK.
+
 To build the package yourself, run `./toolchain.sh go tool task package` in `node-agent/` on a machine with Docker.
 
 ## 3. Install and pair

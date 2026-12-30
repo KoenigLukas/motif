@@ -1,4 +1,4 @@
-import { useNow } from '../../hooks/useTimers';
+import { useServerNow } from '../../hooks/useTimers';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { useNavigate } from 'react-router';
@@ -147,7 +147,7 @@ export function AdminPendingSpeakersPage() {
   const [rejectError, setRejectError] = useState<NormalizedApiError | null>(null);
   const [notice, setNotice] = useState<{ text: string; speakerId?: string } | null>(null);
   const [adopted, setAdopted] = useState<Speaker | null>(null);
-  const now = useNow(30_000);
+  const now = useServerNow(30_000);
 
   const rows = pending.data?.items ?? [];
   const fingerprint = pending.data?.serverControlFingerprint ?? '';

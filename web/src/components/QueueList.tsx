@@ -1,4 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { useIntl } from 'react-intl';
 import {
   Button as RacButton,
@@ -9,12 +19,13 @@ import {
   Virtualizer,
   useDragAndDrop,
 } from 'react-aria-components';
+import { useLatest } from '../hooks/useTimers';
 import { CloseIcon } from '../icons/controls';
 import { LevelMeter } from './LevelMeter';
 import { AlertWarningIcon } from '../icons/status';
 import { GripVerticalIcon } from '../icons/queue';
 import { joinClasses } from './classNames';
-import { RowContent, RowContents } from './RowContent';
+import { listRow, RowContent, RowContents, RowElement } from './RowContent';
 import { RowMenu } from './RowMenu';
 import styles from './QueueList.module.css';
 import vhStyles from './visuallyHidden.module.css';
@@ -84,6 +95,11 @@ export interface QueueListProps {
   className?: string;
 }
 
+/** The states of a row that decide how it is built. */
+const CURRENT = 1;
+/** A press plays it. */
+const PLAYABLE = 2;
+
 const DEFAULT_VIRTUALIZE_FROM = 60;
 const LAYOUT_OPTIONS = { estimatedRowHeight: 56, gap: 4 };
 
@@ -122,7 +138,7 @@ export function QueueList({
     id: 'components.queue.now',
   });
   const total = items.length;
-  const upNextCount = items.filter((item) => item.position > currentPosition).length;
+  const upNextCount = useMemo(() => items.filter((item) => item.position > currentPosition).length, [items, currentPosition]);
   const busy = isBusy;
 
   // A drag in progress keeps the drag hooks on even when the list turns busy (the drop itself starts
@@ -317,6 +333,22 @@ export function QueueList({
     );
   };
 
+  const canPlay = !readOnly && onPlay !== undefined;
+  const rowItems = useMemo(
+    () => items.map((item) => listRow(item, item.position === currentPosition ? CURRENT : canPlay ? PLAYABLE : 0)),
+    [items, currentPosition, canPlay],
+  );
+  // Another request in flight takes the press away without a new row for each song.
+  const play = useLatest((position: number) => {
+    if (!busy) onPlay?.(position);
+  });
+  // GridListItem filters aria-current and has no per-row drag switch.
+  const attributesOf = (row: QueueListItem) => ({
+    'aria-label': labelOf(row),
+    'aria-current': row.position === currentPosition ? ('true' as const) : undefined,
+    ...(row.position > currentPosition && !readOnly ? {} : { draggable: false }),
+  });
+
   const rows = (
     <GridList
       // Drag hooks may not come and go on one list.
@@ -327,46 +359,26 @@ export function QueueList({
       // arrows still move between rows.
       keyboardNavigationBehavior="tab"
       dragAndDropHooks={readOnly ? undefined : dragAndDropHooks}
-      // New objects on every render, so no row is served from the collection's cache.
-      items={items.map((item) => ({ ...item }))}
+      items={rowItems}
       renderEmptyState={() => null}
     >
-      {(row) => {
-        const current = row.position === currentPosition;
-        const upNext = row.position > currentPosition;
-        const playable = !current && !readOnly && !busy && onPlay !== undefined;
-        const editable = upNext && !readOnly;
-        return (
-          <GridListItem
-            id={row.position}
-            textValue={row.name}
-            className={joinClasses(
-              styles.item,
-              current && styles.itemCurrent,
-              playable && styles.itemPlayable,
-            )}
-            onAction={playable ? () => onPlay(row.position) : undefined}
-            // GridListItem filters aria-current and has no per-row drag switch. The label is made here, so only for
-            // the rows in the page.
-            render={(props) => (
-              <div
-                {...(props as React.JSX.IntrinsicElements['div'])}
-                aria-label={labelOf(row)}
-                aria-current={current ? 'true' : undefined}
-                draggable={editable ? (props as React.JSX.IntrinsicElements['div']).draggable : false}
-              />
-            )}
-          >
-            <RowContent item={row} />
-          </GridListItem>
-        );
-      }}
+      {({ item, state }) => (
+        <GridListItem
+          id={item.position}
+          textValue={item.name}
+          className={joinClasses(styles.item, state === CURRENT && styles.itemCurrent, state === PLAYABLE && styles.itemPlayable)}
+          onAction={state === PLAYABLE ? () => play.current(item.position) : undefined}
+          render={(props) => <RowElement {...(props as JSX.IntrinsicElements['div'])} item={item} />}
+        >
+          <RowContent item={item} />
+        </GridListItem>
+      )}
     </GridList>
   );
 
   const virtualized = total >= virtualizeFrom;
   return (
-    <RowContents render={contentOf}>
+    <RowContents render={contentOf} attributes={attributesOf}>
       <div
         ref={rootRef}
         className={joinClasses(styles.queue, className)}

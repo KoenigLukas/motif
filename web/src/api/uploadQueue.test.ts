@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { normalizeHttpError } from '../errors/catalogue';
+import { normalizeHttpError, normalizeNetworkError } from '../errors/catalogue';
 import type { UploadResult } from './upload';
 import { UploadQueue, isRetryable, isValidUploadName, type UploadSender } from './uploadQueue';
 import { errorBody, makeFile } from './uploadTestSupport';
@@ -11,7 +11,7 @@ interface Call {
   resolve: (result: UploadResult) => void;
 }
 
-function harness(concurrency?: number) {
+function harness(concurrency?: number, isServerReady?: () => Promise<boolean>) {
   const calls: Call[] = [];
   const upload: UploadSender = (_target, file, options) =>
     new Promise<UploadResult>((resolve) => {
@@ -24,7 +24,7 @@ function harness(concurrency?: number) {
     });
   const onUploaded = vi.fn();
   const onFailed = vi.fn();
-  const queue = new UploadQueue({ upload, onUploaded, onFailed, ...(concurrency ? { concurrency } : {}) });
+  const queue = new UploadQueue({ upload, onUploaded, onFailed, ...(concurrency ? { concurrency } : {}), isServerReady });
   return { queue, calls, onUploaded, onFailed };
 }
 
@@ -145,10 +145,68 @@ describe('UploadQueue', () => {
   });
 
   // Design E8.
+  describe('without a connection', () => {
+    const lost: UploadResult = { ok: false, aborted: false, error: normalizeNetworkError() };
+
+    // Verifies: FR-AUDIO-018, FR-APP-017
+    it('keeps the files and goes on by itself once the server is there again', async () => {
+      const isServerReady = vi.fn(() => Promise.resolve(false));
+      const { queue, calls, onFailed } = harness(undefined, isServerReady);
+      queue.add([makeFile('a.flac'), makeFile('b.flac'), makeFile('c.flac')], target);
+      calls[0]!.resolve(lost);
+      calls[1]!.resolve(failed(503, 'database_unavailable'));
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(queue.getSnapshot().map((item) => item.state)).toEqual([
+        { kind: 'waiting', isInterrupted: true },
+        { kind: 'waiting', isInterrupted: true },
+        { kind: 'waiting' },
+      ]);
+      expect(calls).toHaveLength(2);
+      expect(queue.hasActive()).toBe(true);
+      isServerReady.mockResolvedValue(true);
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.map((call) => call.name)).toEqual(['a.flac', 'b.flac', 'a.flac', 'b.flac']);
+      calls[2]!.resolve(stored('a.flac'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(kinds(queue)).toEqual(['done', 'uploading', 'uploading']);
+      expect(onFailed).not.toHaveBeenCalled();
+    });
+
+    // Verifies: FR-AUDIO-018
+    it('gives a file up that breaks the connection to a ready server twice, and sends the rest', async () => {
+      const { queue, calls, onFailed } = harness(1, () => Promise.resolve(true));
+      const [id] = queue.add([makeFile('bad.flac'), makeFile('b.flac')], target);
+      calls[0]!.resolve(lost);
+      await vi.advanceTimersByTimeAsync(0);
+      calls[1]!.resolve(lost);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.map((call) => call.name)).toEqual(['bad.flac', 'bad.flac', 'b.flac']);
+      expect(kinds(queue)).toEqual(['failed', 'uploading']);
+      expect(onFailed).toHaveBeenCalledTimes(1);
+      queue.retry(id!);
+      expect(kinds(queue)).toEqual(['waiting', 'uploading']);
+    });
+
+    // Verifies: FR-AUDIO-018
+    it('stops asking for the server when the waiting files are cancelled', async () => {
+      const isServerReady = vi.fn(() => Promise.resolve(false));
+      const { queue, calls } = harness(undefined, isServerReady);
+      queue.add([makeFile('a.flac')], target);
+      calls[0]!.resolve(lost);
+      await vi.advanceTimersByTimeAsync(0);
+      queue.cancelAll();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(isServerReady).toHaveBeenCalledTimes(1);
+      queue.add([makeFile('b.flac')], target);
+      expect(calls).toHaveLength(2);
+    });
+  });
+
   // Verifies: FR-AUDIO-018
   it('does not send a name that fails the client check and lists folders as errors', () => {
     const { queue, calls } = harness();
-    queue.add([makeFile('.hidden.flac'), makeFile('a/b.flac'), makeFile('ok.flac'), makeFile(`${'x'.repeat(200)}.flac`)], target);
+    queue.add([makeFile('.hidden.flac'), makeFile('a/b.flac'), makeFile('ok.flac'), makeFile(`${'x'.repeat(256)}.flac`)], target);
     queue.addFolders(['Album'], target);
     expect(kinds(queue)).toEqual(['failed', 'failed', 'uploading', 'failed', 'failed']);
     expect(queue.getSnapshot()[0]!.state).toMatchObject({ failure: { kind: 'invalidName', reason: 'characters' } });
@@ -158,9 +216,9 @@ describe('UploadQueue', () => {
   });
 
   // Verifies: FR-AUDIO-018 (BUG-028)
-  it('does not send a file whose whole path is over 192 bytes', () => {
+  it('does not send a file whose whole path is over 960 bytes', () => {
     const { queue, calls } = harness();
-    const deep = { ...target, path: ['a'.repeat(100), 'b'.repeat(80)] };
+    const deep = { ...target, path: ['a'.repeat(250), 'b'.repeat(250), 'c'.repeat(250), 'd'.repeat(196)] };
     queue.add([makeFile('c'.repeat(11) + '.flac'), makeFile('ok.flac')], deep);
     expect(kinds(queue)).toEqual(['failed', 'uploading']);
     expect(queue.getSnapshot()[0]!.state).toMatchObject({ failure: { kind: 'invalidName', reason: 'tooLong' } });
@@ -176,8 +234,8 @@ describe('isValidUploadName', () => {
     ['a/b', false],
     ['a\\b', false],
     ['bad\u0007name', false],
-    ['é'.repeat(97), false],
-    ['é'.repeat(96), true],
+    ['é'.repeat(128), false],
+    ['é'.repeat(127), true],
   ])('%j -> %s', (name, valid) => {
     expect(isValidUploadName(name)).toBe(valid);
   });

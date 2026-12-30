@@ -7,7 +7,7 @@ interface CoverParams {
   itemId: string;
 }
 
-const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
+const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,1280}$/;
 
 /** Whether an `If-None-Match` header names the ETag (a list, `*` and weak validators included). */
 function matches(header: string | null, etag: string): boolean {

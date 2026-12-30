@@ -6,11 +6,16 @@ export function originNameAfterFailedRead(intl: IntlShape): string {
   return intl.formatMessage({ id: 'shell.playback.originFallback' });
 }
 
-/** The kind of source: "Bluetooth" or "Songs". Never `source.displayName`, which the server sets to the target's name. */
+/** The kind of source: "Bluetooth", "Plays from Spotify" or "Songs". Never `source.displayName`, which the server sets to the target's name. */
 export function sessionSourceLabel(intl: IntlShape, session: PlaybackSession): string {
-  return session.source.kind === 'bluetooth'
-    ? intl.formatMessage({ id: 'shell.playback.sourceBluetooth' })
-    : intl.formatMessage({ id: 'shell.playback.sourceFile' });
+  switch (session.source.kind) {
+    case 'bluetooth':
+      return intl.formatMessage({ id: 'shell.playback.sourceBluetooth' });
+    case 'spotify':
+      return intl.formatMessage({ id: 'shell.playback.sourceSpotify' });
+    default:
+      return intl.formatMessage({ id: 'shell.playback.sourceFile' });
+  }
 }
 
 /**
@@ -19,7 +24,7 @@ export function sessionSourceLabel(intl: IntlShape, session: PlaybackSession): s
  */
 export function sessionStatusText(intl: IntlShape, session: PlaybackSession): string {
   const text = (
-    key: 'starting' | 'stopping' | 'ending' | 'waiting' | 'playing' | 'paused' | 'reconnectWait' | 'sourceError',
+    key: 'starting' | 'stopping' | 'ending' | 'waiting' | 'playing' | 'paused' | 'reconnectWait' | 'filesWait' | 'sourceError',
   ): string => intl.formatMessage({ id: `shell.playback.status.${key}` });
   switch (session.lifecycle) {
     case 'starting':
@@ -37,7 +42,7 @@ export function sessionStatusText(intl: IntlShape, session: PlaybackSession): st
         case 'paused':
           return text('paused');
         case 'reconnect_wait':
-          return text('reconnectWait');
+          return text(session.source.kind === 'file' ? 'filesWait' : 'reconnectWait');
         case 'source_error':
           return text('sourceError');
       }
@@ -45,7 +50,8 @@ export function sessionStatusText(intl: IntlShape, session: PlaybackSession): st
 }
 
 /** Its state says "phone", so the source "Bluetooth" beside it would only repeat it (ADR 0119). */
-export function waitsForPhone(session: Pick<PlaybackSession, 'lifecycle' | 'sourceStatus'>): boolean {
+export function waitsForPhone(session: Pick<PlaybackSession, 'lifecycle' | 'source' | 'sourceStatus'>): boolean {
+  if (session.source.kind === 'file') return false;
   return session.lifecycle === 'active' && (session.sourceStatus === 'waiting' || session.sourceStatus === 'reconnect_wait');
 }
 

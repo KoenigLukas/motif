@@ -799,6 +799,7 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
           mode={mode}
           libraryId={level.libraryId}
           name={level.name}
+          place={level}
           isRoot={isRoot}
           entries={entries}
           isLoading={!ready}

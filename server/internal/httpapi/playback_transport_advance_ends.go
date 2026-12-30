@@ -55,21 +55,25 @@ func (c *slowEnds) forget(id uuid.UUID) { c.m.Delete(id) }
 // endItem is the playback.ItemEndFunc. A clean end advances the session
 // with runAdvance (TriggerNaturalEnd, no caller), bound to the end's token:
 // an end of an item that is no longer current (a control replaced or paused
-// it, the session ended) is dropped. An end with an error fails the source
+// it, the session ended) is dropped. A song that broke off (brokeOff) goes on
+// where it stopped, or the queue goes on without it (continueSong). While
+// nothing can be read, the job tries again and the session waits
+// (waitForFile). Any other end with an error fails the source
 // (failSource), and so does the slowEndTries-th refusal of an item's end for
 // slow decodes (slowDecode).
 func (s *appServer) endItem(ctx context.Context, e playback.ItemEnd, retry bool) error {
 	if retry {
 		ctx = context.WithValue(ctx, advanceRetryKey{}, true)
 	}
-	if e.Err != nil {
+	if e.Err != nil && !brokeOff(e.Err) {
 		s.slowEnds.forget(e.SessionID) // it replaced a clean end the job was retrying
 		return s.failSource(ctx, e)
 	}
-	var slow bool
-	err := itemEndRefusal(s.runAdvance(ctx, pgtype.UUID{Bytes: e.SessionID, Valid: true},
-		advanceRequest{op: opNaturalEnd, trigger: playback.TriggerNaturalEnd, incarnation: anyIncarnation, token: e.Token, slow: &slow}))
+	var slow, away bool
+	err := s.goOn(ctx, e, &slow, &away)
 	switch {
+	case away:
+		return s.waitForFile(ctx, e, err)
 	case slow && s.slowEnds.add(e.SessionID, e.Token) >= slowEndTries:
 		e.Err = errItemNotDecoded
 		if err = s.failSource(ctx, e); err != nil && !errors.Is(err, playback.ErrItemEndDropped) {
@@ -78,8 +82,24 @@ func (s *appServer) endItem(ctx context.Context, e playback.ItemEnd, retry bool)
 		s.slowEnds.forget(e.SessionID)
 	case err == nil, errors.Is(err, playback.ErrItemEndDropped):
 		s.slowEnds.forget(e.SessionID)
+		s.fileWaits.forget(e.SessionID)
 	}
 	return err
+}
+
+// goOn plays on after an item's end: the same song when it broke off, else
+// the next one.
+func (s *appServer) goOn(ctx context.Context, e playback.ItemEnd, slow, away *bool) error {
+	var over *playback.ItemError
+	if e.Err != nil {
+		var err error
+		if over, err = s.continueSong(ctx, e, away); over == nil {
+			return err
+		}
+	}
+	return itemEndRefusal(s.runAdvance(ctx, pgtype.UUID{Bytes: e.SessionID, Valid: true}, advanceRequest{
+		op: opNaturalEnd, trigger: playback.TriggerNaturalEnd, incarnation: anyIncarnation, token: e.Token, resumeOver: over, slow: slow, away: away,
+	}))
 }
 
 // itemEndRefusal maps a transport answer to endItem's result: nil when it

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../api';
-import { Button, IconButton, Link } from '../../components';
+import { Button, IconButton, Link, SpotifyMark } from '../../components';
 import { ChevronRightIcon, InUseIcon, OfflineIcon, PauseIcon, PlayIcon } from '../../icons';
 import { originNameOf } from '../playback/originNames';
 import type { PlayMemoryEntry } from '../playback/playMemory';
@@ -65,12 +65,23 @@ export function GuestLinks({
       ? intl.formatMessage({ id: 'home.card.from' }, { name })
       : intl.formatMessage({ id: 'home.card.partFrom' }, { name, kind: session.origin.kind, held, total: place.members.length });
   };
-  return sessions.map((session) => (
-    <Link key={session.id} href={`/playback/${session.id}`} className={className}>
-      <span>{text(session)}</span>
-      <ChevronRightIcon size="sm" />
-    </Link>
-  ));
+  return sessions.map((session) => {
+    const link = (
+      <Link key={session.id} href={`/playback/${session.id}`} className={className}>
+        <span>{text(session)}</span>
+        <ChevronRightIcon size="sm" />
+      </Link>
+    );
+    // Only the lines of several playbacks name a song, which then carries Spotify's mark (FR-AUDIO-004).
+    return session.source.kind === 'spotify' && sessions.length > 1 ? (
+      <span key={session.id}>
+        {link}
+        <SpotifyMark session={session} />
+      </span>
+    ) : (
+      link
+    );
+  });
 }
 
 /** Why nothing can be played here, as one line; null in a state that needs no reason. */

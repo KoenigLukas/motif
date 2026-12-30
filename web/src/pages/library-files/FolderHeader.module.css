@@ -174,3 +174,11 @@
     white-space: nowrap;
   }
 }
+
+/* Upload with its word (an empty folder) does not fit beside the way back in every language: below the name. */
+@media (max-width: 480px) {
+  .header:has(.back):has([data-worded]) .tools {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: start;
+  }
+}

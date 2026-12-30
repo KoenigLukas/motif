@@ -9,6 +9,7 @@ import { isMissingError } from '../../errors';
 import { useLeaveGuard } from '../../components/useLeaveGuard';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useResource } from '../../hooks/useResource';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
 import { MissingItemState } from '../shared/MissingItemState';
 import styles from './AdminPages.module.css';
@@ -36,6 +37,7 @@ export function AdminUserGroupDetailPage() {
 
 function MissingUserGroup() {
   const intl = useIntl();
+  usePageTitle(intl.formatMessage({ id: 'admin.userGroups.detail.notFoundTitle' }));
   return (
     <div className={styles.stack}>
       <MissingItemState
@@ -96,6 +98,8 @@ function UserGroupDetailScreen({ userGroupId }: { readonly userGroupId: string }
       { name: group?.name ?? intl.formatMessage({ id: 'admin.userGroups.detail.thisGroup' }) },
     ),
   );
+
+  usePageTitle(group ? intl.formatMessage({ id: 'admin.userGroups.detail.docTitle' }, { name: group.name }) : null);
 
   const notFound =
     gone ||

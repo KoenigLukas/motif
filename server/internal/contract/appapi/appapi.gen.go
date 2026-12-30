@@ -829,13 +829,13 @@ func (e RoomAssignment0State) Valid() bool {
 
 // Defines values for RoomAssignment1State.
 const (
-	None RoomAssignment1State = "none"
+	RoomAssignment1StateNone RoomAssignment1State = "none"
 )
 
 // Valid indicates whether the value is a known member of the RoomAssignment1State enum.
 func (e RoomAssignment1State) Valid() bool {
 	switch e {
-	case None:
+	case RoomAssignment1StateNone:
 		return true
 	default:
 		return false
@@ -913,22 +913,94 @@ func (e SourceKind) Valid() bool {
 
 // Defines values for SpeakerLogLinesLinesLevel.
 const (
-	Debug   SpeakerLogLinesLinesLevel = "debug"
-	Error   SpeakerLogLinesLinesLevel = "error"
-	Info    SpeakerLogLinesLinesLevel = "info"
-	Warning SpeakerLogLinesLinesLevel = "warning"
+	SpeakerLogLinesLinesLevelDebug   SpeakerLogLinesLinesLevel = "debug"
+	SpeakerLogLinesLinesLevelError   SpeakerLogLinesLinesLevel = "error"
+	SpeakerLogLinesLinesLevelInfo    SpeakerLogLinesLinesLevel = "info"
+	SpeakerLogLinesLinesLevelWarning SpeakerLogLinesLinesLevel = "warning"
 )
 
 // Valid indicates whether the value is a known member of the SpeakerLogLinesLinesLevel enum.
 func (e SpeakerLogLinesLinesLevel) Valid() bool {
 	switch e {
-	case Debug:
+	case SpeakerLogLinesLinesLevelDebug:
 		return true
-	case Error:
+	case SpeakerLogLinesLinesLevelError:
 		return true
-	case Info:
+	case SpeakerLogLinesLinesLevelInfo:
 		return true
-	case Warning:
+	case SpeakerLogLinesLinesLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpotifyKeyRequestAcceptTerms.
+const (
+	SpotifyKeyRequestAcceptTermsTrue SpotifyKeyRequestAcceptTerms = true
+)
+
+// Valid indicates whether the value is a known member of the SpotifyKeyRequestAcceptTerms enum.
+func (e SpotifyKeyRequestAcceptTerms) Valid() bool {
+	switch e {
+	case SpotifyKeyRequestAcceptTermsTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpotifySettingsReceiverState.
+const (
+	SpotifySettingsReceiverStateDownloading SpotifySettingsReceiverState = "downloading"
+	SpotifySettingsReceiverStateError       SpotifySettingsReceiverState = "error"
+	SpotifySettingsReceiverStateExpired     SpotifySettingsReceiverState = "expired"
+	SpotifySettingsReceiverStateNone        SpotifySettingsReceiverState = "none"
+	SpotifySettingsReceiverStateReady       SpotifySettingsReceiverState = "ready"
+	SpotifySettingsReceiverStateUnavailable SpotifySettingsReceiverState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the SpotifySettingsReceiverState enum.
+func (e SpotifySettingsReceiverState) Valid() bool {
+	switch e {
+	case SpotifySettingsReceiverStateDownloading:
+		return true
+	case SpotifySettingsReceiverStateError:
+		return true
+	case SpotifySettingsReceiverStateExpired:
+		return true
+	case SpotifySettingsReceiverStateNone:
+		return true
+	case SpotifySettingsReceiverStateReady:
+		return true
+	case SpotifySettingsReceiverStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SpotifySettingsTargetsState.
+const (
+	SpotifySettingsTargetsStateBusy    SpotifySettingsTargetsState = "busy"
+	SpotifySettingsTargetsStateOffline SpotifySettingsTargetsState = "offline"
+	SpotifySettingsTargetsStatePlaying SpotifySettingsTargetsState = "playing"
+	SpotifySettingsTargetsStateStopped SpotifySettingsTargetsState = "stopped"
+	SpotifySettingsTargetsStateVisible SpotifySettingsTargetsState = "visible"
+)
+
+// Valid indicates whether the value is a known member of the SpotifySettingsTargetsState enum.
+func (e SpotifySettingsTargetsState) Valid() bool {
+	switch e {
+	case SpotifySettingsTargetsStateBusy:
+		return true
+	case SpotifySettingsTargetsStateOffline:
+		return true
+	case SpotifySettingsTargetsStatePlaying:
+		return true
+	case SpotifySettingsTargetsStateStopped:
+		return true
+	case SpotifySettingsTargetsStateVisible:
 		return true
 	default:
 		return false
@@ -1051,13 +1123,13 @@ func (e CreateInvitation201JSONResponseBodyState) Valid() bool {
 
 // Defines values for PublishLibraryJSONBodyAudienceAcknowledged.
 const (
-	True PublishLibraryJSONBodyAudienceAcknowledged = true
+	PublishLibraryJSONBodyAudienceAcknowledgedTrue PublishLibraryJSONBodyAudienceAcknowledged = true
 )
 
 // Valid indicates whether the value is a known member of the PublishLibraryJSONBodyAudienceAcknowledged enum.
 func (e PublishLibraryJSONBodyAudienceAcknowledged) Valid() bool {
 	switch e {
-	case True:
+	case PublishLibraryJSONBodyAudienceAcknowledgedTrue:
 		return true
 	default:
 		return false
@@ -1319,7 +1391,7 @@ type IssuedLink struct {
 	Link string `json:"link"`
 }
 
-// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 type ItemId = string
 
 // Library defines model for Library.
@@ -1418,7 +1490,7 @@ type LibraryEntry struct {
 	// `coversIncomplete` is then true.
 	CoverItemId *ItemId `json:"coverItemId,omitempty"`
 
-	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 	ItemId ItemId `json:"itemId"`
 
 	// ModifiedAt When the file or folder was last changed; for an uploaded file, the time of the upload. Drives the `newest` sort.
@@ -1438,7 +1510,7 @@ type LibraryEntry struct {
 // LibraryEntryType defines model for LibraryEntry.Type.
 type LibraryEntryType string
 
-// LibraryEntryName One path segment. The server refuses separators, control characters and a leading dot (ADR 0063).
+// LibraryEntryName One path segment of at most 255 bytes (192 before 2.2.0, D-281). The server refuses separators, control characters and a leading dot (ADR 0063).
 type LibraryEntryName = string
 
 // LibraryFolder defines model for LibraryFolder.
@@ -1480,7 +1552,7 @@ type LibraryFolderOrder string
 
 // LibraryFolderCreate defines model for LibraryFolderCreate.
 type LibraryFolderCreate struct {
-	// Name One path segment. The server refuses separators, control characters and a leading dot (ADR 0063).
+	// Name One path segment of at most 255 bytes (192 before 2.2.0, D-281). The server refuses separators, control characters and a leading dot (ADR 0063).
 	Name LibraryEntryName `json:"name"`
 
 	// ParentFolderId Null for the library root.
@@ -1497,8 +1569,9 @@ type LibraryFolderOrderUpdate struct {
 }
 
 // LibrarySort `default`: the folder's saved order where one exists, entries not named in it following
-// in filename order, and filename order otherwise. `name`: case-insensitive filename
-// order with the original name as tie-break. `newest`: `modifiedAt` descending, then
+// in filename order, and filename order otherwise. `name`: filename order:
+// accents and umlauts beside their base letter, numbers by their value ("2" before "10"),
+// upper and lower case alike, the original name as tie-break (2.1.1, D-280). `newest`: `modifiedAt` descending, then
 // name. Folders come before files in every sort (FR-AUDIO-020).
 type LibrarySort string
 
@@ -1526,7 +1599,7 @@ type LibraryUpdatePublished bool
 
 // LibraryUpload defines model for LibraryUpload.
 type LibraryUpload struct {
-	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 	ItemId ItemId `json:"itemId"`
 	Name   string `json:"name"`
 
@@ -1750,9 +1823,10 @@ type PlaybackSession struct {
 	// Use on its origin (1.18.0, D-243, FR-AUDIO-023): `pausePlayback`,
 	// `resumePlayback`, `nextQueueItem` and `previousQueueItem`. For a
 	// file session all four while it is connected or paused; for a
-	// Bluetooth session those the phone's player takes. Empty while the
-	// source waits, reconnects or failed, once the session is
-	// `stopping` or `ending`, and for Spotify. The interface offers
+	// Bluetooth session those the phone's player takes, and for a
+	// Spotify session those Spotify takes (2.4.0). Empty while the
+	// source waits, reconnects or failed, and once the session is
+	// `stopping` or `ending`. The interface offers
 	// only these. Stop is always possible and not listed.
 	Controls *[]PlaybackSessionControls `json:"controls,omitempty"`
 
@@ -1760,8 +1834,10 @@ type PlaybackSession struct {
 	// `lifecycle` is `stopping` or `ending`. `stopped`: a user stopped
 	// it, or a removal ended it. `queue_finished`: the last file ended
 	// or was skipped. `wait_expired`: no source connected within the
-	// initial wait. `source_lost`: the Bluetooth phone did not return
-	// within the grace time. `source_error`: the source failed, which
+	// initial wait, or a Spotify session was paused for 10 minutes (2.4.0,
+	// D-279). `source_lost`: the Bluetooth phone did not return
+	// within the grace time, or the library of a file session was not
+	// readable for 10 minutes (2.3.0, D-282). `source_error`: the source failed, which
 	// includes the loss of the capturing node or of every member, and
 	// a start that failed while a member still refuses its cleanup. The
 	// server keeps no record of an ended session (D-048, D-224): a
@@ -1773,7 +1849,7 @@ type PlaybackSession struct {
 	File *struct {
 		// Cover The current file's cover (FR-AUDIO-021). Present when it has one and the caller has effective Use on the library. Read it with `getLibraryCover`.
 		Cover *struct {
-			// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+			// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 			ItemId ItemId `json:"itemId"`
 
 			// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -1870,10 +1946,21 @@ type PlaybackSession struct {
 
 	// SourceStatus `waiting`: initial source wait, deadline in `sourceDeadlineAt`
 	// (2 minutes by default, D-044). `reconnect_wait`: Bluetooth phone
-	// grace, 60 seconds (FR-AUDIO-016). `paused`: file session paused, or
-	// the phone is connected and does not play (1.18.0, D-243).
+	// grace, 60 seconds (FR-AUDIO-016), or a file session whose library
+	// cannot be read, at most 10 minutes (2.3.0, D-282): it goes on by
+	// itself, and only Stop is taken. Both have their deadline in
+	// `sourceDeadlineAt`. `paused`: file session paused, or
+	// the phone is connected and does not play (1.18.0, D-243), or Spotify
+	// is paused, with the end of its 10 minutes in `sourceDeadlineAt`
+	// (2.4.0, D-279).
 	// `source_error`: the source failed; ending follows.
 	SourceStatus PlaybackSessionSourceStatus `json:"sourceStatus"`
+
+	// SpotifyTrack The song, episode or chapter a Spotify session plays (2.4.0, D-279, FR-AUDIO-004). Shown to everyone who may read the
+	// session, always with Spotify's logo and, where `url` is given, a link to it, as Spotify's Developer Policy asks.
+	// Absent while Spotify names nothing and once the session is `stopping` or `ending`. A new song is announced on the
+	// event stream like every session change, but does not raise `incarnation`.
+	SpotifyTrack *SpotifyTrack `json:"spotifyTrack,omitempty"`
 
 	// StartedAt RFC 3339 timestamp in UTC.
 	StartedAt externalRef0.Timestamp `json:"startedAt"`
@@ -1890,8 +1977,10 @@ type PlaybackSessionControls string
 // `lifecycle` is `stopping` or `ending`. `stopped`: a user stopped
 // it, or a removal ended it. `queue_finished`: the last file ended
 // or was skipped. `wait_expired`: no source connected within the
-// initial wait. `source_lost`: the Bluetooth phone did not return
-// within the grace time. `source_error`: the source failed, which
+// initial wait, or a Spotify session was paused for 10 minutes (2.4.0,
+// D-279). `source_lost`: the Bluetooth phone did not return
+// within the grace time, or the library of a file session was not
+// readable for 10 minutes (2.3.0, D-282). `source_error`: the source failed, which
 // includes the loss of the capturing node or of every member, and
 // a start that failed while a member still refuses its cleanup. The
 // server keeps no record of an ended session (D-048, D-224): a
@@ -1907,8 +1996,13 @@ type PlaybackSessionLifecycle string
 
 // PlaybackSessionSourceStatus `waiting`: initial source wait, deadline in `sourceDeadlineAt`
 // (2 minutes by default, D-044). `reconnect_wait`: Bluetooth phone
-// grace, 60 seconds (FR-AUDIO-016). `paused`: file session paused, or
-// the phone is connected and does not play (1.18.0, D-243).
+// grace, 60 seconds (FR-AUDIO-016), or a file session whose library
+// cannot be read, at most 10 minutes (2.3.0, D-282): it goes on by
+// itself, and only Stop is taken. Both have their deadline in
+// `sourceDeadlineAt`. `paused`: file session paused, or
+// the phone is connected and does not play (1.18.0, D-243), or Spotify
+// is paused, with the end of its 10 minutes in `sourceDeadlineAt`
+// (2.4.0, D-279).
 // `source_error`: the source failed; ending follows.
 type PlaybackSessionSourceStatus string
 
@@ -1977,7 +2071,7 @@ type QueueEdit struct {
 
 // QueueEditEdit0 Append one file, or the supported files of one folder and of all its subfolders, up to 5000 files (1.21.0, D-251).
 type QueueEditEdit0 struct {
-	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 	ItemId ItemId `json:"itemId"`
 
 	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -2050,7 +2144,7 @@ type QueueItem struct {
 	// FolderNames The names of the folders that hold the file, outermost first; empty for a file in the library root (1.8.0, D-207). Present when the caller has effective Use on the library.
 	FolderNames *[]string `json:"folderNames,omitempty"`
 
-	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 	ItemId ItemId `json:"itemId"`
 
 	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -2525,6 +2619,88 @@ type SpeakerUpdate struct {
 	SavedVolume *externalRef0.Percent `json:"savedVolume,omitempty"`
 }
 
+// SpotifyKeyRequest defines model for SpotifyKeyRequest.
+type SpotifyKeyRequest struct {
+	// AcceptTerms The administrator accepts Spotify's terms and the download from Spotify.
+	AcceptTerms SpotifyKeyRequestAcceptTerms `json:"acceptTerms"`
+
+	// Key Never returned and never logged.
+	Key *string `json:"key,omitempty"`
+}
+
+// SpotifyKeyRequestAcceptTerms The administrator accepts Spotify's terms and the download from Spotify.
+type SpotifyKeyRequestAcceptTerms bool
+
+// SpotifySettings The Spotify Connect experiment as an administrator sees it (2.4.0, D-279).
+type SpotifySettings struct {
+	// Enabled Whether the server was installed with the experiment.
+	Enabled bool `json:"enabled"`
+	KeySet  bool `json:"keySet"`
+
+	// Receiver Spotify Soloist, the receiver software the server downloads from Spotify.
+	Receiver struct {
+		// ExpiresAt When the installed build stops working. The server renews it well before.
+		ExpiresAt *externalRef0.Timestamp `json:"expiresAt,omitempty"`
+
+		// State `none`: no key yet, so nothing was downloaded. `downloading`: the first download runs. `ready`: it can run.
+		// `error`: it could not be downloaded or started. `expired`: the build passed its 90 days and no newer one could be
+		// fetched. `unavailable`: the server does not reach the receiver service.
+		State SpotifySettingsReceiverState `json:"state"`
+
+		// Version Present once a build is installed.
+		Version *string `json:"version,omitempty"`
+	} `json:"receiver"`
+
+	// Targets The speakers and rooms made visible, speakers first, each kind ordered by name.
+	Targets []struct {
+		Name string `json:"name"`
+
+		// State `visible`: Spotify apps can choose it. `playing`: a Spotify session runs on it. `busy`: hidden while another
+		// session uses it or one of its speakers. `offline`: hidden while none of its speakers is online. `stopped`: hidden
+		// because the receiver does not run (see `receiver`).
+		State  SpotifySettingsTargetsState `json:"state"`
+		Target Target                      `json:"target"`
+	} `json:"targets"`
+}
+
+// SpotifySettingsReceiverState `none`: no key yet, so nothing was downloaded. `downloading`: the first download runs. `ready`: it can run.
+// `error`: it could not be downloaded or started. `expired`: the build passed its 90 days and no newer one could be
+// fetched. `unavailable`: the server does not reach the receiver service.
+type SpotifySettingsReceiverState string
+
+// SpotifySettingsTargetsState `visible`: Spotify apps can choose it. `playing`: a Spotify session runs on it. `busy`: hidden while another
+// session uses it or one of its speakers. `offline`: hidden while none of its speakers is online. `stopped`: hidden
+// because the receiver does not run (see `receiver`).
+type SpotifySettingsTargetsState string
+
+// SpotifyTrack The song, episode or chapter a Spotify session plays (2.4.0, D-279, FR-AUDIO-004). Shown to everyone who may read the
+// session, always with Spotify's logo and, where `url` is given, a link to it, as Spotify's Developer Policy asks.
+// Absent while Spotify names nothing and once the session is `stopping` or `ending`. A new song is announced on the
+// event stream like every session change, but does not raise `incarnation`.
+type SpotifyTrack struct {
+	// Album Absent when Spotify gives none.
+	Album *string `json:"album,omitempty"`
+
+	// Artist The artists or the show, joined with a comma. Absent when Spotify gives none.
+	Artist *string `json:"artist,omitempty"`
+
+	// CoverId The cover, read with `getSessionCover`. It may come later than the title, as another change of the session, and goes
+	// with the song. Absent when Spotify gives none or it could not be fetched.
+	//
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	CoverId *externalRef0.Id `json:"coverId,omitempty"`
+	Title   string           `json:"title"`
+
+	// Url The page of the item at Spotify. Absent when the item has none, as for an advertisement.
+	Url *string `json:"url,omitempty"`
+}
+
+// SpotifyVisibility defines model for SpotifyVisibility.
+type SpotifyVisibility struct {
+	Visible bool `json:"visible"`
+}
+
 // StartPlaybackRequest defines model for StartPlaybackRequest.
 type StartPlaybackRequest struct {
 	Source StartPlaybackRequest_Source `json:"source"`
@@ -2751,7 +2927,7 @@ type ItemKind string
 // Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 type LibraryId = externalRef0.Id
 
-// LibraryItemId Opaque library item reference. Never a host path (FR-AUDIO-013).
+// LibraryItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 type LibraryItemId = ItemId
 
 // RememberedPhoneId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -2973,6 +3149,9 @@ type PutRoomPlanJSONRequestBody = RoomPlanSize
 // SetRoomSpeakerPositionJSONRequestBody defines body for SetRoomSpeakerPosition for application/json ContentType.
 type SetRoomSpeakerPositionJSONRequestBody = PlanPosition
 
+// SetRoomSpotifyVisibilityJSONRequestBody defines body for SetRoomSpotifyVisibility for application/json ContentType.
+type SetRoomSpotifyVisibilityJSONRequestBody = SpotifyVisibility
+
 // CreateSpeakerGroupJSONRequestBody defines body for CreateSpeakerGroup for application/json ContentType.
 type CreateSpeakerGroupJSONRequestBody = SpeakerGroupCreate
 
@@ -2987,6 +3166,12 @@ type SelectSpeakerOutputJSONRequestBody SelectSpeakerOutputJSONBody
 
 // SetSpeakerSessionVolumeJSONRequestBody defines body for SetSpeakerSessionVolume for application/json ContentType.
 type SetSpeakerSessionVolumeJSONRequestBody SetSpeakerSessionVolumeJSONBody
+
+// SetSpeakerSpotifyVisibilityJSONRequestBody defines body for SetSpeakerSpotifyVisibility for application/json ContentType.
+type SetSpeakerSpotifyVisibilityJSONRequestBody = SpotifyVisibility
+
+// SetSpotifyKeyJSONRequestBody defines body for SetSpotifyKey for application/json ContentType.
+type SetSpotifyKeyJSONRequestBody = SpotifyKeyRequest
 
 // CreateUserGroupJSONRequestBody defines body for CreateUserGroup for application/json ContentType.
 type CreateUserGroupJSONRequestBody = UserGroupCreate
@@ -3767,8 +3952,8 @@ type ClientInterface interface {
 	// leaves nothing behind, and an existing entry is never overwritten.
 	//
 	// Codes: `400 validation_failed` (field `name`: more than one path
-	// segment, a control character, a leading dot, or a relative path
-	// over 192 bytes), `409 name_taken`, `409 library_read_only`,
+	// segment, a control character, a leading dot, over 255 bytes, or a
+	// relative path over 960 bytes), `409 name_taken`, `409 library_read_only`,
 	// `409 library_unavailable`, `413 body_too_large` (over the configured
 	// maximum upload size), `507 storage_full`. `429 rate_limited` is also
 	// answered while the configured number of concurrent uploads is in
@@ -4230,7 +4415,8 @@ type ClientInterface interface {
 	// GetSessionCover Read the cover of the song a phone plays
 	//
 	// Serves the picture named by `bluetoothTrack.coverId` (1.18.0, D-243,
-	// FR-AUDIO-023, ADR 0125), as the phone sent it: JPEG or PNG by its
+	// FR-AUDIO-023, ADR 0125) or `spotifyTrack.coverId` (2.4.0, D-279,
+	// FR-AUDIO-004), as the phone or Spotify sent it: JPEG or PNG by its
 	// first bytes, at most 512 KiB. Every picture has its own `coverId`,
 	// so its URL never shows another one. The interface requests only IDs
 	// it was given. The response carries `X-Content-Type-Options: nosniff`,
@@ -4279,7 +4465,8 @@ type ClientInterface interface {
 	// a new random order, whose first item is not the one that last played
 	// when two items differ; with shuffle off it takes the original order.
 	// A continuation that changes the order advances `queueRevision`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_queue_revision` (`details.currentQueueRevision`): the
 	// request carried a `queueRevision` and the queue has changed since
@@ -4297,6 +4484,8 @@ type ClientInterface interface {
 	// is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 	// the control now (`controls`). `504 phone_no_response`: the phone did
 	// not confirm it within 3 seconds.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4316,7 +4505,8 @@ type ClientInterface interface {
 	// a new random order, whose first item is not the one that last played
 	// when two items differ; with shuffle off it takes the original order.
 	// A continuation that changes the order advances `queueRevision`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_queue_revision` (`details.currentQueueRevision`): the
 	// request carried a `queueRevision` and the queue has changed since
@@ -4334,16 +4524,22 @@ type ClientInterface interface {
 	// is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 	// the control now (`controls`). `504 phone_no_response`: the phone did
 	// not confirm it within 3 seconds.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /playback/sessions/{sessionId}/next (the `NextQueueItem` operationId).
 	NextQueueItem(ctx context.Context, sessionId SessionId, body NextQueueItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PausePlaybackWithBody Pause a file or Bluetooth session
+	// PausePlaybackWithBody Pause a session
 	//
 	// Keeps the current item, position and reservations (FR-AUDIO-017).
-	// A Spotify session answers `409 wrong_source` (D-050).
+	// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+	// Spotify took it, and the state follows as a session event.
+	// `409 control_unavailable` means that Spotify does not take it now or
+	// did not confirm it, also because its service cannot be reached; an
+	// unconfirmed control may still take effect.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed the pause; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -4358,10 +4554,14 @@ type ClientInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/pause (the `PausePlayback` operationId).
 	PausePlaybackWithBody(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PausePlayback Pause a file or Bluetooth session
+	// PausePlayback Pause a session
 	//
 	// Keeps the current item, position and reservations (FR-AUDIO-017).
-	// A Spotify session answers `409 wrong_source` (D-050).
+	// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+	// Spotify took it, and the state follows as a session event.
+	// `409 control_unavailable` means that Spotify does not take it now or
+	// did not confirm it, also because its service cannot be reached; an
+	// unconfirmed control may still take effect.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed the pause; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -4394,8 +4594,8 @@ type ClientInterface interface {
 	// another item; nothing changed.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed.
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4420,8 +4620,8 @@ type ClientInterface interface {
 	// another item; nothing changed.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed.
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4439,7 +4639,8 @@ type ClientInterface interface {
 	// paused (FR-AUDIO-017). The queue's order and revision do
 	// not change, unless trying later items continues from the first item as
 	// in `nextQueueItem`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 	// means queue edits interrupted the advance repeatedly: re-read the
@@ -4449,6 +4650,9 @@ type ClientInterface interface {
 	// song before. `200` means it was sent: a phone does not report that it
 	// started the same song again, so there is no `phone_no_response` here.
 	// `409 control_unavailable`: the phone does not take the control now.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event, and Spotify decides between the start of the
+	// song and the song before.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4466,7 +4670,8 @@ type ClientInterface interface {
 	// paused (FR-AUDIO-017). The queue's order and revision do
 	// not change, unless trying later items continues from the first item as
 	// in `nextQueueItem`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 	// means queue edits interrupted the advance repeatedly: re-read the
@@ -4476,6 +4681,9 @@ type ClientInterface interface {
 	// song before. `200` means it was sent: a phone does not report that it
 	// started the same song again, so there is no `phone_no_response` here.
 	// `409 control_unavailable`: the phone does not take the control now.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event, and Spotify decides between the start of the
+	// song and the song before.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4549,11 +4757,14 @@ type ClientInterface interface {
 	// Corresponds with PUT /playback/sessions/{sessionId}/repeat (the `SetRepeatMode` operationId).
 	SetRepeatMode(ctx context.Context, sessionId SessionId, body SetRepeatModeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ResumePlaybackWithBody Resume a paused file or Bluetooth session
+	// ResumePlaybackWithBody Resume a paused session
 	//
 	// Continues at the retained position after current authority and
-	// synchronization checks (FR-AUDIO-017). A Spotify session answers
-	// `409 wrong_source` (D-050).
+	// synchronization checks (FR-AUDIO-017). For a Spotify session
+	// see `pausePlayback` (2.4.0).
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); the session stays
+	// paused.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed that it plays; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -4568,11 +4779,14 @@ type ClientInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/resume (the `ResumePlayback` operationId).
 	ResumePlaybackWithBody(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ResumePlayback Resume a paused file or Bluetooth session
+	// ResumePlayback Resume a paused session
 	//
 	// Continues at the retained position after current authority and
-	// synchronization checks (FR-AUDIO-017). A Spotify session answers
-	// `409 wrong_source` (D-050).
+	// synchronization checks (FR-AUDIO-017). For a Spotify session
+	// see `pausePlayback` (2.4.0).
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); the session stays
+	// paused.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed that it plays; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -4601,8 +4815,8 @@ type ClientInterface interface {
 	// with the field `positionMs` and the problem `out_of_range`.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed. When the file no longer opens, the session continues
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 	// as `resumePlayback` does over such an item.
 	//
 	// Takes any type of body and a specified content type.
@@ -4624,8 +4838,8 @@ type ClientInterface interface {
 	// with the field `positionMs` and the problem `out_of_range`.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed. When the file no longer opens, the session continues
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 	// as `resumePlayback` does over such an item.
 	//
 	// Takes a body of the `application/json` content type.
@@ -4696,6 +4910,7 @@ type ClientInterface interface {
 	// Other errors: `409 session_not_active`, `409 speaker_offline`,
 	// `409 no_online_member`, `409 group_empty`, and
 	// `503 audio_engine_unavailable`. Nothing changes on any error.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4729,6 +4944,7 @@ type ClientInterface interface {
 	// Other errors: `409 session_not_active`, `409 speaker_offline`,
 	// `409 no_online_member`, `409 group_empty`, and
 	// `503 audio_engine_unavailable`. Nothing changes on any error.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4752,6 +4968,7 @@ type ClientInterface interface {
 	// session instead), or the place holds the speaker that receives the
 	// phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 	// `503` when other changes of places keep it from being done now.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4775,6 +4992,7 @@ type ClientInterface interface {
 	// session instead), or the place holds the speaker that receives the
 	// phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 	// `503` when other changes of places keep it from being done now.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4933,6 +5151,32 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /rooms/{roomId}/plan/positions/{speakerId} (the `SetRoomSpeakerPosition` operationId).
 	SetRoomSpeakerPosition(ctx context.Context, roomId RoomId, speakerId SpeakerId, body SetRoomSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRoomSpotifyVisibilityWithBody Show or hide a room in Spotify
+	//
+	// Decides whether the room appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the room is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+	SetRoomSpotifyVisibilityWithBody(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRoomSpotifyVisibility Show or hide a room in Spotify
+	//
+	// Decides whether the room appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the room is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+	SetRoomSpotifyVisibility(ctx context.Context, roomId RoomId, body SetRoomSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSpeakerGroups List the speaker groups the caller can see
 	//
@@ -5188,6 +5432,81 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /speakers/{speakerId}/session-volume (the `SetSpeakerSessionVolume` operationId).
 	SetSpeakerSessionVolume(ctx context.Context, speakerId SpeakerId, body SetSpeakerSessionVolumeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSpeakerSpotifyVisibilityWithBody Show or hide a speaker in Spotify
+	//
+	// Decides whether the speaker appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the speaker is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+	SetSpeakerSpotifyVisibilityWithBody(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSpeakerSpotifyVisibility Show or hide a speaker in Spotify
+	//
+	// Decides whether the speaker appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the speaker is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+	SetSpeakerSpotifyVisibility(ctx context.Context, speakerId SpeakerId, body SetSpeakerSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSpotifySettings Read the state of the Spotify Connect experiment
+	//
+	// Says whether the server runs with the experiment, whether a key is
+	// set, what the receiver software does, and which speakers and rooms
+	// are visible (2.4.0, D-279, FR-AUDIO-004). The key itself is never
+	// returned. Without the experiment `enabled` is false and the rest is
+	// empty; the other operations then answer `404 not_found`.
+	//
+	// Corresponds with GET /spotify (the `GetSpotifySettings` operationId).
+	GetSpotifySettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSpotifyKey Remove the Spotify Soloist API key
+	//
+	// Removes the key and every stored Spotify sign-in, ends the running
+	// Spotify sessions and hides every speaker and room from Spotify
+	// (2.4.0, D-279). The visibility choices stay for a later key.
+	// Repeating the call changes nothing.
+	//
+	// Corresponds with DELETE /spotify/key (the `DeleteSpotifyKey` operationId).
+	DeleteSpotifyKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSpotifyKeyWithBody Store the Spotify Soloist API key
+	//
+	// Stores or replaces the key that an administrator created with their
+	// own Spotify account (2.4.0, D-279, ADR 0168). With
+	// `acceptTerms: true` the administrator accepts Spotify's terms and
+	// lets the server download Spotify Soloist from Spotify and renew it.
+	// The server cannot tell whether Spotify accepts the key: Soloist
+	// reports that only when someone connects.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+	SetSpotifyKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSpotifyKey Store the Spotify Soloist API key
+	//
+	// Stores or replaces the key that an administrator created with their
+	// own Spotify account (2.4.0, D-279, ADR 0168). With
+	// `acceptTerms: true` the administrator accepts Spotify's terms and
+	// lets the server download Spotify Soloist from Spotify and renew it.
+	// The server cannot tell whether Spotify accepts the key: Soloist
+	// reports that only when someone connects.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+	SetSpotifyKey(ctx context.Context, body SetSpotifyKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUserGroups List user groups
 	//
@@ -6030,8 +6349,8 @@ func (c *Client) GetLibraryCover(ctx context.Context, libraryId LibraryId, itemI
 // leaves nothing behind, and an existing entry is never overwritten.
 //
 // Codes: `400 validation_failed` (field `name`: more than one path
-// segment, a control character, a leading dot, or a relative path
-// over 192 bytes), `409 name_taken`, `409 library_read_only`,
+// segment, a control character, a leading dot, over 255 bytes, or a
+// relative path over 960 bytes), `409 name_taken`, `409 library_read_only`,
 // `409 library_unavailable`, `413 body_too_large` (over the configured
 // maximum upload size), `507 storage_full`. `429 rate_limited` is also
 // answered while the configured number of concurrent uploads is in
@@ -6823,7 +7142,8 @@ func (c *Client) AnswerBluetoothPairing(ctx context.Context, sessionId SessionId
 // GetSessionCover Read the cover of the song a phone plays
 //
 // Serves the picture named by `bluetoothTrack.coverId` (1.18.0, D-243,
-// FR-AUDIO-023, ADR 0125), as the phone sent it: JPEG or PNG by its
+// FR-AUDIO-023, ADR 0125) or `spotifyTrack.coverId` (2.4.0, D-279,
+// FR-AUDIO-004), as the phone or Spotify sent it: JPEG or PNG by its
 // first bytes, at most 512 KiB. Every picture has its own `coverId`,
 // so its URL never shows another one. The interface requests only IDs
 // it was given. The response carries `X-Content-Type-Options: nosniff`,
@@ -6902,7 +7222,8 @@ func (c *Client) SetMasterVolume(ctx context.Context, sessionId SessionId, body 
 // a new random order, whose first item is not the one that last played
 // when two items differ; with shuffle off it takes the original order.
 // A continuation that changes the order advances `queueRevision`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_queue_revision` (`details.currentQueueRevision`): the
 // request carried a `queueRevision` and the queue has changed since
@@ -6920,6 +7241,8 @@ func (c *Client) SetMasterVolume(ctx context.Context, sessionId SessionId, body 
 // is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 // the control now (`controls`). `504 phone_no_response`: the phone did
 // not confirm it within 3 seconds.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6949,7 +7272,8 @@ func (c *Client) NextQueueItemWithBody(ctx context.Context, sessionId SessionId,
 // a new random order, whose first item is not the one that last played
 // when two items differ; with shuffle off it takes the original order.
 // A continuation that changes the order advances `queueRevision`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_queue_revision` (`details.currentQueueRevision`): the
 // request carried a `queueRevision` and the queue has changed since
@@ -6967,6 +7291,8 @@ func (c *Client) NextQueueItemWithBody(ctx context.Context, sessionId SessionId,
 // is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 // the control now (`controls`). `504 phone_no_response`: the phone did
 // not confirm it within 3 seconds.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -6983,10 +7309,14 @@ func (c *Client) NextQueueItem(ctx context.Context, sessionId SessionId, body Ne
 	return c.Client.Do(req)
 }
 
-// PausePlaybackWithBody Pause a file or Bluetooth session
+// PausePlaybackWithBody Pause a session
 //
 // Keeps the current item, position and reservations (FR-AUDIO-017).
-// A Spotify session answers `409 wrong_source` (D-050).
+// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+// Spotify took it, and the state follows as a session event.
+// `409 control_unavailable` means that Spotify does not take it now or
+// did not confirm it, also because its service cannot be reached; an
+// unconfirmed control may still take effect.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed the pause; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -7011,10 +7341,14 @@ func (c *Client) PausePlaybackWithBody(ctx context.Context, sessionId SessionId,
 	return c.Client.Do(req)
 }
 
-// PausePlayback Pause a file or Bluetooth session
+// PausePlayback Pause a session
 //
 // Keeps the current item, position and reservations (FR-AUDIO-017).
-// A Spotify session answers `409 wrong_source` (D-050).
+// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+// Spotify took it, and the state follows as a session event.
+// `409 control_unavailable` means that Spotify does not take it now or
+// did not confirm it, also because its service cannot be reached; an
+// unconfirmed control may still take effect.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed the pause; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -7057,8 +7391,8 @@ func (c *Client) PausePlayback(ctx context.Context, sessionId SessionId, body Pa
 // another item; nothing changed.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed.
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed.
 //
 // Takes any type of body and a specified content type.
 //
@@ -7093,8 +7427,8 @@ func (c *Client) PlayQueueItemWithBody(ctx context.Context, sessionId SessionId,
 // another item; nothing changed.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed.
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7122,7 +7456,8 @@ func (c *Client) PlayQueueItem(ctx context.Context, sessionId SessionId, body Pl
 // paused (FR-AUDIO-017). The queue's order and revision do
 // not change, unless trying later items continues from the first item as
 // in `nextQueueItem`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 // means queue edits interrupted the advance repeatedly: re-read the
@@ -7132,6 +7467,9 @@ func (c *Client) PlayQueueItem(ctx context.Context, sessionId SessionId, body Pl
 // song before. `200` means it was sent: a phone does not report that it
 // started the same song again, so there is no `phone_no_response` here.
 // `409 control_unavailable`: the phone does not take the control now.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event, and Spotify decides between the start of the
+// song and the song before.
 //
 // Takes any type of body and a specified content type.
 //
@@ -7159,7 +7497,8 @@ func (c *Client) PreviousQueueItemWithBody(ctx context.Context, sessionId Sessio
 // paused (FR-AUDIO-017). The queue's order and revision do
 // not change, unless trying later items continues from the first item as
 // in `nextQueueItem`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 // means queue edits interrupted the advance repeatedly: re-read the
@@ -7169,6 +7508,9 @@ func (c *Client) PreviousQueueItemWithBody(ctx context.Context, sessionId Sessio
 // song before. `200` means it was sent: a phone does not report that it
 // started the same song again, so there is no `phone_no_response` here.
 // `409 control_unavailable`: the phone does not take the control now.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event, and Spotify decides between the start of the
+// song and the song before.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7302,11 +7644,14 @@ func (c *Client) SetRepeatMode(ctx context.Context, sessionId SessionId, body Se
 	return c.Client.Do(req)
 }
 
-// ResumePlaybackWithBody Resume a paused file or Bluetooth session
+// ResumePlaybackWithBody Resume a paused session
 //
 // Continues at the retained position after current authority and
-// synchronization checks (FR-AUDIO-017). A Spotify session answers
-// `409 wrong_source` (D-050).
+// synchronization checks (FR-AUDIO-017). For a Spotify session
+// see `pausePlayback` (2.4.0).
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); the session stays
+// paused.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed that it plays; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -7331,11 +7676,14 @@ func (c *Client) ResumePlaybackWithBody(ctx context.Context, sessionId SessionId
 	return c.Client.Do(req)
 }
 
-// ResumePlayback Resume a paused file or Bluetooth session
+// ResumePlayback Resume a paused session
 //
 // Continues at the retained position after current authority and
-// synchronization checks (FR-AUDIO-017). A Spotify session answers
-// `409 wrong_source` (D-050).
+// synchronization checks (FR-AUDIO-017). For a Spotify session
+// see `pausePlayback` (2.4.0).
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); the session stays
+// paused.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed that it plays; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -7374,8 +7722,8 @@ func (c *Client) ResumePlayback(ctx context.Context, sessionId SessionId, body R
 // with the field `positionMs` and the problem `out_of_range`.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed. When the file no longer opens, the session continues
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 // as `resumePlayback` does over such an item.
 //
 // Takes any type of body and a specified content type.
@@ -7407,8 +7755,8 @@ func (c *Client) SeekPlaybackWithBody(ctx context.Context, sessionId SessionId, 
 // with the field `positionMs` and the problem `out_of_range`.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed. When the file no longer opens, the session continues
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 // as `resumePlayback` does over such an item.
 //
 // Takes a body of the `application/json` content type.
@@ -7509,6 +7857,7 @@ func (c *Client) StopPlayback(ctx context.Context, sessionId SessionId, body Sto
 // Other errors: `409 session_not_active`, `409 speaker_offline`,
 // `409 no_online_member`, `409 group_empty`, and
 // `503 audio_engine_unavailable`. Nothing changes on any error.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes any type of body and a specified content type.
 //
@@ -7552,6 +7901,7 @@ func (c *Client) AddPlaybackTargetWithBody(ctx context.Context, sessionId Sessio
 // Other errors: `409 session_not_active`, `409 speaker_offline`,
 // `409 no_online_member`, `409 group_empty`, and
 // `503 audio_engine_unavailable`. Nothing changes on any error.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7585,6 +7935,7 @@ func (c *Client) AddPlaybackTarget(ctx context.Context, sessionId SessionId, bod
 // session instead), or the place holds the speaker that receives the
 // phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 // `503` when other changes of places keep it from being done now.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes any type of body and a specified content type.
 //
@@ -7618,6 +7969,7 @@ func (c *Client) RemovePlaybackTargetWithBody(ctx context.Context, sessionId Ses
 // session instead), or the place holds the speaker that receives the
 // phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 // `503` when other changes of places keep it from being done now.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7937,6 +8289,52 @@ func (c *Client) SetRoomSpeakerPositionWithBody(ctx context.Context, roomId Room
 // Corresponds with PUT /rooms/{roomId}/plan/positions/{speakerId} (the `SetRoomSpeakerPosition` operationId).
 func (c *Client) SetRoomSpeakerPosition(ctx context.Context, roomId RoomId, speakerId SpeakerId, body SetRoomSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetRoomSpeakerPositionRequest(c.Server, roomId, speakerId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRoomSpotifyVisibilityWithBody Show or hide a room in Spotify
+//
+// Decides whether the room appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the room is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+func (c *Client) SetRoomSpotifyVisibilityWithBody(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRoomSpotifyVisibilityRequestWithBody(c.Server, roomId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRoomSpotifyVisibility Show or hide a room in Spotify
+//
+// Decides whether the room appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the room is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+func (c *Client) SetRoomSpotifyVisibility(ctx context.Context, roomId RoomId, body SetRoomSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRoomSpotifyVisibilityRequest(c.Server, roomId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8382,6 +8780,141 @@ func (c *Client) SetSpeakerSessionVolumeWithBody(ctx context.Context, speakerId 
 // Corresponds with PUT /speakers/{speakerId}/session-volume (the `SetSpeakerSessionVolume` operationId).
 func (c *Client) SetSpeakerSessionVolume(ctx context.Context, speakerId SpeakerId, body SetSpeakerSessionVolumeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetSpeakerSessionVolumeRequest(c.Server, speakerId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSpeakerSpotifyVisibilityWithBody Show or hide a speaker in Spotify
+//
+// Decides whether the speaker appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the speaker is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+func (c *Client) SetSpeakerSpotifyVisibilityWithBody(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSpeakerSpotifyVisibilityRequestWithBody(c.Server, speakerId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSpeakerSpotifyVisibility Show or hide a speaker in Spotify
+//
+// Decides whether the speaker appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the speaker is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+func (c *Client) SetSpeakerSpotifyVisibility(ctx context.Context, speakerId SpeakerId, body SetSpeakerSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSpeakerSpotifyVisibilityRequest(c.Server, speakerId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSpotifySettings Read the state of the Spotify Connect experiment
+//
+// Says whether the server runs with the experiment, whether a key is
+// set, what the receiver software does, and which speakers and rooms
+// are visible (2.4.0, D-279, FR-AUDIO-004). The key itself is never
+// returned. Without the experiment `enabled` is false and the rest is
+// empty; the other operations then answer `404 not_found`.
+//
+// Corresponds with GET /spotify (the `GetSpotifySettings` operationId).
+func (c *Client) GetSpotifySettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSpotifySettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteSpotifyKey Remove the Spotify Soloist API key
+//
+// Removes the key and every stored Spotify sign-in, ends the running
+// Spotify sessions and hides every speaker and room from Spotify
+// (2.4.0, D-279). The visibility choices stay for a later key.
+// Repeating the call changes nothing.
+//
+// Corresponds with DELETE /spotify/key (the `DeleteSpotifyKey` operationId).
+func (c *Client) DeleteSpotifyKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSpotifyKeyRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSpotifyKeyWithBody Store the Spotify Soloist API key
+//
+// Stores or replaces the key that an administrator created with their
+// own Spotify account (2.4.0, D-279, ADR 0168). With
+// `acceptTerms: true` the administrator accepts Spotify's terms and
+// lets the server download Spotify Soloist from Spotify and renew it.
+// The server cannot tell whether Spotify accepts the key: Soloist
+// reports that only when someone connects.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+func (c *Client) SetSpotifyKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSpotifyKeyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSpotifyKey Store the Spotify Soloist API key
+//
+// Stores or replaces the key that an administrator created with their
+// own Spotify account (2.4.0, D-279, ADR 0168). With
+// `acceptTerms: true` the administrator accepts Spotify's terms and
+// lets the server download Spotify Soloist from Spotify and renew it.
+// The server cannot tell whether Spotify accepts the key: Soloist
+// reports that only when someone connects.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+func (c *Client) SetSpotifyKey(ctx context.Context, body SetSpotifyKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSpotifyKeyRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11520,6 +12053,53 @@ func NewSetRoomSpeakerPositionRequestWithBody(server string, roomId RoomId, spea
 	return req, nil
 }
 
+// NewSetRoomSpotifyVisibilityRequest calls the generic SetRoomSpotifyVisibility builder with application/json body
+func NewSetRoomSpotifyVisibilityRequest(server string, roomId RoomId, body SetRoomSpotifyVisibilityJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetRoomSpotifyVisibilityRequestWithBody(server, roomId, "application/json", bodyReader)
+}
+
+// NewSetRoomSpotifyVisibilityRequestWithBody constructs an http.Request for the SetRoomSpotifyVisibility method, with any body, and a specified content type
+func NewSetRoomSpotifyVisibilityRequestWithBody(server string, roomId RoomId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "roomId", roomId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/rooms/%s/spotify-visibility", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListSpeakerGroupsRequest constructs an http.Request for the ListSpeakerGroups method
 func NewListSpeakerGroupsRequest(server string) (*http.Request, error) {
 	var err error
@@ -12048,6 +12628,147 @@ func NewSetSpeakerSessionVolumeRequestWithBody(server string, speakerId SpeakerI
 	}
 
 	operationPath := fmt.Sprintf("/speakers/%s/session-volume", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetSpeakerSpotifyVisibilityRequest calls the generic SetSpeakerSpotifyVisibility builder with application/json body
+func NewSetSpeakerSpotifyVisibilityRequest(server string, speakerId SpeakerId, body SetSpeakerSpotifyVisibilityJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetSpeakerSpotifyVisibilityRequestWithBody(server, speakerId, "application/json", bodyReader)
+}
+
+// NewSetSpeakerSpotifyVisibilityRequestWithBody constructs an http.Request for the SetSpeakerSpotifyVisibility method, with any body, and a specified content type
+func NewSetSpeakerSpotifyVisibilityRequestWithBody(server string, speakerId SpeakerId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "speakerId", speakerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/speakers/%s/spotify-visibility", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSpotifySettingsRequest constructs an http.Request for the GetSpotifySettings method
+func NewGetSpotifySettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spotify")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteSpotifyKeyRequest constructs an http.Request for the DeleteSpotifyKey method
+func NewDeleteSpotifyKeyRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spotify/key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetSpotifyKeyRequest calls the generic SetSpotifyKey builder with application/json body
+func NewSetSpotifyKeyRequest(server string, body SetSpotifyKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetSpotifyKeyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetSpotifyKeyRequestWithBody constructs an http.Request for the SetSpotifyKey method, with any body, and a specified content type
+func NewSetSpotifyKeyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/spotify/key")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -13111,8 +13832,8 @@ type ClientWithResponsesInterface interface {
 	// leaves nothing behind, and an existing entry is never overwritten.
 	//
 	// Codes: `400 validation_failed` (field `name`: more than one path
-	// segment, a control character, a leading dot, or a relative path
-	// over 192 bytes), `409 name_taken`, `409 library_read_only`,
+	// segment, a control character, a leading dot, over 255 bytes, or a
+	// relative path over 960 bytes), `409 name_taken`, `409 library_read_only`,
 	// `409 library_unavailable`, `413 body_too_large` (over the configured
 	// maximum upload size), `507 storage_full`. `429 rate_limited` is also
 	// answered while the configured number of concurrent uploads is in
@@ -13602,7 +14323,8 @@ type ClientWithResponsesInterface interface {
 	// GetSessionCoverWithResponse Read the cover of the song a phone plays
 	//
 	// Serves the picture named by `bluetoothTrack.coverId` (1.18.0, D-243,
-	// FR-AUDIO-023, ADR 0125), as the phone sent it: JPEG or PNG by its
+	// FR-AUDIO-023, ADR 0125) or `spotifyTrack.coverId` (2.4.0, D-279,
+	// FR-AUDIO-004), as the phone or Spotify sent it: JPEG or PNG by its
 	// first bytes, at most 512 KiB. Every picture has its own `coverId`,
 	// so its URL never shows another one. The interface requests only IDs
 	// it was given. The response carries `X-Content-Type-Options: nosniff`,
@@ -13653,7 +14375,8 @@ type ClientWithResponsesInterface interface {
 	// a new random order, whose first item is not the one that last played
 	// when two items differ; with shuffle off it takes the original order.
 	// A continuation that changes the order advances `queueRevision`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_queue_revision` (`details.currentQueueRevision`): the
 	// request carried a `queueRevision` and the queue has changed since
@@ -13671,6 +14394,8 @@ type ClientWithResponsesInterface interface {
 	// is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 	// the control now (`controls`). `504 phone_no_response`: the phone did
 	// not confirm it within 3 seconds.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13690,7 +14415,8 @@ type ClientWithResponsesInterface interface {
 	// a new random order, whose first item is not the one that last played
 	// when two items differ; with shuffle off it takes the original order.
 	// A continuation that changes the order advances `queueRevision`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_queue_revision` (`details.currentQueueRevision`): the
 	// request carried a `queueRevision` and the queue has changed since
@@ -13708,16 +14434,22 @@ type ClientWithResponsesInterface interface {
 	// is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 	// the control now (`controls`). `504 phone_no_response`: the phone did
 	// not confirm it within 3 seconds.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /playback/sessions/{sessionId}/next (the `NextQueueItem` operationId).
 	NextQueueItemWithResponse(ctx context.Context, sessionId SessionId, body NextQueueItemJSONRequestBody, reqEditors ...RequestEditorFn) (*NextQueueItemResponse, error)
 
-	// PausePlaybackWithBodyWithResponse Pause a file or Bluetooth session
+	// PausePlaybackWithBodyWithResponse Pause a session
 	//
 	// Keeps the current item, position and reservations (FR-AUDIO-017).
-	// A Spotify session answers `409 wrong_source` (D-050).
+	// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+	// Spotify took it, and the state follows as a session event.
+	// `409 control_unavailable` means that Spotify does not take it now or
+	// did not confirm it, also because its service cannot be reached; an
+	// unconfirmed control may still take effect.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed the pause; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -13732,10 +14464,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/pause (the `PausePlayback` operationId).
 	PausePlaybackWithBodyWithResponse(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PausePlaybackResponse, error)
 
-	// PausePlaybackWithResponse Pause a file or Bluetooth session
+	// PausePlaybackWithResponse Pause a session
 	//
 	// Keeps the current item, position and reservations (FR-AUDIO-017).
-	// A Spotify session answers `409 wrong_source` (D-050).
+	// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+	// Spotify took it, and the state follows as a session event.
+	// `409 control_unavailable` means that Spotify does not take it now or
+	// did not confirm it, also because its service cannot be reached; an
+	// unconfirmed control may still take effect.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed the pause; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -13768,8 +14504,8 @@ type ClientWithResponsesInterface interface {
 	// another item; nothing changed.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed.
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13794,8 +14530,8 @@ type ClientWithResponsesInterface interface {
 	// another item; nothing changed.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed.
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13813,7 +14549,8 @@ type ClientWithResponsesInterface interface {
 	// paused (FR-AUDIO-017). The queue's order and revision do
 	// not change, unless trying later items continues from the first item as
 	// in `nextQueueItem`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 	// means queue edits interrupted the advance repeatedly: re-read the
@@ -13823,6 +14560,9 @@ type ClientWithResponsesInterface interface {
 	// song before. `200` means it was sent: a phone does not report that it
 	// started the same song again, so there is no `phone_no_response` here.
 	// `409 control_unavailable`: the phone does not take the control now.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event, and Spotify decides between the start of the
+	// song and the song before.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13840,7 +14580,8 @@ type ClientWithResponsesInterface interface {
 	// paused (FR-AUDIO-017). The queue's order and revision do
 	// not change, unless trying later items continues from the first item as
 	// in `nextQueueItem`.
-	// `409 library_unavailable`: no item could be checked in time; nothing
+	// `409 library_unavailable`: no item could be checked in time, or none
+	// opened and a library cannot be read now (2.3.0, D-282); nothing
 	// changed.
 	// `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 	// means queue edits interrupted the advance repeatedly: re-read the
@@ -13850,6 +14591,9 @@ type ClientWithResponsesInterface interface {
 	// song before. `200` means it was sent: a phone does not report that it
 	// started the same song again, so there is no `phone_no_response` here.
 	// `409 control_unavailable`: the phone does not take the control now.
+	// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+	// a session event, and Spotify decides between the start of the
+	// song and the song before.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13925,11 +14669,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /playback/sessions/{sessionId}/repeat (the `SetRepeatMode` operationId).
 	SetRepeatModeWithResponse(ctx context.Context, sessionId SessionId, body SetRepeatModeJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRepeatModeResponse, error)
 
-	// ResumePlaybackWithBodyWithResponse Resume a paused file or Bluetooth session
+	// ResumePlaybackWithBodyWithResponse Resume a paused session
 	//
 	// Continues at the retained position after current authority and
-	// synchronization checks (FR-AUDIO-017). A Spotify session answers
-	// `409 wrong_source` (D-050).
+	// synchronization checks (FR-AUDIO-017). For a Spotify session
+	// see `pausePlayback` (2.4.0).
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); the session stays
+	// paused.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed that it plays; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -13944,11 +14691,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/resume (the `ResumePlayback` operationId).
 	ResumePlaybackWithBodyWithResponse(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResumePlaybackResponse, error)
 
-	// ResumePlaybackWithResponse Resume a paused file or Bluetooth session
+	// ResumePlaybackWithResponse Resume a paused session
 	//
 	// Continues at the retained position after current authority and
-	// synchronization checks (FR-AUDIO-017). A Spotify session answers
-	// `409 wrong_source` (D-050).
+	// synchronization checks (FR-AUDIO-017). For a Spotify session
+	// see `pausePlayback` (2.4.0).
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); the session stays
+	// paused.
 	// For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 	// to the phone. `200` means the phone confirmed that it plays; the session in the
 	// answer is as it was read, and the phone's state and song follow as
@@ -13977,8 +14727,8 @@ type ClientWithResponsesInterface interface {
 	// with the field `positionMs` and the problem `out_of_range`.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed. When the file no longer opens, the session continues
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 	// as `resumePlayback` does over such an item.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -14000,8 +14750,8 @@ type ClientWithResponsesInterface interface {
 	// with the field `positionMs` and the problem `out_of_range`.
 	// Non-file sessions answer `409 wrong_source`; a session that is not
 	// active answers `409 session_not_active`.
-	// `409 library_unavailable`: the file could not be checked in time;
-	// nothing changed. When the file no longer opens, the session continues
+	// `409 library_unavailable`: the file could not be checked in time, or
+	// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 	// as `resumePlayback` does over such an item.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -14072,6 +14822,7 @@ type ClientWithResponsesInterface interface {
 	// Other errors: `409 session_not_active`, `409 speaker_offline`,
 	// `409 no_online_member`, `409 group_empty`, and
 	// `503 audio_engine_unavailable`. Nothing changes on any error.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14105,6 +14856,7 @@ type ClientWithResponsesInterface interface {
 	// Other errors: `409 session_not_active`, `409 speaker_offline`,
 	// `409 no_online_member`, `409 group_empty`, and
 	// `503 audio_engine_unavailable`. Nothing changes on any error.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14128,6 +14880,7 @@ type ClientWithResponsesInterface interface {
 	// session instead), or the place holds the speaker that receives the
 	// phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 	// `503` when other changes of places keep it from being done now.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14151,6 +14904,7 @@ type ClientWithResponsesInterface interface {
 	// session instead), or the place holds the speaker that receives the
 	// phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 	// `503` when other changes of places keep it from being done now.
+	// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14321,6 +15075,32 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /rooms/{roomId}/plan/positions/{speakerId} (the `SetRoomSpeakerPosition` operationId).
 	SetRoomSpeakerPositionWithResponse(ctx context.Context, roomId RoomId, speakerId SpeakerId, body SetRoomSpeakerPositionJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRoomSpeakerPositionResponse, error)
+
+	// SetRoomSpotifyVisibilityWithBodyWithResponse Show or hide a room in Spotify
+	//
+	// Decides whether the room appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the room is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+	SetRoomSpotifyVisibilityWithBodyWithResponse(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRoomSpotifyVisibilityResponse, error)
+
+	// SetRoomSpotifyVisibilityWithResponse Show or hide a room in Spotify
+	//
+	// Decides whether the room appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the room is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+	SetRoomSpotifyVisibilityWithResponse(ctx context.Context, roomId RoomId, body SetRoomSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRoomSpotifyVisibilityResponse, error)
 
 	// ListSpeakerGroupsWithResponse List the speaker groups the caller can see
 	//
@@ -14594,6 +15374,85 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /speakers/{speakerId}/session-volume (the `SetSpeakerSessionVolume` operationId).
 	SetSpeakerSessionVolumeWithResponse(ctx context.Context, speakerId SpeakerId, body SetSpeakerSessionVolumeJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpeakerSessionVolumeResponse, error)
+
+	// SetSpeakerSpotifyVisibilityWithBodyWithResponse Show or hide a speaker in Spotify
+	//
+	// Decides whether the speaker appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the speaker is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+	SetSpeakerSpotifyVisibilityWithBodyWithResponse(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpeakerSpotifyVisibilityResponse, error)
+
+	// SetSpeakerSpotifyVisibilityWithResponse Show or hide a speaker in Spotify
+	//
+	// Decides whether the speaker appears as a device in the Spotify apps
+	// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+	// is set and the speaker is free and online. Hiding it while Spotify
+	// plays on it ends that session. Repeating the call changes nothing.
+	// `404 not_found` also when the server runs without the experiment.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+	SetSpeakerSpotifyVisibilityWithResponse(ctx context.Context, speakerId SpeakerId, body SetSpeakerSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpeakerSpotifyVisibilityResponse, error)
+
+	// GetSpotifySettingsWithResponse Read the state of the Spotify Connect experiment
+	//
+	// Says whether the server runs with the experiment, whether a key is
+	// set, what the receiver software does, and which speakers and rooms
+	// are visible (2.4.0, D-279, FR-AUDIO-004). The key itself is never
+	// returned. Without the experiment `enabled` is false and the rest is
+	// empty; the other operations then answer `404 not_found`.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /spotify (the `GetSpotifySettings` operationId).
+	GetSpotifySettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSpotifySettingsResponse, error)
+
+	// DeleteSpotifyKeyWithResponse Remove the Spotify Soloist API key
+	//
+	// Removes the key and every stored Spotify sign-in, ends the running
+	// Spotify sessions and hides every speaker and room from Spotify
+	// (2.4.0, D-279). The visibility choices stay for a later key.
+	// Repeating the call changes nothing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /spotify/key (the `DeleteSpotifyKey` operationId).
+	DeleteSpotifyKeyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteSpotifyKeyResponse, error)
+
+	// SetSpotifyKeyWithBodyWithResponse Store the Spotify Soloist API key
+	//
+	// Stores or replaces the key that an administrator created with their
+	// own Spotify account (2.4.0, D-279, ADR 0168). With
+	// `acceptTerms: true` the administrator accepts Spotify's terms and
+	// lets the server download Spotify Soloist from Spotify and renew it.
+	// The server cannot tell whether Spotify accepts the key: Soloist
+	// reports that only when someone connects.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+	SetSpotifyKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpotifyKeyResponse, error)
+
+	// SetSpotifyKeyWithResponse Store the Spotify Soloist API key
+	//
+	// Stores or replaces the key that an administrator created with their
+	// own Spotify account (2.4.0, D-279, ADR 0168). With
+	// `acceptTerms: true` the administrator accepts Spotify's terms and
+	// lets the server download Spotify Soloist from Spotify and renew it.
+	// The server cannot tell whether Spotify accepts the key: Soloist
+	// reports that only when someone connects.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+	SetSpotifyKeyWithResponse(ctx context.Context, body SetSpotifyKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpotifyKeyResponse, error)
 
 	// ListUserGroupsWithResponse List user groups
 	//
@@ -19714,6 +20573,75 @@ func (r SetRoomSpeakerPositionResponse) ContentType() string {
 	return ""
 }
 
+type SetRoomSpotifyVisibilityResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpotifyVisibility
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetRoomSpotifyVisibilityResponse) GetJSON200() *SpotifyVisibility {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetRoomSpotifyVisibilityResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetRoomSpotifyVisibilityResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetRoomSpotifyVisibilityResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetRoomSpotifyVisibilityResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SetRoomSpotifyVisibilityResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetRoomSpotifyVisibilityResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetRoomSpotifyVisibilityResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetRoomSpotifyVisibilityResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListSpeakerGroupsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -20717,6 +21645,282 @@ func (r SetSpeakerSessionVolumeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SetSpeakerSessionVolumeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetSpeakerSpotifyVisibilityResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpotifyVisibility
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetSpeakerSpotifyVisibilityResponse) GetJSON200() *SpotifyVisibility {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetSpeakerSpotifyVisibilityResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetSpeakerSpotifyVisibilityResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetSpeakerSpotifyVisibilityResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetSpeakerSpotifyVisibilityResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SetSpeakerSpotifyVisibilityResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetSpeakerSpotifyVisibilityResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetSpeakerSpotifyVisibilityResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetSpeakerSpotifyVisibilityResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSpotifySettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpotifySettings
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSpotifySettingsResponse) GetJSON200() *SpotifySettings {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSpotifySettingsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSpotifySettingsResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSpotifySettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSpotifySettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSpotifySettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSpotifySettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteSpotifyKeyResponse503Headers the declared response headers of an HTTP 503 response for DeleteSpotifyKey
+type DeleteSpotifyKeyResponse503Headers struct {
+	RetryAfter *int
+}
+
+type DeleteSpotifyKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *externalRef0.ServiceUnavailable
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *DeleteSpotifyKeyResponse503Headers
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteSpotifyKeyResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteSpotifyKeyResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteSpotifyKeyResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DeleteSpotifyKeyResponse) GetJSON503() *externalRef0.ServiceUnavailable {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteSpotifyKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSpotifyKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSpotifyKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSpotifyKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SetSpotifyKeyResponse503Headers the declared response headers of an HTTP 503 response for SetSpotifyKey
+type SetSpotifyKeyResponse503Headers struct {
+	RetryAfter *int
+}
+
+type SetSpotifyKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SpotifySettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *externalRef0.ServiceUnavailable
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *SetSpotifyKeyResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON200() *SpotifySettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SetSpotifyKeyResponse) GetJSON503() *externalRef0.ServiceUnavailable {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SetSpotifyKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetSpotifyKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetSpotifyKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetSpotifyKeyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22326,8 +23530,8 @@ func (c *ClientWithResponses) GetLibraryCoverWithResponse(ctx context.Context, l
 // leaves nothing behind, and an existing entry is never overwritten.
 //
 // Codes: `400 validation_failed` (field `name`: more than one path
-// segment, a control character, a leading dot, or a relative path
-// over 192 bytes), `409 name_taken`, `409 library_read_only`,
+// segment, a control character, a leading dot, over 255 bytes, or a
+// relative path over 960 bytes), `409 name_taken`, `409 library_read_only`,
 // `409 library_unavailable`, `413 body_too_large` (over the configured
 // maximum upload size), `507 storage_full`. `429 rate_limited` is also
 // answered while the configured number of concurrent uploads is in
@@ -23015,7 +24219,8 @@ func (c *ClientWithResponses) AnswerBluetoothPairingWithResponse(ctx context.Con
 // GetSessionCoverWithResponse Read the cover of the song a phone plays
 //
 // Serves the picture named by `bluetoothTrack.coverId` (1.18.0, D-243,
-// FR-AUDIO-023, ADR 0125), as the phone sent it: JPEG or PNG by its
+// FR-AUDIO-023, ADR 0125) or `spotifyTrack.coverId` (2.4.0, D-279,
+// FR-AUDIO-004), as the phone or Spotify sent it: JPEG or PNG by its
 // first bytes, at most 512 KiB. Every picture has its own `coverId`,
 // so its URL never shows another one. The interface requests only IDs
 // it was given. The response carries `X-Content-Type-Options: nosniff`,
@@ -23084,7 +24289,8 @@ func (c *ClientWithResponses) SetMasterVolumeWithResponse(ctx context.Context, s
 // a new random order, whose first item is not the one that last played
 // when two items differ; with shuffle off it takes the original order.
 // A continuation that changes the order advances `queueRevision`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_queue_revision` (`details.currentQueueRevision`): the
 // request carried a `queueRevision` and the queue has changed since
@@ -23102,6 +24308,8 @@ func (c *ClientWithResponses) SetMasterVolumeWithResponse(ctx context.Context, s
 // is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 // the control now (`controls`). `504 phone_no_response`: the phone did
 // not confirm it within 3 seconds.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23127,7 +24335,8 @@ func (c *ClientWithResponses) NextQueueItemWithBodyWithResponse(ctx context.Cont
 // a new random order, whose first item is not the one that last played
 // when two items differ; with shuffle off it takes the original order.
 // A continuation that changes the order advances `queueRevision`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_queue_revision` (`details.currentQueueRevision`): the
 // request carried a `queueRevision` and the queue has changed since
@@ -23145,6 +24354,8 @@ func (c *ClientWithResponses) NextQueueItemWithBodyWithResponse(ctx context.Cont
 // is refused with `400 validation_failed` (`not_allowed`). `409 control_unavailable`: the phone does not take
 // the control now (`controls`). `504 phone_no_response`: the phone did
 // not confirm it within 3 seconds.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23157,10 +24368,14 @@ func (c *ClientWithResponses) NextQueueItemWithResponse(ctx context.Context, ses
 	return ParseNextQueueItemResponse(rsp)
 }
 
-// PausePlaybackWithBodyWithResponse Pause a file or Bluetooth session
+// PausePlaybackWithBodyWithResponse Pause a session
 //
 // Keeps the current item, position and reservations (FR-AUDIO-017).
-// A Spotify session answers `409 wrong_source` (D-050).
+// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+// Spotify took it, and the state follows as a session event.
+// `409 control_unavailable` means that Spotify does not take it now or
+// did not confirm it, also because its service cannot be reached; an
+// unconfirmed control may still take effect.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed the pause; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -23181,10 +24396,14 @@ func (c *ClientWithResponses) PausePlaybackWithBodyWithResponse(ctx context.Cont
 	return ParsePausePlaybackResponse(rsp)
 }
 
-// PausePlaybackWithResponse Pause a file or Bluetooth session
+// PausePlaybackWithResponse Pause a session
 //
 // Keeps the current item, position and reservations (FR-AUDIO-017).
-// A Spotify session answers `409 wrong_source` (D-050).
+// For a Spotify session (2.4.0) the control goes to Spotify; `200` means
+// Spotify took it, and the state follows as a session event.
+// `409 control_unavailable` means that Spotify does not take it now or
+// did not confirm it, also because its service cannot be reached; an
+// unconfirmed control may still take effect.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed the pause; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -23223,8 +24442,8 @@ func (c *ClientWithResponses) PausePlaybackWithResponse(ctx context.Context, ses
 // another item; nothing changed.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed.
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23255,8 +24474,8 @@ func (c *ClientWithResponses) PlayQueueItemWithBodyWithResponse(ctx context.Cont
 // another item; nothing changed.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed.
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23280,7 +24499,8 @@ func (c *ClientWithResponses) PlayQueueItemWithResponse(ctx context.Context, ses
 // paused (FR-AUDIO-017). The queue's order and revision do
 // not change, unless trying later items continues from the first item as
 // in `nextQueueItem`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 // means queue edits interrupted the advance repeatedly: re-read the
@@ -23290,6 +24510,9 @@ func (c *ClientWithResponses) PlayQueueItemWithResponse(ctx context.Context, ses
 // song before. `200` means it was sent: a phone does not report that it
 // started the same song again, so there is no `phone_no_response` here.
 // `409 control_unavailable`: the phone does not take the control now.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event, and Spotify decides between the start of the
+// song and the song before.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23313,7 +24536,8 @@ func (c *ClientWithResponses) PreviousQueueItemWithBodyWithResponse(ctx context.
 // paused (FR-AUDIO-017). The queue's order and revision do
 // not change, unless trying later items continues from the first item as
 // in `nextQueueItem`.
-// `409 library_unavailable`: no item could be checked in time; nothing
+// `409 library_unavailable`: no item could be checked in time, or none
+// opened and a library cannot be read now (2.3.0, D-282); nothing
 // changed.
 // `409 stale_incarnation` whose `currentIncarnation` equals the one sent
 // means queue edits interrupted the advance repeatedly: re-read the
@@ -23323,6 +24547,9 @@ func (c *ClientWithResponses) PreviousQueueItemWithBodyWithResponse(ctx context.
 // song before. `200` means it was sent: a phone does not report that it
 // started the same song again, so there is no `phone_no_response` here.
 // `409 control_unavailable`: the phone does not take the control now.
+// For a Spotify session see `pausePlayback` (2.4.0); the song follows as
+// a session event, and Spotify decides between the start of the
+// song and the song before.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23434,11 +24661,14 @@ func (c *ClientWithResponses) SetRepeatModeWithResponse(ctx context.Context, ses
 	return ParseSetRepeatModeResponse(rsp)
 }
 
-// ResumePlaybackWithBodyWithResponse Resume a paused file or Bluetooth session
+// ResumePlaybackWithBodyWithResponse Resume a paused session
 //
 // Continues at the retained position after current authority and
-// synchronization checks (FR-AUDIO-017). A Spotify session answers
-// `409 wrong_source` (D-050).
+// synchronization checks (FR-AUDIO-017). For a Spotify session
+// see `pausePlayback` (2.4.0).
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); the session stays
+// paused.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed that it plays; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -23459,11 +24689,14 @@ func (c *ClientWithResponses) ResumePlaybackWithBodyWithResponse(ctx context.Con
 	return ParseResumePlaybackResponse(rsp)
 }
 
-// ResumePlaybackWithResponse Resume a paused file or Bluetooth session
+// ResumePlaybackWithResponse Resume a paused session
 //
 // Continues at the retained position after current authority and
-// synchronization checks (FR-AUDIO-017). A Spotify session answers
-// `409 wrong_source` (D-050).
+// synchronization checks (FR-AUDIO-017). For a Spotify session
+// see `pausePlayback` (2.4.0).
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); the session stays
+// paused.
 // For a Bluetooth session (1.18.0, D-243, FR-AUDIO-023) the control goes
 // to the phone. `200` means the phone confirmed that it plays; the session in the
 // answer is as it was read, and the phone's state and song follow as
@@ -23498,8 +24731,8 @@ func (c *ClientWithResponses) ResumePlaybackWithResponse(ctx context.Context, se
 // with the field `positionMs` and the problem `out_of_range`.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed. When the file no longer opens, the session continues
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 // as `resumePlayback` does over such an item.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -23527,8 +24760,8 @@ func (c *ClientWithResponses) SeekPlaybackWithBodyWithResponse(ctx context.Conte
 // with the field `positionMs` and the problem `out_of_range`.
 // Non-file sessions answer `409 wrong_source`; a session that is not
 // active answers `409 session_not_active`.
-// `409 library_unavailable`: the file could not be checked in time;
-// nothing changed. When the file no longer opens, the session continues
+// `409 library_unavailable`: the file could not be checked in time, or
+// its library cannot be read now (2.3.0, D-282); nothing changed. When the file no longer opens, the session continues
 // as `resumePlayback` does over such an item.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
@@ -23617,6 +24850,7 @@ func (c *ClientWithResponses) StopPlaybackWithResponse(ctx context.Context, sess
 // Other errors: `409 session_not_active`, `409 speaker_offline`,
 // `409 no_online_member`, `409 group_empty`, and
 // `503 audio_engine_unavailable`. Nothing changes on any error.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23656,6 +24890,7 @@ func (c *ClientWithResponses) AddPlaybackTargetWithBodyWithResponse(ctx context.
 // Other errors: `409 session_not_active`, `409 speaker_offline`,
 // `409 no_online_member`, `409 group_empty`, and
 // `503 audio_engine_unavailable`. Nothing changes on any error.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23685,6 +24920,7 @@ func (c *ClientWithResponses) AddPlaybackTargetWithResponse(ctx context.Context,
 // session instead), or the place holds the speaker that receives the
 // phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 // `503` when other changes of places keep it from being done now.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23714,6 +24950,7 @@ func (c *ClientWithResponses) RemovePlaybackTargetWithBodyWithResponse(ctx conte
 // session instead), or the place holds the speaker that receives the
 // phone (`sourceSpeakerId`). Other errors: `409 session_not_active`, and
 // `503` when other changes of places keep it from being done now.
+// A Spotify session keeps its speakers: `409 wrong_source` (2.4.0, D-279).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23985,6 +25222,44 @@ func (c *ClientWithResponses) SetRoomSpeakerPositionWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseSetRoomSpeakerPositionResponse(rsp)
+}
+
+// SetRoomSpotifyVisibilityWithBodyWithResponse Show or hide a room in Spotify
+//
+// Decides whether the room appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the room is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+func (c *ClientWithResponses) SetRoomSpotifyVisibilityWithBodyWithResponse(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRoomSpotifyVisibilityResponse, error) {
+	rsp, err := c.SetRoomSpotifyVisibilityWithBody(ctx, roomId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRoomSpotifyVisibilityResponse(rsp)
+}
+
+// SetRoomSpotifyVisibilityWithResponse Show or hide a room in Spotify
+//
+// Decides whether the room appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the room is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /rooms/{roomId}/spotify-visibility (the `SetRoomSpotifyVisibility` operationId).
+func (c *ClientWithResponses) SetRoomSpotifyVisibilityWithResponse(ctx context.Context, roomId RoomId, body SetRoomSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRoomSpotifyVisibilityResponse, error) {
+	rsp, err := c.SetRoomSpotifyVisibility(ctx, roomId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRoomSpotifyVisibilityResponse(rsp)
 }
 
 // ListSpeakerGroupsWithResponse List the speaker groups the caller can see
@@ -24372,6 +25647,121 @@ func (c *ClientWithResponses) SetSpeakerSessionVolumeWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseSetSpeakerSessionVolumeResponse(rsp)
+}
+
+// SetSpeakerSpotifyVisibilityWithBodyWithResponse Show or hide a speaker in Spotify
+//
+// Decides whether the speaker appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the speaker is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+func (c *ClientWithResponses) SetSpeakerSpotifyVisibilityWithBodyWithResponse(ctx context.Context, speakerId SpeakerId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpeakerSpotifyVisibilityResponse, error) {
+	rsp, err := c.SetSpeakerSpotifyVisibilityWithBody(ctx, speakerId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSpeakerSpotifyVisibilityResponse(rsp)
+}
+
+// SetSpeakerSpotifyVisibilityWithResponse Show or hide a speaker in Spotify
+//
+// Decides whether the speaker appears as a device in the Spotify apps
+// on the LAN (2.4.0, D-279, FR-AUDIO-004). It appears only while a key
+// is set and the speaker is free and online. Hiding it while Spotify
+// plays on it ends that session. Repeating the call changes nothing.
+// `404 not_found` also when the server runs without the experiment.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /speakers/{speakerId}/spotify-visibility (the `SetSpeakerSpotifyVisibility` operationId).
+func (c *ClientWithResponses) SetSpeakerSpotifyVisibilityWithResponse(ctx context.Context, speakerId SpeakerId, body SetSpeakerSpotifyVisibilityJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpeakerSpotifyVisibilityResponse, error) {
+	rsp, err := c.SetSpeakerSpotifyVisibility(ctx, speakerId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSpeakerSpotifyVisibilityResponse(rsp)
+}
+
+// GetSpotifySettingsWithResponse Read the state of the Spotify Connect experiment
+//
+// Says whether the server runs with the experiment, whether a key is
+// set, what the receiver software does, and which speakers and rooms
+// are visible (2.4.0, D-279, FR-AUDIO-004). The key itself is never
+// returned. Without the experiment `enabled` is false and the rest is
+// empty; the other operations then answer `404 not_found`.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /spotify (the `GetSpotifySettings` operationId).
+func (c *ClientWithResponses) GetSpotifySettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSpotifySettingsResponse, error) {
+	rsp, err := c.GetSpotifySettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSpotifySettingsResponse(rsp)
+}
+
+// DeleteSpotifyKeyWithResponse Remove the Spotify Soloist API key
+//
+// Removes the key and every stored Spotify sign-in, ends the running
+// Spotify sessions and hides every speaker and room from Spotify
+// (2.4.0, D-279). The visibility choices stay for a later key.
+// Repeating the call changes nothing.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /spotify/key (the `DeleteSpotifyKey` operationId).
+func (c *ClientWithResponses) DeleteSpotifyKeyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteSpotifyKeyResponse, error) {
+	rsp, err := c.DeleteSpotifyKey(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSpotifyKeyResponse(rsp)
+}
+
+// SetSpotifyKeyWithBodyWithResponse Store the Spotify Soloist API key
+//
+// Stores or replaces the key that an administrator created with their
+// own Spotify account (2.4.0, D-279, ADR 0168). With
+// `acceptTerms: true` the administrator accepts Spotify's terms and
+// lets the server download Spotify Soloist from Spotify and renew it.
+// The server cannot tell whether Spotify accepts the key: Soloist
+// reports that only when someone connects.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+func (c *ClientWithResponses) SetSpotifyKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSpotifyKeyResponse, error) {
+	rsp, err := c.SetSpotifyKeyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSpotifyKeyResponse(rsp)
+}
+
+// SetSpotifyKeyWithResponse Store the Spotify Soloist API key
+//
+// Stores or replaces the key that an administrator created with their
+// own Spotify account (2.4.0, D-279, ADR 0168). With
+// `acceptTerms: true` the administrator accepts Spotify's terms and
+// lets the server download Spotify Soloist from Spotify and renew it.
+// The server cannot tell whether Spotify accepts the key: Soloist
+// reports that only when someone connects.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /spotify/key (the `SetSpotifyKey` operationId).
+func (c *ClientWithResponses) SetSpotifyKeyWithResponse(ctx context.Context, body SetSpotifyKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSpotifyKeyResponse, error) {
+	rsp, err := c.SetSpotifyKey(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSpotifyKeyResponse(rsp)
 }
 
 // ListUserGroupsWithResponse List user groups
@@ -28746,6 +30136,60 @@ func ParseSetRoomSpeakerPositionResponse(rsp *http.Response) (*SetRoomSpeakerPos
 	return response, nil
 }
 
+// ParseSetRoomSpotifyVisibilityResponse parses an HTTP response from a SetRoomSpotifyVisibilityWithResponse call
+func ParseSetRoomSpotifyVisibilityResponse(rsp *http.Response) (*SetRoomSpotifyVisibilityResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetRoomSpotifyVisibilityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpotifyVisibility
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListSpeakerGroupsResponse parses an HTTP response from a ListSpeakerGroupsWithResponse call
 func ParseListSpeakerGroupsResponse(rsp *http.Response) (*ListSpeakerGroupsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -29542,6 +30986,237 @@ func ParseSetSpeakerSessionVolumeResponse(rsp *http.Response) (*SetSpeakerSessio
 		}
 		response.JSON504 = &dest
 
+	}
+
+	return response, nil
+}
+
+// ParseSetSpeakerSpotifyVisibilityResponse parses an HTTP response from a SetSpeakerSpotifyVisibilityWithResponse call
+func ParseSetSpeakerSpotifyVisibilityResponse(rsp *http.Response) (*SetSpeakerSpotifyVisibilityResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetSpeakerSpotifyVisibilityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpotifyVisibility
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSpotifySettingsResponse parses an HTTP response from a GetSpotifySettingsWithResponse call
+func ParseGetSpotifySettingsResponse(rsp *http.Response) (*GetSpotifySettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSpotifySettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpotifySettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSpotifyKeyResponse parses an HTTP response from a DeleteSpotifyKeyWithResponse call
+func ParseDeleteSpotifyKeyResponse(rsp *http.Response) (*DeleteSpotifyKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSpotifyKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest externalRef0.ServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers DeleteSpotifyKeyResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSetSpotifyKeyResponse parses an HTTP response from a SetSpotifyKeyWithResponse call
+func ParseSetSpotifyKeyResponse(rsp *http.Response) (*SetSpotifyKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetSpotifyKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SpotifySettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest externalRef0.ServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers SetSpotifyKeyResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
 	}
 
 	return response, nil
@@ -30495,7 +32170,7 @@ type ServerInterface interface {
 	// NextQueueItem Advance a file or Bluetooth session to the next item
 	// (POST /playback/sessions/{sessionId}/next)
 	NextQueueItem(w http.ResponseWriter, r *http.Request, sessionId SessionId)
-	// PausePlayback Pause a file or Bluetooth session
+	// PausePlayback Pause a session
 	// (POST /playback/sessions/{sessionId}/pause)
 	PausePlayback(w http.ResponseWriter, r *http.Request, sessionId SessionId)
 	// PlayQueueItem Play a chosen item of a file session's queue
@@ -30513,7 +32188,7 @@ type ServerInterface interface {
 	// SetRepeatMode Set the repeat mode of a file session
 	// (PUT /playback/sessions/{sessionId}/repeat)
 	SetRepeatMode(w http.ResponseWriter, r *http.Request, sessionId SessionId)
-	// ResumePlayback Resume a paused file or Bluetooth session
+	// ResumePlayback Resume a paused session
 	// (POST /playback/sessions/{sessionId}/resume)
 	ResumePlayback(w http.ResponseWriter, r *http.Request, sessionId SessionId)
 	// SeekPlayback Move a file session to a position in its current file
@@ -30561,6 +32236,9 @@ type ServerInterface interface {
 	// SetRoomSpeakerPosition Set or move a speaker's position on this room's plan
 	// (PUT /rooms/{roomId}/plan/positions/{speakerId})
 	SetRoomSpeakerPosition(w http.ResponseWriter, r *http.Request, roomId RoomId, speakerId SpeakerId)
+	// SetRoomSpotifyVisibility Show or hide a room in Spotify
+	// (PUT /rooms/{roomId}/spotify-visibility)
+	SetRoomSpotifyVisibility(w http.ResponseWriter, r *http.Request, roomId RoomId)
 	// ListSpeakerGroups List the speaker groups the caller can see
 	// (GET /speaker-groups)
 	ListSpeakerGroups(w http.ResponseWriter, r *http.Request)
@@ -30603,6 +32281,18 @@ type ServerInterface interface {
 	// SetSpeakerSessionVolume Set a playing speaker's individual level for its current session
 	// (PUT /speakers/{speakerId}/session-volume)
 	SetSpeakerSessionVolume(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
+	// SetSpeakerSpotifyVisibility Show or hide a speaker in Spotify
+	// (PUT /speakers/{speakerId}/spotify-visibility)
+	SetSpeakerSpotifyVisibility(w http.ResponseWriter, r *http.Request, speakerId SpeakerId)
+	// GetSpotifySettings Read the state of the Spotify Connect experiment
+	// (GET /spotify)
+	GetSpotifySettings(w http.ResponseWriter, r *http.Request)
+	// DeleteSpotifyKey Remove the Spotify Soloist API key
+	// (DELETE /spotify/key)
+	DeleteSpotifyKey(w http.ResponseWriter, r *http.Request)
+	// SetSpotifyKey Store the Spotify Soloist API key
+	// (PUT /spotify/key)
+	SetSpotifyKey(w http.ResponseWriter, r *http.Request)
 	// ListUserGroups List user groups
 	// (GET /user-groups)
 	ListUserGroups(w http.ResponseWriter, r *http.Request)
@@ -32262,6 +33952,32 @@ func (siw *ServerInterfaceWrapper) SetRoomSpeakerPosition(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// SetRoomSpotifyVisibility operation middleware
+func (siw *ServerInterfaceWrapper) SetRoomSpotifyVisibility(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "roomId" -------------
+	var roomId RoomId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "roomId", r.PathValue("roomId"), &roomId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "roomId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRoomSpotifyVisibility(w, r, roomId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSpeakerGroups operation middleware
 func (siw *ServerInterfaceWrapper) ListSpeakerGroups(w http.ResponseWriter, r *http.Request) {
 
@@ -32597,6 +34313,74 @@ func (siw *ServerInterfaceWrapper) SetSpeakerSessionVolume(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetSpeakerSessionVolume(w, r, speakerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSpeakerSpotifyVisibility operation middleware
+func (siw *ServerInterfaceWrapper) SetSpeakerSpotifyVisibility(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "speakerId" -------------
+	var speakerId SpeakerId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "speakerId", r.PathValue("speakerId"), &speakerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "speakerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSpeakerSpotifyVisibility(w, r, speakerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSpotifySettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSpotifySettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSpotifySettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSpotifyKey operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSpotifyKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSpotifyKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSpotifyKey operation middleware
+func (siw *ServerInterfaceWrapper) SetSpotifyKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSpotifyKey(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33166,6 +34950,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rooms/{roomId}/plan", wrapper.PutRoomPlan)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/rooms/{roomId}/plan/positions/{speakerId}", wrapper.ClearRoomSpeakerPosition)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rooms/{roomId}/plan/positions/{speakerId}", wrapper.SetRoomSpeakerPosition)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rooms/{roomId}/spotify-visibility", wrapper.SetRoomSpotifyVisibility)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/speaker-groups", wrapper.ListSpeakerGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/speaker-groups", wrapper.CreateSpeakerGroup)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/speaker-groups/{speakerGroupId}", wrapper.DeleteSpeakerGroup)
@@ -33180,6 +34965,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/speakers/{speakerId}/outputs", wrapper.ListSpeakerOutputs)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/outputs", wrapper.SelectSpeakerOutput)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/session-volume", wrapper.SetSpeakerSessionVolume)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/speakers/{speakerId}/spotify-visibility", wrapper.SetSpeakerSpotifyVisibility)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/spotify", wrapper.GetSpotifySettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/spotify/key", wrapper.DeleteSpotifyKey)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/spotify/key", wrapper.SetSpotifyKey)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/user-groups", wrapper.ListUserGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/user-groups", wrapper.CreateUserGroup)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/user-groups/{userGroupId}", wrapper.DeleteUserGroup)
@@ -39467,6 +41256,93 @@ func (response SetRoomSpeakerPosition409JSONResponse) VisitSetRoomSpeakerPositio
 	return err
 }
 
+type SetRoomSpotifyVisibilityRequestObject struct {
+	RoomId RoomId `json:"roomId"`
+	Body   *SetRoomSpotifyVisibilityJSONRequestBody
+}
+
+type SetRoomSpotifyVisibilityResponseObject interface {
+	VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error
+}
+
+type SetRoomSpotifyVisibility200JSONResponse SpotifyVisibility
+
+func (response SetRoomSpotifyVisibility200JSONResponse) VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomSpotifyVisibility400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetRoomSpotifyVisibility400JSONResponse) VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomSpotifyVisibility401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetRoomSpotifyVisibility401JSONResponse) VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomSpotifyVisibility403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetRoomSpotifyVisibility403JSONResponse) VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomSpotifyVisibility404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetRoomSpotifyVisibility404JSONResponse) VisitSetRoomSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSpeakerGroupsRequestObject struct {
 }
 
@@ -40746,6 +42622,333 @@ func (response SetSpeakerSessionVolume504JSONResponse) VisitSetSpeakerSessionVol
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpeakerSpotifyVisibilityRequestObject struct {
+	SpeakerId SpeakerId `json:"speakerId"`
+	Body      *SetSpeakerSpotifyVisibilityJSONRequestBody
+}
+
+type SetSpeakerSpotifyVisibilityResponseObject interface {
+	VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error
+}
+
+type SetSpeakerSpotifyVisibility200JSONResponse SpotifyVisibility
+
+func (response SetSpeakerSpotifyVisibility200JSONResponse) VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpeakerSpotifyVisibility400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetSpeakerSpotifyVisibility400JSONResponse) VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpeakerSpotifyVisibility401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetSpeakerSpotifyVisibility401JSONResponse) VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpeakerSpotifyVisibility403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetSpeakerSpotifyVisibility403JSONResponse) VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpeakerSpotifyVisibility404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetSpeakerSpotifyVisibility404JSONResponse) VisitSetSpeakerSpotifyVisibilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpotifySettingsRequestObject struct {
+}
+
+type GetSpotifySettingsResponseObject interface {
+	VisitGetSpotifySettingsResponse(w http.ResponseWriter) error
+}
+
+type GetSpotifySettings200JSONResponse SpotifySettings
+
+func (response GetSpotifySettings200JSONResponse) VisitGetSpotifySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpotifySettings401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetSpotifySettings401JSONResponse) VisitGetSpotifySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpotifySettings403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response GetSpotifySettings403JSONResponse) VisitGetSpotifySettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpotifyKeyRequestObject struct {
+}
+
+type DeleteSpotifyKeyResponseObject interface {
+	VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error
+}
+
+type DeleteSpotifyKey204Response struct {
+}
+
+func (response DeleteSpotifyKey204Response) VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSpotifyKey401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response DeleteSpotifyKey401JSONResponse) VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpotifyKey403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response DeleteSpotifyKey403JSONResponse) VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpotifyKey404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response DeleteSpotifyKey404JSONResponse) VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpotifyKey503JSONResponse struct {
+	externalRef0.ServiceUnavailableJSONResponse
+}
+
+func (response DeleteSpotifyKey503JSONResponse) VisitDeleteSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKeyRequestObject struct {
+	Body *SetSpotifyKeyJSONRequestBody
+}
+
+type SetSpotifyKeyResponseObject interface {
+	VisitSetSpotifyKeyResponse(w http.ResponseWriter) error
+}
+
+type SetSpotifyKey200JSONResponse SpotifySettings
+
+func (response SetSpotifyKey200JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKey400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetSpotifyKey400JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKey401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetSpotifyKey401JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKey403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetSpotifyKey403JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKey404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetSpotifyKey404JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSpotifyKey503JSONResponse struct {
+	externalRef0.ServiceUnavailableJSONResponse
+}
+
+func (response SetSpotifyKey503JSONResponse) VisitSetSpotifyKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42165,7 +44368,7 @@ type StrictServerInterface interface {
 	// NextQueueItem Advance a file or Bluetooth session to the next item
 	// (POST /playback/sessions/{sessionId}/next)
 	NextQueueItem(ctx context.Context, request NextQueueItemRequestObject) (NextQueueItemResponseObject, error)
-	// PausePlayback Pause a file or Bluetooth session
+	// PausePlayback Pause a session
 	// (POST /playback/sessions/{sessionId}/pause)
 	PausePlayback(ctx context.Context, request PausePlaybackRequestObject) (PausePlaybackResponseObject, error)
 	// PlayQueueItem Play a chosen item of a file session's queue
@@ -42183,7 +44386,7 @@ type StrictServerInterface interface {
 	// SetRepeatMode Set the repeat mode of a file session
 	// (PUT /playback/sessions/{sessionId}/repeat)
 	SetRepeatMode(ctx context.Context, request SetRepeatModeRequestObject) (SetRepeatModeResponseObject, error)
-	// ResumePlayback Resume a paused file or Bluetooth session
+	// ResumePlayback Resume a paused session
 	// (POST /playback/sessions/{sessionId}/resume)
 	ResumePlayback(ctx context.Context, request ResumePlaybackRequestObject) (ResumePlaybackResponseObject, error)
 	// SeekPlayback Move a file session to a position in its current file
@@ -42231,6 +44434,9 @@ type StrictServerInterface interface {
 	// SetRoomSpeakerPosition Set or move a speaker's position on this room's plan
 	// (PUT /rooms/{roomId}/plan/positions/{speakerId})
 	SetRoomSpeakerPosition(ctx context.Context, request SetRoomSpeakerPositionRequestObject) (SetRoomSpeakerPositionResponseObject, error)
+	// SetRoomSpotifyVisibility Show or hide a room in Spotify
+	// (PUT /rooms/{roomId}/spotify-visibility)
+	SetRoomSpotifyVisibility(ctx context.Context, request SetRoomSpotifyVisibilityRequestObject) (SetRoomSpotifyVisibilityResponseObject, error)
 	// ListSpeakerGroups List the speaker groups the caller can see
 	// (GET /speaker-groups)
 	ListSpeakerGroups(ctx context.Context, request ListSpeakerGroupsRequestObject) (ListSpeakerGroupsResponseObject, error)
@@ -42273,6 +44479,18 @@ type StrictServerInterface interface {
 	// SetSpeakerSessionVolume Set a playing speaker's individual level for its current session
 	// (PUT /speakers/{speakerId}/session-volume)
 	SetSpeakerSessionVolume(ctx context.Context, request SetSpeakerSessionVolumeRequestObject) (SetSpeakerSessionVolumeResponseObject, error)
+	// SetSpeakerSpotifyVisibility Show or hide a speaker in Spotify
+	// (PUT /speakers/{speakerId}/spotify-visibility)
+	SetSpeakerSpotifyVisibility(ctx context.Context, request SetSpeakerSpotifyVisibilityRequestObject) (SetSpeakerSpotifyVisibilityResponseObject, error)
+	// GetSpotifySettings Read the state of the Spotify Connect experiment
+	// (GET /spotify)
+	GetSpotifySettings(ctx context.Context, request GetSpotifySettingsRequestObject) (GetSpotifySettingsResponseObject, error)
+	// DeleteSpotifyKey Remove the Spotify Soloist API key
+	// (DELETE /spotify/key)
+	DeleteSpotifyKey(ctx context.Context, request DeleteSpotifyKeyRequestObject) (DeleteSpotifyKeyResponseObject, error)
+	// SetSpotifyKey Store the Spotify Soloist API key
+	// (PUT /spotify/key)
+	SetSpotifyKey(ctx context.Context, request SetSpotifyKeyRequestObject) (SetSpotifyKeyResponseObject, error)
 	// ListUserGroups List user groups
 	// (GET /user-groups)
 	ListUserGroups(ctx context.Context, request ListUserGroupsRequestObject) (ListUserGroupsResponseObject, error)
@@ -44329,6 +46547,39 @@ func (sh *strictHandler) SetRoomSpeakerPosition(w http.ResponseWriter, r *http.R
 	}
 }
 
+// SetRoomSpotifyVisibility operation middleware
+func (sh *strictHandler) SetRoomSpotifyVisibility(w http.ResponseWriter, r *http.Request, roomId RoomId) {
+	var request SetRoomSpotifyVisibilityRequestObject
+
+	request.RoomId = roomId
+
+	var body SetRoomSpotifyVisibilityJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetRoomSpotifyVisibility(ctx, request.(SetRoomSpotifyVisibilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetRoomSpotifyVisibility")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetRoomSpotifyVisibilityResponseObject); ok {
+		if err := validResponse.VisitSetRoomSpotifyVisibilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListSpeakerGroups operation middleware
 func (sh *strictHandler) ListSpeakerGroups(w http.ResponseWriter, r *http.Request) {
 	var request ListSpeakerGroupsRequestObject
@@ -44716,6 +46967,118 @@ func (sh *strictHandler) SetSpeakerSessionVolume(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetSpeakerSessionVolumeResponseObject); ok {
 		if err := validResponse.VisitSetSpeakerSessionVolumeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSpeakerSpotifyVisibility operation middleware
+func (sh *strictHandler) SetSpeakerSpotifyVisibility(w http.ResponseWriter, r *http.Request, speakerId SpeakerId) {
+	var request SetSpeakerSpotifyVisibilityRequestObject
+
+	request.SpeakerId = speakerId
+
+	var body SetSpeakerSpotifyVisibilityJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSpeakerSpotifyVisibility(ctx, request.(SetSpeakerSpotifyVisibilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSpeakerSpotifyVisibility")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSpeakerSpotifyVisibilityResponseObject); ok {
+		if err := validResponse.VisitSetSpeakerSpotifyVisibilityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSpotifySettings operation middleware
+func (sh *strictHandler) GetSpotifySettings(w http.ResponseWriter, r *http.Request) {
+	var request GetSpotifySettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSpotifySettings(ctx, request.(GetSpotifySettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSpotifySettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSpotifySettingsResponseObject); ok {
+		if err := validResponse.VisitGetSpotifySettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSpotifyKey operation middleware
+func (sh *strictHandler) DeleteSpotifyKey(w http.ResponseWriter, r *http.Request) {
+	var request DeleteSpotifyKeyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteSpotifyKey(ctx, request.(DeleteSpotifyKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSpotifyKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSpotifyKeyResponseObject); ok {
+		if err := validResponse.VisitDeleteSpotifyKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSpotifyKey operation middleware
+func (sh *strictHandler) SetSpotifyKey(w http.ResponseWriter, r *http.Request) {
+	var request SetSpotifyKeyRequestObject
+
+	var body SetSpotifyKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSpotifyKey(ctx, request.(SetSpotifyKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSpotifyKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSpotifyKeyResponseObject); ok {
+		if err := validResponse.VisitSetSpotifyKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

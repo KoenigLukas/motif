@@ -25,10 +25,12 @@ export interface UploadOptions {
   readonly onSessionEnded?: (reason: SessionEndReason) => void;
   /**
    * Renews the session after `access_expired`; pass the App API client's single-flight refresh
-   * (`api.refreshSingleFlight`) so a refresh in flight is joined. Without it, concurrent uploads
-   * still share one refresh among themselves.
+   * (`api.refreshSingleFlight`) so a refresh in flight is joined. It reports the end of the session itself.
+   * Without it, concurrent uploads still share one refresh among themselves.
    */
-  readonly refresh?: () => Promise<boolean>;
+  readonly refresh?: (sentAt: number) => Promise<boolean>;
+  /** Whether the session was renewed since, in any tab (`api.wasRenewedSince`): an `unauthenticated` is then sent once more. */
+  readonly wasRenewedSince?: (sentAt: number) => Promise<boolean>;
   /** Test seam: creates the request object. */
   readonly createRequest?: () => XMLHttpRequest;
   /** Test seam: the fetch used for the session renewal. */
@@ -172,6 +174,7 @@ export async function uploadLibraryFile(
 
   let renewed = false;
   for (;;) {
+    const sentAt = Date.now();
     const outcome = await send(url, file, options);
     if (outcome.kind === 'aborted') {
       return failure(normalizeNetworkError(), true);
@@ -192,14 +195,24 @@ export async function uploadLibraryFile(
       if (error.code === 'access_expired' && !renewed) {
         renewed = true;
         const ok = options.refresh
-          ? await options.refresh().catch(() => false)
+          ? await options.refresh(sentAt).catch(() => false)
           : await renewSession(baseUrl, options.fetch ?? globalThis.fetch.bind(globalThis));
         if (ok) {
           options.onProgress?.(0, file.size);
           continue;
         }
+        // The session may well live on: only the renewal itself knows.
+        if (options.refresh) return failure(normalizeNetworkError());
         options.onSessionEnded?.('refresh_failed');
       } else if (error.code === 'unauthenticated') {
+        const isStale = renewed ? false : await options.wasRenewedSince?.(sentAt).catch(() => null);
+        // Another tab renews for too long: nothing is known of the session.
+        if (isStale === null) return failure(normalizeNetworkError());
+        if (isStale) {
+          renewed = true;
+          options.onProgress?.(0, file.size);
+          continue;
+        }
         options.onSessionEnded?.('unauthenticated');
       } else if (error.code === 'access_expired') {
         options.onSessionEnded?.('refresh_failed');

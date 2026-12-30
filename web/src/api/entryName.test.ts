@@ -8,7 +8,7 @@ import { uploadNameProblem } from './uploadQueue';
 describe('entryNameProblem', () => {
   it('accepts an ordinary name and a name of emoji at the byte limit', () => {
     expect(entryNameProblem('Song.flac')).toBeNull();
-    expect(entryNameProblem('\u{1F3B5}'.repeat(48))).toBeNull(); // 4 bytes each, 192 bytes
+    expect(entryNameProblem(`${'\u{1F3B5}'.repeat(63)}abc`)).toBeNull(); // 4 bytes each, 255 bytes
   });
 
   it('refuses an empty name, separators, a leading dot and too many bytes', () => {
@@ -16,7 +16,7 @@ describe('entryNameProblem', () => {
     expect(entryNameProblem('a/b')).toBe('characters');
     expect(entryNameProblem('a\\b')).toBe('characters');
     expect(entryNameProblem('.hidden')).toBe('characters');
-    expect(entryNameProblem('\u{1F3B5}'.repeat(49))).toBe('tooLong');
+    expect(entryNameProblem('\u{1F3B5}'.repeat(64))).toBe('tooLong');
   });
 
   it.each(['a\u0000b', 'a\u001fb', 'a\u007fb', 'a\u0080b', 'a\u0085b', 'a\u009fb'])(

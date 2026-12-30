@@ -1,0 +1,21 @@
+# Build context of deploy/spotify.Dockerfile is server/. Only the module files,
+# the program motif-spotify, the packages it imports, the PipeWire and
+# WirePlumber configuration and the license texts of a release belong in it, and
+# never a Soloist binary.
+*
+!go.mod
+!go.sum
+!cmd/motif-spotify/
+!internal/atomicfile/
+!internal/clock/
+!internal/contract/
+!internal/library/
+!internal/logging/
+!internal/spotify/
+!internal/spotifyd/
+!internal/supervise/
+!internal/version/
+!deploy/spotify/
+!deploy/speaker-logs/
+!dist/licenses/
+deploy/spotify/**/soloist*

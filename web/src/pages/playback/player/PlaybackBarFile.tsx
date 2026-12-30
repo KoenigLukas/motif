@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { useNavigate } from 'react-router';
-import { callApi, type ApiResult, type PlaybackSession, type RepeatMode } from '../../../api';
+import { callApi, type ApiResult, type PlaybackSession, type RepeatMode, withReceivedAt } from '../../../api';
 import type { Wish, WishAnswer } from '../../../session/playbackWishes';
 import { useSession } from '../../../session/SessionContext';
 import { announce, Message } from '../../../components';
@@ -215,7 +215,8 @@ export function useFileControl(session: PlaybackSession): FileControl {
       );
       if (!result.ok) return result;
       const { incarnation, queueRevision, shuffle: isOn } = result.data;
-      return { ...result, data: { ...target, incarnation, ...(file ? { file: { ...file, queueRevision, shuffle: isOn } } : {}) } };
+      const shuffled = { ...target, incarnation, ...(file ? { file: { ...file, queueRevision, shuffle: isOn } } : {}) };
+      return { ...result, data: withReceivedAt(shuffled, target) };
     };
     const send = (target: PlaybackSession): Promise<ApiResult<PlaybackSession>> =>
       kind === 'shuffle' ? sendShuffle(target) : callApi(() =>

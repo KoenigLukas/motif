@@ -496,6 +496,9 @@ shipped_config() { dpkg-query -W -f '${Conffiles}' motif-node | awk -v file="$CO
 # went_back: the previous version is installed, and its folder is gone.
 went_back() { [ "$(installed_version)" = "installed $PREV_VERSION" ] && [ ! -e $PREVIOUS ]; }
 
+# way_back_ended: go-back has ended, so dpkg is free for the next package.
+way_back_ended() { [[ "$(prop motif-node-go-back.service ActiveState)" =~ ^(inactive|failed)$ ]]; }
+
 # goes_back <broken deb> <what it replaces>: installs a version that does not
 # start and spoils the state; everything returns to what it was.
 goes_back() {
@@ -511,6 +514,7 @@ goes_back() {
 	expect "the upgrade says that $2 comes back" grep -q "^motif-node: version $PREV_VERSION comes back by itself" <<<"$APT_OUT"
 	wait_for 60 went_back || bad "$2 did not come back: $(journalctl -u motif-node-go-back -n 20 --no-pager -o cat | tr '\n' ' ')"
 	wait_for 20 is_active "$UNIT" || bad "$UNIT is not active after going back to $2"
+	wait_for 60 way_back_ended || bad "motif-node-go-back.service still runs after going back to $2"
 	note "$2 back after $(seconds $(($(now_ms) - start))) s"
 	same "running version after going back to $2" "$(running_binary_version)" "$PREV_VERSION"
 	same "checksum of node.key after going back to $2" "$(sum "$KEY")" "$key"

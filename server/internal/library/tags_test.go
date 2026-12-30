@@ -3,10 +3,12 @@ package library
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -170,6 +172,98 @@ func TestReadTags(t *testing.T) {
 	}
 }
 
+// Verifies: FR-APP-016, ADR 0178 (tags that lie behind the probe window)
+func TestTagsBehindTheWindow(t *testing.T) {
+	text := func(id, v string) []byte { return picFrame(4, id, [2]byte{}, tagText2(3, []byte(v))) }
+	picture := picFrame(4, "APIC", [2]byte{}, picAPIC(0, "image/jpeg", 3, []byte{0}, picJPEG(5*ProbeWindow)))
+	ilst := picBox("ilst", tagItem("\xa9nam", 1, "Title"), tagItem("\xa9ART", 1, "Artist"))
+	udta := picBox("udta", picBox("meta", picU32(0), picBox("hdlr", make([]byte, 20)), ilst))
+	sound := picBox("mdat", make([]byte, 3*ProbeWindow))
+	ftyp := picBox("ftyp", []byte("M4A \x00\x00\x00\x00"))
+	both := Tags{"Title", "Artist"}
+	tests := []struct {
+		name  string
+		file  []byte
+		want  Tags
+		reads int
+	}{
+		{"m4a index at the end", cat(ftyp, sound, picBox("moov", picBox("mvhd", make([]byte, 100)), udta)), both, 1},
+		{"m4a index at the end, long table before the tags", cat(ftyp, sound, picBox("moov", picBox("trak", make([]byte, 2*ProbeWindow)), udta)), both, 2},
+		{"m4a index at the front, long table before the tags", cat(ftyp, picBox("moov", picBox("trak", make([]byte, 2*ProbeWindow)), udta), sound), both, 1},
+		{"m4a without an index", cat(ftyp, sound), Tags{}, 0},
+		{"id3 title behind the picture", picID3(4, 0, picture, text("TIT2", "Title"), text("TPE1", "Artist")), both, 1},
+		{"id3 title before the picture, artist behind it", picID3(4, 0, text("TIT2", "Title"), picture, text("TPE1", "Artist")), both, 1},
+		{"id3 frame across the end of the window", picID3(4, 0, text("TIT2", "Title"), text("PRIV", strings.Repeat("x", ProbeWindow-80)), text("TPE1", "Artist"), picture), both, 1},
+		{"id3 pictures without end", picID3(4, 0, picture, picture, picture, picture, picture, text("TIT2", "Title")), Tags{}, maxTagPieces},
+		{"id3 before the picture", picID3(4, 0, text("TIT2", "Title"), text("TPE1", "Artist"), picture), both, 0},
+		{"flac comment behind the picture", picFLAC(picFlacBlock(0, false, make([]byte, 34)), picFlacBlock(6, false, make([]byte, 3*ProbeWindow)), picFlacBlock(4, true, tagVC("TITLE=Title", "ARTIST=Artist"))), both, 1},
+		{"flac comment across the end of the window", picFLAC(picFlacBlock(1, false, make([]byte, ProbeWindow-40)), picFlacBlock(4, true, tagVC("TITLE=Title", "ARTIST=Artist"))), both, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if len(tt.file) <= ProbeWindow {
+				t.Fatalf("the file of %d bytes fits the window", len(tt.file))
+			}
+			p := &tagPieces{window: tt.file[:ProbeWindow], whole: io.NewSectionReader(bytes.NewReader(tt.file), 0, int64(len(tt.file)))}
+			if got := tagsIn(p, p); got != tt.want || p.reads != tt.reads {
+				t.Errorf("tags = %+q after %d reads, want %+q after %d", got, p.reads, tt.want, tt.reads)
+			}
+			path := filepath.Join(t.TempDir(), "song")
+			if err := os.WriteFile(path, tt.file, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			f, err := os.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			if got := ProbeOpened(f).Tags; got != tt.want {
+				t.Errorf("ProbeOpened(...).Tags = %+q, want %+q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Verifies: FR-APP-016, ADR 0178 (a failing read behind the window)
+func TestTagsWhenTheRestCannotBeRead(t *testing.T) {
+	file := picID3(4, 0, picFrame(4, "TIT2", [2]byte{}, tagText2(3, []byte("Title"))),
+		picFrame(4, "APIC", [2]byte{}, picAPIC(0, "image/jpeg", 3, []byte{0}, picJPEG(2*ProbeWindow))))
+	for _, tt := range []struct {
+		name string
+		err  error
+		want error // of the probe
+	}{
+		{"the share failed", syscall.EIO, syscall.EIO},
+		{"one bad place", syscall.EINVAL, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			whole := io.NewSectionReader(errReader{err: tt.err}, 0, int64(len(file)))
+			res := probeWindow(bytes.NewReader(file), whole, nil)
+			if !errors.Is(res.Err, tt.want) {
+				t.Fatalf("Err = %v, want %v", res.Err, tt.want)
+			}
+			if tt.want == nil && (res.Tags != Tags{Title: "Title"} || res.Verdict != ProbeSupported) {
+				t.Errorf("result = %+v, want the song with the title read", res)
+			}
+		})
+	}
+}
+
+// FuzzTagsBehindTheWindow: no panic, at most maxTagPieces reads.
+func FuzzTagsBehindTheWindow(f *testing.F) {
+	f.Add(picM4AWith(picBox("udta", picBox("meta", picU32(0), picBox("ilst", tagItem("\xa9nam", 1, "n"))))), uint16(20))
+	f.Add(picID3(4, 0, picFrame(4, "TIT2", [2]byte{}, tagText2(3, []byte("t")))), uint16(12))
+	f.Add(picFLAC(picFlacBlock(4, true, tagVC("TITLE=a", "ARTIST=b"))), uint16(9))
+	f.Fuzz(func(t *testing.T, b []byte, cut uint16) {
+		p := &tagPieces{window: b[:min(int(cut), len(b))], whole: io.NewSectionReader(bytes.NewReader(b), 0, int64(len(b)))}
+		tagsIn(p, p)
+		p.release()
+		if p.reads > maxTagPieces || p.err != nil {
+			t.Fatalf("%d reads, error %v", p.reads, p.err)
+		}
+	})
+}
+
 // boundReader fails the test on a read outside [0, size).
 type boundReader struct {
 	t    *testing.T
@@ -194,7 +288,7 @@ func FuzzReadTags(f *testing.F) {
 	f.Add(picM4AWith(picBox("udta", picBox("meta", picU32(0), picBox("ilst", tagItem("\xa9nam", 1, "n"))))))
 	f.Fuzz(func(t *testing.T, b []byte) {
 		c := &countingReader{r: boundReader{t: t, r: bytes.NewReader(b), size: int64(len(b))}}
-		got := tagsIn(c, b)
+		got := tagsIn(c, &tagPieces{window: b})
 		if c.n > maxTagScanBytes {
 			t.Fatalf("read %d bytes, over maxTagScanBytes", c.n)
 		}

@@ -25,6 +25,7 @@ import (
 // node hands it over (uploadBluetoothCover) and everyone with Use on the
 // session's origin reads it (getSessionCover). One picture per session, in
 // memory, never decoded. Neither the picture nor its size is logged (D-243).
+// The cover of a Spotify session stays in the Spotify service (spotifyCover).
 
 func init() {
 	implement(operations.Client, clientImplemented, []string{coverUploadOperation})
@@ -140,10 +141,11 @@ func (s *clientServer) storeCover(ctx context.Context, p clientapi.UploadBluetoo
 	return nil
 }
 
-// GetSessionCover serves the cover named by bluetoothTrack.coverId
-// (getSessionCover; FR-AUDIO-023, FR-PLAY-007). A session that is not live, a
-// caller without Use on its origin, a phone that is not connected and a
-// coverId that is not the current one are all 404 not_found.
+// GetSessionCover serves the cover named by bluetoothTrack.coverId or
+// spotifyTrack.coverId (getSessionCover; FR-AUDIO-023, FR-AUDIO-004,
+// FR-PLAY-007). A session that is not live, a caller without Use on its
+// origin, a phone that is not connected, a coverId that is not the current one
+// and a picture the Spotify service does not give are all 404 not_found.
 func (s *appServer) GetSessionCover(ctx context.Context, req appapi.GetSessionCoverRequestObject) (appapi.GetSessionCoverResponseObject, error) {
 	c, ok := CallerFrom(ctx)
 	if !ok || s.queries == nil {
@@ -163,13 +165,27 @@ func (s *appServer) GetSessionCover(ctx context.Context, req appapi.GetSessionCo
 	if err != nil {
 		return s.storeFailure(ctx, opSessionCover, err), nil
 	}
-	cover, found := s.sessions.Cover(req.SessionId)
-	if !use || !found || cover.ID != req.CoverId || !playback.LiveLifecycle(p.Lifecycle) || !phoneConnected(p) {
+	if !use || !playback.LiveLifecycle(p.Lifecycle) {
 		return errNotFound, nil
 	}
-	etag := `"` + cover.ID.String() + `"`
+	fromSpotify := p.Source == string(appapi.SourceKindSpotify)
+	cover, found := s.sessions.Cover(req.SessionId)
+	if fromSpotify {
+		found = s.spotifyCoverCurrent(req.SessionId, req.CoverId)
+	} else {
+		found = found && cover.ID == req.CoverId && phoneConnected(p)
+	}
+	if !found {
+		return errNotFound, nil
+	}
+	etag := `"` + req.CoverId.String() + `"`
 	if inm := requestInfoFrom(ctx).ifNoneMatch; inm != "" && etagMatches(inm, etag) {
 		return coverNotModified{etag: etag}, nil
+	}
+	if fromSpotify {
+		if cover, found = s.spotifyCover(ctx, req.SessionId, req.CoverId); !found {
+			return errNotFound, nil
+		}
 	}
 	ct := "image/jpeg"
 	if cover.Media == library.MediaPNG {

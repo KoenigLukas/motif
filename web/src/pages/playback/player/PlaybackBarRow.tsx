@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../../api';
-import { sessionCoverUrl } from '../../../components';
+import { sessionCoverUrl, SpotifyMark } from '../../../components';
 import { AlertErrorIcon, ClockIcon, PauseIcon } from '../../../icons';
 import { OriginSymbol } from '../OriginSymbol';
 import { sessionWave } from '../playbackPresentation';
@@ -38,6 +38,7 @@ function Entry({
       type="button"
       className={styles.entry}
       aria-current={isChosen || undefined}
+      data-spotify={session.source.kind === 'spotify' || undefined}
       onClick={onChoose}
       {...litProps(light)}
     >
@@ -61,6 +62,7 @@ function Entry({
         </span>
         <span className={styles.entrySong}>{sounds ? words.title : words.state}</span>
       </span>
+      <SpotifyMark session={session} link={false} className={styles.entryMark} />
     </button>
   );
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
+	"github.com/KoenigLukas/motif/server/internal/library"
 )
 
 type orderedFolderJSON struct {
@@ -43,6 +44,29 @@ func decodeOrdered(t *testing.T, resp interface {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// Verifies: FR-AUDIO-013, FR-AUDIO-020, ADR 0180 (a path of 960 bytes is
+// listed, ordered and kept in the database; a longer one is left out)
+func TestLongestLibraryPathWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	f := newUploadFixture(t)
+	folder := strings.Join([]string{strings.Repeat("k", 230), strings.Repeat("w", 230), strings.Repeat("x", 230), strings.Repeat("s", 230)}, "/")
+	first, last := strings.Repeat("1", 32)+".wav", strings.Repeat("2", 32)+".wav"
+	if n := len(folder) + 1 + len(first); n != library.MaxRelLen {
+		t.Fatalf("the path has %d bytes", n)
+	}
+	for _, name := range []string{first, last, "x" + first} {
+		write(t, filepath.Join(f.root, folder, name), minimalWAV())
+	}
+	id := func(name string) string { return itemIDOf(folder + "/" + name) }
+	if got := f.browse(f.lib.ID, itemIDOf(folder), f.cara).names(); !slices.Equal(got, []string{first, last}) {
+		t.Fatalf("listing = %v, want the two names that fit", got)
+	}
+	f.putOrder(itemIDOf(folder), []string{id(last), id(first)}, f.dora)
+	if got := f.browse(f.lib.ID, itemIDOf(folder), f.cara).names(); !slices.Equal(got, []string{last, first}) {
+		t.Errorf("listing after the order = %v", got)
+	}
 }
 
 func (f *uploadFixture) orderURL() string { return "/libraries/" + f.lib.ID + "/order" }

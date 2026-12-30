@@ -73,7 +73,7 @@ export const errors = translation<typeof en>()({
   'errors.stale_queue_revision.recovery': 'Die Seite lädt neu; versuche es noch einmal.',
   'errors.wrong_source.message': 'Dieses Bedienelement gilt nicht für diese Art der Wiedergabe.',
   'errors.seek_unavailable.message': 'In diesem Song kann nicht gesprungen werden, weil seine Länge nicht bekannt ist.',
-  'errors.control_unavailable.message': 'Das Handy nimmt diesen Befehl gerade nicht an.',
+  'errors.control_unavailable.message': 'Das Handy oder Spotify nimmt diesen Befehl gerade nicht an.',
   'errors.control_unavailable.recovery': 'Öffne die Musik-App auf dem Handy und versuche es noch einmal.',
   'errors.stale_track.message': 'Der Titel hat schon gewechselt.',
   'errors.pairing_attempt_expired.message':
@@ -121,6 +121,8 @@ export const errors = translation<typeof en>()({
   'errors.database_unavailable.recovery': 'Warte; die Seite versucht es von selbst noch einmal.',
   'errors.audio_engine_unavailable.message': 'Die Audio-Engine ist noch nicht bereit.',
   'errors.audio_engine_unavailable.recovery': 'Warte einen Moment und versuche es dann noch einmal.',
+  'errors.spotify_unavailable.message': 'Der Spotify-Dienst ist noch nicht bereit.',
+  'errors.spotify_unavailable.recovery': 'Warte einen Moment und versuche es dann noch einmal.',
   'errors.node_timeout.message': 'Ein Lautsprecher hat nicht rechtzeitig geantwortet.',
   'errors.node_timeout.recovery': 'Prüfe, ob er online ist, und versuche es noch einmal.',
   'errors.phone_no_response.message': 'Das Handy hat nicht rechtzeitig reagiert.',

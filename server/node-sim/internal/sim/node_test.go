@@ -239,6 +239,10 @@ func (f *fakeServer) UploadNodeLogs(w http.ResponseWriter, r *http.Request) {
 	reply(w, status, map[string]any{"error": map[string]any{"code": code, "message": "x"}})
 }
 
+// testWait is how long a test waits for something that happens in milliseconds.
+// It is long for a host that is many times too slow (BUG-081, BUG-083).
+const testWait = 30 * time.Second
+
 func newTestManager(t *testing.T, f *fakeServer, pin string) *Manager {
 	t.Helper()
 	return newTestManagerUnit(t, f, pin, 200*time.Millisecond)
@@ -258,7 +262,7 @@ func newTestManagerUnit(t *testing.T, f *fakeServer, pin string, unit time.Durat
 
 func waitFor(t *testing.T, n *Node, state string) simclient.State {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testWait)
 	for time.Now().Before(deadline) {
 		if ok, err := n.Reached(state); err != nil {
 			t.Fatal(err)
@@ -330,7 +334,7 @@ func TestRegistrationPairingAndHeartbeats(t *testing.T) {
 
 func waitHeartbeats(t *testing.T, n *Node, want int) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(testWait)
 	for time.Now().Before(deadline) {
 		if n.State().HeartbeatsSent >= want {
 			return

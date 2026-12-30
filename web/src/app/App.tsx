@@ -40,12 +40,13 @@ import {
   AdminPendingSpeakersPage,
   PlaybackPage,
 } from '../pages';
+import { AdminSpotifyPage } from '../pages/admin';
 import vhStyles from '../components/visuallyHidden.module.css';
 import { forgetLibraryPlace } from '../pages/libraries/play';
 import { LibrariesListPage, LibraryFilesPage } from '../pages/library-files';
 import { playingAddress } from '../pages/playback/player/ChosenPlayback';
 import { useSeesLibrary } from '../pages/playback/player/SeesLibrary';
-import { AppShell } from '../shell';
+import { AppShell, UprightNote } from '../shell';
 import { forgetPlaybackChoice } from '../pages/playback/player/PlaybackBarChoice';
 import { isInSpeakersSplit } from '../pages/speakers/speakersSplitAddress';
 import { HouseholdProvider } from '../theme';
@@ -130,6 +131,10 @@ function adminScreenTitleId(pathname: string): MessageId {
   }
   if (pathname === '/admin/libraries') {
     return 'shell.title.libraries';
+  }
+  // The page sets its own title: whether it exists is only known once the server has said so.
+  if (pathname === '/admin/spotify') {
+    return 'shell.title.administration';
   }
   return 'errors.unknownRoute.heading';
 }
@@ -469,6 +474,7 @@ function AppContent() {
             element={<AdminOnly><AdminUserGroupDetailPage /></AdminOnly>}
           />
           <Route path="/admin/libraries" element={<AdminOnly><AdminLibrariesPage /></AdminOnly>} />
+          <Route path="/admin/spotify" element={<AdminOnly><AdminSpotifyPage /></AdminOnly>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppShell>
@@ -496,6 +502,7 @@ export function MotifApp({ apiClient, apiClientOptions, readinessPollMs }: Motif
           </SessionProvider>
         </LinkTokenProvider>
       </ToastProvider>
+      <UprightNote />
     </RacRouterBridge>
   );
 }

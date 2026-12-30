@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { PendingSpeakerList, PlaybackSessionList } from '../api';
+import { hasEarlyAnswer, takeEarlyItems, type PendingSpeakerList, type PlaybackSessionList } from '../api';
 import { NO_GETME_ROUTES } from './sessionPaths';
 import type { ShellListRead } from './useShellListRead';
 import {
@@ -7,10 +7,29 @@ import {
   clearPendingCount,
   clearPollTimer,
   endEpoch,
+  setUser,
   type SessionCore,
 } from './useSessionStore';
 
 const DEFAULT_READINESS_BACKOFF_MS: readonly number[] = [2000, 4000, 6000, 8000];
+
+/** The first page waits so long for lists that are already on their way. */
+const EARLY_LISTS_MS = 150;
+
+/**
+ * Keeps the lists of the first page that were asked for early (ADR 0171), as if the page had been open before: it
+ * shows them at once and reads them anew. An answer from before the stream opened may have missed a change.
+ */
+async function holdEarlyLists(core: SessionCore, isInTime: () => boolean): Promise<void> {
+  const held = core.heldRef.current;
+  const lists = [['/rooms', 'rooms'], ['/speaker-groups', 'speakerGroups'], ['/speakers', 'speakers'], ['/libraries', 'libraries']] as const;
+  await Promise.all(
+    lists.map(async ([path, name]) => {
+      const items = await takeEarlyItems<object>(path);
+      if (items && isInTime()) held.list(name).put(items);
+    }),
+  );
+}
 
 /**
  * Once the server is ready: getMe (skipped on the account entry routes), then the shell's
@@ -21,7 +40,7 @@ function useLoadSessionAfterReady(
   fetchSessions: ShellListRead<PlaybackSessionList>,
   fetchPending: ShellListRead<PendingSpeakerList>,
 ) {
-  const { meAbortRef, hadSessionRef, meRef, bootPhaseRef } = core;
+  const { meAbortRef, hadSessionRef, bootPhaseRef } = core;
   return useCallback(async () => {
     const client = core.apiRef.current;
     if (!client) {
@@ -56,18 +75,28 @@ function useLoadSessionAfterReady(
     if (meRes.ok) {
       clearPollTimer(core);
       hadSessionRef.current = true;
+      // Lists that are nearly here: the page is then drawn once, with its content.
+      const isEarly = hasEarlyAnswer('/playback/sessions');
+      if (isEarly) {
+        let isWaiting = true;
+        await Promise.race([
+          Promise.all([fetchSessions(epoch), holdEarlyLists(core, () => isWaiting)]),
+          new Promise((resolve) => window.setTimeout(resolve, EARLY_LISTS_MS)),
+        ]);
+        isWaiting = false;
+        if (core.bootEpochRef.current !== epoch) return;
+      }
       core.setBootError(null);
       core.setSignInNotice(null);
       core.setSuppressNextOnUnauth(false);
-      meRef.current = meRes.data;
-      core.setMe(meRes.data);
+      setUser(core, meRes.data);
       // Set at once: the shell's live views read before the provider's effects run.
       bootPhaseRef.current = 'authenticated';
       core.setBootPhase('authenticated');
       // LU-1: the stream opens once the shell knows who is signed in (boot, or the gate cleared).
       core.liveRef.current?.start();
 
-      const tasks: Promise<unknown>[] = [fetchSessions(epoch)];
+      const tasks: Promise<unknown>[] = [fetchSessions(epoch, isEarly)];
       if (meRes.data.isAdmin) {
         tasks.push(fetchPending(epoch));
       } else {
@@ -92,7 +121,7 @@ function useLoadSessionAfterReady(
     clearAllSessionData(core);
     core.setBootError(meRes.error);
     core.setBootPhase('boot_error');
-  }, [core, fetchPending, fetchSessions, meAbortRef, hadSessionRef, meRef, bootPhaseRef]);
+  }, [core, fetchPending, fetchSessions, meAbortRef, hadSessionRef, bootPhaseRef]);
 }
 
 /**

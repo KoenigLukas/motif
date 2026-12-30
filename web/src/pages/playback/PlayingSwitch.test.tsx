@@ -112,6 +112,23 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
     await waitFor(() => expect(toastsOf('Patio')).toEqual([expect.stringMatching(/7/)]), WAIT);
   });
 
+  // Verifies: FR-APP-006, FR-APP-016
+  it('shows no kept queue of the playback one comes back to once the server refuses to give it', async () => {
+    const user = setupUser();
+    renderMotifApp('/playback', { scenario: 'queue' });
+    await turnTo(user, 'Patio');
+    await within(main()).findAllByRole('row', undefined, WAIT);
+    await turnTo(user, 'Kitchen');
+    server.use(
+      http.get(`*/playback/sessions/${PATIO}/queue`, () =>
+        HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 }),
+      ),
+    );
+    await turnTo(user, 'Patio');
+    expect(await within(main()).findByRole('button', { name: 'Retry' }, WAIT)).toBeInTheDocument();
+    expect(within(main()).queryByRole('row')).toBeNull();
+  });
+
   // Verifies: FR-PLAY-010, FR-APP-006
   it('names a speaker that did not confirm a stop after the user has turned to another playback', async () => {
     const user = setupUser();

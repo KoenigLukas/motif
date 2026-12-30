@@ -267,7 +267,7 @@ func (n *Node) poke() {
 func (n *Node) run(ctx context.Context) {
 	for {
 		// Fixed cadence (NFR-DISC-005): the next call starts one period after
-		// this one started, however long it took (a hung call ends at one period).
+		// this one started, however long it took (a hung heartbeat ends at one period).
 		start := time.Now()
 		n.step(ctx)
 		n.mu.Lock()
@@ -315,8 +315,8 @@ func (n *Node) snapshot() (snap, bool) {
 
 // step does one period's work: register, request a pairing code, run the
 // pairing exchange, or send a heartbeat (FR-DISC-001, FR-DISC-002,
-// IR-DISC-001, NFR-DISC-001, NFR-DISC-005). Each call ends within one period
-// (the call context); any failure is recorded and retried at the next period.
+// IR-DISC-001, NFR-DISC-001, NFR-DISC-005). Each call is bounded (call, callF);
+// any failure is recorded and retried at the next period.
 func (n *Node) step(ctx context.Context) {
 	s, ok := n.snapshot()
 	if !ok {
@@ -352,14 +352,21 @@ func (n *Node) step(ctx context.Context) {
 	}
 }
 
-// call runs fn under a context bounded by one period and journals it.
+// call runs fn, a call on the way to the first heartbeat, and journals it. It
+// is bounded by one period, but never by less than callTimeout allows.
 func (n *Node) call(ctx context.Context, s snap, op string, fn func(context.Context) (int, error)) (int, error) {
-	return n.callF(ctx, s, op, "", fn)
+	return n.callWithin(ctx, callTimeout(s.period), s, op, "", fn)
 }
 
-// callF is call with the kind of the fault rule applied, for the journal.
+// callF is call for an adopted node, bounded by exactly one period, so that a
+// hung call never delays the next heartbeat (NFR-DISC-005); fault is the kind
+// of the fault rule applied, for the journal.
 func (n *Node) callF(ctx context.Context, s snap, op, fault string, fn func(context.Context) (int, error)) (int, error) {
-	cctx, cancel := context.WithTimeout(ctx, s.period)
+	return n.callWithin(ctx, s.period, s, op, fault, fn)
+}
+
+func (n *Node) callWithin(ctx context.Context, limit time.Duration, s snap, op, fault string, fn func(context.Context) (int, error)) (int, error) {
+	cctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	status, err := fn(cctx)
 	n.record(s.epoch, op, fault, status, err)

@@ -104,11 +104,31 @@ type DeleteQueueItemsAfterParams struct {
 }
 
 // Removes the pending items of a session's queue (positions after the given
-// one), the first half of a reorder or a removal; the caller writes the new
-// pending items back in the same transaction (editQueue, FR-AUDIO-014). With
-// position -1 the whole queue goes (the new order of a lap, FR-AUDIO-017).
+// one). With position -1 the whole queue goes (the new order of a lap,
+// FR-AUDIO-017); the caller writes the new items in the same transaction.
 func (q *Queries) DeleteQueueItemsAfter(ctx context.Context, arg DeleteQueueItemsAfterParams) error {
 	_, err := q.db.Exec(ctx, deleteQueueItemsAfter, arg.SessionID, arg.Position)
+	return err
+}
+
+const deleteQueueItemsBetween = `-- name: DeleteQueueItemsBetween :exec
+DELETE FROM queue_items
+WHERE session_id = $1
+  AND position BETWEEN $2::integer AND $3::integer
+`
+
+type DeleteQueueItemsBetweenParams struct {
+	SessionID pgtype.UUID
+	First     int32
+	Last      int32
+}
+
+// Removes the items at the positions first to last of a session's queue, the
+// first half of a move, a removal or a new order of the pending items; the
+// caller writes the changed items back in the same transaction (editQueue,
+// FR-AUDIO-014).
+func (q *Queries) DeleteQueueItemsBetween(ctx context.Context, arg DeleteQueueItemsBetweenParams) error {
+	_, err := q.db.Exec(ctx, deleteQueueItemsBetween, arg.SessionID, arg.First, arg.Last)
 	return err
 }
 

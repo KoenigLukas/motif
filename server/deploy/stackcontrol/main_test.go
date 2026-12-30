@@ -109,3 +109,24 @@ func TestEndpoints(t *testing.T) {
 		t.Errorf("engine calls = %s", got)
 	}
 }
+
+// Verifies: FR-AUDIO-004 (the browser tests reach the phones of the fake Spotify service here, with the
+// name of the device as it was sent)
+func TestSpotifyPassedOn(t *testing.T) {
+	var got string
+	phones := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Method + " " + r.URL.EscapedPath()
+		reply(w, http.StatusOK, nil)
+	}))
+	defer phones.Close()
+	h, err := withSpotify(newHandler(newFake(), time.Millisecond, time.Second), phones.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := do(t, h, "POST", "/spotify/devices/Lounge%20%2F%20east/play"); code != http.StatusOK || got != "POST /devices/Lounge%20%2F%20east/play" {
+		t.Errorf("answer %d, passed on as %q", code, got)
+	}
+	if code, body := do(t, h, "GET", "/health"); code != http.StatusOK || body["ok"] != true {
+		t.Errorf("health = %d %v", code, body)
+	}
+}

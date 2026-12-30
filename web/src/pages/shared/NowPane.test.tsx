@@ -7,9 +7,11 @@ import { MOCK_IDS, type MockScenarioName } from '../../mock/scenarios';
 import { useSession } from '../../session/SessionContext';
 import { mockServerLifecycle, renderPage, WAIT } from '../../test/mockApp';
 import { PlaybackChoiceProvider, useSwitchPlayback } from '../playback/player/ChosenPlayback';
+import { createStreamEmitter } from './liveStreamTesting';
 import { NOW_PANE_QUERY, NowPane } from './NowPane';
 
-const { server, controls } = mockServerLifecycle('queue');
+const { server, store, controls } = mockServerLifecycle('queue');
+const live = createStreamEmitter(store);
 const PATIO = MOCK_IDS.patioFileSession;
 const PLAY = `*/playback/sessions/${PATIO}/play-item`;
 
@@ -38,12 +40,13 @@ function Switches() {
 
 /** A page with the pane beside it, below the choice the shell holds. */
 function Page() {
-  const { me, sessions, isSessionsLoading } = useSession();
+  const { me, sessions, isSessionsLoading, refreshSessions } = useSession();
   const [open, setOpen] = useState(true);
   return (
     <PlaybackChoiceProvider sessions={sessions} userId={me?.id}>
       <p>{isSessionsLoading ? 'reading' : `${sessions.length} playbacks`}</p>
       <Switches />
+      <button type="button" onClick={() => void refreshSessions()}>Read playbacks</button>
       <button type="button" onClick={() => setOpen(false)}>Leave</button>
       {open ? <NowPane /> : null}
     </PlaybackChoiceProvider>
@@ -101,6 +104,43 @@ describe('NowPane', { timeout: 20_000 }, () => {
     await userEvent.click(within(patio).getByRole('row', { name: /^Highway Song/ }));
     await waitFor(() => expect(current(patio)).toHaveAccessibleName(/^Now, Highway Song/), WAIT);
     expect(sent('playQueueItem')).toBe(1);
+  });
+
+  // Verifies: FR-APP-016, FR-APP-006
+  it('follows the song that plays without reading the queue again', async () => {
+    const patio = await openPatio();
+    // The live connection has the queue read once more when it opens.
+    await live.whenOpen();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    const reads = sent('getQueue');
+    const before = current(patio).dataset.key;
+    controls.advanceQueue(PATIO);
+    fireEvent.click(screen.getByRole('button', { name: 'Read playbacks' }));
+    await waitFor(() => expect(current(patio).dataset.key).toBe(String(Number(before) + 1)), WAIT);
+    expect(sent('getQueue')).toBe(reads);
+  });
+
+  // Verifies: FR-APP-016, FR-APP-006
+  it('shows the queue it kept while the server is away, and none once the server refuses it', async () => {
+    await openPatio();
+    let reads = 0;
+    const comeBack = async (answer: () => Response) => {
+      await userEvent.click(screen.getByRole('button', { name: 'To Kitchen' }));
+      await pane('Kitchen');
+      reads = 0;
+      server.use(http.get(`*/playback/sessions/${PATIO}/queue`, () => {
+        reads += 1;
+        return answer();
+      }));
+      await userEvent.click(screen.getByRole('button', { name: 'To Patio' }));
+      const patio = await pane('Patio');
+      await waitFor(() => expect(reads).toBeGreaterThan(0), WAIT);
+      return patio;
+    };
+    expect(await rows(await comeBack(() => HttpResponse.error()))).not.toHaveLength(0);
+    const refused = await comeBack(() => HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 }));
+    expect(await within(refused).findByRole('button', { name: 'Retry' }, WAIT)).toBeInTheDocument();
+    expect(within(refused).queryByRole('row')).toBeNull();
   });
 
   // Verifies: FR-APP-016

@@ -125,6 +125,9 @@ func TestMediaPathStages(t *testing.T) {
 				}
 				inTest.Store(true)
 				if tc.listed {
+					// One answer can be the version read beside the status, which
+					// does not count; the second is the watch's own.
+					<-polled
 					<-polled
 				}
 			}

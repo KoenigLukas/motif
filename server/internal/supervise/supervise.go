@@ -1,7 +1,8 @@
 // Package supervise keeps background goroutines alive: a panic in one is
 // logged with its stack and, instead of ending the process and with it every
 // playback session, a long-running loop runs again after a backoff (Loop)
-// and one-shot work fails with an error its caller handles (Recover).
+// and one-shot work fails with an error its caller handles (Recover, and Each
+// for many parts at once).
 package supervise
 
 import (
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/KoenigLukas/motif/server/internal/clock"
@@ -101,4 +103,41 @@ func runOnce(fn func()) (v any, stack []byte, panicked bool) {
 	}()
 	fn()
 	return nil, nil, false
+}
+
+// Each runs fn for every index from 0 to n-1, started in this order, on up to
+// workers goroutines, and waits for them. After the first error no further
+// index is started; that error is returned. A panic in fn becomes an error as
+// in Recover.
+func Each(log *slog.Logger, name string, n, workers int, fn func(i int) error) error {
+	var (
+		wg    sync.WaitGroup
+		mu    sync.Mutex
+		next  int
+		first error
+	)
+	take := func() (int, bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		if first != nil || next >= n {
+			return 0, false
+		}
+		next++
+		return next - 1, true
+	}
+	for range min(workers, n) {
+		wg.Go(func() {
+			for i, ok := take(); ok; i, ok = take() {
+				if err := Recover(log, name, func() error { return fn(i) }); err != nil {
+					mu.Lock()
+					if first == nil {
+						first = err
+					}
+					mu.Unlock()
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return first
 }

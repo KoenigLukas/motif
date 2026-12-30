@@ -15,7 +15,7 @@
 #
 # It runs on the host and not in the toolchain container, because only the host
 # is signed in to the registry (docker login). Docker must run the other
-# architecture too, for the packages of the audio image: Docker Desktop and a
+# architecture too, for the packages of the audio and Spotify images: Docker Desktop and a
 # builder of the driver docker-container (BUILDX_BUILDER) do; elsewhere on Linux
 # install the package qemu-user-static.
 set -eu
@@ -36,7 +36,7 @@ cd "$(dirname "$0")/../.."
 # The release commit holds the digests of these images, so they cannot name it;
 # they name its tag.
 revision=v$version
-for name in server audio; do
+for name in server audio spotify; do
 	# A published version never changes (ADR 0020).
 	if docker buildx imagetools inspect "$registry/motif-$name:$version" >/dev/null 2>&1; then
 		die "$registry/motif-$name:$version exists already. Use a new version."
@@ -49,9 +49,9 @@ metadata=$(mktemp)
 images=$(mktemp)
 trap 'rm -f "$metadata" "$images"' EXIT
 printf '# The images of motif %s, written by tools/publish-images/run.sh. Do not edit.\nversion=%s\n' "$version" "$version" >"$images"
-for name in server audio; do
-	file=deploy/audio.Dockerfile
-	[ "$name" = audio ] || file=deploy/Dockerfile
+for name in server audio spotify; do
+	file=deploy/$name.Dockerfile
+	[ "$name" != server ] || file=deploy/Dockerfile
 	docker buildx build --platform linux/amd64,linux/arm64 -f "$file" \
 		--build-arg VERSION="$version" --build-arg REVISION="$revision" --build-arg DIRTY=false \
 		--build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \

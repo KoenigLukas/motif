@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"sync"
 )
 
 // ProbeVerdict is the outcome of the input-profile probe (FR-AUDIO-011).
@@ -45,12 +47,11 @@ type ProbeResult struct {
 	Detail string
 	// Err is set only when reading the file failed (Verdict is then ProbeCorrupt).
 	Err error
-	// Tags are the title and artist found in the window, whatever the
-	// verdict (ADR 0096).
+	// Tags are the title and artist found, whatever the verdict (ADR 0096).
 	Tags Tags
 }
 
-// ProbeWindow is the most a probe reads from a file.
+// ProbeWindow is how much of a file's start a probe reads.
 const ProbeWindow = 64 * 1024
 
 var (
@@ -62,13 +63,47 @@ var (
 // file is in the FR-AUDIO-011 input profile, and reads the title and artist
 // tags in the same bytes (ADR 0096). The file name is never used.
 func Probe(r io.Reader) ProbeResult {
-	buf := make([]byte, ProbeWindow)
+	return probeWindow(r, nil, nil)
+}
+
+// ProbeOpened is Probe for a file opened at its start; tags that lie behind the
+// window are read too (ADR 0178).
+func ProbeOpened(f *os.File) ProbeResult { return probeOpened(f, nil) }
+
+func probeOpened(f *os.File, seen func(window []byte)) ProbeResult {
+	fi, err := f.Stat()
+	if err != nil {
+		return ProbeResult{Verdict: ProbeCorrupt, Detail: "file could not be read", Err: err}
+	}
+	return probeWindow(f, io.NewSectionReader(f, 0, fi.Size()), seen)
+}
+
+// windows are the buffers of probeWindow: a folder of thousands of songs would
+// allocate hundreds of megabytes otherwise.
+var windows = sync.Pool{New: func() any { return new([ProbeWindow]byte) }}
+
+// probeWindow is Probe, also showing seen the window, which it must not keep.
+// whole is the same file for tags that lie behind the window; nil reads none of
+// them. seen may be nil.
+func probeWindow(r io.Reader, whole *io.SectionReader, seen func(window []byte)) ProbeResult {
+	window := windows.Get().(*[ProbeWindow]byte)
+	defer windows.Put(window)
+	buf := window[:]
 	n, err := io.ReadFull(r, buf)
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return ProbeResult{Verdict: ProbeCorrupt, Detail: "file could not be read", Err: err}
 	}
 	res := probeBytes(buf[:n], n == ProbeWindow)
-	res.Tags = readTags(buf[:n])
+	if n < ProbeWindow {
+		whole = nil // the window holds all of it
+	}
+	// Any other read error behind the window costs the tags only, not the song.
+	if res.Tags, err = readTags(buf[:n], whole); IsShareError(err) {
+		return ProbeResult{Verdict: ProbeCorrupt, Detail: "file could not be read", Err: err}
+	}
+	if seen != nil {
+		seen(buf[:n])
+	}
 	return res
 }
 

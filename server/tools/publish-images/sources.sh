@@ -1,23 +1,24 @@
 #!/bin/sh
-# Collect the source packages of every Debian package in an audio image, for the
-# release that publishes the image: it holds Snapcast, FFmpeg and other programs
-# under the GPL, whose sources have to be offered beside it (ADR 0069).
+# Collect the source packages of every Debian package in the images of a release:
+# they hold Snapcast, FFmpeg and other programs under the GPL, whose sources have
+# to be offered beside them (ADR 0069).
 #
-#   server/tools/publish-images/sources.sh <audio image> <new file.tar>
+#   server/tools/publish-images/sources.sh <new file.tar> <image>...
 #
-# The image is the uploaded one, with both platforms: each has a few packages
-# that the other lacks. Runs on the host and needs only Docker: of the other
+# The images are the uploaded ones, with both platforms: each has a few packages
+# that the other lacks. All are made from the same Debian base image. Runs on the host and needs only Docker: of the other
 # platform's image only dpkg's list is read. apt checks each file against Debian's
 # signed lists. It asks the present mirror and, for what that has dropped, the
 # archive of the day on which the base image was made.
 set -eu
 
-[ $# = 2 ] || {
-	echo "usage: sources.sh <audio image> <new file.tar>" >&2
+[ $# -ge 2 ] || {
+	echo "usage: sources.sh <new file.tar> <image>..." >&2
 	exit 1
 }
+file=$1
+shift
 image=$1
-file=$2
 [ ! -e "$file" ] || {
 	echo "sources.sh: $file exists already" >&2
 	exit 1
@@ -26,18 +27,21 @@ file=$2
 container=
 trap '[ -z "$container" ] || docker rm "$container" >/dev/null' EXIT
 packages=
-for platform in linux/amd64 linux/arm64; do
-	container=$(docker create --platform "$platform" "$image")
-	# shellcheck disable=SC2016 # the container's shell expands it
-	list=$(docker cp "$container:/var/lib/dpkg/status" - |
-		docker run --rm --interactive --entrypoint sh "$image" -euc '
-			mkdir /tmp/dpkg && tar -xf - -C /tmp/dpkg
-			dpkg-query --admindir=/tmp/dpkg --show --showformat='"'"'${source:Package}=${source:Version}\n'"'"'')
-	[ -n "$list" ] || { echo "sources.sh: the $platform image lists no packages" >&2 && exit 1; }
-	docker rm "$container" >/dev/null
-	container=
-	packages="$packages$list
-"
+newline='
+'
+for from in "$@"; do
+	for platform in linux/amd64 linux/arm64; do
+		container=$(docker create --platform "$platform" "$from")
+		# shellcheck disable=SC2016 # the container's shell expands it
+		list=$(docker cp "$container:/var/lib/dpkg/status" - |
+			docker run --rm --interactive --entrypoint sh "$image" -euc '
+				mkdir /tmp/dpkg && tar -xf - -C /tmp/dpkg
+				dpkg-query --admindir=/tmp/dpkg --show --showformat='"'"'${source:Package}=${source:Version}\n'"'"'')
+		[ -n "$list" ] || { echo "sources.sh: $from ($platform) lists no packages" >&2 && exit 1; }
+		docker rm "$container" >/dev/null
+		container=
+		packages="$packages$list$newline"
+	done
 done
 
 docker run --rm --interactive --user 0 --env PACKAGES="$packages" --entrypoint sh "$image" -s >"$file.part" <<'INSIDE'

@@ -315,6 +315,10 @@ func (c *Client) Register(ctx context.Context, nodeAPIPort int) (RegisterResult,
 type Code struct {
 	Code      string
 	ExpiresAt time.Time
+	// ValidFor is how long the code was valid when the server answered, by the
+	// server's own clock. A Raspberry Pi has no battery clock, so its time can
+	// be far off until the network sets it. Zero: the answer had no date.
+	ValidFor time.Duration
 }
 
 func (c Code) String() string {
@@ -341,7 +345,11 @@ func (c *Client) RequestPairingCode(ctx context.Context) (Code, error) {
 	if rsp.StatusCode() != http.StatusCreated || rsp.JSON201 == nil {
 		return Code{}, answerError("pairing code", rsp.StatusCode(), rsp.Body)
 	}
-	return Code{Code: rsp.JSON201.Code, ExpiresAt: rsp.JSON201.ExpiresAt}, nil
+	code := Code{Code: rsp.JSON201.Code, ExpiresAt: rsp.JSON201.ExpiresAt}
+	if sent, err := http.ParseTime(rsp.HTTPResponse.Header.Get("Date")); err == nil {
+		code.ValidFor = max(code.ExpiresAt.Sub(sent)-time.Second, 0) // the date is cut to the second
+	}
+	return code, nil
 }
 
 // Credential is the node credential of the pairing exchange. Formatting

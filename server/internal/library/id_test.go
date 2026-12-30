@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-// Verifies: ADR 0054 (an ID longer than 256 characters is never produced)
+// Verifies: ADR 0054, ADR 0180 (an ID longer than 1,280 characters is never produced)
 func TestEncodeItemIDRefuses(t *testing.T) {
 	for name, rel := range map[string]string{
 		"root":          "",
-		"193 bytes":     strings.Repeat("x", 193),
+		"961 bytes":     strings.Repeat("x", 961),
 		"absolute":      "/etc/passwd",
 		"parent":        "../x",
 		"inner parent":  "a/../../x",
@@ -41,7 +41,7 @@ func TestDecodeItemIDRefuses(t *testing.T) {
 		"embedded newline":      "Y\nQ",
 		"trailing newline":      "YQ\n",
 		"carriage return":       "YQ\r",
-		"too long":              strings.Repeat("A", 257),
+		"too long":              strings.Repeat("A", 1281),
 		"parent":                enc(".."),
 		"parent segment":        enc("a/../../etc/passwd"),
 		"absolute":              enc("/etc/passwd"),

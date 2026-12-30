@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
@@ -143,6 +143,27 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     await within(main()).findByText(/Something went wrong on the server/, undefined, WAIT);
     expect(toggle).toHaveAccessibleName('Pause playback on Patio');
     expect(toggle).toHaveFocus();
+  });
+
+  // Verifies: FR-APP-006, FR-APP-016
+  it('E9 gives the keys back by itself once the server answers again', async () => {
+    const user = userEvent.setup();
+    await openPatio();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'], now: Date.now() });
+    try {
+      store.setFault(SESSION_PATH, { kind: 'network' });
+      store.setFault(`${SESSION_PATH}/pause`, { kind: 'network' });
+      await user.click(await button('Pause playback on Patio'));
+      await within(main()).findAllByText('Available again once the server answers.', undefined, WAIT);
+      store.setFault(SESSION_PATH, null);
+      store.setFault(`${SESSION_PATH}/pause`, null);
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      await waitFor(() => expect(within(main()).queryByText('Available again once the server answers.')).toBeNull(), WAIT);
+      expect(within(main()).queryByText("Can't reach the motif server.")).toBeNull();
+      expect(await button('Pause playback on Patio')).not.toHaveAttribute('aria-disabled', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // Verifies: IR-AUDIO-003 (Stale next cannot skip a later session)
@@ -499,6 +520,19 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     expect(await within(main()).findByText('Music · Live', undefined, WAIT)).toBeInTheDocument();
   });
 
+  // Verifies: FR-AUDIO-017 (D-282: a playback whose library is away says that it waits, never "Phone disconnected")
+  it('QU-13 says that the music is not reachable, how long it waits, and why it ended', async () => {
+    await openPatio();
+    await live.whenOpen();
+    controls.setSessionState(PATIO, { sourceStatus: 'reconnect_wait' });
+    await within(main()).findByText(/^The music is not reachable right now\..* and waits (10:00|9:5\d) longer\.$/, undefined, WAIT);
+    expect(within(main()).getByRole('button', { name: 'Stop playback on Patio' })).toBeInTheDocument();
+    expect(within(main()).getAllByText('Available once the music is reachable again.')[0]).toBeInTheDocument();
+    expect(screen.queryByText(/Phone disconnected/)).not.toBeInTheDocument();
+    controls.setSessionState(PATIO, { lifecycle: 'ending' });
+    await screen.findByText('The music was not reachable for too long, so playback ended.', undefined, WAIT);
+  });
+
   it('QU-13 a failing source: "Source failed", no transport, Stop stays', async () => {
     await openPatio();
     await live.whenOpen();
@@ -513,10 +547,11 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
   it('QU-14 no right: the session answers 404 and the page is "Page not found" with no file control', async () => {
     server.use(
       http.get(`*${SESSION_PATH}`, () => HttpResponse.json(errorBody('not_found', 'Not found.'), { status: 404 })),
+      // Nor does the list hold it: a playback that was listed before its read answers 404 has ended (PB-16).
+      http.get('*/playback/sessions', () => HttpResponse.json({ items: [] })),
     );
     renderAt('queue');
     await screen.findByRole('heading', { level: 1, name: 'Page not found' }, WAIT);
-    // The shell's dock may still control another listed session; the page itself has no file control.
     expect(within(main()).queryByRole('button', { name: /Pause playback/ })).not.toBeInTheDocument();
     expect(within(main()).queryByRole('region', { name: 'Playback on Patio' })).not.toBeInTheDocument();
   });

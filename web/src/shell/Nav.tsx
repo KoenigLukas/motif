@@ -3,6 +3,7 @@ import { Button as AriaButton, Heading } from 'react-aria-components';
 import { useIntl } from 'react-intl';
 import type { Me } from '../api';
 import {
+  AS_LEFT,
   Avatar,
   Button,
   CountBadge,
@@ -48,6 +49,7 @@ function EntryLink({ to, icon, isCurrent, children, onPress }: EntryProps) {
     <Link
       variant="nav"
       href={to}
+      routerOptions={AS_LEFT}
       aria-current={isCurrent ? 'page' : undefined}
       className={styles.navLink}
       onPress={onPress}

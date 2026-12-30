@@ -49,6 +49,9 @@ export const libraries = {
   'libraries.files.actions': 'Actions for {name}',
   'libraries.files.deleteItem': 'Delete {name}',
   'libraries.files.newFolder': 'New folder',
+  'libraries.files.uploadFolder': 'Upload folder',
+  'libraries.files.leftOut':
+    '{count, plural, one {# file is neither a song nor a cover and was left out.} other {# files are neither songs nor covers and were left out.}}',
   'libraries.files.unavailableTitle': "The server can't read this library.",
   'libraries.files.unavailableBody': 'Check that it is mounted.',
   'libraries.files.itemGone': 'That folder or file no longer exists.',

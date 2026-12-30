@@ -56,6 +56,7 @@ func TestValidationFailedNamesTheFields(t *testing.T) {
 		{"login with empty members", "/api/v1/auth/login", `{"username":"","password":""}`, []fieldJSON{{"/username", "required"}, {"/password", "required"}}},
 		{"login with overlong members", "/api/v1/auth/login", `{"username":"` + long + `","password":"` + strings.Repeat("p", 257) + `"}`, []fieldJSON{{"/username", "too_long"}, {"/password", "too_long"}}},
 		{"unknown member", "/api/v1/auth/login", `{"username":"a","password":"b","remember":true}`, []fieldJSON{{"/remember", "unknown_member"}}},
+		{"null character", "/api/v1/auth/login", `{"username":"a\u0000","password":"b"}`, []fieldJSON{{"/username", "invalid_format"}}},
 		{"unknown member with escaped name", "/api/v1/auth/login", `{"username":"a","password":"b","a/b~c":1}`, []fieldJSON{{"/a~1b~0c", "unknown_member"}}},
 	}
 	for _, tc := range tests {

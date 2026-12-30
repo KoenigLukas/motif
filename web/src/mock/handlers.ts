@@ -26,6 +26,7 @@ import { createRoomPlanRoutes } from './routes/roomPlan';
 import { createRoomRoutes } from './routes/rooms';
 import { createSpeakerGroupRoutes } from './routes/speakerGroups';
 import { createSpeakerRoutes } from './routes/speakers';
+import { createSpotifyRoutes } from './routes/spotify';
 import { createUserGroupRoutes } from './routes/userGroups';
 import { createUserRoutes } from './routes/users';
 import type { MockStore } from './store';
@@ -161,6 +162,7 @@ export function createMockHandlers(
     ...createSpeakerRoutes(ctx),
     ...createRoomRoutes(ctx),
     ...createRoomPlanRoutes(ctx),
+    ...createSpotifyRoutes(ctx),
     ...createSpeakerGroupRoutes(ctx),
     ...createPlaybackRoutes(ctx),
     ...createQueueRoutes(ctx),

@@ -1,10 +1,11 @@
 import { useTurns } from '../../hooks/useTurns';
+import { useHeldAnswer } from '../../hooks/useHeldAnswer';
 import { useLatest, useRateLimitCountdown, useSlow, type RateLimit } from '../../hooks/useTimers';
 import { mainHeading } from '../../hooks/useFocusHelpers';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIntl } from 'react-intl';
-import { type ApiResult, callApi, type LastItemError, type PlaybackSession, type Queue, type RepeatMode, shownTitle } from '../../api';
+import { type ApiResult, callApi, type LastItemError, type PlaybackSession, type Queue, receivedAtOf, type RepeatMode, shownTitle } from '../../api';
 import type { Wish, WishAnswer } from '../../session/playbackWishes';
 import { useSession } from '../../session/SessionContext';
 import {
@@ -35,14 +36,18 @@ import {
 import { mayHaveRestarted, useNewestSession, useReceivedSession, type ReceivedSession } from './FileSessionStale';
 import { PlayerWords } from './player/PlayerWords';
 import { RepeatKey } from './player/PlayerKeys';
+import { ReconnectLine } from './player/ReconnectLine';
 import { KeysWithStop } from './player/StopPlace';
 import styles from './FileSession.module.css';
 import type { FileQueueSlotContext, QueuePlayOutcome, QueuePlayTarget, QueueReread, SessionSlotContext } from './PlaybackSessionSlots';
 import { rateLimitedText } from './volumeText';
 import { useLateNotice } from '../shared/useLateNotice';
+import { queueAt } from './queueAt';
 
 /** QU-4, M9: after this long a pending control says "This is taking longer than expected." */
 export const SLOW_AFTER_MS = 10_000;
+/** README C6: while nothing is known of the playback the session is read this often. */
+const ASK_AGAIN_MS = 5000;
 
 const PATHS = {
   pause: '/playback/sessions/{sessionId}/pause',
@@ -288,6 +293,7 @@ function SessionProgress({
   const reportedMs = file?.mediaPositionMs ?? null;
   const positionMs = usePlaybackPosition({
     positionMs: reportedMs ?? 0,
+    receivedAt: receivedAtOf(session),
     durationMs: file?.mediaDurationMs,
     playing: reportedMs !== null && session.lifecycle === 'active' && session.sourceStatus === 'connected',
     key: `${session.incarnation}|${file?.currentPosition ?? ''}`,
@@ -320,7 +326,7 @@ function SessionProgress({
 export function FileSession({ context, fileQueue, queueHost }: FileSessionProps) {
   const intl = useIntl();
   const T = fileSessionText(intl);
-  const { api, refreshMe, wishes } = useSession();
+  const { api, refreshMe, wishes, held } = useSession();
   const latest = useLatest(context);
   const received = useReceivedSession(wishes.confirmed(context.session));
   const { newest, note } = useNewestSession(wishes.confirmed(context.session));
@@ -331,7 +337,13 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   /** The first place of the transport row: FileQueue draws Shuffle there (FEAT-025). */
   const [shuffleHost, setShuffleHost] = useState<HTMLElement | null>(null);
 
-  const [queue, setQueueState] = useState<Queue | null>(null);
+  const [readQueueState, setReadQueue] = useState<Queue | null>(() => held.queues.get(sessionId) ?? null);
+  const queue = readQueueState && queueAt(readQueueState, wishes.confirmed(session));
+  if (queue !== readQueueState) setReadQueue(queue);
+  /** Keeps the rows that did not change, so that the list draws none of them again. */
+  const askQueue = useHeldAnswer(held.queues.of(sessionId));
+  /** What was held is read again once; from then on another song alone needs no read (`queueAt`). */
+  const hasReadQueue = useRef(false);
   const [queueError, setQueueError] = useState<NormalizedApiError | null>(null);
   const queueRef = useLatest(queue);
   const queueSeq = useRef(0);
@@ -370,10 +382,10 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   const acceptQueue = useCallback(
     (next: Queue) => {
       queueSeq.current += 1;
-      setQueueState(next);
+      setReadQueue(askQueue().accept(next));
       setQueueError(null);
     },
-    [],
+    [askQueue],
   );
 
   /** getQueue (QU-1, QU-16); a lagging answer is read again once. */
@@ -384,6 +396,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
     let result: ApiResult<Queue> | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const seq = ++queueSeq.current;
+      const turn = askQueue();
       result = await callApi(() =>
         api.client.GET('/playback/sessions/{sessionId}/queue', { params: { path: { sessionId } } }),
       );
@@ -392,6 +405,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       }
       if (!result.ok) {
         const { error } = result;
+        if (!turn.keepsAfter(error)) setReadQueue(null);
         if (error.code === 'not_found' || error.code === 'session_not_active') {
           // The session read tells the end (E3, E5).
           latest.current.refresh();
@@ -400,7 +414,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
         }
         return result;
       }
-      setQueueState(result.data);
+      setReadQueue(turn.accept(result.data));
       setQueueError(null);
       const held = latest.current.session.file;
       if (held && result.data.queueRevision < held.queueRevision && attempt === 0) {
@@ -412,16 +426,17 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       return result;
     }
     return result ?? { ok: true, status: 200, data: null };
-  }, [api, sessionId, latest]);
+  }, [api, sessionId, latest, askQueue]);
 
-  // The queue is read on entry and again whenever the session shows another revision or file.
+  // The queue is read on entry and again whenever the session shows another revision, or a file it cannot tell.
   const queueRevision = file?.queueRevision;
   const currentPosition = file?.currentPosition;
   useEffect(() => {
-    const held = queueRef.current;
-    if (held && held.queueRevision === queueRevision && held.currentPosition === currentPosition) {
+    const shown = queueRef.current;
+    if (hasReadQueue.current && shown?.queueRevision === queueRevision && shown?.currentPosition === currentPosition) {
       return;
     }
+    hasReadQueue.current = true;
     void Promise.resolve().then(readQueue);
   }, [queueRevision, currentPosition, readQueue, queueRef]);
 
@@ -435,6 +450,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       return { kind: 'gone' };
     }
     const seq = ++queueSeq.current;
+    const turn = askQueue();
     const readSession = () =>
       callApi(() => api.client.GET('/playback/sessions/{sessionId}', { params: { path: { sessionId } } }));
     const readQueueOnly = () =>
@@ -457,10 +473,11 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
     }
     if (seq === queueSeq.current) {
       if (queueRead.ok) {
-        setQueueState(queueRead.data);
+        setReadQueue(turn.accept(queueRead.data));
         setQueueError(null);
-      } else if (queueRead.error.code !== 'not_found' && queueRead.error.code !== 'session_not_active') {
-        setQueueError(queueRead.error);
+      } else {
+        if (!turn.keepsAfter(queueRead.error)) setReadQueue(null);
+        if (queueRead.error.code !== 'not_found' && queueRead.error.code !== 'session_not_active') setQueueError(queueRead.error);
       }
     }
     const ctx = latest.current;
@@ -478,7 +495,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       return { kind: 'gone' };
     }
     return { kind: 'pair', pair: { session: read.data, queue: queueRead.ok ? queueRead.data : null } };
-  }, [api, sessionId, latest, note]);
+  }, [api, sessionId, latest, note, askQueue]);
 
   // `queue` events for this session (live-updates `queue` row, G10): the paired read, silent.
   useLiveRead({
@@ -805,6 +822,12 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       }
     });
   }, [rereadPair]);
+  // The keys wait for the server's word: asked again by itself, so they are back with the connection.
+  useEffect(() => {
+    if (!blocked) return undefined;
+    const timer = setInterval(retryRead, ASK_AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [blocked, retryRead]);
 
   if (!file) {
     return null;
@@ -818,8 +841,11 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
   // QU-4: enabled only for `active` with `connected` or `paused`; otherwise disabled with the reason.
   const controllable =
     session.lifecycle === 'active' && (session.sourceStatus === 'connected' || session.sourceStatus === 'paused');
+  const unreachable = session.lifecycle === 'active' && session.sourceStatus === 'reconnect_wait';
   const disabledReason = !controllable
-    ? T.STARTING_REASON
+    ? unreachable
+      ? T.UNREACHABLE_REASON
+      : T.STARTING_REASON
     : rateLimit !== null
       ? rateLimitedText(intl, remaining)
       : blocked
@@ -942,6 +968,7 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
         ) : null}
         {/* What happened to the music stands between the artist and the line of the song. */}
         {noticeAlert}
+        {unreachable ? <ReconnectLine session={session} /> : null}
         {showSkipped && itemError ? (
           <Alert
             variant="info"

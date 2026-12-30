@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useIntl } from 'react-intl';
 import type { PlaybackSession } from '../../../api';
-import { sessionCoverUrl } from '../../../components';
+import { sessionCoverUrl, SpotifyMark } from '../../../components';
 import { litProps, usePlaceLight } from '../../../theme';
 import { SessionCover } from '../../shared/SessionCover';
 import { OriginSymbol } from '../OriginSymbol';
@@ -37,6 +37,7 @@ function SwitchKey({
       className={isLarge ? styles.large : styles.place}
       aria-current={isShown || undefined}
       data-playback={session.id}
+      data-spotify={session.source.kind === 'spotify' || undefined}
       data-low={sounds ? undefined : ''}
       onClick={onChoose}
       {...litProps(light)}
@@ -58,6 +59,7 @@ function SwitchKey({
         <span className={styles.song}>{words.title}</span>
         {isLarge && words.line ? <span className={styles.line}>{words.line}</span> : null}
       </span>
+      <SpotifyMark session={session} full={isLarge} link={false} className={styles.spotify} />
     </button>
   );
 }

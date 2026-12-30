@@ -505,6 +505,75 @@ func TestSetVolume(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-003 (BUG-164: the first song waits for the speakers of its
+// session, but not for one that does not come)
+func TestJoinedWaitsForTheSpeakers(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		connected []string
+		after     time.Duration // of the second look
+		want      [2]bool
+	}{
+		{"both are there", []string{clientA, clientB}, 0, [2]bool{true, true}},
+		{"one is missing", []string{clientA}, joinSpread, [2]bool{false, true}},
+		{"nobody has come yet", nil, joinWait - time.Millisecond, [2]bool{false, false}},
+		{"nobody comes", nil, joinWait, [2]bool{false, true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, f := started(t)
+			now := time.Now()
+			m.now = func() time.Time { return now }
+			for _, c := range tc.connected {
+				f.connect(c)
+			}
+			addSession(t, m, "s1", map[string]Member{"sp1": {MediaClientID: clientA}, "sp2": {MediaClientID: clientB}})
+			for look, want := range tc.want {
+				now = now.Add(time.Duration(look) * tc.after)
+				m.reconcile(context.Background())
+				got := false
+				select {
+				case <-m.Joined("s1"):
+					got = true
+				default:
+				}
+				if got != want {
+					t.Errorf("look %d: joined = %v, want %v", look, got, want)
+				}
+			}
+		})
+	}
+	m, _ := started(t)
+	if m.Joined("unknown") != nil {
+		t.Error("an unknown session has speakers to wait for")
+	}
+}
+
+// Verifies: NFR-AUDIO-005 (a speaker that is awaited is looked for often, for a
+// bounded time, also after it was lost)
+func TestIntervalWhileASpeakerIsAwaited(t *testing.T) {
+	m, f := started(t)
+	m.FastPoll, m.AdmitPoll = 500*time.Millisecond, 50*time.Millisecond
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	look := func(what string, want time.Duration) {
+		t.Helper()
+		m.reconcile(context.Background())
+		if got := m.interval(); got != want {
+			t.Errorf("%s: next look in %s, want %s", what, got, want)
+		}
+	}
+	look("no session", m.SlowPoll)
+	addSession(t, m, "s1", map[string]Member{"sp1": {MediaClientID: clientA}})
+	look("not connected yet", m.AdmitPoll)
+	now = now.Add(admitWindow)
+	look("never connected", m.FastPoll)
+	f.connect(clientA)
+	look("connected", m.FastPoll)
+	now = now.Add(time.Hour)
+	f.disconnect(clientA)
+	look("lost", m.AdmitPoll)
+}
+
 // The manager is safe for concurrent use (run with -race).
 func TestConcurrentUse(t *testing.T) {
 	m, f := started(t)

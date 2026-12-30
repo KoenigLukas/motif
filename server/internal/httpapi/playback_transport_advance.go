@@ -58,8 +58,9 @@ type advanceRequest struct {
 	// advance is refused (errTransportNotActive) unless it is still the
 	// session's current item (mediaTokens). 0 for a control.
 	token uint64
-	// resumeOver is set for a resume whose current item no longer opens: the
-	// advance goes on as next over it, the source becomes connected, and the
+	// resumeOver is set for a resume whose current item no longer opens, and
+	// for a song that broke off and cannot go on (continueSong): the
+	// advance goes on over it, the source becomes connected, and the
 	// item is the lastItemError unless a later skip replaces it.
 	resumeOver *playback.ItemError
 	// deadline is when the request stops starting transactions (D-2 of the
@@ -69,6 +70,17 @@ type advanceRequest struct {
 	// slow, when set, is set to true by an advance that was refused because
 	// files gave no audio in time (slowDecode), so endItem can count it.
 	slow *bool
+	// away, when set, is set to true by an advance that was refused although
+	// a later try may succeed: the library, the decoder or the time for the
+	// checks was missing (noVerdict), so endItem can wait for it.
+	away *bool
+}
+
+// noVerdict marks the advance as refused for something that may come back.
+func (r advanceRequest) noVerdict() {
+	if r.away != nil {
+		*r.away = true
+	}
 }
 
 // maxSlowInARow is how many candidates in a row may give no audio within the
@@ -308,6 +320,9 @@ type advanceCont struct {
 	// anySlow is set once any candidate gave no audio in time; unlike slow
 	// it is never reset.
 	anySlow bool
+	// away are the libraries found not to be readable: their other items are
+	// skipped without a try, and no end comes of it (ADR 0181).
+	away map[pgtype.UUID]bool
 	// skips are all items the advance skipped so far, in skip order, at
 	// their positions before a new lap is stored (QueueItem.error, D-207).
 	skips       []playback.ItemError
@@ -369,14 +384,19 @@ func (s *appServer) advance(ctx context.Context, id pgtype.UUID, r advanceReques
 // A control on a playing session holds the clients in lobby before the
 // first item is opened (h; ADR 0073 point 6), and runAdvance gives that
 // hold back at the end of the request; the natural end needs no hop, the
-// item has played out. An advance that skipped none clears
+// item has played out and the engine may play the next one already (heard),
+// unless the queue changed in the last second and another item is due. An advance that skipped none clears
 // lastItemError. Every item skipped stays in the queue with its code in
 // queue_items.item_error, and the item found has its error cleared
 // (itemErrorChanges, D-207); one that finds none leaves them to its end (storeSkips). Checks that run out of time answer 409 library_unavailable,
 // a busy decoder 503 audio_engine_unavailable, an unreachable one 500
 // internal_error; all change nothing and skip nothing. So do maxSlowInARow
 // candidates in a row that give no audio in time, and candidates that run
-// out when any of them was such a one (slowDecode, 503). Before any is opened, the order of
+// out when any of them was such a one (slowDecode, 503). A library that cannot
+// be read is found once (openedItem.away): its other items are skipped
+// without a try and outside the cap, and when no item of another library
+// opens, the answer is 409 library_unavailable with nothing changed, never an
+// end (ADR 0181). Before any is opened, the order of
 // the next lap is drawn (lapOrder); an item opened in the lap stores it when
 // it differs (the queue rewritten, the revision increased once, queue and
 // then playbackSession changed), and lastItemError names the new position. When no item passes, nothing is
@@ -403,12 +423,12 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	sid := store.UUIDOf(id)
 	connected := t.p.SourceStatus == string(appapi.PlaybackSessionSourceStatusConnected)
 	if r.trigger == playback.TriggerNaturalEnd {
-		if token, ok := s.tokens.get(sid); !connected || !ok || token != r.token {
+		if token, ok := s.tokens.get(sid); !connected && !t.waits() || !ok || token != r.token {
 			return errTransportNotActive, nil, nil // paused, or another item plays
 		}
 	}
 	status := t.p.SourceStatus
-	if r.resumeOver != nil {
+	if r.resumeOver != nil || t.waits() {
 		status = string(appapi.PlaybackSessionSourceStatusConnected)
 	}
 	play := status == string(appapi.PlaybackSessionSourceStatusConnected)
@@ -426,7 +446,7 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	}
 	// A control on a playing session holds the clients once per request,
 	// before the first candidate is opened; a restart keeps that hold. The
-	// natural end needs no hop, its item has played out; a resume over an
+	// natural end needs none but silence's, its item has played out; a resume over an
 	// item that no longer opens finds them held by the pause.
 	if !h.taken && connected && r.trigger != playback.TriggerNaturalEnd {
 		h.own, h.taken = s.holdClients(ctx, r.op, sid), true
@@ -439,21 +459,55 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	if c == nil {
 		c = s.advanceCandidates(t, r, rows)
 	}
+	natural := r.trigger == playback.TriggerNaturalEnd
+	// The item written behind the ending one is not the one to play (a
+	// control, or the queue changed in the last second): it is given up at
+	// once, with the clients in lobby, so that it is not heard again when no
+	// other item opens and the hold is given back.
+	silence := func() {
+		if !s.media.Following(sid) {
+			return
+		}
+		if !h.taken {
+			h.own, h.taken = s.holdClients(ctx, r.op, sid), true
+		}
+		s.media.Unfollow(sid)
+	}
 	roots := map[pgtype.UUID]*library.Root{}
 	skipped := c.skipped
 	skips := slices.Clone(c.skips)
 	slow, anySlow := c.slow, c.anySlow
+	away := map[pgtype.UUID]bool{}
+	maps.Copy(away, c.away)
+	skip := func(pos int, code appapi.PlaybackSessionFileLastItemErrorCode) {
+		skipped = &playback.ItemError{Position: pos, FileName: items[pos].FileName, Title: storedText(items[pos].Title), Code: string(code)}
+		skips = append(skips, *skipped)
+	}
 	found := -1
 	var opened openedItem
 	defer func() { opened.close() }() // unless the engine took it
-	end := min(c.at+maxCandidatesPerTx, len(c.candidates))
-	stretch(store.QueryTimeout + time.Duration(end-c.at)*candidateTimeout(timeout))
+	stretch(store.QueryTimeout + time.Duration(min(maxCandidatesPerTx, len(c.candidates)-c.at))*candidateTimeout(timeout))
 	wrapped := false
-	for at := c.at; at < end; at++ {
+	at := c.at
+	for tried := 0; at < len(c.candidates); at++ {
 		pos := c.candidates[at]
-		opened, err = s.openNext(dctx, timeout, r.op, t.q, roots, id, items[pos])
+		if away[items[pos].LibraryID] {
+			skip(pos, appapi.PlaybackSessionFileLastItemErrorCodeUnreadable)
+			continue
+		}
+		if tried == maxCandidatesPerTx {
+			break
+		}
+		tried++
+		opened, err = s.openNext(dctx, timeout, r.op, natural, silence, t.q, roots, id, items[pos])
 		if answer := s.openFailure(ctx, r.op, id, pos, err); answer != nil {
+			if comesBack(err) {
+				r.noVerdict()
+			}
 			return answer, nil, nil
+		}
+		if opened.away {
+			away[items[pos].LibraryID] = true
 		}
 		if opened.ok {
 			found, wrapped = pos, at >= c.beforeLap
@@ -465,18 +519,23 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 		} else if slow, anySlow = slow+1, true; slow == maxSlowInARow {
 			return s.slowDecode(ctx, r, id), nil, nil
 		}
-		skipped = &playback.ItemError{Position: pos, FileName: items[pos].FileName, Title: storedText(items[pos].Title), Code: string(opened.code)}
-		skips = append(skips, *skipped)
+		skip(pos, opened.code)
 	}
-	if found < 0 && end < len(c.candidates) {
-		// The cap: nothing stored; the next transaction goes on from end.
+	if found < 0 && at < len(c.candidates) {
+		// The cap: nothing stored; the next transaction goes on from at.
 		s.log.LogAttrs(ctx, retryLevel(ctx, slog.LevelDebug), "advance: candidates left for the next transaction", slog.String("operation", r.op),
-			slog.String("session_id", sid.String()), slog.Int("checked", end), slog.Int("candidates", len(c.candidates)))
+			slog.String("session_id", sid.String()), slog.Int("checked", at), slog.Int("candidates", len(c.candidates)))
 		more := *c
-		more.at, more.skipped, more.skips, more.slow, more.anySlow = end, skipped, skips, slow, anySlow
+		more.at, more.skipped, more.skips, more.slow, more.anySlow, more.away = at, skipped, skips, slow, anySlow, away
 		return nil, nil, &more
 	}
 	if found < 0 {
+		if len(away) > 0 {
+			s.log.LogAttrs(ctx, retryLevel(ctx, slog.LevelWarn), "advance: a library cannot be read; nothing changed", slog.String("operation", r.op),
+				slog.String("session_id", sid.String()))
+			r.noVerdict()
+			return errLibraryUnavailable, nil, nil
+		}
 		if anySlow {
 			// An end takes the queue with it: no slow decode may cause one.
 			return s.slowDecode(ctx, r, id), nil, nil
@@ -512,7 +571,13 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 	}
 	undoMedia := func() {}
 	if play {
-		if answer := s.playItem(ctx, r.op, sid, inc, opened.take(), 0); answer != nil {
+		var answer transportAnswer
+		if opened.heard {
+			answer = s.adoptItem(ctx, r.op, sid, inc)
+		} else {
+			answer = s.playItem(ctx, r.op, sid, inc, opened.take(), 0)
+		}
+		if answer != nil {
 			return answer, nil, nil
 		}
 		undoMedia = func() { s.mediaLost(r.op, id) }
@@ -546,6 +611,9 @@ func (s *appServer) advanceCandidates(t lockedFile, r advanceRequest, rows []que
 	// Queue positions are dense from 0, so a candidate is an index of items.
 	cur := int(*t.p.QueueCurrentPosition)
 	candidates, lap := playback.Candidates(r.trigger, t.repeatMode(), cur, len(rows), s.mediaPosition(t))
+	if r.resumeOver != nil && len(candidates) > 0 && candidates[0] == cur {
+		candidates = candidates[1:] // repeat one, but the song cannot go on
+	}
 	c := &advanceCont{beforeLap: len(candidates), skipped: r.resumeOver, incarnation: t.lock.Incarnation, revision: t.p.QueueRevision}
 	if r.resumeOver != nil {
 		c.skips = []playback.ItemError{*r.resumeOver}
@@ -687,6 +755,12 @@ func (s *appServer) openFailure(ctx context.Context, op string, id pgtype.UUID, 
 	return s.storeFailure(ctx, op, err)
 }
 
+// comesBack reports whether an error of openQueueItem is about the host or
+// the share, not about the file or the database.
+func comesBack(err error) bool {
+	return errors.Is(err, errItemCheckDeadline) || errors.Is(err, decoder.ErrBusy) || errors.Is(err, errDecoderUnreachable)
+}
+
 // lapOrder is the order the queue takes when it continues from its first item
 // (FR-AUDIO-014, FR-AUDIO-017), as the present positions in their new order.
 // Shuffle on: random, and when two items differ the first is not the last
@@ -749,9 +823,15 @@ type openedItem struct {
 	// proof of a bad file (decoder.Error.Timeout). An advance skips it all the
 	// same, so that a stuck file cannot hold up the queue.
 	slow bool
+	// heard: the engine plays it already, behind the item that ended, and has
+	// its stream (ADR 0167).
+	heard bool
 	// slowAhead: the preparation found it slow, twice (openNext). It counts
 	// for anySlow only.
 	slowAhead bool
+	// away: code comes from a library that cannot be read at all now
+	// (libraryAway), which says nothing about the file.
+	away bool
 }
 
 // take returns the stream and leaves the item without one.
@@ -784,7 +864,8 @@ var errDecoderUnreachable = errors.New("decoder not reachable")
 // Otherwise code is its lastItemError: the probe's or the decoder's verdict
 // (decoder.Error: unsupported, corrupt, unreadable), or unreadable for a
 // missing or escaping item, a library not usable, or an unavailable share
-// (never revealed in more detail; the reason is logged). The error is
+// (never revealed in more detail; the reason is logged), with away when the
+// whole library cannot be read (libraryAway). The error is
 // errItemCheckDeadline when pctx ended or earlier calls on the library's
 // root still hang (library.ErrHung: the share was not asked, so this is no
 // verdict on the item), decoder.ErrBusy or errDecoderUnreachable (no verdict
@@ -814,8 +895,7 @@ func (s *appServer) openQueueItem(dctx, pctx context.Context, op string, q *db.Q
 	case pctx.Err() != nil, errors.Is(err, library.ErrHung):
 		return openedItem{}, errItemCheckDeadline
 	case err != nil:
-		s.log.LogAttrs(pctx, retryLevel(pctx, slog.LevelInfo), "queue item not readable", slog.String("operation", op), slog.String("reason", err.Error()))
-		return openedItem{code: appapi.PlaybackSessionFileLastItemErrorCodeUnreadable}, nil
+		return s.unreadable(pctx, op, root, err)
 	}
 	durationMs := s.itemDuration(pctx, op, root, rel)
 	f, err := root.OpenFile(pctx, rel)
@@ -826,8 +906,7 @@ func (s *appServer) openQueueItem(dctx, pctx context.Context, op string, q *db.Q
 		}
 		return openedItem{}, errItemCheckDeadline
 	case err != nil:
-		s.log.LogAttrs(pctx, retryLevel(pctx, slog.LevelInfo), "queue item not readable", slog.String("operation", op), slog.String("reason", err.Error()))
-		return openedItem{code: appapi.PlaybackSessionFileLastItemErrorCodeUnreadable}, nil
+		return s.unreadable(pctx, op, root, err)
 	}
 	// The decoder's own bound (FirstPCMTimeout = library.check_timeout) is
 	// the only one on the open: no PCM in time is unreadable and slow, not a
@@ -844,11 +923,31 @@ func (s *appServer) openQueueItem(dctx, pctx context.Context, op string, q *db.Q
 	case errors.As(err, &de):
 		s.log.LogAttrs(pctx, retryLevel(pctx, slog.LevelInfo), "queue item refused by the decoder", slog.String("operation", op),
 			slog.String("kind", string(de.Kind)), slog.String("reason", de.Reason))
-		return openedItem{code: itemErrorCodeOf(de.Kind), slow: de.Timeout}, nil
+		away := de.Kind == decoder.KindUnreadable && !de.Timeout && libraryAway(dctx, root)
+		return openedItem{code: itemErrorCodeOf(de.Kind), slow: de.Timeout, away: away}, nil
 	case dctx.Err() != nil, errors.Is(err, context.DeadlineExceeded):
 		return openedItem{}, errItemCheckDeadline
 	}
 	return openedItem{}, fmt.Errorf("%w: %w", errDecoderUnreachable, err)
+}
+
+// unreadable is openQueueItem's answer for an item whose file could not be
+// opened or read (err, logged): its code, and whether its whole library is
+// away. errItemCheckDeadline when pctx ends before that is known.
+func (s *appServer) unreadable(pctx context.Context, op string, root *library.Root, err error) (openedItem, error) {
+	s.log.LogAttrs(pctx, retryLevel(pctx, slog.LevelInfo), "queue item not readable", slog.String("operation", op), slog.String("reason", err.Error()))
+	away := errors.Is(err, library.ErrUnavailable) && libraryAway(pctx, root)
+	if pctx.Err() != nil {
+		return openedItem{}, errItemCheckDeadline
+	}
+	return openedItem{code: appapi.PlaybackSessionFileLastItemErrorCodeUnreadable, away: away}, nil
+}
+
+// libraryAway reports whether the root cannot be read at all now: a network
+// drive that is gone, not one file on a damaged spot of a disk.
+func libraryAway(ctx context.Context, root *library.Root) bool {
+	a, err := root.Check(ctx)
+	return err == nil && !a.Available
 }
 
 // itemErrorCodeOf is the lastItemError code of a decoder verdict.

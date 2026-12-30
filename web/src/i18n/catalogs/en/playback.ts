@@ -41,6 +41,9 @@ export const playback = {
   'playback.pairing.timeLeft': 'Time left to connect: {remaining} (until {until}).',
   'playback.pairing.disconnected': 'Phone disconnected.',
   'playback.pairing.disconnectedFor': 'Phone disconnected. It can reconnect for {remaining}.',
+  'playback.file.unreachable': 'The music is not reachable right now. Playback goes on by itself when it is back.',
+  'playback.file.unreachableFor':
+    'The music is not reachable right now. Playback goes on by itself when it is back, and waits {remaining} longer.',
   'playback.ended.deadline': 'No phone connected in time, so playback ended.',
   'playback.ended.stopped': 'Playback was stopped.',
   'playback.ended.ended': 'This playback has already ended.',
@@ -49,6 +52,7 @@ export const playback = {
   'playback.ended.fileError': 'Playback ended because a song could not be read.',
   'playback.ended.sourceError': 'Playback ended because the source failed.',
   'playback.ended.sourceLost': 'The phone did not come back, so playback ended.',
+  'playback.ended.filesLost': 'The music was not reachable for too long, so playback ended.',
 
   // The places of a playback (FEAT-159, PB-10)
   'playback.places.add': '{kind, select, speaker {Add speaker {name}} speakerGroup {Add speaker group {name}} other {Add {name}}}',
@@ -155,6 +159,7 @@ export const playback = {
 
   // File session
   'playback.file.startingReason': 'Available once playback has started.',
+  'playback.file.unreachableReason': 'Available once the music is reachable again.',
   'playback.file.checkSpeaker': 'Check this speaker',
   'playback.file.refused': 'The server refused this request.',
   'playback.file.queueFailed': 'The queue could not be loaded.',
@@ -310,4 +315,7 @@ export const playback = {
   'playback.queue.partSkippedUnreadable': 'Skipped: it could not be read',
   'playback.queue.partSkippedUnsupported': 'Skipped: not a supported audio file',
   'playback.queue.partSkippedCorrupt': 'Skipped: the file looks damaged',
+  'playback.session.listenOnSpotify': 'Listen on Spotify',
+  'playback.session.freeIfPaused': 'If it stays paused, the place becomes free by itself at {time}.',
+  'playback.ended.pauseExpired': 'Spotify stayed paused, so playback ended and the place is free.',
 } satisfies AreaMessages<'playback'>;

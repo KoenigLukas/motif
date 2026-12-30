@@ -20,6 +20,12 @@ export function uniqueName(prefix: string): string {
   nameCounter += 1;
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${nameCounter}`;
 }
+/**
+ * How long a layout may take to settle after a resize. A right layout passes at once; the time is for a
+ * host that is several times too slow (BUG-171).
+ */
+export const LAYOUT_TIMEOUT_MS = 20_000;
+
 export const PREVIEW_ORIGIN = 'http://localhost:4173';
 
 export const E2E_TEXT = {
@@ -106,7 +112,7 @@ export async function expectNoHorizontalOverflow(page: Page, contextLabel: strin
           const { scrollWidth, clientWidth } = document.documentElement;
           return Math.max(0, scrollWidth - Math.min(clientWidth, window.innerWidth));
         }),
-      { message: `Horizontal overflow in px at ${contextLabel}`, timeout: 2_000 },
+      { message: `Horizontal overflow in px at ${contextLabel}`, timeout: LAYOUT_TIMEOUT_MS },
     )
     .toBe(0);
 }

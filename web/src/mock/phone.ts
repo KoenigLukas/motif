@@ -91,9 +91,12 @@ export class MockPhones {
     return this.state(sessionId).options;
   }
 
-  /** `PlaybackSession.controls`: all four for a live file session, the phone's for a connected phone. */
+  /**
+   * `PlaybackSession.controls`: all four for a live file session, the phone's for a connected phone and
+   * Spotify's for its session, none while it names no song.
+   */
   controlsOf(session: PlaybackSession): MockPhoneControl[] {
-    if (!phoneStatus(session.sourceStatus)) {
+    if (!phoneStatus(session.sourceStatus) || (session.source.kind === 'spotify' && !session.spotifyTrack)) {
       return [];
     }
     if (session.source.kind === 'file') {
@@ -106,8 +109,14 @@ export class MockPhones {
     return ALL_CONTROLS.filter((control) => controls.includes(control));
   }
 
-  /** The cover `coverId` names, only while it is the current one of a connected, live phone. */
+  /** The cover `coverId` names, only while it is the current one of a connected, live phone or Spotify session. */
   cover(session: PlaybackSession, coverId: string): MockCover | undefined {
+    if (session.source.kind === 'spotify') {
+      // One of the mock's own two pictures, by the song.
+      return session.spotifyTrack?.coverId === coverId
+        ? { id: coverId, mime: 'image/png', bytes: COVERS[coverId.endsWith('2') ? 1 : 0]! }
+        : undefined;
+    }
     const cover = this.phones.get(session.id)?.cover;
     const current = this.connected(session) && session.bluetoothTrack?.coverId === coverId;
     return current && cover?.id === coverId ? cover : undefined;
@@ -177,12 +186,16 @@ export class MockPhones {
   }
 
   /**
-   * What an obeying phone does for a confirmed control, sent as its own event after the answer.
-   * Previous starts the song again, which a phone does not report.
+   * What an obeying phone, or Spotify, does for a confirmed control, sent as its own event after the
+   * answer. Previous starts the song again, which a phone does not report.
    */
   obey(sessionId: string, control: MockPhoneControl): void {
     setTimeout(() => {
       const session = this.playback.find(sessionId);
+      if (session?.source.kind === 'spotify') {
+        this.obeySpotify(session, control);
+        return;
+      }
       if (session === undefined || !this.connected(session)) {
         return;
       }
@@ -201,6 +214,26 @@ export class MockPhones {
         }
       }
     }, 0);
+  }
+
+  private obeySpotify(session: PlaybackSession, control: MockPhoneControl): void {
+    if (!phoneStatus(session.sourceStatus)) {
+      return;
+    }
+    if (control === 'pause' || control === 'resume') {
+      this.playback.setSessionState(session.id, { sourceStatus: control === 'pause' ? 'paused' : 'connected' });
+    } else if (control === 'next') {
+      const phone = this.state(session.id);
+      phone.songs += 1;
+      const song = String(phone.songs).padStart(16, '0');
+      session.spotifyTrack = {
+        title: `Mock song ${phone.songs}`,
+        artist: 'Mock artist',
+        url: `https://open.spotify.com/track/mockNext${song.slice(2)}`,
+        coverId: newId(this.store.getWorld().now()),
+      };
+      this.playback.emitChanged(session);
+    }
   }
 
   /** The source left the phone: song and cover go with it (the reconnecting phone sends them again). */

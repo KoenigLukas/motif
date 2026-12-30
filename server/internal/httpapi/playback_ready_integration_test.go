@@ -5,6 +5,7 @@ package httpapi
 import (
 	"context"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -59,6 +60,108 @@ func TestPreparedItemPlaysWithPostgreSQL(t *testing.T) {
 	f.wantMediaCalls("chosen", "hold "+f.s.ID, f.play(0), "resume "+f.s.ID)
 	f.prepare("nothing follows", 0)
 	f.wantMediaCalls("nothing follows")
+}
+
+// Verifies: FR-AUDIO-017 (ADR 0167: the item heard since the end of the one
+// before becomes current without another play and without a hop to lobby;
+// when the queue changed in the last second, the clients leave it before the
+// right one is opened; a control in that second gives it up)
+func TestFollowingItemWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	d := 4 * time.Second
+	f := newEndsFixture(t, d, d, d, d, d)
+	goesOn := func(what string) *fakePCM {
+		t.Helper()
+		f.prepare(what, 0)
+		if !f.media.goOn(f.sid, f.app.ready.lend) {
+			t.Fatalf("%s: nothing follows", what)
+		}
+		f.media.takeCalls()
+		return f.opened()
+	}
+	goesOn("first")
+	if err := f.end(nil); err != nil {
+		t.Fatal(err)
+	}
+	f.wantMediaCalls("natural end", "adopt "+f.s.ID+" inc="+strconv.Itoa(f.incarnation(f.s.ID)))
+	f.want("natural end", "connected", 1, 0)
+	wantDuration(t, "natural end", f.read(), int(d.Milliseconds()))
+
+	third := goesOn("the queue changes")
+	checkAnswer(t, f.editQueue(f.s.ID, f.incarnation(f.s.ID), 0, removeEdit(2), f.bert), 200, "")
+	if err := f.end(nil); err != nil {
+		t.Fatal(err)
+	}
+	f.wantMediaCalls("the queue changed", "hold "+f.s.ID, "open 4.wav at=0", f.play(0), "resume "+f.s.ID)
+	if !third.closed.Load() {
+		t.Error("the removed item still plays")
+	}
+
+	fifth := goesOn("next")
+	f.control("next")
+	f.wantMediaCalls("next", "hold "+f.s.ID, "open 5.wav at=0", f.play(0), "resume "+f.s.ID)
+	if !fifth.closed.Load() {
+		t.Error("next: the item behind the old one still plays")
+	}
+
+	g := newEndsFixture(t, d, d)
+	g.prepare("paused", 0)
+	if !g.media.goOn(g.sid, g.app.ready.lend) {
+		t.Fatal("paused: nothing follows")
+	}
+	g.control("pause")
+	g.control("resume")
+	if g.media.Following(g.sid) || !g.opened().closed.Load() && g.media.goOn(g.sid, g.app.ready.lend) {
+		t.Error("the item behind the paused one is still there after the resume")
+	}
+	g.want("resumed", "connected", 0, 0)
+}
+
+// Verifies: FR-AUDIO-017 (ADR 0167: the item behind the ending one is given up
+// for good once another one is due, also when that one does not open, and
+// then starts from its beginning)
+func TestFollowingItemNotDueWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	d := 4 * time.Second
+	slow := &decoder.Error{Kind: decoder.KindUnreadable, Timeout: true}
+	for _, tc := range []struct {
+		name  string
+		edit  string // in the last second
+		err   error  // the answer for 3.wav
+		wants bool   // the advance answers that it tries again
+		calls []string
+	}{
+		{"the due item gives no verdict", removeEdit(1), decoder.ErrBusy, true, []string{"hold", "open 3.wav at=0", "resume"}},
+		{"the due item does not open", moveEdit(2, 1), slow, false, []string{"hold", "open 3.wav at=0", "open 2.wav at=0", "play", "resume"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := newEndsFixture(t, d, d, d)
+			f.prepare("second", 0)
+			second := f.opened()
+			if !f.media.goOn(f.sid, f.app.ready.lend) {
+				t.Fatal("nothing follows")
+			}
+			checkAnswer(t, f.editQueue(f.s.ID, f.incarnation(f.s.ID), 0, tc.edit, f.bert), 200, "")
+			f.media.set(func(m *fakeMedia) { m.openErrs = map[string]error{"3.wav": tc.err} })
+			f.media.takeCalls()
+			if err := f.end(nil); (err != nil) != tc.wants {
+				t.Fatalf("the end: %v, want an error %t", err, tc.wants)
+			}
+			calls := f.media.takeCalls()
+			for i, c := range calls {
+				if op, _, _ := strings.Cut(c, " "); op != "open" {
+					calls[i] = op
+				}
+			}
+			if !slices.Equal(calls, tc.calls) {
+				t.Errorf("media calls %v, want %v", calls, tc.calls)
+			}
+			if !second.closed.Load() || f.media.Following(f.sid) {
+				t.Error("the item that is not due still plays")
+			}
+		})
+	}
 }
 
 // Verifies: FR-AUDIO-017 (ADR 0165: a prepared item that is no longer the
@@ -283,6 +386,29 @@ func TestSlowItemAheadEndsNothingWithPostgreSQL(t *testing.T) {
 	}
 	checkAnswer(t, f.transport("next", f.s.ID, f.incarnation(f.s.ID), f.bert), 503, "audio_engine_unavailable")
 	f.want("next", "connected", 0, int(readyRecheck.Milliseconds()))
+}
+
+// Verifies: FR-AUDIO-017 (BUG-125, ADR 0165, ADR 0159: two stuck files behind a
+// song that ends before they were tried twice only delay the change of song:
+// the preparation goes on while the end is tried again)
+func TestStuckFilesBehindAShortSongWithPostgreSQL(t *testing.T) {
+	t.Parallel()
+	d := 4 * time.Second
+	f := newEndsFixture(t, d, d, d, d)
+	slow := &decoder.Error{Kind: decoder.KindUnreadable, Timeout: true}
+	f.media.set(func(m *fakeMedia) { m.openErrs = map[string]error{"2.wav": slow, "3.wav": slow} })
+	f.prepare("first look", readyRecheck)
+	f.clock.Advance(d)
+	if err := f.end(nil); err == nil {
+		t.Fatal("the end went on over two files tried once")
+	}
+	f.want("the end that came too early", "connected", 0, int(d.Milliseconds()))
+	f.clock.Advance(readyRecheck)
+	f.prepare("second look", 0)
+	if err := f.end(nil); err != nil {
+		t.Fatal(err)
+	}
+	f.want("the end tried again", "connected", 3, 0)
 }
 
 // Verifies: FR-AUDIO-017 (ADR 0165: the job prepares the next item after a

@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"log/slog"
 	"net"
+	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"sync"
@@ -73,6 +75,8 @@ const DefaultKillWait = time.Second
 // Supervisor starts and watches media clients.
 type Supervisor struct {
 	cfg Config
+	// verified is the program file whose version was the right one.
+	verified atomic.Pointer[fs.FileInfo]
 	// pathTest is true while TestPath runs or its client is not reaped.
 	pathTest atomic.Bool
 }
@@ -104,13 +108,44 @@ func New(cfg Config) *Supervisor {
 }
 
 // CheckVersion runs `snapclient --version` and refuses anything but 0.31.0
-// (ADR 0076 point 3). The run is bounded by a short timeout.
+// (ADR 0076 point 3). The run is bounded by a short timeout. A program file
+// that passed is not run again until it changes, because every start of a
+// playback waits for this check (ADR 0175 point 3).
 func (s *Supervisor) CheckVersion(ctx context.Context) error {
+	file := programFile(s.cfg.Binary)
+	if was := s.verified.Load(); file != nil && was != nil && sameFile(*was, file) {
+		return nil
+	}
 	out, err := s.versionOutput(ctx)
 	if err != nil {
 		return err
 	}
-	return CheckVersion(out)
+	if err := CheckVersion(out); err != nil {
+		return err
+	}
+	if file != nil {
+		s.verified.Store(&file)
+	}
+	return nil
+}
+
+// programFile is the file that running binary starts; nil when unknown.
+func programFile(binary string) fs.FileInfo {
+	path, err := exec.LookPath(binary)
+	if err != nil {
+		return nil
+	}
+	file, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	return file
+}
+
+// sameFile reports whether a and b are one file with the same content, as far
+// as its size and its time tell.
+func sameFile(a, b fs.FileInfo) bool {
+	return os.SameFile(a, b) && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime())
 }
 
 // versionOutput runs `snapclient --version`; it fails only when the program

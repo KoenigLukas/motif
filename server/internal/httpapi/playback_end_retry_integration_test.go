@@ -47,8 +47,8 @@ func (f *startFixture) failEndOnce() {
 	f.rdb.exec(`CREATE TRIGGER fail_end_once BEFORE DELETE ON playback_sessions FOR EACH ROW EXECUTE FUNCTION fail_end_once()`)
 }
 
-// wantEndedAndReleased waits a few seconds for the session to be gone and
-// speaker to hold no reservation any more.
+// wantEndedAndReleased waits a few seconds for the session to be gone, also
+// from the registry and from r, and speaker to hold no reservation any more.
 func (f *startFixture) wantEndedAndReleased(r *playback.EndRetries, session string, speaker pgtype.UUID) {
 	f.t.Helper()
 	if lifecycle, _ := f.retained(session); lifecycle != "stopping" {
@@ -61,19 +61,17 @@ func (f *startFixture) wantEndedAndReleased(r *playback.EndRetries, session stri
 			(SELECT count(*) FROM session_members WHERE speaker_id = $2)`, session, speaker).Scan(&sessions, &members); err != nil {
 			f.t.Fatal(err)
 		}
-		if sessions == 0 && members == 0 {
-			break
+		// The registry and the job forget the session only after the commit
+		// that the query sees (BUG-179).
+		retries, registered := r.Len(), f.app.sessions.Len()
+		if sessions == 0 && members == 0 && retries == 0 && registered == 0 {
+			return
 		}
 		if time.Now().After(deadline) {
-			f.t.Fatalf("not ended within 5 s: %d sessions, %d reservations of the speaker", sessions, members)
+			f.t.Fatalf("not ended within 5 s: %d sessions, %d reservations of the speaker, %d to retry, %d in the registry",
+				sessions, members, retries, registered)
 		}
 		time.Sleep(20 * time.Millisecond)
-	}
-	if r.Len() != 0 {
-		f.t.Errorf("%d sessions still to retry", r.Len())
-	}
-	if f.app.sessions.Len() != 0 {
-		f.t.Error("the registry still holds the ended session")
 	}
 }
 

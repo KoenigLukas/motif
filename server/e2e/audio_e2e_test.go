@@ -35,6 +35,9 @@ const (
 	heardWithin = 40 * time.Second
 	// minToneWindows is 1.5 s of sound in 100 ms windows.
 	minToneWindows = 15
+	// maxSilence is the longest silence between two songs (ADR 0167). Without
+	// the follower it is over a second.
+	maxSilence = 30 * time.Millisecond
 )
 
 // receiverClient talks to the software receiver's control interface (the
@@ -194,6 +197,32 @@ func (f *playbackFixture) startFileOK(sp simSpeaker, libID, itemID string) (sid,
 	return sid, f.waitJoined(sp)
 }
 
+// repeat sets the repeat mode of a session.
+func (f *playbackFixture) repeat(sid, mode string) {
+	f.t.Helper()
+	f.admin.want(f.admin.send("PUT", "/playback/sessions/"+sid+"/repeat", map[string]any{"incarnation": f.incarnationOf(sid), "mode": mode}, nil),
+		http.StatusOK, "", "setPlaybackRepeat")
+}
+
+// startRepeatingOK is startFileOK for a file that plays again and again: a
+// receiver that joins late on a loaded machine still hears all of it.
+func (f *playbackFixture) startRepeatingOK(sp simSpeaker, libID, itemID string) (sid, mediaClient string) {
+	f.t.Helper()
+	st := f.startFile("speaker", sp.speakerID, libID, itemID)
+	f.admin.want(st, 201, "", "startPlayback of a file")
+	sid = st.str("id")
+	f.waitPlaying(sid, 1)
+	f.repeat(sid, "one")
+	return sid, f.waitJoined(sp)
+}
+
+// hears says whether the first tone of the capture that lasts is freq. The
+// file may have started again since.
+func hears(pcm []byte, freq float64) bool {
+	runs := toneRuns(pcm, minToneWindows)
+	return len(runs) > 0 && runs[0].freq == freq
+}
+
 // waitJoined waits until node-sim reports that the receiver holds the node's
 // media client and returns its ID.
 func (f *playbackFixture) waitJoined(sp simSpeaker) string {
@@ -308,10 +337,12 @@ func TestFileToneEachFormat(t *testing.T) {
 		ids[tf.file] = f.uploadTone(lib, "", tf.file, tf.file)
 	}
 	for _, tf := range toneFiles {
-		sid, mc := f.startFileOK(sp, lib, ids[tf.file])
-		pcm := f.awaitCapture(mc, heardWithin, "1.5 s of sound of "+tf.file, func(pcm []byte) bool { return loudWindows(pcm) >= minToneWindows+2 })
-		if err := checkTone(pcm, tf.freq, minToneWindows); err != nil {
-			t.Errorf("%s: the capture is not a %.0f Hz tone: %v", tf.file, tf.freq, err)
+		sid, mc := f.startRepeatingOK(sp, lib, ids[tf.file])
+		pcm := f.awaitCapture(mc, heardWithin, "1.5 s of one tone of "+tf.file, func(pcm []byte) bool { return len(toneRuns(pcm, minToneWindows)) > 0 })
+		for _, freq := range runFreqs(toneRuns(pcm, 1)) {
+			if freq != tf.freq {
+				t.Errorf("%s: the capture holds a %.0f Hz tone, want %.0f Hz alone", tf.file, freq, tf.freq)
+			}
 		}
 		f.release(sp, sid)
 		f.receiver.truncate(mc) // the next file starts from an empty capture even if the client ID is reused
@@ -320,7 +351,7 @@ func TestFileToneEachFormat(t *testing.T) {
 
 // Verifies: FR-AUDIO-017, FR-AUDIO-003, IR-PLAY-003, CON-AUDIO-001 (a folder of two files with repeat off:
 // without any control the second file becomes current and is heard after the first, and after the last the
-// session ends normally), and so the natural end of FEAT-026 in server/e2e
+// session ends normally), and so the natural end of FEAT-026 in server/e2e; ADR 0167 (no silence between them)
 // Expected run time: about 90 s for the stack and 20 s for the two files.
 func TestFileNaturalEndAdvances(t *testing.T) {
 	t.Parallel()
@@ -338,6 +369,19 @@ func TestFileNaturalEndAdvances(t *testing.T) {
 	// No control from here on: the first file ends (3 s) and the source reports it (D-187).
 	f.waitFile(sid, "02-659.wav", heardWithin)
 	f.awaitCapture(mc, heardWithin, "the second tone after the first", func(pcm []byte) bool { return runsAre(pcm, minToneWindows, 587, 659) })
+	heard := f.receiver.capture(mc)
+	if runs := toneRuns(heard, minToneWindows); len(runs) == 2 {
+		// BUG-164: the start of the first song was over before the speaker had joined.
+		if first := time.Duration(runs[0].windows) * 100 * time.Millisecond; first < 2800*time.Millisecond {
+			t.Errorf("%s of the first song heard, want all 3 s", first)
+		}
+		between := heard[(runs[0].start+runs[0].windows-1)*windowBytes : (runs[1].start+1)*windowBytes]
+		q := longestQuiet(between)
+		t.Logf("%s of silence between the two songs", q)
+		if q > maxSilence {
+			t.Errorf("want at most %s of silence between the two songs", maxSilence)
+		}
+	}
 	// After the last file the session ends normally: it is gone, the node clear and out of the stream.
 	waitFor(t, heardWithin, "the session gone after the last file", func() bool { return f.session(sid).status == http.StatusNotFound })
 	f.waitLocal(sp, "cleared node after the natural end", stateWithin, cleared)

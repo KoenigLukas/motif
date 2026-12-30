@@ -21,6 +21,16 @@ import (
 // again.
 type ItemEndFunc func(ctx context.Context, end ItemEnd, retry bool) error
 
+// RetryLater is an error of an ItemEndFunc that asks for another wait than
+// ItemEndRetryWait before the next try.
+type RetryLater struct {
+	Err  error
+	Wait time.Duration
+}
+
+func (e RetryLater) Error() string { return e.Err.Error() }
+func (e RetryLater) Unwrap() error { return e.Err }
+
 // ErrItemEndDropped is the answer for an end that no longer applies.
 var ErrItemEndDropped = errors.New("the session changed before its item ended")
 
@@ -41,8 +51,8 @@ const (
 // files and may be slow, so each runs in its own goroutine, one per session
 // (a later end of the same session waits for the one running, then
 // replaces any older one still waiting) and at most limit at a time (Bind).
-// A failed one is tried again after ItemEndRetryWait while no newer end of
-// its session came. Ended is safe on a nil *ItemEnds, which drops every end.
+// A failed one is tried again after ItemEndRetryWait (or the wait of a
+// RetryLater) while no newer end of its session came. Ended is safe on a nil *ItemEnds, which drops every end.
 type ItemEnds struct {
 	kick chan struct{}
 	wg   sync.WaitGroup
@@ -189,7 +199,11 @@ func (e *ItemEnds) begin(ctx context.Context, id uuid.UUID, a *itemEndAttempt, n
 		case errors.Is(err, ErrItemEndDropped) || ctx.Err() != nil:
 			delete(e.pending, id)
 		default:
-			a.notBefore = now().Add(ItemEndRetryWait)
+			wait := ItemEndRetryWait
+			if later, ok := errors.AsType[RetryLater](err); ok {
+				wait = later.Wait
+			}
+			a.notBefore = now().Add(wait)
 			if err.Error() != a.failure {
 				a.failure = err.Error()
 				log.LogAttrs(ctx, slog.LevelWarn, "ended file not advanced; trying again", sid, slog.String("reason", a.failure))

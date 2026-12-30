@@ -10,8 +10,12 @@ import type { LiveDocumentLike, LiveListener, LiveOpenedInfo, LiveTimers } from 
 
 /** Timing constants T8 and T9 (live-updates.md section 2). */
 export const REREAD_TIMING = {
-  /** T8: the same read is not started twice within this time. */
+  /** T8: a view that keeps changing is read once in this time. */
   paceMs: 1_000,
+  /** T8: so many reads of a view that was quiet before come without that wait. */
+  burst: 8,
+  /** T8: also those are this far apart, for the events that one change sends right after each other. */
+  gapMs: 100,
   /** T8: more than this many events within paceMs count as one resync. */
   stormEvents: 50,
   /** T9: a failed background read is retried once after a random delay in this range. */
@@ -90,6 +94,8 @@ interface ViewState {
   inFlight: boolean;
   dirty: boolean;
   lastStart: number | undefined;
+  /** Reads that need no wait, `burst` at most; one comes back per `paceMs`. */
+  spare: number;
   timer: unknown;
   retried: boolean;
   reads: number;
@@ -113,6 +119,12 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
   let storms = 0;
   let disposed = false;
 
+  /** The time since `at`. A clock that was set back in between counts as a long time. */
+  function passed(at: number): number {
+    const ms = now() - at;
+    return ms < 0 ? Infinity : ms;
+  }
+
   const hidden = (): boolean => doc?.visibilityState === 'hidden';
 
   function clearTimer(state: ViewState): void {
@@ -122,8 +134,21 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
     }
   }
 
+  function spareOf(state: ViewState): number {
+    const back = state.lastStart === undefined ? 0 : passed(state.lastStart) / REREAD_TIMING.paceMs;
+    return Math.min(REREAD_TIMING.burst, state.spare + back);
+  }
+
+  /** How long the view's next read has to wait (T8). */
+  function waitOf(state: ViewState): number {
+    if (state.lastStart === undefined) return 0;
+    return Math.max(0, REREAD_TIMING.gapMs - passed(state.lastStart), (1 - spareOf(state)) * REREAD_TIMING.paceMs);
+  }
+
   function start(state: ViewState): void {
     clearTimer(state);
+    // A retry (T9) does not ask for a spare read.
+    state.spare = Math.max(0, spareOf(state) - 1);
     state.dirty = false;
     state.inFlight = true;
     state.lastStart = now();
@@ -144,14 +169,12 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
     if (state.timer !== undefined || !state.active) {
       return;
     }
-    const wait =
-      state.lastStart === undefined ? 0 : Math.max(0, state.lastStart + REREAD_TIMING.paceMs - now());
     state.timer = timers.setTimeout(() => {
       state.timer = undefined;
       if (state.active && state.dirty && !state.inFlight && !hidden()) {
         start(state);
       }
-    }, wait);
+    }, waitOf(state));
   }
 
   function finish(state: ViewState, ok: boolean): void {
@@ -211,9 +234,7 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
     }
     // A fresh trigger supersedes a pending retry.
     state.retried = false;
-    const wait =
-      state.lastStart === undefined ? 0 : Math.max(0, state.lastStart + REREAD_TIMING.paceMs - now());
-    if (wait === 0) {
+    if (waitOf(state) === 0) {
       start(state);
     } else {
       clearTimer(state);
@@ -238,11 +259,10 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
   }
 
   function resync(fromServer: boolean): void {
-    const t = now();
     if (
       fromServer &&
       lastOpenReloadAt !== undefined &&
-      t - lastOpenReloadAt <= REREAD_TIMING.resyncAfterOpenMs
+      passed(lastOpenReloadAt) <= REREAD_TIMING.resyncAfterOpenMs
     ) {
       return;
     }
@@ -258,9 +278,8 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
     if (event.type !== 'resource_changed' && event.type !== 'resource_deleted') {
       return;
     }
-    const t = now();
-    eventTimes = eventTimes.filter((at) => t - at < REREAD_TIMING.paceMs);
-    eventTimes.push(t);
+    eventTimes = eventTimes.filter((at) => passed(at) < REREAD_TIMING.paceMs);
+    eventTimes.push(now());
     if (eventTimes.length > REREAD_TIMING.stormEvents) {
       eventTimes = [];
       storms += 1;
@@ -300,12 +319,11 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
     }
     // LU-10: with no stream at all, re-read on becoming visible, at most once per 15 s.
     if (refused) {
-      const t = now();
       if (
         lastRefusedReloadAt === undefined ||
-        t - lastRefusedReloadAt >= REREAD_TIMING.refusedVisibleReloadMs
+        passed(lastRefusedReloadAt) >= REREAD_TIMING.refusedVisibleReloadMs
       ) {
-        lastRefusedReloadAt = t;
+        lastRefusedReloadAt = now();
         reloadAll();
         return;
       }
@@ -326,6 +344,7 @@ export function createRereadScheduler(options: RereadSchedulerOptions): RereadSc
         inFlight: false,
         dirty: false,
         lastStart: undefined,
+        spare: REREAD_TIMING.burst,
         timer: undefined,
         retried: false,
         reads: 0,

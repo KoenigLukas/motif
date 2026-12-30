@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Button as RacButton, GridList, GridListItem, ListLayout, Virtualizer, type Key } from 'react-aria-components';
 import { useIntl } from 'react-intl';
-import type { LibrarySort } from '../api';
+import { searchText, type LibrarySort } from '../api';
 import { shownTitle } from '../api/entryName';
 import { CheckIcon } from '../icons/library';
 import { Button } from './Button';
 import { EntityIcon } from './EntityIcon';
+import { FilterField } from './FilterField';
 import { FolderGrid } from './FolderGrid';
-import { SearchField } from './SearchField';
 import { SkeletonBlock, SkeletonList } from './Skeleton';
 import { SONG_ROW_HEIGHT, SongRow } from './SongRow';
 import { SortSelect } from './SortSelect';
@@ -45,6 +45,8 @@ export interface LibraryBrowserProps {
   libraryId: string;
   /** The open folder, or the library at its root. */
   name: string;
+  /** Stands for the open folder, the same one when the reader comes back up to it; by default its name. */
+  place?: unknown;
   isRoot: boolean;
   /** Entries of the open folder in server order. Absent while the first load runs. */
   entries?: readonly LibraryEntryItem[] | undefined;
@@ -83,6 +85,7 @@ export function LibraryBrowser({
   mode,
   libraryId,
   name,
+  place = name,
   isRoot,
   entries,
   isLoading = false,
@@ -100,20 +103,29 @@ export function LibraryBrowser({
 }: LibraryBrowserProps) {
   const intl = useIntl();
   const countId = useId();
-  const [filter, setFilter] = useState('');
-  // The name of the folder whose entries are on screen: it stays while the next folder loads.
-  const [loadedName, setLoadedName] = useState(name);
-  if (!isLoading && loadedName !== name) {
-    setLoadedName(name);
+  // The folder whose entries are on screen: it stays while the next folder loads.
+  const [loaded, setLoaded] = useState({ name, place });
+  // What was typed in each folder: it is there again on the way back up.
+  const [filters, setFilters] = useState<ReadonlyMap<unknown, string>>(new Map());
+  const filter = filters.get(loaded.place) ?? '';
+  const setFilter = (text: string) => setFilters((before) => new Map(before).set(loaded.place, text));
+  // Goes up when the browser itself changes the filter, so its field begins anew.
+  const [filterRound, setFilterRound] = useState(0);
+  const clearFilter = () => {
     setFilter('');
+    setFilterRound(filterRound + 1);
+  };
+  if (!isLoading && (loaded.name !== name || loaded.place !== place)) {
+    setLoaded({ name, place });
+    setFilterRound(filterRound + 1);
   }
-  const listName = isLoading ? loadedName : name;
+  const listName = isLoading ? loaded.name : name;
 
   const all = useMemo(() => entries ?? [], [entries]);
   const hasFilter = all.length >= LIBRARY_FILTER_THRESHOLD;
-  const query = hasFilter ? filter.trim().toLowerCase() : '';
+  const query = hasFilter ? searchText(filter.trim()) : '';
   const shown = useMemo(
-    () => (query === '' ? all : all.filter((entry) => entry.name.toLowerCase().includes(query) || (entry.title ?? '').toLowerCase().includes(query))),
+    () => (query === '' ? all : all.filter((entry) => [entry.name, entry.title ?? ''].some((text) => searchText(text).includes(query)))),
     [all, query],
   );
   const folders = useMemo(() => shown.filter((entry) => entry.type === 'folder'), [shown]);
@@ -158,7 +170,8 @@ export function LibraryBrowser({
         </div>
       ) : null}
       {hasFilter ? (
-        <SearchField
+        <FilterField
+          key={filterRound}
           label={intl.formatMessage({ id: 'components.library.filterLabel' })}
           clearLabel={intl.formatMessage({ id: 'components.library.clearFilter' })}
           value={filter}
@@ -180,7 +193,7 @@ export function LibraryBrowser({
       ) : null}
       {filtered === 0 ? (
         <Nothing text={intl.formatMessage({ id: 'components.library.noMatch' })}>
-          <Button variant="secondary" onPress={() => setFilter('')}>
+          <Button variant="secondary" onPress={clearFilter}>
             {intl.formatMessage({ id: 'components.library.clearFilter' })}
           </Button>
         </Nothing>
@@ -254,14 +267,14 @@ interface SongsProps {
 /** The files of a folder, at most one chosen. */
 function SongGrid({ label, describedBy, libraryId, songs, selectedId, onSelect }: SongsProps) {
   const intl = useIntl();
-  const items = useMemo(() => songs.map((song) => ({ ...song, id: song.itemId })), [songs]);
   const disabledKeys = useMemo(() => new Set<Key>(songs.filter((song) => !isPlayable(song)).map((song) => song.itemId)), [songs]);
   const list = (
     <GridList
       aria-label={label}
       aria-describedby={describedBy}
       className={styles.songs}
-      items={items}
+      // The list keeps a row as long as its song is the same object.
+      items={songs}
       dependencies={[libraryId, selectedId]}
       selectionMode={onSelect ? 'single' : 'none'}
       selectionBehavior="toggle"
@@ -281,7 +294,7 @@ function SongGrid({ label, describedBy, libraryId, songs, selectedId, onSelect }
         const title = shownTitle(song.title, song.name);
         return (
           <GridListItem
-            id={song.id}
+            id={song.itemId}
             textValue={title}
             aria-label={intl.formatMessage(
               { id: isSelected ? 'components.library.entrySelected' : 'components.library.entry' },

@@ -230,8 +230,8 @@
     background: Highlight;
   }
 
-  .thumb {
-    border-color: CanvasText;
-    background: Canvas;
+  .thumb::after {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
   }
 }

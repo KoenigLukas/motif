@@ -10,7 +10,8 @@
 
 /*
  * In the play sheet and the append dialog the covers scroll between the head and the foot, which stay in
- * sight. On a very short screen the pane keeps a minimum and the whole sheet scrolls.
+ * sight. On a very short screen the pane keeps a minimum and the whole sheet scrolls. Above the keyboard of a phone
+ * (useKeyboardRoom) the minimum is nearly all the room, so that the hits of a filter show.
  */
 .fill {
   flex: 1 1 auto;
@@ -29,7 +30,7 @@
 /* The rings of the covers and rows reach a little beyond them: the scroller is wider by as much. */
 .scroll {
   flex: 1 1 0;
-  min-height: 12rem;
+  min-height: max(12rem, calc(var(--motif-room-height, 0px) - var(--motif-space-12)));
   margin-inline: calc(-1 * var(--motif-space-3));
   padding: var(--motif-space-2) var(--motif-space-3) var(--motif-space-6);
   overflow: hidden auto;

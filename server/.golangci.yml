@@ -60,6 +60,35 @@ linters:
           deny:
             - pkg: github.com/KoenigLukas/motif/server/internal/contracttest
               desc: the contract checks are test helpers; only tests import them (FEAT-143)
+        spotifytest:
+          files: ["$all", "!$test"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal/spotify/spotifytest
+              desc: the fake Spotify service is a test helper; only tests import it (FEAT-066)
+        soloistfake:
+          files: ["$all", "!$test", "!**/server/deploy/fakesoloist/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/deploy/fakesoloist
+              desc: the fake Soloist is test infrastructure; only tests and its own program import it (FEAT-066)
+        spotify-service:
+          files: ["**/server/internal/spotifyd/**", "**/server/cmd/motif-spotify/**"]
+          list-mode: lax
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal
+              desc: the Spotify service is a small program beside the server; it knows only the protocol and these helpers (ADR 0168)
+          allow:
+            - github.com/KoenigLukas/motif/server/internal/atomicfile
+            - github.com/KoenigLukas/motif/server/internal/clock
+            - github.com/KoenigLukas/motif/server/internal/library
+            - github.com/KoenigLukas/motif/server/internal/logging
+            - github.com/KoenigLukas/motif/server/internal/spotify
+            - github.com/KoenigLukas/motif/server/internal/supervise
+            - github.com/KoenigLukas/motif/server/internal/version
+        spotifyd:
+          files: ["$all", "!**/server/internal/spotifyd/**", "!**/server/cmd/motif-spotify/**"]
+          deny:
+            - pkg: github.com/KoenigLukas/motif/server/internal/spotifyd
+              desc: only motif-spotify runs Soloist; the server talks to it with internal/spotify (ADR 0168)
   exclusions:
     presets:
       - std-error-handling

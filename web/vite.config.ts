@@ -29,6 +29,16 @@ function excludeDevAssets(): Plugin {
   };
 }
 
+// ADR 0171: only the release build asks early; under the mock the first requests would miss its service worker.
+function readEarly(): Plugin {
+  return {
+    name: 'motif-read-early',
+    apply: 'build',
+    transformIndexHtml: () =>
+      MOCK_BUNDLE ? [] : [{ tag: 'script', attrs: { src: '/early-read.js', async: true }, injectTo: 'head-prepend' }],
+  };
+}
+
 // ADR 0124: the OFL license text of the bundled font ships with the bundle.
 function shipFontLicenses(): Plugin {
   let outDir = '';
@@ -67,7 +77,7 @@ export default defineConfig(() => {
       : undefined;
 
   return {
-    plugins: [react(), excludeDevAssets(), shipFontLicenses()],
+    plugins: [react(), readEarly(), excludeDevAssets(), shipFontLicenses()],
     // Fonts are always files, never data: URLs (CSP, ADR 0124).
     build: {
       assetsInlineLimit: 0,

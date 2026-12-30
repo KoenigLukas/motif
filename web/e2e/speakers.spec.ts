@@ -167,11 +167,12 @@ test.describe('Remove speaker', () => {
       `${deck.name} is playing. Its playback will be stopped, then ${deck.name} will be removed.`,
     );
     await dialog.getByRole('button', { name: 'Remove speaker' }).click();
+    // First of all: a toast is gone after six seconds, which a slow host needs for the rest.
+    await expectToast(page, `Speaker ${deck.name} removed. Its playback was stopped.`);
     // Beside the list the first speaker that is left opens (SK-32).
     await expect(speakerHeading(page)).toHaveText('Kitchen');
     // The dialog left with its page: the next page's heading has the focus, not a button that is gone.
     await expect(speakerHeading(page)).toBeFocused();
-    await expectToast(page, `Speaker ${deck.name} removed. Its playback was stopped.`);
     await expect(speakerRow(page, deck.name)).toHaveCount(0);
   });
 });

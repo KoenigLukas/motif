@@ -278,7 +278,8 @@ RETURNING incarnation;
 -- Sets the transport state of a file session (FR-AUDIO-017, ADR 0073):
 -- the source status (connected or paused), the
 -- current queue position, the retained media position and the current
--- item's duration (null: not known; FR-AUDIO-022), and increases the
+-- item's duration (null: not known; FR-AUDIO-022), ends a wait for the file
+-- (WaitForSessionFile), and increases the
 -- incarnation; returns the new value. The queue revision stays: it
 -- counts queue edits, and an edit bound to the old incarnation is stale.
 -- Take LockPlaybackSession first. No row: no live file session has the ID.
@@ -287,6 +288,19 @@ SET source_status = sqlc.arg(source_status),
     queue_current_position = sqlc.arg(queue_current_position)::integer,
     media_position_ms = sqlc.arg(media_position_ms)::bigint,
     media_duration_ms = sqlc.narg(media_duration_ms)::bigint,
+    source_deadline_at = NULL,
+    incarnation = incarnation + 1
+WHERE id = sqlc.arg(id) AND source = 'file'
+RETURNING incarnation;
+
+-- name: WaitForSessionFile :one
+-- Has a file session wait until source_deadline_at for a library that
+-- cannot be read (ADR 0181), at the media position reached, and increases
+-- the incarnation; returns the new value. Take LockPlaybackSession first.
+UPDATE playback_sessions
+SET source_status = 'reconnect_wait',
+    source_deadline_at = sqlc.arg(source_deadline_at)::timestamptz,
+    media_position_ms = sqlc.arg(media_position_ms)::bigint,
     incarnation = incarnation + 1
 WHERE id = sqlc.arg(id) AND source = 'file'
 RETURNING incarnation;

@@ -50,6 +50,9 @@ export const libraries = translation<typeof en>()({
   'libraries.files.actions': 'Aktionen für {name}',
   'libraries.files.deleteItem': '{name} löschen',
   'libraries.files.newFolder': 'Neuer Ordner',
+  'libraries.files.uploadFolder': 'Ordner hochladen',
+  'libraries.files.leftOut':
+    '{count, plural, one {# Datei ist weder Song noch Cover und wurde ausgelassen.} other {# Dateien sind weder Songs noch Cover und wurden ausgelassen.}}',
   'libraries.files.unavailableTitle': 'Der Server kann diese Bibliothek nicht lesen.',
   'libraries.files.unavailableBody': 'Prüfe, ob sie eingebunden ist.',
   'libraries.files.itemGone': 'Diesen Ordner oder diese Datei gibt es nicht mehr.',

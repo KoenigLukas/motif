@@ -257,6 +257,7 @@ export const components = translation<typeof en>()({
   'components.upload.uploaded': '{name} hochgeladen.',
   'components.upload.progressAnnounce': '{name}: {percent} %',
   'components.upload.waiting': 'Wartet',
+  'components.upload.interrupted': 'Verbindung verloren. Geht von selbst weiter.',
   'components.upload.waitingTo': 'Wartet, nach {folder}',
   'components.upload.uploading': 'Lädt hoch {percent} %',
   'components.upload.progressLabel': '{name} wird hochgeladen',
@@ -294,11 +295,11 @@ export const components = translation<typeof en>()({
   'components.upload.error.nameTooLong': 'Dieser Name ist zu lang. Nimm einen kürzeren Namen.',
   'components.upload.error.connection': 'Verbindung unterbrochen. {name} wurde nicht hochgeladen.',
   'components.upload.error.folder':
-    'Ordner lassen sich nicht hochladen. Lege einen Ordner an und lade dann seine Dateien hoch.',
+    'Dieser Browser kann abgelegte Ordner nicht hochladen. Lege einen Ordner an und lade dann seine Dateien hoch.',
   'components.upload.error.folderNameTaken':
-    "Einen Ordner namens ''{name}'' gibt es hier schon. Benenne ihn um und ziehe ihn erneut hinein.",
+    "Einen Ordner namens ''{name}'' gibt es hier schon. Benenne deinen um und lade ihn erneut hoch.",
   'components.upload.error.tooMany':
-    'Ein Ablegen darf höchstens {limit} Dateien enthalten. Es wurde nichts hochgeladen. Lege weniger Dateien oder Ordner ab.',
+    'Höchstens {limit} Dateien lassen sich auf einmal hochladen. Es wurde nichts hochgeladen. Nimm weniger Dateien oder Ordner.',
   'components.upload.error.other': '{name} wurde nicht hochgeladen.',
 
   'components.dropZone.idle': 'Dateien hierher ziehen, um sie nach {folder} hochzuladen',
@@ -308,4 +309,6 @@ export const components = translation<typeof en>()({
   'components.dropZone.button': 'Dateien hochladen',
   'components.dropZone.coverHint':
     'Für ein Cover lade ein JPEG oder PNG namens cover, folder oder front hoch.',
+  'components.spotify.name': 'Spotify',
+  'components.spotify.listen': 'Auf Spotify anhören: {title}',
 });

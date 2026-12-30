@@ -155,7 +155,7 @@ func TestPhoneControlsReachTheCaptureNodeWithPostgreSQL(t *testing.T) {
 // Verifies: FR-AUDIO-023 (control_unavailable without a node call while the
 // phone is not connected or does not take the control), FR-AUDIO-017 (the
 // order of the refusals; queueRevision, seek, chosen item and repeat do not
-// apply to a phone), D-050 (no transport for Spotify)
+// apply to a phone; a Spotify session that names no controls takes none)
 func TestPhoneControlRefusalsWithPostgreSQL(t *testing.T) {
 	t.Parallel()
 	f := newPhoneFixture(t)
@@ -216,7 +216,7 @@ func TestPhoneControlRefusalsWithPostgreSQL(t *testing.T) {
 	all("stopping", f.bert, 409, errcode.SessionNotActive)
 	all("stopping, no Use", f.erin, 404, errcode.NotFound)
 	sql(`UPDATE playback_sessions SET lifecycle = 'active', source = 'spotify' WHERE id = $1`)
-	all("spotify", f.bert, 409, errcode.WrongSource)
+	all("spotify", f.bert, 409, errcode.ControlUnavailable)
 	all("spotify, no Use", f.erin, 404, errcode.NotFound)
 	if c := f.node.take(); len(c) != 0 {
 		t.Errorf("refused controls reached the node: %+v", c)

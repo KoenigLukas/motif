@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Button as RacButton } from 'react-aria-components';
 import { useIntl, type IntlShape } from 'react-intl';
-import { Badge, EntityIcon, FigureBars, IconButton, Link, memberStatusLabel, memberStatusNote, MemberStatusBadge } from '../../../components';
+import { Badge, EntityIcon, FigureBars, IconButton, Link, memberStatusLabel, memberStatusNote, MemberStatusBadge, SpotifyMark } from '../../../components';
 import { CheckIcon, ChevronDownIcon, PlusIcon } from '../../../icons';
 import type { PlaybackSession } from '../../../api';
 import { usePlaceFigure } from '../../../theme';
@@ -43,6 +43,9 @@ function stateNote(intl: IntlShape, { state }: PlaceRow): ReactNode {
       return (
         <>
           <ElsewhereMark playbacks={state.playbacks} />
+          {state.playbacks.map((other) => (
+            <SpotifyMark key={other.id} session={other} />
+          ))}
           <span>
             <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'playback.places.plays' })} </span>
             {joinNames(intl, songs)}

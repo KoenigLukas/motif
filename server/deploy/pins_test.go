@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strconv"
@@ -276,6 +277,81 @@ func TestNodeRelayImageBaseMatchesServer(t *testing.T) {
 }
 
 // readFile returns the content of a deployment file.
+// Verifies: FR-AUDIO-004 (the Spotify image builds its program with the audio image's Go stage, runs on
+// that image's pinned Debian base as the unprivileged user, and Soloist, which Spotify forbids to redistribute, is neither copied nor
+// downloaded into it, ADR 0082)
+func TestSpotifyImagePins(t *testing.T) {
+	if from, want := fromLines(t, "spotify.Dockerfile"), fromLines(t, "audio.Dockerfile"); !slices.Equal(from, want) {
+		t.Errorf("spotify.Dockerfile FROM lines %q, want audio.Dockerfile's %q", from, want)
+	}
+	df := readFile(t, "spotify.Dockerfile")
+	if !regexp.MustCompile(`(?m)^USER 65532:65532\r?$`).MatchString(df) {
+		t.Error("spotify.Dockerfile does not run as 65532:65532")
+	}
+	allowed := []string{
+		"COPY go.mod go.sum ./", "COPY cmd/motif-spotify/ ./cmd/motif-spotify/", "COPY internal/ ./internal/",
+		"COPY --from=build --chmod=0555 /out/motif-spotify /usr/local/bin/motif-spotify",
+		"COPY deploy/speaker-logs/.keep dis[t]/license[s]/* /licenses/",
+	}
+	for _, line := range strings.Split(df, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "ADD ") || strings.HasPrefix(line, "COPY ") && !strings.HasPrefix(line, "COPY deploy/spotify/") && !slices.Contains(allowed, line) {
+			t.Errorf("spotify.Dockerfile brings in more than its program and configuration: %s", line)
+		}
+	}
+	if m := regexp.MustCompile(`(?i)spotifycdn|\b(curl|wget)\b`).FindString(df); m != "" {
+		t.Errorf("spotify.Dockerfile downloads something (%s)", m)
+	}
+}
+
+// Verifies: FR-AUDIO-004 (the build context of the Spotify image
+// holds every package of its program, so it builds where the tests pass)
+func TestSpotifyImageContextHoldsItsPackages(t *testing.T) {
+	out, err := exec.CommandContext(t.Context(), "go", "list", "-deps", "../cmd/motif-spotify").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ignore := readFile(t, "spotify.Dockerfile.dockerignore")
+	for _, pkg := range strings.Fields(string(out)) {
+		dir, own := strings.CutPrefix(pkg, "github.com/KoenigLukas/motif/server/internal/")
+		if !own {
+			continue
+		}
+		top, _, _ := strings.Cut(dir, "/")
+		if !strings.Contains(ignore, "\n!internal/"+top+"/\n") {
+			t.Errorf("spotify.Dockerfile.dockerignore leaves out internal/%s", top)
+		}
+	}
+}
+
+// Verifies: FR-AUDIO-004, NFR-SEC-005 (the fake Soloist of the test stacks is mounted read-only and in no
+// image, its control, which has no authentication, is published on 127.0.0.1 only, and Spotify's address
+// for covers leads to the fake)
+func TestFakeSpotifyStaysInTheTests(t *testing.T) {
+	var c struct {
+		Services map[string]struct {
+			Image   string `yaml:"image"`
+			Volumes []struct {
+				Source   string `yaml:"source"`
+				ReadOnly bool   `yaml:"read_only"`
+			} `yaml:"volumes"`
+			Ports      []string `yaml:"ports"`
+			ExtraHosts []string `yaml:"extra_hosts"`
+		} `yaml:"services"`
+	}
+	raw := strings.ReplaceAll(readFile(t, "compose/compose.fakespotify.yaml"), "!reset ", "")
+	if err := yaml.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	s := c.Services["spotify"]
+	if s.Image != "" || len(s.Volumes) != 1 || s.Volumes[0].Source != "../../dist/fakesoloist" || !s.Volumes[0].ReadOnly {
+		t.Errorf("image %q, volumes %+v: want the image of compose.spotify.yaml with the fake mounted read-only", s.Image, s.Volumes)
+	}
+	if len(s.Ports) != 1 || !strings.HasPrefix(s.Ports[0], "127.0.0.1:") || !slices.Equal(s.ExtraHosts, []string{"i.scdn.co:127.0.0.1"}) {
+		t.Errorf("ports %v, extra hosts %v", s.Ports, s.ExtraHosts)
+	}
+}
+
 func readFile(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -395,6 +471,24 @@ func TestSnapserverConfig(t *testing.T) {
 	}
 	if got, want := sections["stream"]["buffer"], strconv.Itoa(cfg.Audio.StreamBufferMs); got != want || want == "0" {
 		t.Errorf("snapserver.conf [stream] buffer = %q, audio.stream_buffer_ms = %q: keep them equal", got, want)
+	}
+	// An installation may set another value; both get it from one variable.
+	type service struct {
+		Command     []string          `yaml:"command"`
+		Environment map[string]string `yaml:"environment"`
+	}
+	var stack struct {
+		Services map[string]service `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(readFile(t, "compose/compose.yaml")), &stack); err != nil {
+		t.Fatal(err)
+	}
+	value := "${MOTIF_STREAM_BUFFER_MS:-" + sections["stream"]["buffer"] + "}"
+	if got := stack.Services["audio"].Command; !slices.Contains(got, "--stream.buffer="+value) {
+		t.Errorf("command of audio = %q, want --stream.buffer=%s", got, value)
+	}
+	if got := stack.Services["server"].Environment["MOTIF_AUDIO_STREAM_BUFFER_MS"]; got != value {
+		t.Errorf("MOTIF_AUDIO_STREAM_BUFFER_MS of server = %q, want %s", got, value)
 	}
 	if got := sections["tcp"]["enabled"]; got != "false" {
 		t.Errorf("snapserver.conf [tcp] enabled = %q, want false", got)

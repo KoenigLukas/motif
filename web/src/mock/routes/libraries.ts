@@ -20,7 +20,7 @@ import {
   validationFailed,
 } from './common';
 
-const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
+const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{1,1280}$/;
 const KINDS: readonly string[] = ['server_folder', 'nas_mount'];
 const SORTS: readonly string[] = ['default', 'name', 'newest'];
 

@@ -2,7 +2,7 @@
 # The install test (FEAT-004): the real server/install.sh of the checkout's
 # commit on a machine of its own, with the real speaker agent beside it.
 #
-#   scripts/heavy-lock.sh run -- server/toolchain.sh go tool task test:install [FULL=1]
+#   scripts/heavy-lock.sh run -- server/toolchain.sh go tool task test:install [FULL=1 | SPOTIFY=1]
 #
 # The machine is a privileged container with its own Docker daemon and a clone
 # of HEAD, the second device a plain container; both sit on a private Docker
@@ -12,16 +12,19 @@
 # Default: the machine gets the images built on this host (docker-prebuilt.sh).
 # --full: the machine builds them itself from the clone, as a user's does, and
 # the run prints the peak use of memory and disk.
+# --spotify: only the Spotify experiment and its test bundle (spotify.sh).
 #
 # Runs in the toolchain container, one run at a time (the Docker lock).
 # shellcheck disable=SC2016 # commands in single quotes run in the containers
 set -euo pipefail
 
 full=
+spotify=
 case ${1:-} in
 --full) full=1 ;;
+--spotify) spotify=1 ;;
 '') ;;
-*) echo "usage: run.sh [--full]" >&2 && exit 2 ;;
+*) echo "usage: run.sh [--full | --spotify]" >&2 && exit 2 ;;
 esac
 
 cd "$(dirname "$0")/../.."
@@ -144,13 +147,13 @@ opens() {
 		--resolve "$1:443:$ip" --output /dev/null "https://$1/"
 }
 
-# The five services: running, and healthy where Compose checks it.
+# The five services, or six with Spotify: running, and healthy where Compose checks it.
 all_healthy() {
 	local list
 	list=$(root docker ps --filter label=com.docker.compose.project=motif \
 		--format '{{.Label "com.docker.compose.service"}} {{.Status}}')
-	[ "$(printf '%s\n' "$list" | grep -c '(healthy)$')" = 4 ] &&
-		printf '%s\n' "$list" | grep -q '^announcer Up'
+	[ "$(printf '%s\n' "$list" | grep -c '(healthy)$')" = "${1:-4}" ] &&
+		grep -q '^announcer Up' <<<"$list"
 }
 
 # events <+|-|+app|-app>: how often the server, or its App API, was announced or
@@ -208,7 +211,7 @@ rm -f "$out/clone.bundle"
 git bundle create --quiet "$out/clone.bundle" HEAD
 if [ -z "$full" ]; then
 	# One check of a gate run builds the images at a time (BUILD_LOCK in Taskfile.yml).
-	flock "$TMPDIR/motif-build.lock" go tool task image:host image:audio ${WEB_DIST:+WEB_DIST="$WEB_DIST"} >"$out/images.log" 2>&1 ||
+	flock "$TMPDIR/motif-build.lock" go tool task image:host image:audio ${spotify:+image:spotify} ${WEB_DIST:+WEB_DIST="$WEB_DIST"} >"$out/images.log" 2>&1 ||
 		fail "building the images: $(tail -n 40 "$out/images.log")"
 fi
 commit=$(git rev-parse HEAD)
@@ -244,11 +247,11 @@ docker exec --user pi --workdir /home/pi "$machine" sh -ec "
 	git config user.name pi && git config user.email pi@example.invalid"
 if [ -z "$full" ]; then
 	postgres=$(sed -n 's/^ *image: *\(postgres:[^ ]*\) *$/\1/p' deploy/compose/compose.yaml)
-	docker save motif-server:local motif-audio:local | root docker load --quiet >/dev/null
+	docker save motif-server:local motif-audio:local ${spotify:+motif-spotify:local} | root docker load --quiet >/dev/null
 	# Saves a download; without it (or when the archive loses the digest)
 	# install.sh pulls the image itself.
 	if docker image inspect "$postgres" >/dev/null 2>&1; then docker save "$postgres" | root docker load --quiet >/dev/null || true; fi
-	for name in server audio; do
+	for name in server audio ${spotify:+spotify}; do
 		root docker tag "motif-$name:local" "motif-test-prebuilt-$name:local"
 		root docker image rm "motif-$name:local" >/dev/null
 	done
@@ -303,9 +306,18 @@ must "the server is ready" api GET /health/ready
 must "signed in from the second device" sign_in
 must "created a room" api POST /rooms '{"name": "Lounge"}'
 within 30 "the server is announced" more_events + 0
-same "announced with the LAN address only" "+ motif pi-lounge 9443 [$ip]" "$(other grep '^[+-] ' /root/watch.log)"
+# Of this server alone: the Go tests that run beside this one announce too, and
+# the host's end of the network brings theirs here (BUG-178).
+same "announced with the LAN address only" "+ motif pi-lounge 9443 [$ip]" "$(other grep '^[+-] motif pi-lounge' /root/watch.log)"
 within 30 "the App API is announced" more_events +app 0
-same "announced with the public origin" "+app motif pi-lounge 443 [origin=https://$ip path=/api/v1]" "$(other grep '^+app' /root/watch.log)"
+same "announced with the public origin" "+app motif pi-lounge 443 [origin=https://$ip path=/api/v1]" "$(other grep '^+app motif pi-lounge' /root/watch.log)"
+
+if [ -n "$spotify" ]; then
+	# shellcheck disable=SC1091 # checked by itself
+	. "$here/spotify.sh"
+	printf '\nPASSED in %d s (Spotify)\n' $((SECONDS - started))
+	exit 0
+fi
 
 step "smoke: a speaker on another device"
 speaker "$device" "$net.30" "Speaker elsewhere"

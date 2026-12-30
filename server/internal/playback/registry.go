@@ -64,8 +64,8 @@ type sessionState struct {
 	// that. Zero when none was accepted, or the attempt failed or was
 	// replaced (FR-AUDIO-024).
 	compared uuid.UUID
-	// phone is what the connected phone of a Bluetooth session gave
-	// (phone.go); zero when there is none.
+	// phone is what the connected phone of a Bluetooth session, or Spotify,
+	// gave (phone.go); zero when there is none.
 	phone phoneState
 	// ended are the IDs of the session's pairing attempts that are over
 	// (expired, replaced, cleared), oldest first in endedOrder, so an answer

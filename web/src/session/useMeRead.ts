@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { ApiResult, Me, PendingSpeakerList, PlaybackSessionList } from '../api';
 import type { ShellLiveReads } from './sessionTypes';
 import type { ShellListRead } from './useShellListRead';
-import { clearPendingCount, type SessionCore } from './useSessionStore';
+import { clearPendingCount, setUser, type SessionCore } from './useSessionStore';
 
 /**
  * The getMe re-read of a signed-in shell (refreshMe) and the shell's silent re-reads for the
@@ -35,8 +35,7 @@ export function useMeRead(
         return null;
       }
       if (res.ok) {
-        meRef.current = res.data;
-        core.setMe(res.data);
+        setUser(core, res.data);
         if (res.data.isAdmin) {
           if (!live || !wasAdmin) {
             void fetchPending(epoch);

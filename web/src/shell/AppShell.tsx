@@ -8,7 +8,9 @@ import { Nav } from './Nav';
 import { PlaybackChoiceProvider } from '../pages/playback/player/ChosenPlayback';
 import { SeesLibraryProvider, useSeesLibrary } from '../pages/playback/player/SeesLibrary';
 import { useBarsHeight } from './useBarsHeight';
+import { useKeptScroll } from './useKeptScroll';
 import { PlaybackBar } from './PlaybackBar';
+import { UpdateNotice } from './UpdateNotice';
 import styles from './AppShell.module.css';
 
 export interface AppShellProps {
@@ -55,6 +57,7 @@ function ShellFrame({
 
   const shellRef = useRef<HTMLDivElement>(null);
   const barsRef = useBarsHeight(shellRef);
+  useKeptScroll(shellRef);
 
   return (
     <>
@@ -69,7 +72,12 @@ function ShellFrame({
           isSigningOut={isSigningOut}
           onSignOut={onSignOut}
         />
-        {liveConnection ? <LiveConnectionNotice connection={liveConnection} /> : null}
+        {liveConnection ? (
+          <>
+            <LiveConnectionNotice connection={liveConnection} />
+            <UpdateNotice connection={liveConnection} />
+          </>
+        ) : null}
         <main className={styles.main} id="main" tabIndex={-1}>
           <div className={styles.content}>{children}</div>
         </main>

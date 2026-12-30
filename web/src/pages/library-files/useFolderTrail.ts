@@ -18,15 +18,21 @@ interface Known {
 function learn(known: Known, listing: LibraryFolder): Known {
   let names = known.names;
   let parents = known.parents;
-  for (const entry of listing.entries) {
-    if (entry.type === 'folder' && (names[entry.itemId] !== entry.name || parents[entry.itemId] !== listing.folderId)) {
-      names = { ...names, [entry.itemId]: entry.name };
-      parents = { ...parents, [entry.itemId]: listing.folderId };
+  // One copy however many entries are new: a folder can have thousands.
+  const own = (id: string, parent: string | null, name?: string) => {
+    if (parents[id] !== parent) {
+      if (parents === known.parents) parents = { ...parents };
+      (parents as Record<string, string | null>)[id] = parent;
     }
+    if (name !== undefined && names[id] !== name) {
+      if (names === known.names) names = { ...names };
+      (names as Record<string, string>)[id] = name;
+    }
+  };
+  for (const entry of listing.entries) {
+    if (entry.type === 'folder') own(entry.itemId, listing.folderId, entry.name);
   }
-  if (listing.folderId !== null && parents[listing.folderId] !== (listing.parentFolderId ?? null)) {
-    parents = { ...parents, [listing.folderId]: listing.parentFolderId ?? null };
-  }
+  if (listing.folderId !== null) own(listing.folderId, listing.parentFolderId ?? null);
   return names === known.names && parents === known.parents ? known : { libraryId: known.libraryId, names, parents };
 }
 

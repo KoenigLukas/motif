@@ -61,10 +61,11 @@ const isStarting = (session: PlaybackSession): boolean =>
 /** Schema `PlaybackSession.endReason` (D-207). */
 export type EndReason = NonNullable<PlaybackSession['endReason']>;
 
-/** Records why the session ends; the first reason stays, as on a stop retry (D-224). An ending session names no song (D-237). */
+/** Records why the session ends; the first reason stays, as on a stop retry (D-224). An ending session names no song (D-237, D-279). */
 function markEnding(session: PlaybackSession, reason: EndReason): void {
   (session as Writable<PlaybackSession>).endReason ??= reason;
   delete session.bluetoothTrack;
+  delete session.spotifyTrack;
 }
 
 /** The mock writes the server's read-only members (`originName`, `endReason`). */
@@ -616,7 +617,8 @@ export class MockPlayback {
       } else if (change.sourceStatus === 'waiting') {
         session.sourceDeadlineAt = toIso(now + SOURCE_WAIT_MS);
       } else if (change.sourceStatus === 'reconnect_wait') {
-        session.sourceDeadlineAt = toIso(now + 60_000);
+        // The grace of a phone (FR-AUDIO-016), or the wait for a library (D-282).
+        session.sourceDeadlineAt = toIso(now + (session.source.kind === 'file' ? 10 * 60_000 : 60_000));
       }
     }
     if (session.lifecycle === 'stopping') {

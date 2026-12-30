@@ -59,7 +59,11 @@ func (r *Root) ProbeEntries(ctx context.Context, files []Entry) ([]FileProbe, er
 	if len(rels) == 0 {
 		return out, nil
 	}
-	probed, err := r.ProbeFiles(ctx, rels)
+	var seen func(int, []byte)
+	if r.covers != nil {
+		seen = func(j int, window []byte) { r.rememberPictureIn(files[open[j]], window) }
+	}
+	probed, err := r.probeAll(ctx, rels, seen)
 	if err != nil {
 		return nil, err
 	}

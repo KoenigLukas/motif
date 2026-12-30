@@ -177,7 +177,7 @@ export class MockLibraryFiles {
     return folderId === null || library.nodes.get(folderId)?.type === 'folder';
   }
 
-  /** Whether the relative path of a new entry in the folder is over 192 bytes (the server's `ChildRel`). */
+  /** Whether the relative path of a new entry in the folder is over 960 bytes (the server's `ChildRel`). */
   pathTooLong(library: MockLibrary, folderId: string | null, name: string): boolean {
     const names: string[] = [name];
     let node = folderId === null ? undefined : library.nodes.get(folderId);

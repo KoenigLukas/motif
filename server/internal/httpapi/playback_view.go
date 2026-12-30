@@ -96,6 +96,7 @@ func (s *appServer) buildSession(ctx context.Context, q *db.Queries, id pgtype.U
 		return appapi.PlaybackSession{}, err
 	}
 	out.BluetoothTrack = bluetoothTrackView(s.sessions, p)
+	out.SpotifyTrack = spotifyTrackView(s.sessions, p)
 	out.Controls = controlsView(s.sessions, p)
 	skipped := s.sessions.Skipped(store.UUIDOf(id))
 	out.SkippedSpeakerIds = append(make([]common.Id, 0, len(skipped)), skipped...)

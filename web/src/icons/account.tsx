@@ -84,3 +84,13 @@ export function MailIcon(props: NamedIconProps) {
     </Icon>
   );
 }
+
+/** Lucide: smartphone, slimmer */
+export function PhoneIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="phone" {...props}>
+      <rect width="11" height="20" x="6.5" y="2" rx="2" ry="2" />
+      <path d="M12 18h.01" />
+    </Icon>
+  );
+}

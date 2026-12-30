@@ -31,15 +31,18 @@ const fakeEnv = "MOTIF_DECODER_FAKE_TOOL"
 
 // fakeScript is what the passed file holds.
 type fakeScript struct {
-	Probe         json.RawMessage `json:"probe"`
-	ProbeExit     int             `json:"probeExit"`
-	ProbeStderr   string          `json:"probeStderr"`
-	PCM           int             `json:"pcm"`
-	FFmpegExit    int             `json:"ffmpegExit"`
-	FFmpegStderr  string          `json:"ffmpegStderr"`
-	HangBeforePCM bool            `json:"hangBeforePCM"`
-	HangAfterPCM  bool            `json:"hangAfterPCM"`
-	Dir           string          `json:"dir"` // where the fake ffmpeg writes "pid" and "args"
+	Probe        json.RawMessage `json:"probe"`
+	ProbeExit    int             `json:"probeExit"`
+	ProbeStderr  string          `json:"probeStderr"`
+	PCM          int             `json:"pcm"`
+	FFmpegExit   int             `json:"ffmpegExit"`
+	FFmpegStderr string          `json:"ffmpegStderr"`
+	// ProbeAwaitsFFmpeg makes the fake ffprobe answer only once the fake
+	// ffmpeg waits at its gate; "too-early" tells that it read the file.
+	ProbeAwaitsFFmpeg bool   `json:"probeAwaitsFFmpeg"`
+	HangBeforePCM     bool   `json:"hangBeforePCM"`
+	HangAfterPCM      bool   `json:"hangAfterPCM"`
+	Dir               string `json:"dir"` // where the fake ffmpeg writes "pid" and "args"
 }
 
 func TestMain(m *testing.M) {
@@ -52,7 +55,8 @@ func TestMain(m *testing.M) {
 
 // fakeTool is the fake ffprobe (arguments with -show_streams) or ffmpeg.
 func fakeTool(args []string) int {
-	if slices.Contains(args, "pipe:0") {
+	gated := slices.Contains(args, "ffmetadata")
+	if slices.Contains(args, "pipe:0") && !gated {
 		return fakeRawTool(args)
 	}
 	input := ""
@@ -65,7 +69,11 @@ func fakeTool(args []string) int {
 		fmt.Fprintln(os.Stderr, "No such file or directory")
 		return 1
 	}
-	data, err := io.ReadAll(os.NewFile(3, "fd:3"))
+	file := os.NewFile(3, "fd:3")
+	if gated {
+		waitAtGate(file)
+	}
+	data, err := io.ReadAll(file)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Permission denied")
 		return 1
@@ -77,6 +85,16 @@ func fakeTool(args []string) int {
 	}
 	if len(args) > 0 && strings.Contains(strings.Join(args, " "), "-show_streams") {
 		_ = os.WriteFile(filepath.Join(s.Dir, "probe-pid"), []byte(strconv.Itoa(os.Getpid())), 0o600)
+		if s.ProbeAwaitsFFmpeg {
+			for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+				if _, err := os.Stat(filepath.Join(s.Dir, "waiting-pid")); err == nil {
+					break
+				}
+			}
+			if _, err := os.Stat(filepath.Join(s.Dir, "args")); err == nil {
+				_ = os.WriteFile(filepath.Join(s.Dir, "too-early"), nil, 0o600)
+			}
+		}
 		if s.ProbeExit != 0 {
 			fmt.Fprintln(os.Stderr, s.ProbeStderr)
 			return s.ProbeExit
@@ -93,10 +111,23 @@ func fakeTool(args []string) int {
 	if s.HangAfterPCM {
 		time.Sleep(time.Hour)
 	}
-	if s.FFmpegExit != 0 {
+	if s.FFmpegStderr != "" {
 		fmt.Fprintln(os.Stderr, s.FFmpegStderr)
 	}
 	return s.FFmpegExit
+}
+
+// waitAtGate is the fake ffmpeg before it may read the file: it writes
+// "waiting-pid" and waits for the end of standard input, its first input.
+func waitAtGate(file *os.File) {
+	var s fakeScript
+	// ReadAt leaves the offset alone, which the file shares with ffprobe.
+	head := make([]byte, 64<<10)
+	n, _ := file.ReadAt(head, 0)
+	if json.Unmarshal(head[:n], &s) == nil {
+		_ = os.WriteFile(filepath.Join(s.Dir, "waiting-pid"), []byte(strconv.Itoa(os.Getpid())), 0o600)
+	}
+	_, _ = io.Copy(io.Discard, os.Stdin)
 }
 
 func pcmPattern(n int) []byte {
@@ -189,10 +220,16 @@ func (h *harness) client(timeout time.Duration) *Client {
 // been reaped.
 func waitGone(t *testing.T, dir string) {
 	t.Helper()
+	waitPidGone(t, dir, "pid")
+}
+
+// waitPidGone is waitGone for the process that wrote dir/file.
+func waitPidGone(t *testing.T, dir, file string) {
+	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	var pid int
 	for pid == 0 {
-		if b, err := os.ReadFile(filepath.Join(dir, "pid")); err == nil {
+		if b, err := os.ReadFile(filepath.Join(dir, file)); err == nil {
 			pid, _ = strconv.Atoi(string(b))
 		}
 		if pid == 0 && time.Now().After(deadline) {
@@ -250,6 +287,38 @@ func TestRoundTripCleanEnd(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-017 (FEAT-232, ADR 0181: ffmpeg exits 0 when the file
+// cannot be read on, which is no clean end of the song; a damaged frame that
+// ffmpeg plays over still is one)
+func TestReadErrorIsNoCleanEnd(t *testing.T) {
+	h := newHarness(t, 4)
+	for _, tc := range []struct{ name, stderr, reason string }{
+		{"disk", "[in#1/flac @ 0x55] Error during demuxing: Input/output error", "read error"},
+		{"share", "[in#1/mp3 @ 0x55] Error during demuxing: Stale file handle", "share unavailable"},
+		{"damaged-frame", "[aist#1:0/mp3 @ 0x55] Error submitting packet to decoder: Invalid data found when processing input", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, _ := h.file(tc.name, fakeScript{PCM: 4000, FFmpegStderr: tc.stderr})
+			s, err := h.client(5*time.Second).Open(t.Context(), f, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = s.Close() }()
+			got, err := io.ReadAll(s)
+			if len(got) != 4000 {
+				t.Errorf("read %d bytes, want all 4000 before the end", len(got))
+			}
+			if tc.reason == "" {
+				if err != nil {
+					t.Errorf("err = %v, want a clean end", err)
+				}
+				return
+			}
+			wantError(t, err, KindUnreadable, tc.reason)
+		})
+	}
+}
+
 // Verifies: FR-AUDIO-011 (BUG-086: no audio within the open's bound is marked
 // as a timeout, which a refusal of the content never is)
 func TestOpenPastItsBoundIsATimeout(t *testing.T) {
@@ -296,6 +365,33 @@ func TestRoundTripRefusals(t *testing.T) {
 				t.Error("ffmpeg ran for a refused file")
 			}
 		})
+	}
+}
+
+// ffmpeg loads while ffprobe analyses, but the file reaches it only after the
+// analysis passed; for a refused file the waiting ffmpeg is killed.
+// Verifies: FR-AUDIO-011 (the decisive check comes first), NFR-PLAY-001.
+func TestFFmpegWaitsForTheAnalysis(t *testing.T) {
+	h := newHarness(t, 4)
+	f, dir := h.file("accepted", fakeScript{PCM: 8, ProbeAwaitsFFmpeg: true})
+	s, err := h.client(15*time.Second).Open(t.Context(), f, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadAll(s); err != nil {
+		t.Errorf("read: %v", err)
+	}
+	_ = s.Close()
+	waitGone(t, dir)
+
+	f, refused := h.file("refused", fakeScript{ProbeAwaitsFFmpeg: true, ProbeExit: 1, ProbeStderr: "Invalid data found when processing input"})
+	_, err = h.client(15*time.Second).Open(t.Context(), f, 0)
+	wantError(t, err, KindCorrupt, "invalid data")
+	waitPidGone(t, refused, "waiting-pid")
+	for _, file := range []string{filepath.Join(dir, "too-early"), filepath.Join(refused, "too-early"), filepath.Join(refused, "args")} {
+		if _, err := os.Stat(file); err == nil {
+			t.Errorf("%s: ffmpeg read the file before its analysis passed", file)
+		}
 	}
 }
 

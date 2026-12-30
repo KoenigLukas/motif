@@ -10,9 +10,12 @@
 set -eu
 case "$*" in
 "build --quiet -t motif-go-toolchain:local toolchain") exit 0 ;;
-"compose -f toolchain/compose.yaml run --rm go go tool task image:host image:audio")
+"compose -f toolchain/compose.yaml run --rm go go tool task image:host image:audio" | \
+	"compose -f toolchain/compose.yaml run --rm go go tool task image:host image:audio image:spotify" | \
+	"compose -f toolchain/compose.yaml run --rm go go tool task image:spotify")
 	commit=$(git rev-parse --verify HEAD)
-	for name in server audio; do
+	for name in server audio spotify; do
+		case "$name $* " in "server "*" image:host "* | *" image:$name "*) ;; *) continue ;; esac
 		printf 'FROM motif-test-prebuilt-%s:local\nLABEL motif.install-test.commit=%s\n' "$name" "$commit" |
 			/usr/local/bin/docker build --quiet -t "motif-$name:local" - >/dev/null
 	done

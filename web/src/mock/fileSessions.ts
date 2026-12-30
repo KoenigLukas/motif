@@ -433,11 +433,11 @@ export class MockFileSessions {
       if (lastFailure !== null) {
         queue.lastItemError = lastFailure;
       }
-      const same = !stored && target === queue.currentPosition;
       queue.currentPosition = target;
       queue.mediaPositionMs = 0;
       queue.anchorAt = this.now();
-      this.changed(session, !same);
+      // The queue changed only when a new lap put it into another order (server: commitTransport).
+      this.changed(session, stored);
       return 'moved';
     }
     if (lastFailure !== null) {
@@ -470,13 +470,12 @@ export class MockFileSessions {
     if (this.openFailure(item) !== null) {
       return { refusal: { code: 'item_unsupported', message: 'That file cannot be played.' } };
     }
-    const moved = position !== queue.currentPosition;
     item.error = null;
     queue.currentPosition = position;
     queue.mediaPositionMs = 0;
     queue.anchorAt = this.now();
     session.sourceStatus = 'connected';
-    this.changed(session, moved);
+    this.changed(session, false);
     return 'applied';
   }
 

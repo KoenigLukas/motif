@@ -61,7 +61,7 @@ describe('UploadList', () => {
       />,
     );
     expect(screen.getByText("You can't change this library. Ask an administrator for access.")).toBeInTheDocument();
-    expect(screen.getByText(/at most 500 files/)).toBeInTheDocument();
+    expect(screen.getByText(/At most 500 files/)).toBeInTheDocument();
     expect(screen.queryByText('Cancelled.')).not.toBeInTheDocument();
   });
 

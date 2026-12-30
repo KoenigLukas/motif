@@ -233,6 +233,41 @@ const RulePlaybackSessionFileMediaPositionMsMinimum = 0
 // RulePlaybackSessionFileMediaDurationMs...: /components/schemas/PlaybackSession/properties/file/properties/mediaDurationMs
 const RulePlaybackSessionFileMediaDurationMsMinimum = 1000
 
+// RuleSpotifyTrackTitle...: /components/schemas/SpotifyTrack/properties/title
+const RuleSpotifyTrackTitleMinLength = 1
+const RuleSpotifyTrackTitleMaxLength = 200
+
+// RuleSpotifyTrackArtist...: /components/schemas/SpotifyTrack/properties/artist
+const RuleSpotifyTrackArtistMinLength = 1
+const RuleSpotifyTrackArtistMaxLength = 200
+
+// RuleSpotifyTrackAlbum...: /components/schemas/SpotifyTrack/properties/album
+const RuleSpotifyTrackAlbumMinLength = 1
+const RuleSpotifyTrackAlbumMaxLength = 200
+
+// RuleSpotifyTrackUrl...: /components/schemas/SpotifyTrack/properties/url
+var RuleSpotifyTrackUrl = regexp.MustCompile(`^https://open\.spotify\.com/(track|episode|chapter)/[0-9A-Za-z]{22}$`)
+
+const RuleSpotifyTrackUrlMaxLength = 200
+
+// RuleSpotifySettingsReceiverState...: /components/schemas/SpotifySettings/properties/receiver/properties/state
+var RuleSpotifySettingsReceiverStateEnum = []string{"none", "downloading", "ready", "error", "expired", "unavailable"}
+
+// RuleSpotifySettingsReceiverVersion...: /components/schemas/SpotifySettings/properties/receiver/properties/version
+const RuleSpotifySettingsReceiverVersionMaxLength = 100
+
+// RuleSpotifySettingsTargetsItemName...: /components/schemas/SpotifySettings/properties/targets/items/properties/name
+const RuleSpotifySettingsTargetsItemNameMaxLength = 200
+
+// RuleSpotifySettingsTargetsItemState...: /components/schemas/SpotifySettings/properties/targets/items/properties/state
+var RuleSpotifySettingsTargetsItemStateEnum = []string{"visible", "playing", "busy", "offline", "stopped"}
+
+// RuleSpotifyKeyRequestKey...: /components/schemas/SpotifyKeyRequest/properties/key
+var RuleSpotifyKeyRequestKey = regexp.MustCompile(`^[!-~]+$`)
+
+const RuleSpotifyKeyRequestKeyMinLength = 1
+const RuleSpotifyKeyRequestKeyMaxLength = 4096
+
 // RuleBluetoothTrackTitle...: /components/schemas/BluetoothTrack/properties/title
 const RuleBluetoothTrackTitleMinLength = 1
 const RuleBluetoothTrackTitleMaxLength = 200
@@ -278,7 +313,9 @@ const RuleQueueEditIncarnationMinimum = 0
 const RuleQueueEditQueueRevisionMinimum = 0
 
 // RuleItemId...: /components/schemas/ItemId
-var RuleItemId = regexp.MustCompile(`^[A-Za-z0-9_-]{1,256}$`)
+var RuleItemId = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+const RuleItemIdMaxLength = 1280
 
 // RuleLibraryAvailability...: /components/schemas/Library/properties/availability
 var RuleLibraryAvailabilityEnum = []string{"unknown", "available", "unavailable"}
@@ -320,7 +357,7 @@ const RuleLibraryEntryArtistMaxLength = 200
 
 // RuleLibraryEntryName...: /components/schemas/LibraryEntryName
 const RuleLibraryEntryNameMinLength = 1
-const RuleLibraryEntryNameMaxLength = 192
+const RuleLibraryEntryNameMaxLength = 255
 
 // RuleLibrarySort...: /components/schemas/LibrarySort
 var RuleLibrarySortEnum = []string{"default", "name", "newest"}

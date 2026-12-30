@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { Heading } from 'react-aria-components';
 import { useIntl } from 'react-intl';
-import { CoverImage, Link } from '../../components';
+import { CoverImage, AS_LEFT, Link } from '../../components';
 import vhStyles from '../../components/visuallyHidden.module.css';
 import { BackIcon } from '../../icons';
 import styles from './FolderHeader.module.css';
@@ -42,7 +42,7 @@ export function FolderHeader({ title, spoken, headingRef, above = [], cover = nu
   return (
     <header className={styles.header}>
       {parent ? (
-        <Link href={parent.href} className={styles.back} aria-label={parent.label ?? intl.formatMessage({ id: 'components.library.upTo' }, { name: parent.name })}>
+        <Link href={parent.href} routerOptions={AS_LEFT} className={styles.back} aria-label={parent.label ?? intl.formatMessage({ id: 'components.library.upTo' }, { name: parent.name })}>
           <BackIcon size="sm" />
           <span>{parent.name}</span>
         </Link>
@@ -61,7 +61,7 @@ export function FolderHeader({ title, spoken, headingRef, above = [], cover = nu
               {above.map(({ name, href }, index) => (
                 <span key={href} className={styles.level}>
                   {index > 0 ? <span aria-hidden="true">/</span> : null}
-                  <Link href={href} className={styles.levelLink}>
+                  <Link href={href} routerOptions={AS_LEFT} className={styles.levelLink}>
                     {name}
                   </Link>
                 </span>

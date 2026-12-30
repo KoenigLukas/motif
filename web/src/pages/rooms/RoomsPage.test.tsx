@@ -104,11 +104,13 @@ describe('Home', { timeout: 20_000 }, () => {
   it('shows the other places when one list fails, and that list after a retry', async () => {
     const user = userEvent.setup();
     store.reset('speaker-groups');
-    store.setFault('/speaker-groups', { kind: 'error', code: 'internal_error', once: true });
+    // Not once: the live updates read the list again as soon as they are there.
+    store.setFault('/speaker-groups', { kind: 'error', code: 'internal_error' });
     renderPage('/rooms', HOME);
     expect(await screen.findByText('The speaker groups could not be loaded.', undefined, WAIT)).toBeInTheDocument();
     await waitFor(() => expect(kinds()).toContain('room'), WAIT);
     expect(kinds()).not.toContain('speakerGroup');
+    store.setFault('/speaker-groups', null);
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await card('Evening')).toBeInTheDocument();
     expect(kinds()).toContain('room');

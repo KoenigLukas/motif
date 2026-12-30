@@ -172,11 +172,17 @@ func pickFolderImage(root *os.Root, entries []Entry) (FolderImage, bool) {
 // of the folder, is never counted and never queued (FR-AUDIO-021, ADR 0064
 // point 6). Other images stay listed.
 func hideFolderImage(root *os.Root, entries []Entry) []Entry {
+	entries, _, _ = splitFolderImage(root, entries)
+	return entries
+}
+
+// splitFolderImage is hideFolderImage that also gives the image it removed.
+func splitFolderImage(root *os.Root, entries []Entry) ([]Entry, FolderImage, bool) {
 	img, ok := pickFolderImage(root, entries)
 	if !ok {
-		return entries
+		return entries, img, false
 	}
-	return slices.DeleteFunc(entries, func(e Entry) bool { return e.Rel == img.Entry.Rel })
+	return slices.DeleteFunc(entries, func(e Entry) bool { return e.Rel == img.Entry.Rel }), img, true
 }
 
 // imageOf checks the content of a candidate, opened confined. The error is

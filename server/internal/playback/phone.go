@@ -1,6 +1,10 @@
 package playback
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+
+	"github.com/KoenigLukas/motif/server/internal/spotify"
+)
 
 // What the phone of a Bluetooth session gave: its song, the song's cover and
 // the controls its player takes (FR-PLAY-007, FR-AUDIO-023). All of it is
@@ -33,10 +37,13 @@ type Cover struct {
 	Data  []byte
 }
 
+// phoneState is what the source of a session told about what it plays: a phone,
+// or Spotify (spotifytrack.go). An end clears all of it (ClearPhone).
 type phoneState struct {
 	track    BluetoothTrack
 	cover    *Cover // of track; nil when none
 	controls PhoneControls
+	spotify  spotify.Track // of a Spotify session; zero when none
 }
 
 // phone returns the phone state of a session, zero when there is none. Call
@@ -104,18 +111,26 @@ func (r *Registry) Cover(sessionID uuid.UUID) (Cover, bool) {
 // SetPhoneControls records the controls the phone takes and reports whether
 // that changed them. The undo func is as SetBluetoothTrack's.
 func (r *Registry) SetPhoneControls(sessionID uuid.UUID, c PhoneControls) (bool, func()) {
+	return setGiven(r, sessionID, func(p *phoneState) *PhoneControls { return &p.controls }, c)
+}
+
+// setGiven stores v in one field of the session's phone state and reports
+// whether that changed it, with the undo func of SetBluetoothTrack. The zero
+// value creates no state.
+func setGiven[V comparable](r *Registry, sessionID uuid.UUID, field func(*phoneState) *V, v V) (bool, func()) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	prev := r.phone(sessionID).controls
-	if prev == c {
+	p := r.phone(sessionID)
+	prev := *field(&p)
+	if prev == v {
 		return false, func() {}
 	}
-	r.state(sessionID).phone.controls = c
+	*field(&r.state(sessionID).phone) = v
 	return true, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		if s, ok := r.sessions[sessionID]; ok && s.phone.controls == c {
-			s.phone.controls = prev
+		if s, ok := r.sessions[sessionID]; ok && *field(&s.phone) == v {
+			*field(&s.phone) = prev
 		}
 	}
 }
@@ -128,9 +143,10 @@ func (r *Registry) PhoneControls(sessionID uuid.UUID) PhoneControls {
 	return r.phone(sessionID).controls
 }
 
-// ClearPhone drops the song, the cover and the controls of a session. The
-// undo func puts them back for a change that was not committed, unless the
-// phone gave something new meanwhile; it is never nil. It creates no state.
+// ClearPhone drops the song, the cover and the controls of a session, and the
+// track of a Spotify session. The undo func puts them back for a change that
+// was not committed, unless something new came meanwhile; it is never nil. It
+// creates no state.
 func (r *Registry) ClearPhone(sessionID uuid.UUID) (undo func()) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

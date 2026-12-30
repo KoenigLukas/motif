@@ -99,11 +99,38 @@ git pull
 sudo server/install.sh
 ```
 
-Keys, accounts, music and settings stay. `--address` and `--music` are remembered.
+Keys, accounts, music and settings stay. `--address`, `--music`, `--sound-buffer` and `--spotify` are remembered.
 
-Afterwards reload motif in every browser tab that is still open: an open tab keeps the old pages.
+Afterwards:
+
+- A browser tab that is still open keeps the old pages. It says that motif was updated and offers to reload. A tab from version 0.2.0 or older doesn't: reload it yourself.
+- Update each speaker, the server's own Pi included if it is one: [install the new speaker package](SPEAKER.md#update).
 
 The script asks first. Then it saves accounts, speakers, settings and keys in `/var/backups/motif` and keeps the three newest of these files. Sometimes a new version also brings a new PostgreSQL, the database program. The script says so before it asks. motif is then off for some minutes while the data moves, and the disk needs room for a second copy of it. If the new version does not start, the script brings the previous one back with the saved data and says so. The messages of the failed version are in `/var/backups/motif/last-rollback.log`.
+
+## Spotify (experiment)
+
+You can choose a speaker or a room in the Spotify app, like any other device in your home. This is an experiment and off unless you turn it on. It uses Spotify's own program Soloist, which motif may not ship: your server downloads it from Spotify.
+
+You need:
+
+- **Your own Soloist key.** You create it with a Spotify account that has Premium. Never share it and never use somebody else's. The page in motif links to the place where you get it.
+- **Internet** for Spotify itself, for the first download, and to renew Spotify's program, which stops working after 90 days. motif renews it by itself.
+
+1. Run `sudo server/install.sh --spotify`. Later updates keep it on.
+2. In motif, open the administration and then **Spotify (experimental)**. Enter the key, accept Spotify's terms and wait until the status is **Ready**.
+3. Turn on the speakers and rooms that shall appear in Spotify.
+
+Everyone in your home network then sees them in the Spotify app and can play there with their own account, also people without an account in motif. A speaker that already plays something else is hidden until it is free.
+
+**Good to know:**
+
+- Spotify's terms allow personal use at home only, not in a business or in public. Spotify can change or end this at any time.
+- Spotify's program can send crash reports to Spotify. They may contain your key or what was played. motif cannot switch that off.
+- Spotify's program finds phones through your server's own network. If a firewall runs on the server, allow your home network, for example with `sudo ufw allow from 192.168.0.0/24`. The program chooses new ports at each start.
+- The key and the sign-ins are in no backup of motif. After a restore on a new machine, enter the key again.
+
+To turn it off: `sudo server/install.sh --no-spotify`. The script asks whether to delete the key and the sign-ins too.
 
 ## Back up and restore
 
@@ -154,7 +181,9 @@ To remove it and keep the data: `sudo docker compose -p motif down`. To erase ev
 | The page does not open | `sudo docker compose -p motif ps` should show every service as running. Otherwise: `sudo docker compose -p motif logs --tail 50` |
 | Signing in is refused at once | Use exactly the printed web address |
 | A speaker does not find the server | Both must be in the same network; guest networks and some mesh systems block the search. Give the speaker the address by hand (step 5) |
+| Play and Next take a second to be heard | The speakers hold the sound for one second, so that weak Wi-Fi makes no gaps. With good Wi-Fi, run the script with `--sound-buffer 400`. If there are gaps, take a larger number, or 1000 again |
 | A speaker shows as playing but is silent | The machine's address changed. Give it its old address back in the router |
+| A speaker does not appear in the Spotify app | The phone must be in the same network, not a guest network. Is the speaker turned on under Spotify in the administration, online and not playing? If a firewall runs on the server, see "Spotify" |
 | The music library is unavailable or empty | Is the disk or share mounted? May everybody read it? If the script warned about your folder, also run `sudo docker compose -p motif restart server` |
 | The machine has a new address for good | Run the script again; it names the command if the old address was set with `--address`. Speakers find the server again by themselves within about two minutes. One that does not (another network, no DNS-SD) must be set up again: `sudo motif-node-setup -force -server https://<the server's IP address>:9443` |
 

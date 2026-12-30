@@ -1,4 +1,5 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIBRARY_IDS } from '../../mock/libraryFixtures';
 import { MOCK_IDS, type MockScenarioName } from '../../mock/scenarios';
@@ -9,7 +10,7 @@ import { LibraryFilesPage } from './LibraryFilesPage';
 
 /** The writes the page sent, in their order. */
 const writes: string[] = [];
-const { store, controls } = mockServerLifecycle('libraries-rights', {
+const { server, store, controls } = mockServerLifecycle('libraries-rights', {
   beforeAll: ({ server }) =>
     server.events.on('request:start', ({ request }) => {
       if (request.method === 'POST' && request.url.includes('/playback/')) writes.push(new URL(request.url).pathname.replace('/api/v1', ''));
@@ -154,6 +155,30 @@ describe('The Library (LF, D-244)', { timeout: 30_000 }, () => {
     await title(/^Library/);
     await waitFor(() => expect(screen.getByRole('row', { name: /Jazz/ })).toHaveFocus(), WAIT);
     expect(document.title).toBe('Music - motif');
+  });
+
+  // Verifies: FR-APP-017, FR-APP-006
+  it('shows a folder that was open before at once, reads it again, and lets go of one that is gone', async () => {
+    const user = renderAt(MUSIC, 'queue');
+    await user.click(await button('Open Rock'));
+    await title('Rock');
+    await screen.findByRole('grid', { name: 'Songs in Rock' }, WAIT);
+
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get('*/libraries/:libraryId/items', async () => {
+        await answered;
+        return HttpResponse.json({ error: { code: 'not_found', message: 'Gone.' } }, { status: 404 });
+      }),
+    );
+    await user.click(screen.getByRole('link', { name: 'Up to Music' }));
+    expect(screen.getByRole('button', { name: 'Open Rock' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open Rock' }));
+    expect(screen.getByRole('grid', { name: 'Songs in Rock' })).toBeInTheDocument();
+    answer();
+    await waitFor(() => expect(latestLocation().search).toBe(''), WAIT);
+    expect(screen.queryByRole('grid', { name: 'Songs in Rock' })).toBeNull();
   });
 
   // Verifies: FR-AUDIO-020, FR-APP-017
@@ -355,5 +380,40 @@ describe('The Library (LF, D-244)', { timeout: 30_000 }, () => {
     expect(await screen.findByText('That folder or file no longer exists.')).toBeInTheDocument();
     expect(latestLocation().search).toBe('');
   });
-});
 
+  // Verifies: FR-AUDIO-018, FR-AUDIO-019, NFR-APP-002
+  it('LF-6 "Upload folder" in the menu takes a folder with its songs, where the browser can choose one', async () => {
+    const choose = async () => {
+      const user = renderAt(UPLOADS);
+      await user.click(await button('Manage this folder'));
+      return { user, item: screen.queryByRole('menuitem', { name: 'Upload folder' }) };
+    };
+    // jsdom, like an old iPhone, has no folder chooser.
+    const without = await choose();
+    expect(without.item).toBeNull();
+    cleanup();
+
+    Object.defineProperty(HTMLInputElement.prototype, 'webkitdirectory', { configurable: true, value: false, writable: true });
+    try {
+      const { user, item } = await choose();
+      const input = screen.getByTestId('upload-folder-input');
+      const opened = vi.spyOn(input as HTMLInputElement, 'click').mockImplementation(() => undefined);
+      await user.click(item!);
+      expect(opened).toHaveBeenCalledTimes(1);
+      const at = (path: string) =>
+        Object.defineProperty(new File(['x'], path.split('/').at(-1)!), 'webkitRelativePath', { value: path });
+
+      fireEvent.change(input, { target: { files: [at('Papers/notes.txt')] } });
+      expect(await screen.findByText('No songs in Papers.')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Uploads' })).toBeNull();
+
+      fireEvent.change(input, { target: { files: [at('Harbour/1.mp3'), at('Harbour/notes.txt')] } });
+      expect(await screen.findByText('1 file is neither a song nor a cover and was left out.')).toBeInTheDocument();
+      const uploads = await screen.findByRole('list', { name: 'Uploads' }, WAIT);
+      expect(within(uploads).getByText('1.mp3')).toBeInTheDocument();
+      expect(await screen.findByRole('row', { name: /^Harbour/ }, WAIT)).toBeInTheDocument();
+    } finally {
+      delete (HTMLInputElement.prototype as Partial<HTMLInputElement>).webkitdirectory;
+    }
+  });
+});

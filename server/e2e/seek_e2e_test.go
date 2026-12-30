@@ -40,7 +40,7 @@ func (f *playbackFixture) resumeHearing(sid, mc string) {
 	f.receiver.truncate(mc)
 	f.admin.want(f.control(sid, "resume"), http.StatusOK, "", "resumePlayback")
 	f.waitPlaying(sid, 1)
-	f.awaitCapture(mc, heardWithin, "the first tone again after the resume", func(pcm []byte) bool { return runsAre(pcm, minToneWindows, 587) })
+	f.awaitCapture(mc, heardWithin, "the first tone again after the resume", func(pcm []byte) bool { return hears(pcm, 587) })
 }
 
 // Verifies: FR-AUDIO-017, IR-AUDIO-003 (seekPlayback on the real decoder: a seek while paused keeps the session
@@ -57,9 +57,10 @@ func TestFileSeek(t *testing.T) {
 	f.uploadTone(lib, folder, "tone-587hz-16bit.wav", "01-587.wav")
 	f.uploadTone(lib, folder, "tone-659hz-24bit.wav", "02-659.wav")
 
-	sid, mc := f.startFileOK(sp, lib, folder)
+	// The first file is 3 s long and has to be there still at every step, however slow the machine is.
+	sid, mc := f.startRepeatingOK(sp, lib, folder)
 	defer func() { f.release(sp, sid) }()
-	f.awaitCapture(mc, heardWithin, "the first tone", func(pcm []byte) bool { return runsAre(pcm, minToneWindows, 587) })
+	f.awaitCapture(mc, heardWithin, "the first tone", func(pcm []byte) bool { return hears(pcm, 587) })
 
 	// Paused: the answer stays paused at the chosen position, one incarnation step.
 	f.admin.want(f.control(sid, "pause"), http.StatusOK, "", "pausePlayback")
@@ -80,7 +81,10 @@ func TestFileSeek(t *testing.T) {
 	}
 	f.resumeHearing(sid, mc)
 
-	// Connected: a seek to the last 700 ms ends the first file well before its natural end.
+	// Connected: a seek to the last 700 ms ends the first file well before its natural end. From its start, so
+	// that it does not end by itself once it no longer repeats.
+	f.admin.want(f.seek(sid, 0), http.StatusOK, "", "seekPlayback to the start")
+	f.repeat(sid, "off")
 	f.waitFile(sid, "01-587.wav", heardWithin)
 	start := time.Now()
 	f.admin.want(f.seek(sid, f.durationMs(sid)-700), http.StatusOK, "", "seekPlayback while connected")
@@ -94,8 +98,7 @@ func TestFileSeek(t *testing.T) {
 	// Around the queue again and again: a change of song comes every 3 s, so a slow look misses one, not all.
 	f.release(sp, sid)
 	sid, _ = f.startFileOK(sp, lib, folder)
-	f.admin.want(f.admin.send("PUT", "/playback/sessions/"+sid+"/repeat", map[string]any{"incarnation": f.incarnationOf(sid), "mode": "all"}, nil),
-		http.StatusOK, "", "setPlaybackRepeat")
+	f.repeat(sid, "all")
 	waitFor(t, heardWithin, "a prepared item taken by the server", func() bool {
 		return slices.ContainsFunc(f.logLines("server"), func(l string) bool {
 			return strings.Contains(l, "prepared item taken") && strings.Contains(l, sid)

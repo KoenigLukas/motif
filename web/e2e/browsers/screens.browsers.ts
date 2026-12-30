@@ -5,6 +5,7 @@ import { expect, test } from '../driver/fixtures';
 import type { Driver } from '../driver/types';
 import { expectNoHorizontalOverflow, gotoMocked, openMintedLink, submitSignIn } from '../helpers';
 import { callMock } from '../live';
+import { masterSlider } from '../playbackHelpers';
 import { atticPlan, dragToPlan, parsePosition, planMarker, planPath, planStatus } from '../roomPlanHelpers';
 import { GROUP_IDS, ROOM_IDS } from '../roomHelpers';
 import { SPEAKER_IDS } from '../speakerHelpers';
@@ -255,7 +256,7 @@ async function playAndChangeVolume(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/playback\/[0-9a-f-]{36}$/);
   // The address changes before the page: until Playing is drawn, `main` still holds the room's own volume slider.
   await expect(page.getByRole('heading', { level: 1, name: 'Playback on Patio' })).toBeAttached();
-  const slider = page.getByRole('main').getByRole('slider', { name: /volume/i }).first();
+  const slider = masterSlider(page.getByRole('main'));
   const before = await slider.inputValue();
   await slider.focus();
   await page.keyboard.press(before === '100' ? 'ArrowLeft' : 'ArrowRight');

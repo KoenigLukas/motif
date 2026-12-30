@@ -1,0 +1,34 @@
+# The Spotify service of the tests (FEAT-066.11): compose.spotify.yaml, which goes
+# before it, with a fake in place of Spotify Soloist (deploy/fakesoloist). For the
+# end-to-end tests and the integration stack only.
+#
+# The image is the real motif-spotify. The fake is mounted into it from
+# dist/fakesoloist/ (`task build:fakesoloist`), and its control, the phones, is at
+# port 9092 of the service. It has no authentication, so it is reachable from the
+# project's network, and from the host at 127.0.0.1 only.
+#
+#   MOTIF_FAKE_SPOTIFY_PORT         host port of the control (a free one)
+#   MOTIF_FAKE_SPOTIFY_PAUSE_LIMIT  the server's spotify.pause_limit (10m)
+
+services:
+  spotify:
+    # No phone is on the LAN, so the project's own network will do.
+    network_mode: !reset null
+    command: ["/opt/soloist/soloist", "phone", "-listen", ":9092", "--",
+              "motif-spotify", "-soloist", "/opt/soloist/soloist", "-log-level", "debug"]
+    volumes:
+      - type: bind
+        source: ../../dist/fakesoloist
+        target: /opt/soloist
+        read_only: true
+        bind: {create_host_path: false}
+    # The covers come from the fake too; nothing here reaches Spotify.
+    extra_hosts: ["i.scdn.co:127.0.0.1"]
+    ports:
+      - "127.0.0.1:${MOTIF_FAKE_SPOTIFY_PORT:-0}:9092"
+    healthcheck:
+      start_interval: 500ms
+
+  server:
+    environment:
+      MOTIF_SPOTIFY_PAUSE_LIMIT: ${MOTIF_FAKE_SPOTIFY_PAUSE_LIMIT:-10m}

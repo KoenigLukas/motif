@@ -28,10 +28,10 @@ mkdir -p "$out"
 cp ../LICENSE "$out/LICENSE"
 {
 	printf 'Third-party notices of the motif server images\n\n'
-	printf 'Linked into motif-server and motif-decoder: the Go standard library and these modules.\n\n'
+	printf 'Linked into motif-server, motif-decoder and motif-spotify: the Go standard library and these modules.\n\n'
 	linked go list -deps -f '{{with .Module}}{{if not .Main}}  {{.Path}} {{.Version}}{{end}}{{end}}' "$@" | LC_ALL=C sort -u
 	printf '\nThe web interface holds the npm packages, icons and font named at the end. The audio\n'
-	printf 'image also holds Debian packages; their license texts are in /usr/share/doc/<package>/copyright.\n'
+	printf 'and Spotify images also hold Debian packages; their license texts are in /usr/share/doc/<package>/copyright.\n'
 	printf '\n==== Go standard library and runtime (%s) ====\n\n' "$(go env GOVERSION)"
 	cat "$(go env GOROOT)/LICENSE"
 	(cd "$texts" && find . -type f \( -iname 'LICEN[CS]E*' -o -iname 'NOTICE*' -o -iname 'COPYING*' -o -iname 'PATENTS*' \) |

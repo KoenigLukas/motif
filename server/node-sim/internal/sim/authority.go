@@ -38,9 +38,10 @@ var (
 	comparisonCodePattern = clientapi.RuleSessionEventPairingComparisonCode
 )
 
-// minCallTimeout is the floor of the bound on one authority or event call: a
-// shortened heartbeat period must not make a TLS handshake time out. A
-// renewal is still bounded by the deadline it would extend.
+// minCallTimeout is the floor of the bound on one authority or event call and on
+// a call before the first heartbeat: a shortened heartbeat period must not make a
+// TLS handshake time out. A renewal is still bounded by the deadline it would
+// extend.
 const minCallTimeout = 2 * time.Second
 
 func callTimeout(period time.Duration) time.Duration { return max(period, minCallTimeout) }

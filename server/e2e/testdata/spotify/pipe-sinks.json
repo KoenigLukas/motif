@@ -1,0 +1,105 @@
+{
+  "observed": {
+    "idleReceiverMemory": {
+      "pipewire": {
+        "pssKiB": 2608,
+        "rssKiB": 5588
+      },
+      "soloist": {
+        "pssKiB": 16154,
+        "rssKiB": 26140
+      },
+      "total": {
+        "pssKiB": 22525,
+        "rssKiB": 39308
+      },
+      "wireplumber": {
+        "pssKiB": 3763,
+        "rssKiB": 7580
+      }
+    },
+    "oneTone": {
+      "peakDBFS": -14,
+      "playToFirstByteMs": 112,
+      "seconds": 4.053
+    },
+    "packages": "pipewire-bin 1.4.2-1; wireplumber 0.5.8-2;",
+    "pipewireDiesPlayerExitCode": 1,
+    "pipewireLog": "",
+    "readerComesBackSeconds": 1.28,
+    "startedOneSecondApart": {
+      "secondsA": 4.053,
+      "secondsB": 4.053
+    },
+    "startedTogether": {
+      "secondsA": 4.053,
+      "secondsB": 4.053
+    },
+    "wireplumberLog": [
+      "E mod.rt ../src/modules/module-rt.c:294:pw_rtkit_bus_get: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11",
+      "E mod.rt ../src/modules/module-rt.c:294:pw_rtkit_bus_get: Failed to connect to system bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory",
+      "W mod.rt ../src/modules/module-rt.c:975:rtkit_get_bus: Realtime scheduling disabled: insufficient realtime privileges, Portal not found on session bus, and no system bus for RTKit: Connection refused",
+      "N wp-internal-comp-l ../lib/wp/private/internal-comp-loader.c:945:wp_internal_comp_loader_load: Loading profile 'motif'"
+    ]
+  },
+  "relied": {
+    "graph": {
+      "devices": 0,
+      "nodes": [
+        "Dummy-Driver",
+        "motif"
+      ]
+    },
+    "noReader": {
+      "fifoCapacity": 65536,
+      "playerKeepsTime": true,
+      "staleBytes": 65536,
+      "tonesTheNextReaderHears": [
+        523,
+        659
+      ]
+    },
+    "oneTone": {
+      "bytesBeforePlay": 0,
+      "bytesWhileIdleAndSuspended": 0,
+      "lengthWithin10Percent": true,
+      "otherFIFOBytes": 0,
+      "playerExitCode": 0,
+      "readerSeesEOFWhenSuspended": false,
+      "stateAfterPlay": "idle",
+      "stateLater": "suspended",
+      "tone": "ok",
+      "wholeFrames": true
+    },
+    "pipewireDies": {
+      "afterRestart": "ok",
+      "fifoStays": true,
+      "otherReceiver": "ok",
+      "readerSeesEOF": true,
+      "wirePlumberEnds": true
+    },
+    "readerComesBack": {
+      "soundReturns": true,
+      "tones": [
+        523
+      ]
+    },
+    "startedOneSecondApart": {
+      "a": "ok",
+      "b": "ok",
+      "playerExitCodes": [
+        0,
+        0
+      ]
+    },
+    "startedTogether": {
+      "a": "ok",
+      "b": "ok",
+      "playerExitCodes": [
+        0,
+        0
+      ]
+    },
+    "withoutWirePlumberBytes": 0
+  }
+}

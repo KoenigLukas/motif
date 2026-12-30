@@ -75,6 +75,10 @@ type volumeRequest struct {
 	speaker     pgtype.UUID
 	volume      int
 	incarnation int
+	// current takes the incarnation as it is under the session lock, and of an
+	// individual change only session: Spotify's slider knows no incarnation and
+	// stands for its own session (setSpotifyVolume).
+	current bool
 	// saved takes the speaker's saved volume, read under the session lock,
 	// instead of volume: of two saves the later one wins (applySavedVolume).
 	saved bool
@@ -189,6 +193,8 @@ func (s *appServer) applyVolume(ctx context.Context, op string, c Caller, r volu
 			return volumeApplied{}, errVolumeSessionNotActive
 		case err != nil:
 			return volumeApplied{}, s.storeFailure(ctx, op, err)
+		case r.current && sid != r.session:
+			return volumeApplied{}, errVolumeSessionNotActive
 		default:
 			id = sid
 		}
@@ -263,7 +269,7 @@ func (s *appServer) applyVolume(ctx context.Context, op string, c Caller, r volu
 		case master == nil:
 			return volumeApplied{}, fieldErrors(errcode.ValidationFailed, "A session on one speaker to which nothing was added has no master volume.",
 				FieldProblem{Field: "/sessionId", Problem: ProblemNotAllowed})
-		case int64(r.incarnation) != l.Incarnation:
+		case !r.current && int64(r.incarnation) != l.Incarnation:
 			return volumeApplied{}, staleIncarnation{current: int(l.Incarnation)}
 		}
 		m := r.volume

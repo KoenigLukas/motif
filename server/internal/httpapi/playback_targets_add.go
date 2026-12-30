@@ -121,8 +121,9 @@ func (s *appServer) placeAdded(ctx context.Context, id pgtype.UUID, a addedTarge
 // placeLocked and errMembersMoved ask for another pass (changePlaces).
 //
 // In this order: a target that is missing or hidden, no such session or no
-// Use on its origin are 404; a session that is not active or about to end
-// (takesPlaces) is 409 session_not_active, a group without members 409 group_empty; a place whose
+// Use on its origin are 404; a Spotify session is 409 wrong_source
+// (errSpotifyPlaces), one that is not active or about to end (takesPlaces) 409
+// session_not_active, a group without members 409 group_empty; a place whose
 // speakers are all members changes nothing; an offline single speaker is 409
 // speaker_offline, a place without an online speaker 409 no_online_member; a
 // speaker in another session is 409 speaker_busy (busyElsewhere, which also
@@ -172,6 +173,8 @@ func (s *appServer) addTargetOnce(ctx context.Context, c Caller, id pgtype.UUID,
 		return addedTarget{}, err
 	case !use:
 		return refuse(errNotFound)
+	case p.Source == string(appapi.SourceKindSpotify):
+		return refuse(errSpotifyPlaces)
 	case !takesPlaces(p, s.now()):
 		return refuse(errTransportNotActive)
 	}

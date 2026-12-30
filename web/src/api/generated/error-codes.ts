@@ -58,6 +58,7 @@ export const ERROR_CODES = [
   'node_refused',
   'database_unavailable',
   'audio_engine_unavailable',
+  'spotify_unavailable',
   'node_timeout',
   'phone_no_response',
 ] as const;
@@ -123,6 +124,7 @@ export const ERROR_CODE_STATUS = {
   node_refused: 502,
   database_unavailable: 503,
   audio_engine_unavailable: 503,
+  spotify_unavailable: 503,
   node_timeout: 504,
   phone_no_response: 504,
 } as const satisfies Record<ErrorCode, number>;

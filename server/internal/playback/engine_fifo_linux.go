@@ -43,6 +43,24 @@ func openFIFO(path string) (io.WriteCloser, error) {
 	return f, nil
 }
 
+// openLiveFIFO opens a FIFO of another program for reading. It never waits for
+// a writer, and refuses anything that is no FIFO, a link included.
+func openLiveFIFO(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW, 0) //nolint:gosec // G304: the path is made from the receiver's ID in the configured folder
+	if err != nil {
+		return nil, err
+	}
+	st, err := f.Stat()
+	if err == nil && st.Mode().Type() != os.ModeNamedPipe {
+		err = errors.New("not a FIFO")
+	}
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
 // fifoBacklog returns the bytes in the pipe that its reader has not read yet
 // (FIONREAD, named TIOCINQ in x/sys, which Linux answers on either end of a
 // pipe); 0 for a writer that is no file.

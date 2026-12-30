@@ -15,7 +15,7 @@ import {
 describe('error catalogue completeness and wording (M1-M4)', () => {
   // Verifies: IR-SEC-002
   it('maps every generated ErrorCode in ERROR_CODES with exact totality', () => {
-    expect(ERROR_CODES).toHaveLength(60);
+    expect(ERROR_CODES).toHaveLength(61);
 
     const catalogueKeys = Object.keys(ERROR_DISPLAY_CLASS).sort();
     const expectedKeys = [...ERROR_CODES].sort();

@@ -6,6 +6,7 @@ export {
   CopyIcon,
   MailIcon,
   MonitorIcon,
+  PhoneIcon,
   ShieldCheckIcon,
   UserCheckIcon,
   UserIcon,

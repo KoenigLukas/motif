@@ -108,6 +108,22 @@ export interface TestSpeaker {
   readonly node: TestNode;
 }
 
+/** A device the fake Spotify offers to a Spotify app: the receiver of a visible speaker or room. */
+export interface FakeSpotifyDevice {
+  readonly name: string;
+  readonly signedIn: boolean;
+  readonly status: string;
+}
+
+/** The phones of the stack's fake Spotify (stack only). */
+export interface FakeSpotify {
+  /** The device of that name, or undefined while no receiver of it runs. */
+  device(name: string): Promise<FakeSpotifyDevice | undefined>;
+  /** A phone of the account chooses the device, paused at the account's song. */
+  connect(name: string, account: 'A' | 'B'): Promise<void>;
+  play(name: string): Promise<void>;
+}
+
 /** A node-sim fault rule (contracts/node-sim.md, "Faults a test can inject"). */
 export interface SimFault {
   readonly kind: string;
@@ -381,4 +397,9 @@ export interface Driver {
   /** Resolves when the server reports ready (getReadiness). */
   waitUntilReady(): Promise<void>;
   readonly stack: StackControls;
+  /**
+   * The fake Spotify of the stack. Its key and receivers are shared by the whole run, so the driver removes the
+   * key (deleteSpotifyKey) when it is disposed. Stack only.
+   */
+  fakeSpotify(): FakeSpotify;
 }

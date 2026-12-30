@@ -166,6 +166,15 @@
   box-shadow: var(--motif-shadow-1);
 }
 
+/* A cover from Spotify as its rules ask (FR-AUDIO-004): whole, corners of 4 px, on a large screen 8 px. */
+.cover[data-spotify-cover] {
+  border-radius: 4px;
+}
+
+.cover[data-spotify-cover] img {
+  object-fit: contain;
+}
+
 /* ---------- The chosen playback ---------- */
 /* Phone: song, play, Next and Stop on one line; the page of the playback has the rest. */
 .session {
@@ -173,6 +182,19 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: 4px;
+}
+
+/* The song of Spotify and, beside it, the way to it there: a link of its own, not inside the song's. */
+.songBox {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.songBox > .song {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-end: 0;
 }
 
 .session .song {
@@ -300,6 +322,33 @@
     max-width: min(100%, 8rem);
   }
 
+  /* Spotify's mark stands beside the picture, the name below both. */
+  .entry[data-spotify] {
+    display: grid;
+    grid-template-areas: 'picture mark' 'name name';
+    justify-content: center;
+    justify-items: center;
+    column-gap: 0;
+  }
+
+  .entry[data-spotify] > .entryPicture {
+    grid-area: picture;
+  }
+
+  .entry[data-spotify] > .entryMark {
+    grid-area: mark;
+    padding-block: 4px;
+  }
+
+  .entry[data-spotify] > .entryText {
+    grid-area: name;
+  }
+
+  /* No sign on a cover from Spotify: it gives way to the sign. */
+  .entryPicture:has(> .sign) > [data-spotify-cover] > img {
+    visibility: hidden;
+  }
+
   .entryPlace {
     gap: 4px;
     font-size: 0.75rem;
@@ -424,10 +473,20 @@
     column-gap: 8px;
   }
 
-  .session .song {
+  .session .song,
+  .songBox {
     grid-row: 1;
     grid-column: 1;
     margin-inline-end: 12px;
+  }
+
+  /* Its mark keeps the box's distance to the keys. */
+  .session .songBox > .song {
+    margin-inline-end: 0;
+  }
+
+  .entry[data-spotify] {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
   }
 
   .session .volume {
@@ -449,7 +508,7 @@
   }
 
   /* The time stands below the keys, when there is one. */
-  [data-has-progress] :is(.song, .volume) {
+  [data-has-progress] :is(.song, .songBox, .volume) {
     grid-row: 1 / span 2;
   }
 

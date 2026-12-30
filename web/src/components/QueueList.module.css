@@ -45,6 +45,11 @@
   cursor: pointer;
 }
 
+/* Another request is on its way: a press plays nothing. */
+.queue[aria-busy] .itemPlayable {
+  cursor: default;
+}
+
 .item[data-hovered] {
   background: var(--motif-fill);
 }

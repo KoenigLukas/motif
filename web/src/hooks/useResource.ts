@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiResult } from '../api';
 import type { NormalizedApiError } from '../errors';
+import { useHeldAnswer, type HeldRead } from './useHeldAnswer';
 
 export type Load<T> =
   | { readonly status: 'loading' }
@@ -23,11 +24,18 @@ export interface Resource<T> {
 /**
  * Loads one resource when the page opens and offers silent re-reads. The newest read wins;
  * answers of reads that were superseded or that finish after the page closed are dropped.
+ * With `held` a page that was open before shows what it last read at once, while it reads again
+ * (`useHeldAnswer`).
  */
 export function useResource<T>(
   load: (signal: AbortSignal) => Promise<ApiResult<T>>,
+  held?: HeldRead<T>,
 ): Resource<T> {
-  const [state, setState] = useState<Load<T>>({ status: 'loading' });
+  const [state, setState] = useState<Load<T>>(() => {
+    const before = held?.get();
+    return before === undefined ? { status: 'loading' } : { status: 'ready', data: before };
+  });
+  const ask = useHeldAnswer(held);
   const loadRef = useRef(load);
   const epochRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
@@ -42,20 +50,23 @@ export function useResource<T>(
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    const turn = ask();
     const result = await loadRef.current(controller.signal);
     if (!controller.signal.aborted && epochRef.current === epoch) {
       if (result.ok) {
-        setState({ status: 'ready', data: result.data });
+        const data = turn.accept(result.data);
+        setState((previous) => (previous.status === 'ready' && previous.data === data ? previous : { status: 'ready', data }));
       } else {
+        const keeps = turn.keepsAfter(result.error);
         setState((previous) =>
-          previous.status === 'ready' ? previous : { status: 'error', error: result.error },
+          previous.status === 'ready' && keeps ? previous : { status: 'error', error: result.error },
         );
       }
       return result;
     }
     // A newer read or setData took over (or the page closed): this answer is not a failure.
     return { ...result, superseded: true };
-  }, []);
+  }, [ask]);
 
   useEffect(() => {
     void run();
@@ -72,8 +83,8 @@ export function useResource<T>(
 
   const setData = useCallback((data: T) => {
     epochRef.current += 1;
-    setState({ status: 'ready', data });
-  }, []);
+    setState({ status: 'ready', data: ask().accept(data) });
+  }, [ask]);
 
   return { state, retry, refresh: run, setData };
 }

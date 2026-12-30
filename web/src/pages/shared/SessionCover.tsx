@@ -7,7 +7,7 @@ import styles from './SessionCover.module.css';
 
 export interface SessionCoverProps {
   /** What plays; only `sessionCoverUrl` reads it. */
-  readonly session: (Parameters<typeof sessionCoverUrl>[0] & Pick<PlaybackSession, 'origin'>) | undefined;
+  readonly session: (Parameters<typeof sessionCoverUrl>[0] & Pick<PlaybackSession, 'origin' | 'source'>) | undefined;
   /** The place it stands for while nothing plays; else the picture is that of where the music was started. */
   readonly placeId?: string | undefined;
   /** Drawn large without a cover, and only without a place: a place shows its hills. */
@@ -31,7 +31,7 @@ export function SessionCover({ session, placeId, symbol, moving = false, classNa
   const figure = usePlaceFigure(place);
   const hills = figure && <PlaceHills figure={figure} moving={moving} />;
   return (
-    <span className={joinClasses(styles.art, className)} {...hueProps(hue)} data-session-cover="" aria-hidden="true">
+    <span className={joinClasses(styles.art, className)} {...hueProps(hue)} data-session-cover="" data-spotify-cover={session?.source.kind === 'spotify' || undefined} aria-hidden="true">
       <CoverImage
         url={session ? sessionCoverUrl(session, full ? 'full' : 'small') : null}
         size="large"

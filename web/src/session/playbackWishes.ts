@@ -1,4 +1,4 @@
-import type { PlaybackSession, RepeatMode } from '../api';
+import { type PlaybackSession, type RepeatMode, withReceivedAt } from '../api';
 
 /** How long an accepted wish still covers reads that do not show it yet, such as a phone's state on its way. */
 export const WISH_HOLD_MS = 5_000;
@@ -62,12 +62,13 @@ function withWishes(session: PlaybackSession, wanted: Partial<WishValues>): Play
   // A phone names only the one of the two that fits its state; the button stays usable while the wish runs.
   const [done, next] = status === 'paused' ? ['pause', 'resume'] as const : ['resume', 'pause'] as const;
   const controls = status === sourceStatus ? undefined : session.controls?.map((control) => (control === done ? next : control));
-  return {
+  const shown = {
     ...session,
     sourceStatus: status,
     ...(controls ? { controls: [...new Set(controls)] } : {}),
     ...(file && repeatMode ? { file: { ...file, repeatMode } } : {}),
   };
+  return withReceivedAt(shown, session);
 }
 
 export function createPlaybackWishes(): PlaybackWishes {

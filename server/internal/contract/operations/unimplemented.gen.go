@@ -119,6 +119,11 @@ func (UnimplementedApp) DeleteSpeakerGroup(context.Context, appapi.DeleteSpeaker
 	return nil, ErrNotImplemented
 }
 
+// DeleteSpotifyKey answers ErrNotImplemented (DELETE /spotify/key).
+func (UnimplementedApp) DeleteSpotifyKey(context.Context, appapi.DeleteSpotifyKeyRequestObject) (appapi.DeleteSpotifyKeyResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // DeleteUser answers ErrNotImplemented (DELETE /users/{userId}).
 func (UnimplementedApp) DeleteUser(context.Context, appapi.DeleteUserRequestObject) (appapi.DeleteUserResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -206,6 +211,11 @@ func (UnimplementedApp) GetSpeakerGroup(context.Context, appapi.GetSpeakerGroupR
 
 // GetSpeakerLogs answers ErrNotImplemented (GET /speakers/{speakerId}/logs).
 func (UnimplementedApp) GetSpeakerLogs(context.Context, appapi.GetSpeakerLogsRequestObject) (appapi.GetSpeakerLogsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetSpotifySettings answers ErrNotImplemented (GET /spotify).
+func (UnimplementedApp) GetSpotifySettings(context.Context, appapi.GetSpotifySettingsRequestObject) (appapi.GetSpotifySettingsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -444,8 +454,23 @@ func (UnimplementedApp) SetRoomSpeakerPosition(context.Context, appapi.SetRoomSp
 	return nil, ErrNotImplemented
 }
 
+// SetRoomSpotifyVisibility answers ErrNotImplemented (PUT /rooms/{roomId}/spotify-visibility).
+func (UnimplementedApp) SetRoomSpotifyVisibility(context.Context, appapi.SetRoomSpotifyVisibilityRequestObject) (appapi.SetRoomSpotifyVisibilityResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // SetSpeakerSessionVolume answers ErrNotImplemented (PUT /speakers/{speakerId}/session-volume).
 func (UnimplementedApp) SetSpeakerSessionVolume(context.Context, appapi.SetSpeakerSessionVolumeRequestObject) (appapi.SetSpeakerSessionVolumeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetSpeakerSpotifyVisibility answers ErrNotImplemented (PUT /speakers/{speakerId}/spotify-visibility).
+func (UnimplementedApp) SetSpeakerSpotifyVisibility(context.Context, appapi.SetSpeakerSpotifyVisibilityRequestObject) (appapi.SetSpeakerSpotifyVisibilityResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetSpotifyKey answers ErrNotImplemented (PUT /spotify/key).
+func (UnimplementedApp) SetSpotifyKey(context.Context, appapi.SetSpotifyKeyRequestObject) (appapi.SetSpotifyKeyResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

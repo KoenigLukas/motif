@@ -60,6 +60,13 @@ describe('web scaffold smoke checks', () => {
     expect(doc.getElementById('root')).not.toBeNull();
   });
 
+  // Verifies: NFR-APP-001 (the app has its own languages; a page the browser translated breaks React)
+  it('asks the browser not to translate the page itself', () => {
+    const page = new DOMParser().parseFromString(indexHtml, 'text/html');
+    expect(page.documentElement.getAttribute('translate')).toBe('no');
+    expect(page.querySelector('meta[name="google"]')?.getAttribute('content')).toBe('notranslate');
+  });
+
   // Verifies: CON-APP-001
   it('contains no external http:// or https:// URLs in index.html', () => {
     expect(indexHtml).not.toMatch(/https?:\/\//i);

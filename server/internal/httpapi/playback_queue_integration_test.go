@@ -520,6 +520,84 @@ func TestQueueShuffleWithPostgreSQL(t *testing.T) {
 	decodeQueue(t, f.editQueue(s.ID, s.Incarnation, rev, shuffle, f.admin), 200)
 }
 
+// Verifies: FR-AUDIO-014, ADR 0169 (an edit writes the rows between the first
+// and the last one it changes; the others stay as they are)
+func TestQueueEditWritesWhatChanged(t *testing.T) {
+	f := newStartFixture(t)
+	patio := f.rdb.room("Patio")
+	f.speaker("Deck", patio, true)
+	f.rdb.roomGrant(f.bertID, patio, false)
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.wav"), minimalWAV())
+	lib := f.fileLibrary("Music", dir)
+	s := decodeFileSession(t, f.post(fileStartBody("room", patio, lib, itemIDOf("a.wav")), f.bert), 201)
+	id := pgtype.UUID{}
+	if err := id.Scan(s.ID); err != nil {
+		t.Fatal(err)
+	}
+	queue := func(refs string) []queueRow {
+		rows := make([]queueRow, len(refs))
+		for i, c := range refs {
+			rows[i] = queueRow{libraryID: libraryID(t, lib), itemRef: string(c), fileName: string(c) + ".wav"}
+		}
+		return rows
+	}
+	// The place of a row in the table changes when it is written.
+	places := func() map[string]string {
+		out := map[string]string{}
+		rs, err := f.rdb.pool.Query(t.Context(), `SELECT position::text || item_ref, ctid::text || xmin::text FROM queue_items WHERE session_id = $1`, s.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rs.Close()
+		for rs.Next() {
+			var row, place string
+			if err := rs.Scan(&row, &place); err != nil {
+				t.Fatal(err)
+			}
+			out[row] = place
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		name, from, to string
+		written        int
+	}{
+		{"nothing", "abcdef", "abcdef", 0},
+		{"two change places", "abcdef", "acbdef", 2},
+		{"moved over four", "abcdef", "abdefc", 4},
+		{"last removed", "abcdef", "abcde", 0},
+		{"one removed", "abcdef", "abdef", 3},
+		{"appended", "abc", "abcdef", 3},
+		{"all new", "abc", "xyz", 3},
+	} {
+		f.rdb.exec(`DELETE FROM queue_items WHERE session_id = $1`, s.ID)
+		if err := writeQueueRows(t.Context(), f.app.queries, id, 0, queue(tc.from)); err != nil {
+			t.Fatal(err)
+		}
+		before := places()
+		if err := rewriteQueueRows(t.Context(), f.app.queries, id, queue(tc.from), queue(tc.to)); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		rows, err := loadQueueRows(t.Context(), f.app.queries, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(rows, queue(tc.to)) {
+			t.Errorf("%s: queue = %+v", tc.name, rows)
+		}
+		written := 0
+		for row, place := range places() {
+			if before[row] != place {
+				written++
+			}
+		}
+		if written != tc.written {
+			t.Errorf("%s: %d rows written, want %d", tc.name, written, tc.written)
+		}
+	}
+}
+
 // Verifies: FR-AUDIO-014 (an edit of a very long queue is stored within the
 // time of one step, with every item at its place and none of its details
 // lost), DR-AUDIO-003

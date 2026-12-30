@@ -1,15 +1,17 @@
 import { useLatest, useRateLimitCountdown, useSlow, type RateLimit } from '../../hooks/useTimers';
 import { mainHeading } from '../../hooks/useFocusHelpers';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useIntl } from 'react-intl';
+import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, type components, type Queue, type QueueItem, shownTitle } from '../../api';
+import { keepRows } from '../../session/heldAnswers';
 import { useSession } from '../../session/SessionContext';
 import { sessionWave } from './playbackPresentation';
 import {
   CoverImage,
   Message,
   QueueList,
+  type QueueListItem,
 } from '../../components';
 import { apiErrorTexts, type NormalizedApiError } from '../../errors';
 import { ShuffleKey } from './player/PlayerKeys';
@@ -87,7 +89,26 @@ function withEdit(queue: Queue, intent: Intent): Queue {
   const items = [...queue.items].sort((a, b) => a.position - b.position);
   const [item] = items.splice(intentPosition(intent), 1);
   if (item && intent.kind === 'move') items.splice(intent.to, 0, item);
-  return { ...queue, items: items.map((entry, position) => ({ ...entry, position })) };
+  // A row that stays at its place stays the same object: only the others are drawn again.
+  return { ...queue, items: items.map((entry, position) => (entry.position === position ? entry : { ...entry, position })) };
+}
+
+const rows = new WeakMap<QueueItem, { readonly intl: IntlShape; readonly row: QueueListItem }>();
+
+/** The row of an item, the same object as long as the item is: QueueList then keeps what it drew. */
+function songRowOf(intl: IntlShape, entry: QueueItem): QueueListItem {
+  const known = rows.get(entry);
+  if (known?.intl === intl) return known.row;
+  const row: QueueListItem = {
+    position: entry.position,
+    name: shownTitle(entry.title, entry.fileName),
+    ...(entry.artist ? { artist: entry.artist } : {}),
+    cover: <CoverImage libraryId={entry.libraryId} itemId={entry.coverItemId} size={40} />,
+    trail: queueItemTrail(entry),
+    error: entry.error ? queueItemErrorText(intl, entry.error) : undefined,
+  };
+  rows.set(entry, { intl, row });
+  return row;
 }
 
 /** Both queues have the same files in the same order, so a position names the same file in both. */
@@ -389,7 +410,8 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
         );
         const now = latestRef.current;
         if (result.ok) {
-          const data = result.data;
+          // The rows the list already shows, where the server says the same of them.
+          const data = { ...result.data, items: [...keepRows(aheadRef.current?.items ?? [], result.data.items)] };
           newest.current = data;
           now.setQueue(data);
           const upNext = Math.max(0, data.items.length - 1 - data.currentPosition);
@@ -602,14 +624,7 @@ export function FileQueue({ context, addFiles }: FileQueueProps) {
   useCurrentRowInView(listRef, context.isQueueShown === false ? null : shown.currentPosition);
   // FR-AUDIO-021: a 40 px cover from the announced `coverItemId`; none, no request (a placeholder tile).
   // D-207: each row names where its file comes from, and a skipped item keeps its own error.
-  const items = shown.items.map((entry) => ({
-    position: entry.position,
-    name: shownTitle(entry.title, entry.fileName),
-    ...(entry.artist ? { artist: entry.artist } : {}),
-    cover: <CoverImage libraryId={entry.libraryId} itemId={entry.coverItemId} size={40} />,
-    trail: queueItemTrail(entry),
-    error: entry.error ? queueItemErrorText(intl, entry.error) : undefined,
-  }));
+  const items = useMemo(() => shown.items.map((entry) => songRowOf(intl, entry)), [intl, shown.items]);
 
   // QU-7a: portaled into `shuffleHost`, the key row or on a phone the head of the queue; aria-disabled keeps it focusable.
   // FEAT-028: the state is the queue's `shuffle`; inert only while off with fewer than two files in the queue.

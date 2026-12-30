@@ -3,15 +3,17 @@ import { useIntl } from 'react-intl';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   callApi,
-  type CancelReason,
   type FolderCreator,
   type LibraryEntry,
   type LibrarySort,
   MAX_DROP_FILES,
+  searchText,
   shownTitle,
   uploadDroppedFolders,
+  type UploadQueue,
   type UploadTarget,
   useUploadQueue,
+  useUploadsActive,
 } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import {
@@ -21,13 +23,13 @@ import {
   EmptyState,
   EntityIcon,
   ErrorAlert,
+  FilterField,
   FolderGrid,
   Message,
   Pane,
-  SearchField,
   SkeletonBlock,
   type UploadDropZoneProps,
-  UploadList,
+  useKeptPlace,
   useSegmentsFit,
   useToast,
 } from '../../components';
@@ -50,6 +52,7 @@ import { FolderHeader, type UpperLevel } from './FolderHeader';
 import { FolderTools, toolsMenuButton } from './FolderTools';
 import { ReadOnlyMark } from './ReadOnlyMark';
 import styles from './LibraryFiles.module.css';
+import { LibraryUploads } from './LibraryUploads';
 import { LoadingTiles } from './LoadingTiles';
 import { NewFolderDialog } from './NewFolderDialog';
 import { RemoveCoverDialog } from './RemoveCoverDialog';
@@ -64,6 +67,7 @@ import { useLateNotice } from '../shared/useLateNotice';
 import { useFolderOrder } from './useFolderOrder';
 import { useFolderTrail } from './useFolderTrail';
 import { useLibraryList } from './useLibraryList';
+import { usePacedReread } from './usePacedReread';
 import { useUploadLeaveGuard } from './useUploadLeaveGuard';
 
 type FocusTarget =
@@ -86,6 +90,8 @@ function focusWhenPresent(find: () => HTMLElement | null, tries = 30): void {
 
 /** On a phone, up to this many songs are an album whose order needs no choice. */
 const SHORT_ALBUM = 20;
+
+const NO_ENTRIES: readonly LibraryEntry[] = [];
 
 const countOf = (entries: readonly LibraryEntry[], type: LibraryEntry['type']) => entries.filter((entry) => entry.type === type).length;
 
@@ -125,18 +131,23 @@ export function LibraryFilesPage() {
 
   // What belongs to one folder only, and the folder just left: on the way up the focus lands on it.
   const scope = `${libraryId}|${folderId ?? ''}`;
+  const kept = useKeptPlace();
   const [view, setView] = useState<{
     readonly scope: string;
     readonly folderId: string | null;
     readonly filter: string;
+    /** Goes up when the page itself empties the filter, so its field begins anew. */
+    readonly filterRound: number;
     readonly isArranging: boolean;
     readonly focusFolder: string | null;
-  }>({ scope, folderId, filter: '', isArranging: false, focusFolder: null });
+  }>(() => ({ scope, folderId, filter: kept.read().query, filterRound: 0, isArranging: false, focusFolder: null }));
   if (view.scope !== scope) {
-    setView({ scope, folderId, filter: '', isArranging: false, focusFolder: view.folderId });
+    setView({ scope, folderId, filter: kept.read().query, filterRound: view.filterRound + 1, isArranging: false, focusFolder: view.folderId });
     // What was said about one library says nothing about another one.
     if (!view.scope.startsWith(`${libraryId}|`)) setStatus('');
   }
+
+  useEffect(() => kept.keep({ query: view.filter }), [kept, view.filter]);
 
   const { refresh: refreshLibraries } = libraries;
   const { refresh: refreshListing, replace: replaceListing } = listing;
@@ -164,16 +175,14 @@ export function LibraryFilesPage() {
   const sortMismatch = folder !== null && folder.sort !== sort;
   const sortReadFailed = sortMismatch && listing.readFailure?.sort === sort;
 
-  // Set below: a failed row (403/404) stops the rest of the queue with the E9 text.
-  const cancelAllRef = useRef<(reason?: CancelReason) => void>(() => undefined);
-  const queue = useUploadQueue({
+  const showStored = usePacedReread(refreshListing);
+  const queue: UploadQueue = useUploadQueue({
     uploadOptions: {
       onSessionEnded: () => endLocalSession('session_ended'),
-      refresh: api ? () => api.refreshSingleFlight() : undefined,
+      refresh: api?.refreshSingleFlight,
+      wasRenewedSince: api?.wasRenewedSince,
     },
-    onUploaded: () => {
-      void refreshListing();
-    },
+    onUploaded: showStored,
     onFailed: (_item, failure) => {
       if (failure.kind !== 'api' || failure.error.kind === 'network') {
         return;
@@ -181,7 +190,7 @@ export function LibraryFilesPage() {
       const code = failure.error.code;
       if (code === 'forbidden' || code === 'not_found') {
         // E9: the remaining rows would fail the same way; they say why.
-        cancelAllRef.current('rightsLost');
+        queue.cancelAll('rightsLost');
       }
       if (code === 'forbidden') {
         void refreshMe();
@@ -194,10 +203,7 @@ export function LibraryFilesPage() {
     },
   });
   const { cancelAll } = queue;
-  useEffect(() => {
-    cancelAllRef.current = cancelAll;
-  }, [cancelAll]);
-  const leaveQuestion = useUploadLeaveGuard(queue.hasActive, cancelAll);
+  const leaveQuestion = useUploadLeaveGuard(useUploadsActive(queue), cancelAll);
 
   // LF-16: lost Manage removes the controls in place, stops the running and waiting uploads (they
   // could only fail with E9) and says so politely: the rows carry the E9 text, the status line
@@ -251,8 +257,6 @@ export function LibraryFilesPage() {
   useEffect(() => {
     if (library?.rights.use) storeLastLibrary(me?.id, library.id);
   }, [library, me?.id]);
-  // The finished rows of another library stay with it.
-  const queueItems = useMemo(() => queue.items.filter((item) => item.target.libraryId === libraryId), [queue.items, libraryId]);
   const applyFocus = useCallback(() => {
     const target = focusTarget.current;
     if (!target) {
@@ -292,7 +296,7 @@ export function LibraryFilesPage() {
   }, []);
   useEffect(() => {
     applyFocus();
-  }, [folder, queueItems, applyFocus]);
+  }, [folder, applyFocus]);
 
   /** One move (drop or menu): shown at once; "Moved ..." is said with the answer (LF-12, LF-13, ADR 0145). */
   const runMove = async (next: readonly LibraryEntry[], movedId: string, via: MoveVia) => {
@@ -356,6 +360,20 @@ export function LibraryFilesPage() {
   // More libraries than the row holds: they are tiles on a page of their own (LF-1a).
   const hasTiles = usable.length > 1 && rowFits === false;
 
+  const list = folder?.entries ?? NO_ENTRIES;
+  const folderCount = countOf(list, 'folder');
+  const canArrange = canManage && (folderCount > 1 || list.length - folderCount > 1);
+  // Arranging ends for good when it is no longer possible: it does not come back with the right or the entries.
+  if (view.isArranging && folder !== null && !canArrange) setView({ ...view, isArranging: false });
+  const isArranging = view.isArranging && canReorder && canArrange;
+  const hasFilter = list.length >= LIBRARY_FILTER_THRESHOLD && !isArranging;
+  const query = hasFilter ? searchText(view.filter.trim()) : '';
+  // The same arrays as long as nothing changed: the lists take a new one as a new content of thousands of rows.
+  const { shown, folders, songs } = useMemo(() => {
+    const found = query === '' ? list : list.filter(({ name, title }) => [name, title ?? ''].some((text) => searchText(text).includes(query)));
+    return { shown: found, folders: found.filter((entry) => entry.type === 'folder'), songs: found.filter((entry) => entry.type === 'file') };
+  }, [list, query]);
+
   const isMissing = libraries.state.status === 'ready' && !library?.rights.use;
   const screen = isMissing
     ? intl.formatMessage({ id: 'errors.unknownRoute.heading' })
@@ -367,18 +385,6 @@ export function LibraryFilesPage() {
     const hasLibrary = Boolean(me?.isAdmin) || (libraries.state.status === 'ready' && libraries.state.data.some((l) => l.rights.use));
     return <NotFoundPage variant="item" recovery={hasLibrary ? 'libraries' : 'rooms'} />;
   }
-
-  const list = folder?.entries ?? [];
-  const folderCount = countOf(list, 'folder');
-  const canArrange = canManage && (folderCount > 1 || list.length - folderCount > 1);
-  // Arranging ends for good when it is no longer possible: it does not come back with the right or the entries.
-  if (view.isArranging && folder !== null && !canArrange) setView({ ...view, isArranging: false });
-  const isArranging = view.isArranging && canReorder && canArrange;
-  const hasFilter = list.length >= LIBRARY_FILTER_THRESHOLD && !isArranging;
-  const query = hasFilter ? view.filter.trim().toLowerCase() : '';
-  const shown = query === '' ? list : list.filter(({ name, title }) => [name, title ?? ''].some((text) => text.toLowerCase().includes(query)));
-  const folders = shown.filter((entry) => entry.type === 'folder');
-  const songs = shown.filter((entry) => entry.type === 'file');
 
   const libraryName = library?.name ?? '';
   const loadingText = intl.formatMessage({ id: 'libraries.pane.loading' });
@@ -457,6 +463,13 @@ export function LibraryFilesPage() {
             queue.addFailed([{ name: droppedNames.join(', '), failure: { kind: 'tooMany', limit: MAX_DROP_FILES } }], target);
             return;
           }
+          if (walk.skipped > 0) {
+            addToast(
+              walk.folders.length === 0
+                ? { variant: 'warning', title: intl.formatMessage({ id: 'libraryPlay.noSongs' }, { name: droppedNames.join(', ') }) }
+                : { variant: 'info', title: intl.formatMessage({ id: 'libraries.files.leftOut' }, { count: walk.skipped }) },
+            );
+          }
           const createFolder: FolderCreator = async (parentFolderId, name) => {
             if (!api) {
               return { ok: false, error: normalizeNetworkError() };
@@ -530,12 +543,14 @@ export function LibraryFilesPage() {
     body = (
       <>
         {hasFilter ? (
-          <SearchField
+          <FilterField
+            key={view.filterRound}
             className={styles.filter}
             label={intl.formatMessage({ id: 'components.library.filterLabel' })}
             clearLabel={intl.formatMessage({ id: 'components.library.clearFilter' })}
             value={view.filter}
             onChange={setFilter}
+            onTyped={(query) => kept.keep({ query })}
             {...(query === '' ? {} : { status: intl.formatMessage({ id: 'components.library.filterStatus' }, { shown: shown.length, total: list.length }) })}
             statusDelay={500}
           />
@@ -733,14 +748,13 @@ export function LibraryFilesPage() {
         {sortReadFailed && listing.readFailure ? (
           <ErrorAlert error={listing.readFailure.error} onRetry={() => void refreshListing()} />
         ) : null}
-        <UploadList
-          items={queueItems}
-          onCancel={queue.cancel}
-          onRetry={queue.retry}
-          onClearFinished={() => {
+        <LibraryUploads
+          queue={queue}
+          libraryId={libraryId}
+          onCleared={() => {
             // The list unmounts when nothing is left; focus goes to Upload files (LF-7).
             focusTarget.current = canWrite ? { kind: 'upload' } : null;
-            queue.clearFinished();
+            applyFocus();
           }}
         />
         {body}
@@ -790,7 +804,7 @@ export function LibraryFilesPage() {
             onReload={reload}
             onCreated={(itemId, name) => {
               setNewFolderOpen(false);
-              setView((held) => ({ ...held, filter: '', focusFolder: itemId }));
+              setView((held) => ({ ...held, filter: '', filterRound: held.filterRound + 1, focusFolder: itemId }));
               addToast({ variant: 'success', title: intl.formatMessage({ id: 'libraries.files.folderCreated' }, { name }) });
               void refreshListing();
             }}

@@ -7,12 +7,16 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/KoenigLukas/motif/server/internal/contract/appapi"
 )
 
 // MaxRelLen is the longest relative path of a library entry in bytes: the
-// longest one whose item ID still fits MaxItemIDLen (ADR 0054, ADR 0063
-// point 6).
-const MaxRelLen = 192
+// longest one whose item ID still fits MaxItemIDLen (ADR 0180).
+const MaxRelLen = MaxItemIDLen / 4 * 3
+
+// MaxNameLen is the longest name of an entry in bytes, as Linux takes it.
+const MaxNameLen = appapi.RuleLibraryEntryNameMaxLength
 
 // Errors of the write primitives. Wrapped errors carry a reason for the log;
 // the texts never reach a client. The handlers map them to contract errors:
@@ -45,16 +49,35 @@ var (
 	ErrTooLarge = errors.New("upload too large")
 )
 
+// ShownName is a file system name as text. Linux takes any bytes, and old
+// computers wrote "ü" as the one byte of ISO-8859-1, which neither JSON nor the
+// database takes: bytes that are not UTF-8 are read as that (BUG-162).
+func ShownName(name string) string {
+	if utf8.ValidString(name) {
+		return name
+	}
+	var sb strings.Builder
+	for i := 0; i < len(name); {
+		r, size := utf8.DecodeRuneInString(name[i:])
+		if r == utf8.RuneError && size == 1 && name[i] >= 0xA0 {
+			r = rune(name[i])
+		}
+		sb.WriteRune(r)
+		i += size
+	}
+	return sb.String()
+}
+
 // ValidateName checks one new entry name (ADR 0063 point 6): valid UTF-8, one
 // path segment (no "/" or "\"), no NUL or other control character, no leading
-// dot (so neither "." nor ".." and no hidden file), and at most MaxRelLen
+// dot (so neither "." nor ".." and no hidden file), and at most MaxNameLen
 // bytes. The error is ErrInvalidName.
 func ValidateName(name string) error {
 	switch {
 	case name == "":
 		return fmt.Errorf("%w: empty", ErrInvalidName)
-	case len(name) > MaxRelLen:
-		return fmt.Errorf("%w: %d bytes, at most %d", ErrInvalidName, len(name), MaxRelLen)
+	case len(name) > MaxNameLen:
+		return fmt.Errorf("%w: %d bytes, at most %d", ErrInvalidName, len(name), MaxNameLen)
 	case !utf8.ValidString(name):
 		return fmt.Errorf("%w: not valid UTF-8", ErrInvalidName)
 	case name[0] == '.':

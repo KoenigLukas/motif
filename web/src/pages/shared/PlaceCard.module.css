@@ -96,6 +96,12 @@
   inline-size: 13px;
 }
 
+/* Under the song, its drawing in line with the words. */
+.words > .spotify {
+  justify-self: start;
+  margin-inline-start: -11px;
+}
+
 .title {
   color: var(--motif-ink);
   font-size: 1.125rem;

@@ -11,6 +11,7 @@ import {
   SettingRow,
   SettingRows,
   SpeakerCabinet,
+  SpotifyMark,
 } from '../../components';
 import { ChevronRightIcon, PlayIcon } from '../../icons';
 import { useSession } from '../../session/SessionContext';
@@ -204,6 +205,7 @@ function SpeakerRow({
           {speaker.online ? (
             <span className={vhStyles.visuallyHidden}>{intl.formatMessage({ id: 'speakers.list.online' })}</span>
           ) : null}
+          {other ? <SpotifyMark session={other} className={styles.spotify} /> : null}
           {action}
         </>
       }
@@ -262,18 +264,22 @@ export function RoomPane({
       low={low}
     >
       {session && words ? (
-        <Link href={`/playback/${session.id}`} className={styles.song}>
-          <SessionCover session={session} moving={sessionWave(session) === 'moving'} className={styles.cover} />
-          <span className={styles.songWords}>
-            <span className={styles.songTitle}>{words.title}</span>
-            {words.line ? <span className={styles.songLine}>{words.line}</span> : null}
-            {words.showsState ? null : <span className={vhStyles.visuallyHidden}>{words.state}</span>}
-          </span>
-          <span className={vhStyles.visuallyHidden}>
-            {intl.formatMessage({ id: 'playback.control.openOn' }, { name: title })}
-          </span>
-          <ChevronRightIcon size="sm" className={styles.songArrow} />
-        </Link>
+        // Spotify's mark stands beside its song, as a link of its own.
+        <div className={styles.songRow}>
+          <Link href={`/playback/${session.id}`} className={styles.song}>
+            <SessionCover session={session} moving={sessionWave(session) === 'moving'} className={styles.cover} />
+            <span className={styles.songWords}>
+              <span className={styles.songTitle}>{words.title}</span>
+              {words.line ? <span className={styles.songLine}>{words.line}</span> : null}
+              {words.showsState ? null : <span className={vhStyles.visuallyHidden}>{words.state}</span>}
+            </span>
+            <span className={vhStyles.visuallyHidden}>
+              {intl.formatMessage({ id: 'playback.control.openOn' }, { name: title })}
+            </span>
+            <ChevronRightIcon size="sm" className={styles.songArrow} />
+          </Link>
+          <SpotifyMark session={session} />
+        </div>
       ) : null}
       <SettingRows labelledBy={headingId}>
         {shown.map((speaker) => (

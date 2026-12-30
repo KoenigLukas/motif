@@ -81,6 +81,7 @@ export const ERROR_DISPLAY_CLASS = {
   node_refused: 'node_fault',
   database_unavailable: 'server_not_ready',
   audio_engine_unavailable: 'server_not_ready',
+  spotify_unavailable: 'server_not_ready',
   node_timeout: 'node_fault',
   phone_no_response: 'node_fault',
 } as const satisfies Record<ErrorCode, ErrorDisplayClass>;

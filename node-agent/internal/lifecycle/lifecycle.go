@@ -370,7 +370,7 @@ func (l *Lifecycle) Setup(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("setup: %w", err)
 	}
-	var code *controlclient.Code
+	var codeEnd time.Time
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -408,11 +408,11 @@ func (l *Lifecycle) Setup(ctx context.Context) error {
 					return nil
 				}
 			default: // pending
-				if code == nil || !l.clock.Now().Before(code.ExpiresAt) {
-					code = l.requestCode(ctx, api, period)
+				if !l.clock.Now().Before(codeEnd) {
+					codeEnd = l.requestCode(ctx, api, period)
 				}
-				if code != nil && code.ExpiresAt.Before(wake) {
-					wake = code.ExpiresAt
+				if codeEnd.After(l.clock.Now()) && codeEnd.Before(wake) {
+					wake = codeEnd
 				}
 			}
 		}
@@ -422,19 +422,24 @@ func (l *Lifecycle) Setup(ctx context.Context) error {
 	}
 }
 
-// requestCode gets and reports a fresh pairing code, or logs the failure
-// and returns nil.
-func (l *Lifecycle) requestCode(ctx context.Context, api API, period time.Duration) *controlclient.Code {
+// requestCode gets and reports a fresh pairing code and returns when it ends
+// on this node's clock, which need not show the server's time; or it logs the
+// failure and returns the zero time.
+func (l *Lifecycle) requestCode(ctx context.Context, api API, period time.Duration) time.Time {
+	asked := l.clock.Now()
 	cctx, cancel := context.WithTimeout(ctx, period)
 	c, err := api.RequestPairingCode(cctx)
 	cancel()
 	if err != nil {
 		l.log.Warn("pairing code request failed, retrying at the next period", "err", err)
-		return nil
+		return time.Time{}
 	}
 	l.log.Info("new pairing code shown", "expiresAt", c.ExpiresAt)
 	l.reporter.PairingCode(c.Code, c.ExpiresAt)
-	return &c
+	if c.ValidFor > 0 {
+		return asked.Add(c.ValidFor)
+	}
+	return c.ExpiresAt
 }
 
 // Run is the service's Client API loop. It refuses with a *NeedsSetupError

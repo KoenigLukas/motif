@@ -66,6 +66,17 @@ describe('C4.13 user group details (UD)', { timeout: 20_000 }, () => {
     });
   });
 
+  // Verifies: FR-APP-002
+  it('names the group in the title of the tab, and says when it is gone', async () => {
+    renderDetail(KIDS);
+    await heading('Kids');
+    await waitFor(() => expect(document.title).toBe('Kids - User groups - motif'));
+    cleanup();
+    renderDetail('00000000-0000-4000-8000-00000000dead');
+    await heading('Page not found');
+    await waitFor(() => expect(document.title).toBe('Page not found - motif'));
+  });
+
   // UD-2: no scenario title.
   it('UD-2 sends nothing when the name is unchanged and compares with the values it opened with', async () => {
     const user = userEvent.setup();

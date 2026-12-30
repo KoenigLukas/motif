@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createMotifApiClient, type MotifApiClient, type MotifApiClientOptions } from '../api';
+import { createMotifApiClient, isRenewedSince, noteServerTime, takeEarlyAnswer, type MotifApiClient, type MotifApiClientOptions } from '../api';
 import {
   createLiveConnection,
   createRereadScheduler,
@@ -40,15 +40,20 @@ export function useLiveClient(
             request.method === 'POST'
               ? STOP_PLAYBACK_PATH.exec(new URL(request.url).pathname)
               : null;
-          const response = await (customFetch ?? globalThis.fetch)(request);
+          const send = customFetch ?? globalThis.fetch;
+          const early = customFetch ? null : ((await takeEarlyAnswer(request)?.catch(() => null)) ?? null);
+          // Another tab renewed the session since the page was opened: the early request came with the credential before.
+          const isPassed = early?.status === 401 && isRenewedSince(performance.timeOrigin);
+          const sentAt = early && !isPassed ? performance.timeOrigin : Date.now();
+          const response = early && !isPassed ? early : await send(request);
+          noteServerTime(response, sentAt);
           if (match?.[1] !== undefined && response.ok) {
             stopped.add(decodeURIComponent(match[1]));
           }
           return response;
         },
         onSessionEnded: (reason) => {
-          // Review D-3: every reason, including refresh_failed after a network failure, closes
-          // the stream first; otherwise the manager keeps reconnecting.
+          // Review D-3: every reason closes the stream first; otherwise the manager keeps reconnecting.
           liveRef.current?.close('session_end');
           core.handleSessionEndedRef.current(reason);
         },

@@ -258,6 +258,9 @@ func runAgent(ctx context.Context, args, environ []string, stdout, stderr io.Wri
 	if err := sd.Ready(); err != nil {
 		log.Warn("tell systemd that the agent is ready", "err", err)
 	}
+	// The first playback after a boot need not wait until snapclient was read
+	// from the SD card (ADR 0175 point 3). What fails here fails there too.
+	go func(ctx context.Context) { _ = sup.CheckVersion(ctx) }(ctx)
 	// Pings matter while the unit runs: once it stops, systemd no longer
 	// looks at them and TimeoutStopSec= bounds the shutdown. Nothing waits for
 	// this goroutine: it may be stuck in AuthorityLeft.

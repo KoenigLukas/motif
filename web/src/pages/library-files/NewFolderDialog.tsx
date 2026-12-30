@@ -9,7 +9,7 @@ export interface NewFolderDialogProps {
   readonly libraryId: string;
   /** The open folder; null for the library root. */
   readonly parentFolderId: string | null;
-  /** The names of the folders from the library root to the open folder (empty at the root), for the 192-byte path check. */
+  /** The names of the folders from the library root to the open folder (empty at the root), for the 960-byte path check. */
   readonly parentPath?: readonly string[];
   readonly onClose: () => void;
   /** The server created the folder. */

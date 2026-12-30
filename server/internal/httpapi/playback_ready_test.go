@@ -72,6 +72,58 @@ func TestReadyItemsClose(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-017 (ADR 0167: the engine gets the prepared file only
+// while it is certain to follow the item playing, and nothing closes it then)
+func TestReadyItemsLend(t *testing.T) {
+	a, b := itemKey{ref: "a"}, itemKey{ref: "b"}
+	id := uuid.New()
+	items := readyRows("a", "b")
+	for _, tc := range []struct {
+		name   string
+		before func(r *readyItems) // the look finds b
+		after  func(r *readyItems)
+		token  uint64
+		want   bool
+	}{
+		{"certain", func(*readyItems) {}, func(*readyItems) {}, 1, true},
+		{"another item plays", func(*readyItems) {}, func(*readyItems) {}, 2, false},
+		{"changed since", func(*readyItems) {}, func(r *readyItems) { r.changed(id) }, 1, false},
+		{"changed during the look", func(r *readyItems) { r.changed(id) }, func(*readyItems) {}, 1, false},
+		{"an item before it may open", func(r *readyItems) { r.refuse(id, a, unreadableItem, true, time.Now()) }, func(*readyItems) {}, 1, false},
+		{"a new look runs", func(*readyItems) {}, func(r *readyItems) { r.look(id) }, 1, false},
+		{"taken", func(*readyItems) {}, func(r *readyItems) { _ = r.take(id, b).stream.Close() }, 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var r readyItems
+			pcm := &fakePCM{}
+			r.look(id)
+			r.follow(id, 1, items)
+			tc.before(&r)
+			r.reserve()
+			r.put(t.Context(), id, &preparedFile{key: b, stream: pcm})
+			r.state(id, items)
+			tc.after(&r)
+			if _, got := r.lend(id, tc.token); got != tc.want {
+				t.Fatalf("lent %t, want %t", got, tc.want)
+			}
+			if !tc.want {
+				return
+			}
+			if _, again := r.lend(id, 1); again || r.take(id, b) != nil {
+				t.Error("the engine's item was given out again")
+			}
+			if _, ok := r.lentItem(id, b); !ok {
+				t.Error("the item the engine plays is not known")
+			}
+			r.expire(id, time.Now())
+			r.follow(id, 2, items)
+			if _, ok := r.lentItem(id, b); ok || pcm.closed.Load() {
+				t.Errorf("another item plays: still known %t, closed %t, want neither", ok, pcm.closed.Load())
+			}
+		})
+	}
+}
+
 // Verifies: FR-AUDIO-017 (ADR 0165: a broken file is skipped without another
 // try; one that may only have been slow needs two failures, ten seconds
 // apart, in looks that opened a later file; another item playing forgets

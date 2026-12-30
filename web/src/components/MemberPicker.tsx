@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
+import { searchText } from '../api';
 import { Checkbox, CheckboxGroup } from './Checkbox';
 import { EntityIcon, type EntityKind } from './EntityIcon';
 import { SearchField } from './SearchField';
@@ -59,13 +60,13 @@ export function MemberPicker({
 }: MemberPickerProps) {
   const intl = useIntl();
   const [query, setQuery] = useState('');
-  const normalized = query.trim().toLowerCase();
+  const normalized = searchText(query.trim());
   const visible = useMemo(
     () =>
       normalized === ''
         ? items
         : items.filter((item) =>
-            `${item.name} ${item.searchText ?? ''}`.toLowerCase().includes(normalized),
+            searchText(`${item.name} ${item.searchText ?? ''}`).includes(normalized),
           ),
     [items, normalized],
   );

@@ -14,6 +14,11 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  box-sizing: border-box;
+  /* The keyboard of a phone takes its part of the screen (useKeyboardRoom). A surface at the bottom edge reaches
+     down behind it, so the page does not show around the keyboard, and keeps its content above it. */
+  --motif-room-under: var(--motif-room-bottom, 0px);
+  padding-block-start: var(--motif-room-top, 0px);
 }
 
 /* The scrim fades on a pseudo-element: the overlay stays at opacity 1, so the modal's
@@ -51,8 +56,10 @@
   composes: floating from './Glass.module.css';
   box-sizing: border-box;
   width: 100%;
-  max-height: calc(100dvh - var(--motif-space-6));
+  max-height: calc(var(--motif-room-height, 100dvh) + var(--motif-room-under) - var(--motif-space-6));
+  padding-block-end: var(--motif-room-under);
   overflow-y: auto;
+  scroll-padding-block-end: var(--motif-room-under);
   /* A classic scrollbar track would cover the rounded corners. */
   scrollbar-width: thin;
   scrollbar-color: var(--motif-color-border-strong) transparent;
@@ -72,8 +79,8 @@
 
 /* Sheet: full height minus a top gap on phones. */
 .sheet {
-  height: calc(100dvh - var(--motif-space-3));
-  max-height: calc(100dvh - var(--motif-space-3));
+  height: calc(var(--motif-room-height, 100dvh) + var(--motif-room-under) - var(--motif-space-3));
+  max-height: calc(var(--motif-room-height, 100dvh) + var(--motif-room-under) - var(--motif-space-3));
 }
 
 /* ---- Content frame of the dialog (RAC Dialog) ---- */
@@ -137,8 +144,10 @@
 
 @media (min-width: 768px) {
   .overlay {
+    --motif-room-under: 0px;
     align-items: center;
-    padding: var(--motif-space-6);
+    padding: calc(var(--motif-room-top, 0px) + var(--motif-space-6)) var(--motif-space-6)
+      calc(var(--motif-room-bottom, 0px) + var(--motif-space-6));
   }
 
   .modal {
@@ -146,7 +155,7 @@
     max-width: min(32.5rem, 100%);
     min-width: min(100%, 25.5rem);
     border-radius: 32px;
-    max-height: calc(100dvh - 2 * var(--motif-space-6));
+    max-height: calc(var(--motif-room-height, 100dvh) - 2 * var(--motif-space-6));
   }
 
   .modal[data-entering] {

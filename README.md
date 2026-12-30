@@ -66,7 +66,8 @@ This is an early version (0.x), made for one home and shared as it is.
 - **Several speakers at once:** tight sync between two Raspberry Pis has not been measured yet.
 - **Home Assistant is experimental.** It has been tested with simulated speakers only.
 - **Bluetooth keyboards and mice** stop working on a speaker. Use USB ones.
-- **No Spotify or AirPlay.**
+- **Spotify is an experiment** and off unless you turn it on. You need your own key from Spotify, which takes a Premium account; [the guide](INSTALL.md#spotify-experiment) has the steps.
+- **No AirPlay.**
 
 ## Problems and security
 

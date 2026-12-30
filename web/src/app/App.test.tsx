@@ -261,15 +261,16 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
 
     // MSW's internal debug logger checks localStorage.getItem('debugLevel') and the data router reads its
     // view-transition key (written only for view transitions, which the app does not use). App code reads
-    // only its UI memory (the playback chosen in the player bar, FEAT-161), never a credential, and writes only
-    // that choice on this path: IDs, no secret.
-    const foreignKeys = new Set(['debugLevel', 'remix-router-transitions', PLAYER_CHOICE_KEY]);
+    // only its UI memory (the playback chosen in the player bar, FEAT-161) and when a tab renewed the session
+    // (ADR 0173), never a credential, and writes only these two on this path: IDs and a time, no secret.
+    const renewedKey = 'motif.session.renewed.v1';
+    const foreignKeys = new Set(['debugLevel', 'remix-router-transitions', PLAYER_CHOICE_KEY, renewedKey]);
     const writes = [...localSetSpy.mock.calls, ...sessionSetSpy.mock.calls];
     expect(localGetSpy.mock.calls.filter(([key]) => !foreignKeys.has(String(key)))).toEqual([]);
-    expect(writes.filter(([key]) => key !== PLAYER_CHOICE_KEY)).toEqual([]);
+    expect(writes.filter(([key]) => key !== PLAYER_CHOICE_KEY && key !== renewedKey)).toEqual([]);
     expect(sessionGetSpy.mock.calls.filter(([key]) => !foreignKeys.has(String(key)))).toEqual([]);
     expect(cookieSetter).not.toHaveBeenCalled();
-    expect(window.localStorage.length).toBe(0);
+    expect({ ...window.localStorage }).toEqual({ [renewedKey]: expect.stringMatching(/^\d+$/) });
     expect(Object.keys(window.sessionStorage).filter((key) => key !== PLAYER_CHOICE_KEY)).toEqual([]);
     expect(Object.keys(JSON.parse(window.sessionStorage.getItem(PLAYER_CHOICE_KEY) ?? '{}') as object).filter((key) => !['user', 'id', 'known'].includes(key))).toEqual([]);
     expect(document.cookie).toBe('');
@@ -619,6 +620,31 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
       await vi.advanceTimersByTimeAsync(5_000);
     });
     expect(screen.getByRole('region', { name: 'Now playing' })).toBeInTheDocument();
+  });
+
+  // Verifies: FR-APP-006
+  it('shows Home with its places from the first moment when they were asked for before the program ran', async () => {
+    store.reset('user');
+    const paths = ['/health/ready', '/me', '/playback/sessions', '/rooms', '/speaker-groups', '/speakers'];
+    const answers = Object.fromEntries(paths.map((path) => [path, fetch(new URL(`/api/v1${path}`, window.location.origin))]));
+    window.motifEarlyAnswers = { since: performance.now(), answers };
+    await Promise.all(Object.values(answers));
+    const asked: string[] = [];
+    const note = ({ request }: { request: Request }) => asked.push(new URL(request.url).pathname.replace('/api/v1', ''));
+    server.events.on('request:start', note);
+    try {
+      renderApp({ path: '/rooms' });
+      await screen.findByRole('heading', { level: 1, name: 'Home' });
+      // No waiting here: the page that has the heading has the places too.
+      expect(screen.getByRole('main')).toHaveTextContent('Kitchen');
+      expect(asked).not.toContain('/health/ready');
+      expect(asked).not.toContain('/me');
+      // What was asked for early may be out of date: everything is read again.
+      await waitFor(() => expect(asked).toEqual(expect.arrayContaining(['/me', '/playback/sessions', '/rooms', '/speakers'])), WAIT);
+    } finally {
+      server.events.removeListener('request:start', note);
+      delete window.motifEarlyAnswers;
+    }
   });
 
   // Verifies: FR-APP-006

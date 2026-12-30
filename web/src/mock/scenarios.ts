@@ -12,6 +12,7 @@ import type { MockWorldSeed, SeedAccount, SeedAuthSession, SeedInvitation } from
 import { LIBRARY_IDS, LIBRARY_RIGHTS_SEEDS, LIBRARY_SEEDS, type MockLibrarySeed } from './libraryFixtures';
 import type { MockRoomPlanSeed } from './roomPlans';
 import type { MockSpeakerSeed } from './speakers';
+import type { MockSpotifySeed } from './spotify';
 
 export const MOCK_SCENARIO_NAMES = [
   'user',
@@ -55,6 +56,9 @@ export const MOCK_SCENARIO_NAMES = [
   'rooms-manage',
   'rooms-admin',
   'rooms-admin-empty',
+  // Spotify experiment scenarios (documented above SPOTIFY_SEED)
+  'spotify',
+  'spotify-key',
   // C4.12 room-plan scenarios (documented above ROOM_PLAN_PRESETS)
   'room-plan',
   'room-plan-none',
@@ -128,6 +132,8 @@ export interface MockScenarioConfig {
   readonly fileQueues?: readonly MockQueueSeed[];
   /** A start connects a phone the starter has on the capture speaker by itself (FR-AUDIO-024). */
   readonly connectsRememberedPhones?: boolean;
+  /** The Spotify experiment (FR-AUDIO-004); off when omitted. */
+  readonly spotify?: MockSpotifySeed;
 }
 
 type ScenarioPreset = Omit<MockScenarioConfig, 'world'> & { readonly world?: MockWorldSeed };
@@ -172,6 +178,11 @@ export const MOCK_IDS = {
   gardenSpeakerGroup: '0193a5f2-7c1e-7000-8000-000000000704',
   gardenSession: '0193a5f2-7c1e-7000-8000-000000000504',
   kitchenCover: '0193a5f2-7c1e-7000-8000-000000000a01',
+  deckSpotifySession: '0193a5f2-7c1e-7000-8000-000000000506',
+  atticSpotifySession: '0193a5f2-7c1e-7000-8000-000000000507',
+  livingRoomRightSpotifySession: '0193a5f2-7c1e-7000-8000-000000000508',
+  deckSpotifyCover: '0193a5f2-7c1e-7000-8000-000000000a11',
+  atticSpotifyCover: '0193a5f2-7c1e-7000-8000-000000000a12',
   patioFileSession: '0193a5f2-7c1e-7000-8000-000000000505',
   quietSpeakerGroup: '0193a5f2-7c1e-7000-8000-000000000705',
   annaCurrentAuthSession: '0193a5f2-7c1e-7000-8000-000000000801',
@@ -357,7 +368,7 @@ type SpeakerScenarioName = 'speakers' | 'speakers-manage' | 'speakers-admin';
 
 type PendingScenarioName = 'pending-several';
 
-type RoomScenarioName = 'rooms' | 'rooms-manage' | 'rooms-admin' | 'rooms-admin-empty';
+type RoomScenarioName = 'rooms' | 'rooms-manage' | 'rooms-admin' | 'rooms-admin-empty' | 'spotify' | 'spotify-key';
 
 type RoomPlanScenarioName = 'room-plan' | 'room-plan-none';
 
@@ -1267,6 +1278,99 @@ const ROOMS_USER = derive('user', {
   }),
 });
 
+/**
+ * The household of `rooms-admin` with the Spotify experiment on. Visible: the Kitchen, Deck (a Spotify session runs
+ * on it) and the offline Living room left speakers, and the Living room (in use). `spotify` has no key yet,
+ * `spotify-key` has one and the receiver software is ready, and Spotify plays (FR-AUDIO-004, invented songs): on the
+ * Deck speaker with a song, in the Attic (also visible) paused with a song, and on Living room right without one.
+ */
+const SPOTIFY_SEED: MockSpotifySeed = {
+  visible: [
+    { kind: 'speaker', id: MOCK_IDS.kitchenSpeaker },
+    { kind: 'speaker', id: MOCK_IDS.deckSpeaker },
+    { kind: 'speaker', id: MOCK_IDS.livingRoomLeftSpeaker },
+    { kind: 'room', id: MOCK_IDS.livingRoom },
+  ],
+  playing: [{ kind: 'speaker', id: MOCK_IDS.deckSpeaker }],
+  busy: [{ kind: 'room', id: MOCK_IDS.livingRoom }],
+};
+
+/** What every Spotify session of the mock shares: no user started it. The mock works out `controls` itself. */
+function spotifySession(
+  session: Pick<PlaybackSession, 'id' | 'origin' | 'originName' | 'members' | 'masterVolume'> &
+    Partial<PlaybackSession>,
+): PlaybackSession {
+  return {
+    canControl: true,
+    incarnation: 1,
+    source: { kind: 'spotify', displayName: session.originName },
+    lifecycle: 'active',
+    sourceStatus: 'connected',
+    sourceDeadlineAt: null,
+    controls: [],
+    skippedSpeakerIds: [],
+    startedBy: null,
+    startedAt: '2026-11-19T12:00:00Z',
+    ...session,
+  };
+}
+
+const spotifyMember = (id: string, name: string, individualVolume: number, outputVolume = individualVolume) => ({
+  speaker: { id, name, online: true },
+  canSetVolume: true,
+  status: 'playing' as const,
+  individualVolume,
+  outputVolume,
+});
+
+export const SPOTIFY_SESSIONS: readonly PlaybackSession[] = [
+  spotifySession({
+    id: MOCK_IDS.deckSpotifySession,
+    origin: { kind: 'speaker', id: MOCK_IDS.deckSpeaker },
+    originName: 'Deck',
+    members: [spotifyMember(MOCK_IDS.deckSpeaker, 'Deck', 40)],
+    masterVolume: null,
+    spotifyTrack: {
+      title: 'Paper Lanterns',
+      artist: 'The Invented Tides',
+      url: 'https://open.spotify.com/track/mockTrack0000000000001',
+      coverId: MOCK_IDS.deckSpotifyCover,
+    },
+    startedAt: '2026-11-19T12:20:00Z',
+  }),
+  spotifySession({
+    id: MOCK_IDS.atticSpotifySession,
+    origin: { kind: 'room', id: MOCK_IDS.atticRoom },
+    originName: 'Attic',
+    members: [spotifyMember(MOCK_IDS.atticLampSpeaker, 'Attic lamp', 100, 50)],
+    masterVolume: 50,
+    skippedSpeakerIds: [MOCK_IDS.atticRadioSpeaker],
+    sourceStatus: 'paused',
+    sourceDeadlineAt: inMinutes(9),
+    spotifyTrack: {
+      title: 'Low Winter Sun',
+      artist: 'Mock Quartet',
+      url: 'https://open.spotify.com/track/mockTrack0000000000002',
+      coverId: MOCK_IDS.atticSpotifyCover,
+    },
+    startedAt: '2026-11-19T12:10:00Z',
+  }),
+  spotifySession({
+    id: MOCK_IDS.livingRoomRightSpotifySession,
+    origin: { kind: 'speaker', id: MOCK_IDS.livingRoomRightSpeaker },
+    originName: 'Living room right',
+    members: [spotifyMember(MOCK_IDS.livingRoomRightSpeaker, 'Living room right', 30)],
+    masterVolume: null,
+  }),
+];
+
+const SPOTIFY_ADMIN = derive('admin', {
+  playbackSessions: [],
+  pendingSpeakers: [],
+  speakers: ROOM_SPEAKER_SEEDS,
+  world: buildWorld({ strict: true, rooms: ROOM_SEEDS }),
+});
+
 const ROOM_PRESETS: Record<RoomScenarioName, ScenarioPreset> = {
   rooms: ROOMS_USER,
   'rooms-manage': {
@@ -1284,6 +1388,17 @@ const ROOM_PRESETS: Record<RoomScenarioName, ScenarioPreset> = {
     speakers: ROOM_SPEAKER_SEEDS,
     world: buildWorld({ strict: true, rooms: ROOM_SEEDS }),
   }),
+  spotify: { ...SPOTIFY_ADMIN, spotify: SPOTIFY_SEED },
+  'spotify-key': {
+    ...SPOTIFY_ADMIN,
+    playbackSessions: SPOTIFY_SESSIONS,
+    spotify: {
+      ...SPOTIFY_SEED,
+      keySet: true,
+      visible: [...SPOTIFY_SEED.visible!, { kind: 'room', id: MOCK_IDS.atticRoom }],
+      playing: [...SPOTIFY_SEED.playing!, { kind: 'room', id: MOCK_IDS.atticRoom }],
+    },
+  },
   'rooms-admin-empty': derive('admin', {
     playbackSessions: [],
     pendingSpeakers: [],

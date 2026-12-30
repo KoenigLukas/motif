@@ -42,6 +42,34 @@ func TestRealVersionRunBounded(t *testing.T) {
 	}
 }
 
+// Verifies: IR-AUDIO-001, CON-AUDIO-001 (a program that passed the version
+// check runs again only once it was changed; one that failed, every time)
+func TestVersionCheckedOncePerProgram(t *testing.T) {
+	runs := filepath.Join(t.TempDir(), "runs")
+	program := func(version string) string {
+		return "#!/bin/sh\necho x >> " + runs + "\necho 'snapclient v" + version + "'\n"
+	}
+	bin := script(t, "")
+	s := media.New(media.Config{Asound: asound(), Binary: bin})
+	for i, step := range []struct {
+		install string // "": the program stays
+		ok      bool
+		runs    int
+	}{{"0.31.0", true, 1}, {"", true, 1}, {"0.30.0-beta", false, 2}, {"", false, 3}, {"0.31.0", true, 4}, {"", true, 4}} {
+		if step.install != "" {
+			if err := os.WriteFile(bin, []byte(program(step.install)), 0o700); err != nil { // #nosec G306 -- test script
+				t.Fatal(err)
+			}
+		}
+		if err := s.CheckVersion(t.Context()); (err == nil) != step.ok {
+			t.Errorf("step %d: CheckVersion = %v, want ok %v", i, err, step.ok)
+		}
+		if out, _ := os.ReadFile(runs); len(out) != 2*step.runs { // #nosec G304 -- the test's own file
+			t.Errorf("step %d: the program ran %d times, want %d", i, len(out)/2, step.runs)
+		}
+	}
+}
+
 // Verifies: FR-AUDIO-008
 func TestRealProcessKillAndExit(t *testing.T) {
 	s := media.New(media.Config{Asound: asound(), Binary: script(t, `echo "x [Info] (Snapclient) Version 0.31.0" >&2; exec sleep 60`)})

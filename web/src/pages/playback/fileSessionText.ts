@@ -8,6 +8,8 @@ export type FileAction = 'pause' | 'resume' | 'next' | 'previous' | 'repeat';
 export const fileSessionText = memoByIntl((intl: IntlShape) => ({
   /** QU-4: the visible text while Pause and Next wait for the session to start. */
   STARTING_REASON: intl.formatMessage({ id: 'playback.file.startingReason' }),
+  /** QU-13: the same while the playback waits for its library. */
+  UNREACHABLE_REASON: intl.formatMessage({ id: 'playback.file.unreachableReason' }),
   /** QU-3: while paused; claims the reservation only, never silence. */
   /** E1: the member warning until the next read confirms (session-file.html f-errors). */
   CHECK_SPEAKER_TEXT: intl.formatMessage({ id: 'playback.file.checkSpeaker' }),

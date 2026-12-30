@@ -453,6 +453,28 @@ func TestStartPlaybackFileContinuesFolderWithPostgreSQL(t *testing.T) {
 	}
 }
 
+// Verifies: FR-AUDIO-014 (a file whose name is no UTF-8, as old computers wrote
+// it, plays and does not keep its folder or library from playing)
+func TestStartPlaybackNameOfOldComputerWithPostgreSQL(t *testing.T) {
+	f := newStartFixture(t)
+	deck := f.speaker("Deck", pgtype.UUID{}, true)
+	f.rdb.speakerGrant(f.bertID, deck, false)
+	dir := t.TempDir()
+	const rel = "J\xfcrgen/Gr\xfc\xdfe.wav"
+	write(t, filepath.Join(dir, filepath.FromSlash(rel)), minimalWAV())
+	lib := f.fileLibrary("Music", dir)
+	for name, item := range map[string]string{
+		"file": `,"itemId":"` + itemIDOf(rel) + `"`, "folder": `,"itemId":"` + itemIDOf("J\xfcrgen") + `"`, "library": "",
+	} {
+		body := `{"target":{"kind":"speaker","id":"` + deck.String() + `"},"source":{"kind":"file","libraryId":"` + lib + `"` + item + `}}`
+		s := decodeFileSession(t, f.post(body, f.bert), 201)
+		if s.File == nil || s.File.CurrentFileName != "Grüße.wav" || s.File.FolderNames == nil || !slices.Equal(*s.File.FolderNames, []string{"Jürgen"}) {
+			t.Errorf("%s: %+v, want Grüße.wav in Jürgen", name, s.File)
+		}
+		checkAnswer(t, f.stop(s.ID, "", f.bert), 200, "")
+	}
+}
+
 // Verifies: FR-AUDIO-014 (no error of listing or probing the files after the
 // pressed one refuses its start), FR-AUDIO-011 (its duration is read before)
 func TestStartPlaybackFileAfterFilesFailWithPostgreSQL(t *testing.T) {
@@ -491,12 +513,12 @@ func TestStartPlaybackFileAfterFilesFailWithPostgreSQL(t *testing.T) {
 				change()
 				return nil, failed
 			}
-			f.app.probeFollowing = func(context.Context, *library.Root, []string) ([]library.FileProbe, error) {
+			f.app.probeFollowing = func(context.Context, *library.Root, []library.Entry) ([]library.FileProbe, error) {
 				t.Errorf("%s: probed without a file to probe", tc.name)
 				return nil, nil
 			}
 		} else {
-			f.app.probeFollowing = func(context.Context, *library.Root, []string) ([]library.FileProbe, error) {
+			f.app.probeFollowing = func(context.Context, *library.Root, []library.Entry) ([]library.FileProbe, error) {
 				change()
 				return nil, failed
 			}

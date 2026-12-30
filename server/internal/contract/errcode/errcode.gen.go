@@ -78,7 +78,7 @@ const (
 	WrongSource Code = "wrong_source"
 	// SeekUnavailable The current file's duration is not known, so the session cannot move within it (FR-AUDIO-017, D-231).
 	SeekUnavailable Code = "seek_unavailable"
-	// ControlUnavailable 1.8.0: the phone of a Bluetooth session does not take this control now: it is not connected, or it offers no player (FR-AUDIO-023, D-243). Nothing was sent to it.
+	// ControlUnavailable 1.8.0: the phone of a Bluetooth session does not take this control now: it is not connected, or it offers no player (FR-AUDIO-023, D-243). Nothing was sent to it. 1.11.0: or Spotify does not take or confirm it for a Spotify session; unconfirmed, it may still take effect.
 	ControlUnavailable Code = "control_unavailable"
 	// StaleTrack Client API, 1.8.0: the cover belongs to a song that is no longer the current one, so it is thrown away (FR-AUDIO-023, D-243).
 	StaleTrack Code = "stale_track"
@@ -126,6 +126,8 @@ const (
 	DatabaseUnavailable Code = "database_unavailable"
 	// AudioEngineUnavailable 1.5.0: the audio engine is not ready (no `snapserver` of the expected release reachable) or the audio decoder is at its process limit or gives no audio in time (a slow host), so no audio can be handed to it now. Nothing changed; retry after `Retry-After` seconds (CON-AUDIO-001, ADR 0073, D-202).
 	AudioEngineUnavailable Code = "audio_engine_unavailable"
+	// SpotifyUnavailable 1.11.0: the server does not reach its Spotify receiver service (FR-AUDIO-004, D-279). Nothing changed; retryable.
+	SpotifyUnavailable Code = "spotify_unavailable"
 	// NodeTimeout A speaker node did not answer within the configured limit, default 5 seconds (NFR-PLAY-002).
 	NodeTimeout Code = "node_timeout"
 	// PhoneNoResponse 1.8.0: the speaker node sent the control to the phone, but the phone did not confirm it within 3 seconds (FR-AUDIO-023, D-243). The phone may still react later; the session then follows it.
@@ -193,6 +195,7 @@ func All() []Code {
 		NodeRefused,
 		DatabaseUnavailable,
 		AudioEngineUnavailable,
+		SpotifyUnavailable,
 		NodeTimeout,
 		PhoneNoResponse,
 	}
@@ -219,7 +222,7 @@ func (c Code) Status() int {
 		return 500
 	case NodeRefused:
 		return 502
-	case DatabaseUnavailable, AudioEngineUnavailable:
+	case DatabaseUnavailable, AudioEngineUnavailable, SpotifyUnavailable:
 		return 503
 	case NodeTimeout, PhoneNoResponse:
 		return 504

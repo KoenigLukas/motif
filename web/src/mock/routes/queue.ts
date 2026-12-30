@@ -19,7 +19,7 @@ import {
 } from './common';
 
 /** Schema `ItemId`: an opaque reference, never a host path (FR-AUDIO-013). */
-const ITEM_ID = /^[A-Za-z0-9_-]{1,256}$/;
+const ITEM_ID = /^[A-Za-z0-9_-]{1,1280}$/;
 
 /** Schema `LibrarySort`. */
 const SORTS: readonly string[] = ['default', 'name', 'newest'];
@@ -137,8 +137,8 @@ function editOf(raw: unknown): { problems: ContractFieldProblem[]; edit?: MockQu
  * sessions (`store.playback.files`). Check order as the other playback routes: path ID, body
  * (schema), lookup (`404`: a missing session and one whose origin the caller cannot use answer
  * alike, FR-PERM-004, FR-PLAY-007; a member-only grant is not enough, FR-AUDIO-017), the source
- * (`409 wrong_source` for a Bluetooth session, D-050; pause, resume, next and previous of a
- * Bluetooth session go to its phone instead, see `phoneControl`), rights (`403`: append needs
+ * (`409 wrong_source` for a Bluetooth or Spotify session, D-050; pause, resume, next and previous
+ * of one go to the phone or to Spotify instead, see `phoneControl`), rights (`403`: append needs
  * `library_browse`), the state (`409 session_not_active`), the bindings (`409 stale_incarnation`,
  * then `409 stale_queue_revision`, IR-AUDIO-003), then the edit's own rules and the node calls
  * (`502 node_refused`, `504 node_timeout`). Rate limits come from `setFault` (`429 rate_limited`).
@@ -174,7 +174,7 @@ export function createQueueRoutes(ctx: RouteContext): HttpHandler[] {
     });
 
   /**
-   * pausePlayback, resumePlayback, nextQueueItem and previousQueueItem of a Bluetooth session
+   * pausePlayback, resumePlayback, nextQueueItem and previousQueueItem of a Bluetooth or Spotify session
    * (FR-AUDIO-023, ADR 0125), in the server's order after the `404`: no `queueRevision` (`400`),
    * lifecycle `active`, the incarnation, then the phone connected and taking the control
    * (`409 control_unavailable`). The answer is the session as it is read; what the phone does
@@ -199,7 +199,7 @@ export function createQueueRoutes(ctx: RouteContext): HttpHandler[] {
     }
     const { phones } = store.playback;
     if (!phoneStatus(session.sourceStatus) || !phones.controlsOf(session).includes(action)) {
-      return createErrorResponse('control_unavailable', 'The phone does not take this control now.');
+      return createErrorResponse('control_unavailable', 'The source does not take this control now.');
     }
     const unchanged =
       action === 'previous' ||
@@ -254,7 +254,7 @@ export function createQueueRoutes(ctx: RouteContext): HttpHandler[] {
         }
         const phone = store.playback.find(params.sessionId);
         if (
-          phone?.source.kind === 'bluetooth' &&
+          (phone?.source.kind === 'bluetooth' || phone?.source.kind === 'spotify') &&
           (kind === 'pause' || kind === 'resume' || kind === 'next' || kind === 'previous') &&
           store.canUseTarget(account, phone.origin)
         ) {

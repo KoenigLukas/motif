@@ -18,6 +18,7 @@ import type {
 } from '../api';
 import type { NormalizedApiError } from '../errors';
 import type { LiveConnection } from '../live';
+import { createHeldAnswers, isSame, type HeldAnswers } from './heldAnswers';
 import type { BootPhase, SignInNotice } from './sessionTypes';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -60,6 +61,9 @@ export interface SessionCore {
   readonly pendingList: ShellListSlot<PendingSpeakerList>;
   readonly liveRef: RefObject<LiveConnection | null>;
   readonly meRef: RefObject<Me | null>;
+  /** What this user's pages last read; replaced as a whole with the user (`forgetHeld`). */
+  readonly heldRef: RefObject<HeldAnswers>;
+  readonly setHeld: Setter<HeldAnswers>;
   /** Sessions this tab sent stopPlayback for (N4 (b)); dropped with the session data. */
   readonly stoppedSessionIdsRef: RefObject<Set<string>>;
   /** Counts the ends of sessions, so what belongs to an earlier login can be told apart. */
@@ -131,6 +135,8 @@ export function useSessionStore({ apiClient, location, navigate, readinessPollMs
 
   const liveRef = useRef<LiveConnection | null>(null);
   const meRef = useRef<Me | null>(null);
+  const [held, setHeld] = useState(createHeldAnswers);
+  const heldRef = useRef(held);
   const stoppedSessionIdsRef = useRef(new Set<string>());
   const loginRef = useRef(0);
   const bootPhaseRef = useRef<BootPhase>(bootPhase);
@@ -182,7 +188,8 @@ export function useSessionStore({ apiClient, location, navigate, readinessPollMs
       ...sessionsRefs,
       operationPath: '/playback/sessions',
       read: (client, signal) => client.listPlaybackSessions({ signal }),
-      apply: (data) => sessionsRefs.setValue(data.items),
+      // The same answer again draws nothing again.
+      apply: ({ items }) => sessionsRefs.setValue((before) => (isSame(before, items) ? before : items)),
     },
     pendingList: {
       ...pendingRefs,
@@ -192,6 +199,8 @@ export function useSessionStore({ apiClient, location, navigate, readinessPollMs
     },
     liveRef,
     meRef,
+    heldRef,
+    setHeld,
     stoppedSessionIdsRef,
     loginRef,
     bootPhaseRef,
@@ -228,6 +237,7 @@ export function useSessionStore({ apiClient, location, navigate, readinessPollMs
     signInNotice,
     suppressNextOnUnauth,
     isSigningOut,
+    held,
   };
   return { state, core };
 }
@@ -291,8 +301,22 @@ export function clearPendingCount(core: SessionCore): void {
   core.setPendingSpeakersError(null);
 }
 
+function forgetHeld(core: SessionCore): void {
+  core.heldRef.current = createHeldAnswers();
+  core.setHeld(core.heldRef.current);
+}
+
+/** Who is signed in, as the server just said. Another tab may have signed in someone else. */
+export function setUser(core: SessionCore, me: Me): void {
+  const before = core.meRef.current;
+  if (before !== null && before.id !== me.id) forgetHeld(core);
+  core.meRef.current = me;
+  core.setMe((shown) => (isSame(shown, me) ? shown : me));
+}
+
 export function clearAllSessionData(core: SessionCore): void {
   core.loginRef.current += 1;
+  forgetHeld(core);
   core.meRef.current = null;
   core.stoppedSessionIdsRef.current.clear();
   core.setMe(null);

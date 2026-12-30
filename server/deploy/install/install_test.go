@@ -38,12 +38,16 @@ case "$*" in
 "ps --all "*) cat "$STUB/project-containers" ;;
 "image ls "*) (cd "$STUB" && ls -d image-motif-*_installed-* 2>/dev/null) | sed 's/^image-//; s/_installed/:installed/; /-used$/d' ;;
 "image rm "*) shift 2; for name; do rm "$(image "$name")"; done ;;
+"volume ls "*_spotify-data*) [ ! -e "$STUB/volumes-fail" ] || exit 1; [ ! -e "$STUB/spotify-data" ] || echo motif_spotify-data ;;
+"volume rm "*) [ "$last" != motif_spotify-data ] || rm "$STUB/spotify-data" ;;
 "volume ls "*name=*) cat "$STUB/db-volume" ;;
 "volume ls "*) cat "$STUB/db-volume" ;;
+"image inspect sha256:"*) grep -qsx "$last" "$STUB"/image-* ;;
 "image inspect "*) cat "$(image "$last")" ;;
 "tag sha256:"*) echo "$2" >"$(image "$3")" ;;
 "tag "*) cp "$(image "$2")" "$(image "$3")" ;;
 "pull "*) [ ! -e "$STUB/pull-fails" ] && echo "sha256:${2##*:}" >"$(image "$2")" ;;
+"load "*) name=$(cat "$last") && echo "sha256:$name" >"$(image "$name")" ;;
 "run "*)
 	dir=${*##*source=}
 	dir=${dir%%,target=*}
@@ -82,6 +86,7 @@ case "$*" in
 	[ ! -e "$STUB/up-fails" ] && echo "running healthy 0" >"$STUB/db-state"
 	;;
 *" up "*)
+	case "$*" in *compose.spotify.yaml*) touch "$STUB/spotify-data" ;; esac # Compose makes the volume
 	rm -f "$STUB/server-state" "$STUB/new-database" # the server sets it up
 	[ ! -e "$STUB/hangup" ] || { rm "$STUB/hangup"; kill -HUP "$PPID"; } # the connection to the machine is lost
 	image=$(sed -n "s/^MOTIF_SERVER_IMAGE='\(.*\)'/\1/p" "$MOTIF_INSTALL_TEST_ROOT/etc/motif/env")
@@ -162,13 +167,14 @@ func newMachine(t *testing.T) *machine {
 		m.set(name, content)
 	}
 	m.set("db-files", filepath.Join(base, "db-files"))
-	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/install/compose.music.yaml", "deploy/install/db-owner.sql"} {
+	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/compose/compose.spotify.yaml", "deploy/install/compose.music.yaml", "deploy/install/db-owner.sql"} {
 		m.write(filepath.Join(m.clone, "server", f), read(t, "../../"+f))
 	}
 	m.write(m.clone+"/server/toolchain.sh", `echo "$*" >>"$STUB/build.log"
 [ ! -e "$STUB/build-fails" ] || exit 1
 echo "sha256:server-$(wc -l <"$STUB/build.log")" >"$STUB/image-motif-server_local"
 echo "sha256:audio-$(wc -l <"$STUB/build.log")" >"$STUB/image-motif-audio_local"
+case "$*" in *image:spotify*) echo "sha256:spotify-$(wc -l <"$STUB/build.log")" >"$STUB/image-motif-spotify_local" ;; esac
 `)
 	m.git("init", "--quiet")
 	m.commit()
@@ -237,6 +243,14 @@ func (m *machine) command(cmd *exec.Cmd) (string, int) {
 func (m *machine) install(args ...string) (string, int) {
 	m.t.Helper()
 	return m.command(exec.Command("dash", append([]string{m.clone + "/server/install.sh"}, args...)...))
+}
+
+// terminal runs the script on a terminal with an answer to its question.
+func (m *machine) terminal(answer string, args ...string) (string, int) {
+	m.t.Helper()
+	cmd := exec.Command("script", "--quiet", "--return", "--command", "dash '"+m.clone+"/server/install.sh' "+strings.Join(args, " "), "/dev/null") // #nosec G204 -- fixed arguments.
+	cmd.Stdin = strings.NewReader(answer + "\n")
+	return m.command(cmd)
 }
 
 // installed runs the script and requires success.
@@ -423,6 +437,10 @@ func TestWrongArgumentsChangeNothing(t *testing.T) {
 		{"--role must be", []string{"--role", "client"}},
 		{"--role needs a value", []string{"--role"}},
 		{"--music needs a value", []string{"--music", ""}},
+		{"--sound-buffer must be", []string{"--sound-buffer", "99"}},
+		{"--sound-buffer must be", []string{"--sound-buffer", "10001"}},
+		{"--sound-buffer must be", []string{"--sound-buffer", "0400"}},
+		{"--sound-buffer must be", []string{"--sound-buffer", "0.4"}},
 		{"unknown option --port", []string{"--port", "1"}},
 		{"unknown option now", []string{"now"}},
 		{"exclude each other", []string{"--music", "/", "--no-music"}},
@@ -584,6 +602,19 @@ func TestRerunKeepsKeysAndSettings(t *testing.T) {
 	}
 }
 
+// Verifies: FR-OPS-002, CON-AUDIO-001 (the sound buffer is Snapcast's 1000 ms until it is given; a later run keeps it)
+func TestSoundBufferOption(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	for _, c := range []struct {
+		want string
+		args []string
+	}{{"1000", nil}, {"400", []string{"--sound-buffer", "400"}}, {"400", nil}} {
+		m.installed(c.args...)
+		m.contains(read(t, m.root+"/etc/motif/env"), "MOTIF_STREAM_BUFFER_MS='"+c.want+"'\n")
+	}
+}
+
 func (m *machine) stateFiles() string {
 	state, _, _ := strings.Cut(m.tree(), "\n/proc")
 	return state
@@ -597,16 +628,11 @@ func TestUpdateAsksFirst(t *testing.T) {
 	m.commit()
 	m.refused("are saved first in")
 
-	terminal := func(answer string) (string, int) {
-		cmd := exec.Command("script", "--quiet", "--return", "--command", "dash '"+m.clone+"/server/install.sh'", "/dev/null")
-		cmd.Stdin = strings.NewReader(answer + "\n")
-		return m.command(cmd)
-	}
 	before := m.tree()
-	if out, code := terminal("n"); code != 2 || !strings.Contains(out, "Update now?") || m.tree() != before {
+	if out, code := m.terminal("n"); code != 2 || !strings.Contains(out, "Update now?") || m.tree() != before {
 		t.Errorf("answer n: exit %d\n%s", code, out)
 	}
-	if out, code := terminal("y"); code != 0 || !strings.Contains(out, "is running") {
+	if out, code := m.terminal("y"); code != 0 || !strings.Contains(out, "is running") {
 		t.Errorf("answer y: exit %d\n%s", code, out)
 	}
 	m.commit()
@@ -616,6 +642,27 @@ func TestUpdateAsksFirst(t *testing.T) {
 		t.Error("--yes asked")
 	}
 	m.contains(read(t, m.root+"/etc/motif/release"), "server_image=sha256:server-3\n")
+}
+
+// Verifies: FR-OPS-002, FR-OPS-003 (an update names the published versions, not only their commits, reminds of the
+// speakers and does not repeat the first setup of the phones)
+func TestUpdateHandOff(t *testing.T) {
+	t.Parallel()
+	const setup = "Set up each phone and computer once"
+	m := newMachine(t)
+	m.set("administrator", "t")
+	m.git("tag", "v1.0.0")
+	m.contains(m.installed(), "Version:  1.0.0, commit ", setup)
+	m.commit()
+	m.git("tag", "v1.1.0")
+	out := m.installed("--yes")
+	m.contains(out, "Version:  1.1.0, commit ", "installed server (1.0.0, commit ", "/trust\n", "server /motif-server fingerprint\n", "new speaker package")
+	if strings.Contains(out, setup) {
+		t.Errorf("the update repeats the first setup:\n%s", out)
+	}
+	// A state between two versions has no number, and a new address needs the setup again.
+	m.commit()
+	m.contains(m.installed("--yes", "--address", "music.home.arpa"), "Version:  commit ", setup)
 }
 
 // Verifies: CON-OPS-001 (a successful update removes the images of earlier commits, except one that a
@@ -709,7 +756,7 @@ func (m *machine) release(digit string) {
 	m.t.Helper()
 	digest := "@sha256:" + strings.Repeat(digit, 64)
 	m.write(m.clone+"/server/deploy/install/release-images",
-		"# images\nversion=0."+digit+".0\nserver=ghcr.io/x/motif-server"+digest+"\naudio=ghcr.io/x/motif-audio"+digest+"\n")
+		"# images\nversion=0."+digit+".0\nserver=ghcr.io/x/motif-server"+digest+"\naudio=ghcr.io/x/motif-audio"+digest+"\nspotify=ghcr.io/x/motif-spotify"+digest+"\n")
 	m.commit()
 }
 
@@ -1022,17 +1069,17 @@ func sharedFolder(t *testing.T, parent string, mode fs.FileMode) string {
 	return dir
 }
 
-// render returns the music mounts of the server that the real Docker Compose
-// makes of the installed files, or skips without Compose.
-func (m *machine) render(music bool) []composeMount {
+// project returns the Compose project that the real Docker Compose makes of the
+// installed files and the named overrides, or skips without Compose.
+func (m *machine) project(overrides ...string) []byte {
 	m.t.Helper()
 	if err := exec.Command("docker", "compose", "version").Run(); err != nil {
 		m.t.Skipf("no Docker Compose: %v", err)
 	}
 	dir := m.root + "/etc/motif/"
 	args := []string{"compose", "--project-name", "motif", "--env-file", dir + "env", "-f", dir + "compose/compose.yaml", "-f", dir + "compose/compose.install.yaml"}
-	if music {
-		args = append(args, "-f", dir+"compose/compose.music.yaml")
+	for _, o := range overrides {
+		args = append(args, "-f", dir+"compose/"+o)
 	}
 	cmd := exec.Command("docker", append(args, "config", "--format", "json")...) // #nosec G204 -- fixed arguments.
 	var errOut bytes.Buffer
@@ -1041,13 +1088,22 @@ func (m *machine) render(music bool) []composeMount {
 	if err != nil {
 		m.t.Fatalf("docker compose config: %v\n%s", err, &errOut)
 	}
-	data = bytes.ReplaceAll(data, []byte("$$"), []byte("$")) // the output is a Compose file again
+	return bytes.ReplaceAll(data, []byte("$$"), []byte("$")) // the output is a Compose file again
+}
+
+// render returns the music mounts of the server in the installed project.
+func (m *machine) render(music bool) []composeMount {
+	m.t.Helper()
+	var overrides []string
+	if music {
+		overrides = []string{"compose.music.yaml"}
+	}
 	var c struct {
 		Services map[string]struct {
 			Volumes []composeMount `json:"volumes"`
 		} `json:"services"`
 	}
-	if err := json.Unmarshal(data, &c); err != nil {
+	if err := json.Unmarshal(m.project(overrides...), &c); err != nil {
 		m.t.Fatal(err)
 	}
 	return slices.DeleteFunc(c.Services["server"].Volumes, func(v composeMount) bool { return v.Type != "bind" })

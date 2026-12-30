@@ -1,5 +1,5 @@
 import { useIntl } from 'react-intl';
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { EmptyState, EntityIcon, ErrorAlert, Link, useSegmentsFit } from '../../components';
 import { useLiveRead } from '../../hooks/useLiveRead';
 import { useSession } from '../../session/SessionContext';
@@ -26,6 +26,7 @@ export function LibrariesListPage() {
   useLiveRead({ resourceTypes: ['library', 'rights'], read: libraries.refresh });
   const { state } = libraries;
   const [search] = useSearchParams();
+  const location = useLocation();
   const usable = state.status === 'ready' ? state.data.filter((library) => library.rights.use) : [];
   const { ruler, fits } = useSegmentsFit(
     usable.map(({ name }) => name),
@@ -42,11 +43,11 @@ export function LibrariesListPage() {
     body = <LibraryLinks libraries={usable} href={(id) => `/libraries/${id}${sort ? `?sort=${encodeURIComponent(sort)}` : ''}`} />;
   } else if (usable.length > 1 && fits !== true) {
     // Kept in the address, so the tiles stay when the window grows. Nothing is drawn before the row is measured.
-    body = fits === false ? <Navigate to={allLibrariesHref()} replace /> : null;
+    body = fits === false ? <Navigate to={allLibrariesHref()} replace state={location.state} /> : null;
   } else {
     const last = readLastLibrary(me?.id);
     const target = usable.find(({ id }) => id === last) ?? usable.find(canPlayFrom) ?? usable[0];
-    if (target) return <Navigate to={`/libraries/${target.id}`} replace />;
+    if (target) return <Navigate to={`/libraries/${target.id}`} replace state={location.state} />;
     if (!me?.isAdmin) return <NotFoundPage recovery="rooms" />;
     body = (
       <EmptyState

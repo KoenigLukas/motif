@@ -29,19 +29,20 @@ func seen(ctx context.Context, instance string) (<-chan dnssd.BrowseEntry, <-cha
 
 // A browser on the same host finds the announcement with its port while the
 // announcer runs, and finds nothing once Stop has returned. On one link it
-// finds exactly the link's IPv4 address and the host motif.local. The test skips
-// where the host has no working multicast.
+// finds exactly the link's IPv4 address and the host motif.local. Without a link
+// it is held to one interface all the same: Docker networks that come and go
+// beside the test make dnssd probe again (BUG-143), and the announcement would
+// reach every one of them (TI-064). The test skips where the host has no default
+// route or no working multicast.
 //
 // Verifies: FR-DISC-006 (announced while running, withdrawn on shutdown)
 func TestAnnouncedAndWithdrawn(t *testing.T) {
-	t.Run("every interface", func(t *testing.T) { announceAndBrowse(t, Options{}) })
-	t.Run("one link", func(t *testing.T) {
-		link, err := CurrentLink("")
-		if err != nil {
-			t.Skipf("no link: %v", err)
-		}
-		announceAndBrowse(t, Options{Host: HostName, Link: link})
-	})
+	link, err := CurrentLink("")
+	if err != nil {
+		t.Skipf("no link: %v", err)
+	}
+	t.Run("every address of an interface", func(t *testing.T) { announceAndBrowse(t, Options{ifaces: []string{link.Interface}}) })
+	t.Run("one link", func(t *testing.T) { announceAndBrowse(t, Options{Host: HostName, Link: link}) })
 }
 
 func announceAndBrowse(t *testing.T, o Options) {

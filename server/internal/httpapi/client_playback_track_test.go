@@ -41,9 +41,10 @@ func TestTrackChangedUndo(t *testing.T) {
 	}
 }
 
-// Verifies: FR-AUDIO-023 (PlaybackSession.controls names all four for a file
-// session that plays or is paused, the phone's for a Bluetooth session with a
-// connected phone, and none otherwise, always as an array)
+// Verifies: FR-AUDIO-023, FR-AUDIO-004 (PlaybackSession.controls names all four for a file
+// session that plays or is paused, the source's for a Bluetooth session with a
+// connected phone and for a Spotify session, and none otherwise, always as an
+// array)
 func TestControlsViewPerSource(t *testing.T) {
 	r := playback.NewRegistry(0)
 	var p db.PlaybackSession
@@ -66,7 +67,10 @@ func TestControlsViewPerSource(t *testing.T) {
 		{"bluetooth", "active", "waiting", none},
 		{"bluetooth", "active", "reconnect_wait", none},
 		{"bluetooth", "stopping", "paused", none},
-		{"spotify", "active", "connected", none},
+		{"spotify", "active", "connected", phone},
+		{"spotify", "active", "paused", phone},
+		{"spotify", "starting", "connected", none},
+		{"spotify", "active", "source_error", none},
 	} {
 		p.Source, p.Lifecycle, p.SourceStatus = tc.source, tc.lifecycle, tc.status
 		if got := controlsView(r, p); got == nil || !reflect.DeepEqual(*got, tc.want) {
