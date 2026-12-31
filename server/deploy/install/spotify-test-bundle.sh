@@ -75,7 +75,7 @@ build() {
 	fi
 	name=motif-$version-$arch
 	folder=$work/$name
-	mkdir -p "$folder/server/deploy/compose" "$folder/server/deploy/install/images"
+	mkdir -p "$folder/server/deploy/compose" "$folder/server/deploy/monitoring" "$folder/server/deploy/install/images"
 	for image in server audio spotify; do
 		file=deploy/$image.Dockerfile
 		[ "$image" != server ] || file=deploy/Dockerfile
@@ -87,8 +87,9 @@ build() {
 		check "$archive"
 	done
 	cp install.sh backup.sh "$folder/server/"
-	cp deploy/compose/compose.yaml deploy/compose/compose.install.yaml deploy/compose/compose.spotify.yaml "$folder/server/deploy/compose/"
-	cp deploy/install/compose.music.yaml deploy/install/db-owner.sql "$folder/server/deploy/install/"
+	cp deploy/compose/compose.yaml deploy/compose/compose.install.yaml deploy/compose/compose.spotify.yaml deploy/compose/compose.monitoring.yaml "$folder/server/deploy/compose/"
+	cp deploy/monitoring/scrape.yml deploy/monitoring/vector.yaml "$folder/server/deploy/monitoring/"
+	cp deploy/install/compose.music.yaml deploy/install/compose.duckdns.yaml deploy/install/db-owner.sql "$folder/server/deploy/install/"
 	cp deploy/install/spotify-test.md "$folder/README.md"
 	printf 'version=%s\ncommit=%s\narch=%s\n' "$version" "$commit" "$arch" >"$folder/server/deploy/install/test-bundle"
 	(cd "$folder" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + >"$work/sums" && mv "$work/sums" SHA256SUMS)

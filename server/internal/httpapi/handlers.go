@@ -23,6 +23,8 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/events"
 	"github.com/KoenigLukas/motif/server/internal/library"
 	"github.com/KoenigLukas/motif/server/internal/logging"
+	"github.com/KoenigLukas/motif/server/internal/lyrics"
+	"github.com/KoenigLukas/motif/server/internal/metrics"
 	"github.com/KoenigLukas/motif/server/internal/nodes"
 	"github.com/KoenigLukas/motif/server/internal/playback"
 	"github.com/KoenigLukas/motif/server/internal/speakerlogs"
@@ -56,6 +58,9 @@ type BrowserOptions struct {
 	// Origin is the public origin (config.Config.Origin) that every
 	// state-changing request must send in its Origin header.
 	Origin string
+	// PublicName is the origin of the public name (ADR 0191), accepted beside
+	// Origin; "" when there is none.
+	PublicName string
 	// Auth are the account and session settings (lifetimes, hashing).
 	Auth config.Auth
 	// Throttle is the per-username sign-in and recovery throttle
@@ -140,6 +145,10 @@ type BrowserOptions struct {
 	// 0141); internal/server runs it. nil means Library answers never carry
 	// newestCovers.
 	NewestCovers *NewestCovers
+	// Music is the index of the songs (ADR 0182); nil: none.
+	Music *MusicIndex
+	// Lyrics asks LRCLIB for words once that is switched on (ADR 0188); nil: never.
+	Lyrics *lyrics.Finder
 	// QueueDetails finds the titles, artists and covers a start or an append
 	// had no time for (ADR 0148); internal/server runs it. nil means those
 	// items keep their file name and no cover.
@@ -152,6 +161,9 @@ type BrowserOptions struct {
 	SpotifySessions *SpotifySessions
 	// Upload are the upload limits (library.upload_*).
 	Upload UploadConfig
+	// Monitor answers getMonitoring and holds the counters of this listener
+	// (ADR 0183); nil means one of its own without a store.
+	Monitor *Monitor
 	// Bundle is the web interface bundle; nil means the embedded one.
 	Bundle fs.FS
 	Logger *slog.Logger
@@ -231,7 +243,14 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 	if opts.Rejoin == nil {
 		opts.Rejoin = func(uuid.UUID) {}
 	}
+	if opts.Monitor == nil {
+		opts.Monitor = NewMonitor(MonitorOptions{
+			Pool: opts.Pool, Events: opts.Events, Liveness: opts.Liveness, Media: opts.Media, Logger: opts.Logger, Now: opts.Now,
+		})
+	}
 	srv := &appServer{
+		monitor:     opts.Monitor,
+		metrics:     opts.Monitor.o.Metrics,
 		runtimeID:   opts.RuntimeID,
 		sessions:    opts.PlaybackSessions,
 		playbackCfg: opts.Playback,
@@ -247,6 +266,8 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 			return library.ShrinkCover(opts.Logger, b)
 		}),
 		newest:             opts.NewestCovers,
+		music:              opts.Music,
+		lyrics:             opts.Lyrics,
 		details:            opts.QueueDetails,
 		spotify:            opts.Spotify,
 		spotifyCovers:      make(chan struct{}, maxSpotifyCoverReads),
@@ -262,6 +283,7 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		hasher:             hasherOf(opts.Hasher),
 		throttle:           opts.Throttle,
 		origin:             opts.Origin,
+		publicName:         opts.PublicName,
 		auth:               opts.Auth,
 		events:             opts.Events,
 		now:                opts.Now,
@@ -315,8 +337,10 @@ func newBrowser(opts BrowserOptions, implemented map[string]bool, server func(*a
 		log:      opts.Logger,
 	}
 	m := newMux(api, implemented, errcode.Forbidden, authn, opts.Logger)
+	m.metrics = srv.metrics
 	m.rules = &requestRules{
 		origin:    opts.Origin,
+		other:     opts.PublicName,
 		maxBody:   int64(lim.MaxBodyBytes),
 		anonymous: newRateLimiter(lim.UnauthenticatedPerMinute, opts.Now),
 	}
@@ -351,6 +375,8 @@ func isAPIPath(path, basePath string) bool {
 // ClientOptions configures the Client API listener's handler. internal/server
 // fills it from the configuration and the key material.
 type ClientOptions struct {
+	// Metrics counts the requests; nil counts nothing.
+	Metrics *metrics.Metrics
 	// Pool is the database of the handlers; nil in unit tests.
 	Pool *pgxpool.Pool
 	// Speakers finds speakers by node identity. nil means the database
@@ -490,6 +516,7 @@ func buildClient(opts ClientOptions, implemented map[string]bool, server func(*c
 		log:        opts.Logger,
 	}
 	m := newMux(api, implemented, errcode.Unauthenticated, authn, opts.Logger)
+	m.metrics = opts.Metrics
 	m.client = &clientRules{}
 	m.closers = append(m.closers, srv.captures.close)
 	m.bodyTypes = jsonBodyTypes(reflect.TypeFor[clientapi.StrictServerInterface]())
@@ -537,6 +564,8 @@ func buildClient(opts ClientOptions, implemented map[string]bool, server func(*c
 //     outside database transactions.
 type appServer struct {
 	operations.UnimplementedApp
+	monitor *Monitor
+	metrics *metrics.Metrics // nil counts nothing
 	// db is pinged by getReadiness.
 	db       Pinger
 	pool     *pgxpool.Pool
@@ -546,9 +575,11 @@ type appServer struct {
 	hasher   passwordHasher  // nil without BrowserOptions.Hasher
 	throttle *auth.Throttle
 	origin   string
-	auth     config.Auth
-	events   *events.Hub
-	liveness *nodes.Liveness // Online(speakerID); never nil
+	// publicName is the origin of the public name, or "" (ADR 0191).
+	publicName string
+	auth       config.Auth
+	events     *events.Hub
+	liveness   *nodes.Liveness // Online(speakerID); never nil
 	// nodeCaller calls the speakers' Node API; never nil.
 	nodeCaller *nodes.Caller
 	// speakerLogs reads the stored speaker logs (ADR 0044); nil without one.
@@ -610,6 +641,10 @@ type appServer struct {
 	smallCovers *smallCovers
 	// newest holds the covers of the newest albums; nil: none.
 	newest *NewestCovers
+	// music is the index of the songs; nil: none.
+	music *MusicIndex
+	// lyrics asks LRCLIB for words; nil: never.
+	lyrics *lyrics.Finder
 	// details finds what a start or an append left open; nil: nothing.
 	details *QueueDetails
 	// spotify is the Spotify service; nil without the experiment.

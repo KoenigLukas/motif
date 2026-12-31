@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** What a page can focus: an HTML element or an SVG one (a plan marker). */
+/** What a page can focus: an HTML element or an SVG one. */
 type Focusable = HTMLElement | SVGElement | null | undefined;
 
 const MAIN_HEADING = 'main h1';
@@ -36,7 +36,7 @@ export function scheduleFocusAfterRestore(getEl: () => Focusable): () => void {
 export interface FocusHelpers {
   /** Focuses `getEl()` after the next tick, once the element that takes focus is rendered. */
   readonly focusSoon: (getEl: () => Focusable) => void;
-  /** Focuses `getEl()` once the focus restore of a just-closed dialog has run (BUG-042). */
+  /** Focuses `getEl()` once a dialog closed in the same step is gone and its focus restore has run (BUG-042). */
   readonly focusAfterDialog: (getEl: () => Focusable) => void;
   /** Focuses the page's single h1 after the next tick. */
   readonly focusMainHeading: () => void;
@@ -68,13 +68,11 @@ export function useFocusHelpers(): FocusHelpers {
     });
     cancels.current.add(cancel);
   }, []);
-  const focusAfterDialog = useCallback((getEl: () => Focusable) => {
-    const cancel = scheduleFocusAfterRestore(() => {
-      cancels.current.delete(cancel);
-      return getEl();
-    });
-    cancels.current.add(cancel);
-  }, []);
+  // From an effect: on a slow page the next frame can come before React has taken the dialog away, and an open dialog
+  // takes the focus back and has it with it when it goes.
+  const [afterDialog, setAfterDialog] = useState<{ readonly getEl: () => Focusable } | null>(null);
+  useEffect(() => (afterDialog ? scheduleFocusAfterRestore(afterDialog.getEl) : undefined), [afterDialog]);
+  const focusAfterDialog = useCallback((getEl: () => Focusable) => setAfterDialog({ getEl }), []);
   const focusMainHeading = useCallback(() => focusSoon(mainHeading), [focusSoon]);
   const focusAfterClose = useCallback(
     (ref: { readonly current: Focusable }, toHeading = false) =>

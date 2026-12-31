@@ -162,3 +162,33 @@ export function ChevronRightIcon(props: NamedIconProps) {
     </Icon>
   );
 }
+
+/** Lucide: minus */
+export function MinusIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="minus" size="sm" strokeWidth={2.5} {...props}>
+      <path d="M5 12h14" />
+    </Icon>
+  );
+}
+
+/** Lucide: rotate-ccw. Turns what is drawn. */
+export function RotateIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="rotate" {...props}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+    </Icon>
+  );
+}
+
+/** Lucide: box. The house as a model. */
+export function ModelIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="model" {...props}>
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </Icon>
+  );
+}

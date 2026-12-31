@@ -28,6 +28,8 @@ export interface LibraryEntryItem {
   title?: string;
   /** Files only: the artist tag (D-228). */
   artist?: string;
+  /** Where the cover is, in a list of songs from several libraries. */
+  libraryId?: string;
 }
 
 export type LibraryBrowserMode = 'start' | 'preview' | 'append';
@@ -236,7 +238,7 @@ export function CoverSkeleton() {
     <div className={styles.ghosts} aria-hidden="true">
       {Array.from({ length: 6 }, (_, index) => (
         <span key={index} className={styles.ghost}>
-          <SkeletonBlock className={styles.ghostCover} />
+          <SkeletonBlock ball={{ at: index, of: 6 }} className={styles.ghostCover} />
           <SkeletonBlock width="long" />
         </span>
       ))}
@@ -256,22 +258,22 @@ function Nothing({ text, children }: { readonly text: string; readonly children?
 
 interface SongsProps {
   readonly label: string;
-  readonly describedBy: string;
-  readonly libraryId: string;
+  readonly describedBy?: string;
+  readonly libraryId?: string;
   readonly songs: readonly LibraryEntryItem[];
   readonly selectedId: string | null;
   /** Absent: the rows only show. */
   readonly onSelect: ((itemId: string | null) => void) | undefined;
 }
 
-/** The files of a folder, at most one chosen. */
-function SongGrid({ label, describedBy, libraryId, songs, selectedId, onSelect }: SongsProps) {
+/** The files of a folder or the songs of a playlist, at most one chosen. */
+export function SongGrid({ label, describedBy, libraryId = '', songs, selectedId, onSelect }: SongsProps) {
   const intl = useIntl();
   const disabledKeys = useMemo(() => new Set<Key>(songs.filter((song) => !isPlayable(song)).map((song) => song.itemId)), [songs]);
   const list = (
     <GridList
       aria-label={label}
-      aria-describedby={describedBy}
+      {...(describedBy ? { 'aria-describedby': describedBy } : {})}
       className={styles.songs}
       // The list keeps a row as long as its song is the same object.
       items={songs}
@@ -308,7 +310,7 @@ function SongGrid({ label, describedBy, libraryId, songs, selectedId, onSelect }
             }}
             className={joinClasses(styles.song, onSelect && !isUnsupported && styles.pick)}
           >
-            <SongRow isInGrid libraryId={libraryId} entry={song} actions={isSelected ? <CheckIcon className={styles.check} /> : undefined} />
+            <SongRow isInGrid libraryId={song.libraryId ?? libraryId} entry={song} actions={isSelected ? <CheckIcon className={styles.check} /> : undefined} />
           </GridListItem>
         );
       }}

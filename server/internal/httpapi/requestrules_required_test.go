@@ -84,10 +84,14 @@ type schemaWalk struct {
 }
 
 // merged returns the properties, required list and minProperties of s and
-// its allOf parts.
+// its allOf parts. A nullable object (oneOf the object and null, such as the
+// place of setRoomPlaces) counts as the object.
 func merged(s *openapi3.Schema) (map[string]*openapi3.Schema, []string, uint64) {
 	props := map[string]*openapi3.Schema{}
 	var req []string
+	if len(s.OneOf) == 2 && s.OneOf[1].Value.Type.Is("null") {
+		return merged(s.OneOf[0].Value)
+	}
 	minProps := s.MinProps
 	for name, p := range s.Properties {
 		props[name] = p.Value

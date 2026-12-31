@@ -237,19 +237,23 @@ func (n *NewestCovers) lookNext(ctx context.Context) bool {
 	return true
 }
 
-// publishChange is NewestCovers.changed: a `library` event to those who see
-// the library now. It may have been published, disabled or deleted while the
-// look ran.
+// publishChange is NewestCovers.changed.
 func (n *NewestCovers) publishChange(ctx context.Context, id uuid.UUID) {
+	n.srv.publishLibrary(ctx, newestCoversOp, id)
+}
+
+// publishLibrary sends a `library` event to those who see the library now. It
+// may have been published, disabled or deleted while the job op looked at it.
+func (s *appServer) publishLibrary(ctx context.Context, op string, id uuid.UUID) {
 	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
 	defer cancel()
-	l, err := n.srv.queries.GetLibrary(dctx, pgtype.UUID{Bytes: id, Valid: true})
+	l, err := s.queries.GetLibrary(dctx, pgtype.UUID{Bytes: id, Valid: true})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 	case err != nil:
-		n.srv.storeFailure(dctx, newestCoversOp+" event", err)
+		s.storeFailure(dctx, op+" event", err)
 	default:
-		n.srv.publishLibraryEvent(dctx, newestCoversOp, l.ID, l.Published, l.Enabled)
+		s.publishLibraryEvent(dctx, op, l.ID, l.Published, l.Enabled)
 	}
 }
 

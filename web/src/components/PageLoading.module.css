@@ -1,0 +1,24 @@
+.loading {
+  display: grid;
+  place-content: center;
+  min-height: 60vh;
+  /* Usually gone in a moment, so it does not flash. */
+  animation: show 0.3s 0.35s ease-out backwards;
+}
+
+.logo {
+  width: 88px;
+  height: 88px;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation-duration: 1ms;
+  }
+}

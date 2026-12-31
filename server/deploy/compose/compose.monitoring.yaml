@@ -1,0 +1,146 @@
+# Charts and logs for administrators (ADR 0183, ADR 0187): the override of
+# compose.yaml that every installation and staging use, unless it was installed
+# with `install.sh --no-monitoring`. The server runs the same without it.
+#
+#   MOTIF_MONITORING_DIR  folder of vector.yaml and scrape.yml; the default is its
+#                      place in the repository.
+#   MOTIF_MONITORING_SUM  checksum of the two. A container keeps the files it was
+#                      created with when they are replaced; the changed label makes
+#                      Compose recreate it.
+
+x-confined: &confined
+  pull_policy: never # pulled by install.sh; a start never pulls (CON-OPS-001)
+  restart: unless-stopped
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  labels:
+    io.motif.monitoring: ${MOTIF_MONITORING_SUM:-}
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  server:
+    environment:
+      # GET /metrics for the store below, on a port that is not published, and the
+      # stores that the pages read from.
+      MOTIF_MONITORING_LISTEN: ":9464"
+      MOTIF_MONITORING_STORE_URL: http://monitoring:8428
+      MOTIF_MONITORING_LOGS_URL: http://logs:9428
+    networks: [monitoring]
+
+  # Keeps 30 days of the server's numbers.
+  monitoring:
+    <<: *confined
+    image: victoriametrics/victoria-metrics:v1.159.0@sha256:96d3d5b7f49e031b9fab57f4972ac792486fa0efa562bcc3b3113dffb6e1ea14
+    command:
+      - -promscrape.config=/etc/monitoring/scrape.yml
+      - -storageDataPath=/tmp/data
+      - -retentionPeriod=30d
+      - -memory.allowedBytes=32MiB
+      # Fewer writes, for a memory card; a crash loses at most this much.
+      - -inmemoryDataFlushInterval=1m
+      - -search.latencyOffset=15s
+      - -loggerLevel=WARN
+      - -loggerFormat=json
+    volumes:
+      - ${MOTIF_MONITORING_DIR:-../monitoring}/scrape.yml:/etc/monitoring/scrape.yml:ro
+      # A new volume takes the rights of the image's folder, and /tmp is one that a
+      # user other than root may write to.
+      - monitoring-data:/tmp
+    networks: [monitoring]
+    mem_limit: 128m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8428/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  # Keeps 14 days of the logs, at most 512 MiB on disk.
+  logs:
+    <<: *confined
+    image: victoriametrics/victoria-logs:v1.57.0@sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
+    command:
+      - -storageDataPath=/tmp/data
+      - -retentionPeriod=14d
+      - -retention.maxDiskSpaceUsageBytes=512MiB
+      - -memory.allowedBytes=48MiB
+      - -inmemoryDataFlushInterval=30s
+      # The lines of a removed speaker are deleted.
+      - -delete.enable
+      - -loggerLevel=WARN
+      - -loggerFormat=json
+    volumes:
+      - logs-data:/tmp
+    networks: [monitoring]
+    mem_limit: 192m
+    cpus: 1
+    # The image holds nothing but the program, so nothing in it can check its
+    # health: the server asks it and the page says when it does not answer.
+
+  # The only one with the Docker socket, which gives control of the machine. It
+  # lets the collector read the output of motif's containers and refuses the rest.
+  # Root without any capability: the socket belongs to root.
+  docker-logs:
+    <<: *confined
+    image: ${MOTIF_SERVER_IMAGE:-motif-server:unreleased}
+    user: "0:0"
+    command: [docker-logs, --listen, /run/docker-logs/docker.sock, --project, "${COMPOSE_PROJECT_NAME}"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - docker-logs-run:/run/docker-logs
+    network_mode: none
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "/motif-server", "docker-logs", "--check", "--listen", "/run/docker-logs/docker.sock"]
+      interval: 30s
+      timeout: 12s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  # Brings what the containers print, and the files of the speakers' lines, to the
+  # store above.
+  collector:
+    <<: *confined
+    image: timberio/vector:0.64.0-distroless-static@sha256:12fec50904dd70dd5bbce48e125ebdf1799f51289cc137381660e8dd19f9bd13
+    depends_on:
+      docker-logs:
+        condition: service_healthy
+    command: ["--config", "/etc/vector/vector.yaml", "--threads", "1"]
+    environment:
+      VECTOR_LOG: warn
+      VECTOR_LOG_FORMAT: json
+    volumes:
+      - ${MOTIF_MONITORING_DIR:-../monitoring}/vector.yaml:/etc/vector/vector.yaml:ro
+      - docker-logs-run:/run/docker-logs:ro
+      # They belong to the user of the server, which is this one's too.
+      - speaker-logs:/speaker-logs:ro
+      # How far it has read the speakers' files.
+      - collector-data:/tmp
+    networks: [monitoring]
+    mem_limit: 192m
+    cpus: 1
+
+networks:
+  # Only for the server and these services: no published port and no route out.
+  monitoring:
+    internal: true
+
+volumes:
+  monitoring-data:
+  logs-data:
+  collector-data:
+  # The socket between docker-logs and the collector.
+  docker-logs-run:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=0,gid=0,mode=0755,size=1m

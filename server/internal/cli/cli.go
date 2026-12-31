@@ -4,8 +4,10 @@
 //	motif-server -version                   print the version
 //	motif-server init --dir <dir> [--db-password] [--host <name>]... [--ip <address>]...
 //	motif-server fingerprint --config <file>
+//	motif-server public-certificate [--config <file>] [--wait <time>]   the certificate of the public name (ADR 0191)
 //	motif-server healthcheck [--config <file>]   exit 0 when getReadiness answers 200
 //	motif-server announce --server <host:port> --cert <file> --port <n> [--interface <name>] [--name <instance>]
+//	motif-server docker-logs --listen <socket> (--project <name> [--docker <socket>] | --check)
 //	motif-server setup-admin [--config <file>]   create the first administrator (FR-AUTH-001)
 //
 // Builds with the dev tag add `dev-seed` (devseed_dev.go); release builds
@@ -65,10 +67,14 @@ func Run(ctx context.Context, args []string, env Env) int {
 			return runInit(args[1:], env)
 		case "fingerprint":
 			return runFingerprint(args[1:], env)
+		case "public-certificate":
+			return runPublicCertificate(ctx, args[1:], env)
 		case "healthcheck":
 			return runHealthcheck(ctx, args[1:], env)
 		case "announce":
 			return runAnnounce(ctx, args[1:], env)
+		case "docker-logs":
+			return runDockerLogs(ctx, args[1:], env)
 		case "setup-admin":
 			return runSetupAdmin(ctx, args[1:], env)
 		}
@@ -83,7 +89,7 @@ func runServe(ctx context.Context, args []string, env Env) int {
 	fs := flag.NewFlagSet("motif-server", flag.ContinueOnError)
 	fs.SetOutput(env.Stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprintln(env.Stderr, "usage: motif-server [-config <file>] | -version | init --dir <dir> [--db-password] [--host <name>]... [--ip <address>]... | fingerprint --config <file> | healthcheck [--config <file>] | announce --server <host:port> --cert <file> --port <n> [--interface <name>] [--name <instance>] | setup-admin [--config <file>]")
+		_, _ = fmt.Fprintln(env.Stderr, "usage: motif-server [-config <file>] | -version | init --dir <dir> [--db-password] [--host <name>]... [--ip <address>]... | fingerprint --config <file> | public-certificate [--config <file>] [--wait <time>] | healthcheck [--config <file>] | announce --server <host:port> --cert <file> --port <n> [--interface <name>] [--name <instance>] | docker-logs --listen <socket> (--project <name> [--docker <socket>] | --check) | setup-admin [--config <file>]")
 		fs.PrintDefaults()
 	}
 	showVersion := fs.Bool("version", false, "print the version and exit")

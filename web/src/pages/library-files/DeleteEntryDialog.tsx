@@ -7,15 +7,17 @@ import { actionErrorText, rightsOrWritabilityLost } from './libraryFilesText';
 
 export interface DeleteEntryDialogProps {
   readonly libraryId: string;
-  readonly entry: LibraryEntry;
+  readonly entry: Pick<LibraryEntry, 'itemId' | 'name' | 'type'>;
+  /** Said in place of the general words, for example where the file lies. */
+  readonly description?: string;
   readonly onClose: () => void;
-  readonly onDeleted: (entry: LibraryEntry) => void;
+  readonly onDeleted: () => void;
   /** A refusal after which the page re-reads the library and the folder. */
   readonly onReload: (rightsChanged: boolean) => void;
 }
 
 /** "Delete So What.flac?" for a file, an unsupported entry or an empty folder (LF-11, E5, E9, E11, E14, E15). Mount it while open. */
-export function DeleteEntryDialog({ libraryId, entry, onClose, onDeleted, onReload }: DeleteEntryDialogProps) {
+export function DeleteEntryDialog({ libraryId, entry, description, onClose, onDeleted, onReload }: DeleteEntryDialogProps) {
   const intl = useIntl();
   const { api } = useSession();
   const [isPending, setIsPending] = useState(false);
@@ -38,7 +40,7 @@ export function DeleteEntryDialog({ libraryId, entry, onClose, onDeleted, onRelo
     );
     setIsPending(false);
     if (result.ok) {
-      onDeleted(entry);
+      onDeleted();
       return;
     }
     const { error } = result;
@@ -62,7 +64,7 @@ export function DeleteEntryDialog({ libraryId, entry, onClose, onDeleted, onRelo
     <ConfirmDialog
       isOpen
       title={intl.formatMessage({ id: 'libraries.files.deleteTitle' }, { name })}
-      description={intl.formatMessage({ id: isFolder ? 'libraries.files.deleteFolderBody' : 'libraries.files.deleteFileBody' })}
+      description={description ?? intl.formatMessage({ id: isFolder ? 'libraries.files.deleteFolderBody' : 'libraries.files.deleteFileBody' })}
       confirmLabel={intl.formatMessage({
         id: isPending ? 'libraries.files.deleting' : isFolder ? 'libraries.files.deleteFolder' : 'libraries.files.deleteFile',
       })}

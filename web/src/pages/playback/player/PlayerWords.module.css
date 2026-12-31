@@ -136,3 +136,20 @@
     font-size: 1rem;
   }
 }
+
+/* While the words of the song are open (LyricsPlace), they are the large text. */
+@media (max-width: 767.98px) {
+  :global([data-player]:has([data-open][data-fills])) .title {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  :global([data-player]:has([data-open][data-fills])) .title[data-step='longest'] {
+    font-size: 1.0625rem;
+  }
+
+  :global([data-player]:has([data-open][data-fills])) .line {
+    font-size: 1rem;
+  }
+}

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { PlaybackSession } from '../../../api';
@@ -8,7 +8,7 @@ import { rememberPlay } from '../../playback/playMemory';
 import { forgetLibraryPlace, usePlaces } from '.';
 import { storeLibraryPlace } from './placeMemory';
 
-mockServerLifecycle('queue', {
+const { store } = mockServerLifecycle('queue', {
   afterEach: () => {
     forgetLibraryPlace();
     localStorage.clear();
@@ -26,6 +26,7 @@ function Probe({ first }: { first: PlaybackSession | null }) {
       <button type="button" onClick={() => setSession(KITCHEN_PLAYBACK_SESSION)}>Kitchen plays</button>
       <button type="button" onClick={() => setSession(PATIO_FILE_SESSION)}>Patio plays</button>
       <button type="button" onClick={() => setSession(null)}>Nothing plays</button>
+      <button type="button" onClick={places.refresh}>Read again</button>
       <button type="button" onClick={() => places.choose(GARDEN)}>Choose Garden</button>
     </>
   );
@@ -59,6 +60,24 @@ describe('usePlaces', () => {
     rememberPlay(MOCK_IDS.annaUser, target(MOCK_IDS.kitchenRoom), played('2026-12-01T10:00:00Z'));
     rememberPlay(MOCK_IDS.annaUser, target(MOCK_IDS.patioRoom), played('2026-12-02T10:00:00Z'));
     expect(await chosenWith(null)).toBe('Patio');
+  });
+
+  // Verifies: FR-PLAY-009
+  it('leaves a place without an online speaker as soon as another can play, and then stays', async () => {
+    const speakers = Object.entries(MOCK_IDS).flatMap(([name, id]) => (name.endsWith('Speaker') && store.findSpeaker(id) ? [id] : []));
+    const online = (...ids: string[]) => speakers.forEach((id) => store.setSpeakerOnline(id, ids.includes(id)));
+    const readAgain = () => setupUser().click(screen.getByRole('button', { name: 'Read again' }));
+    const shown = () => screen.getByRole('status', { name: 'Place' });
+    // Right after a start of the server no speaker has answered yet: the first place in the list.
+    online();
+    const first = await chosenWith(null);
+    expect(first).not.toBe('Patio');
+    online(...PATIO_FILE_SESSION.members.map(({ speaker }) => speaker.id));
+    await readAgain();
+    await waitFor(() => expect(shown()).toHaveTextContent('Patio'), WAIT);
+    online(...speakers);
+    await readAgain();
+    await expect(waitFor(() => expect(shown()).not.toHaveTextContent('Patio'), { timeout: 300 })).rejects.toThrow();
   });
 
   // Verifies: FR-APP-005

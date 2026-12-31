@@ -7,7 +7,8 @@ import type { LiveConnection } from '../live';
 /**
  * Tells in the row of messages that the server gives out newer pages than this tab runs, and offers to reload
  * (FEAT-223). An update restarts the server, so each opening of the live connection asks once. The tab never reloads
- * by itself: a form may be half filled. Closed, the message comes back only with the next update.
+ * by itself for it: a form may be half filled (a page that is gone is another matter: `loadLater`). Closed, the message
+ * comes back only with the next update.
  */
 export function UpdateNotice({ connection }: { readonly connection: LiveConnection }) {
   const intl = useIntl();

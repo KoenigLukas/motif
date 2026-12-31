@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -138,14 +139,7 @@ func (s *appServer) PutRoomPlan(ctx context.Context, req appapi.PutRoomPlanReque
 	if req.Body == nil {
 		return fieldErrors(errcode.ValidationFailed, "The request needs a body.", FieldProblem{Field: "", Problem: ProblemRequired}), nil
 	}
-	var bad []FieldProblem
-	if req.Body.Width < appapi.RuleRoomPlanSizeWidthMinimum || req.Body.Width > appapi.RuleRoomPlanSizeWidthMaximum {
-		bad = append(bad, FieldProblem{Field: "/width", Problem: ProblemOutOfRange})
-	}
-	if req.Body.Height < appapi.RuleRoomPlanSizeHeightMinimum || req.Body.Height > appapi.RuleRoomPlanSizeHeightMaximum {
-		bad = append(bad, FieldProblem{Field: "/height", Problem: ProblemOutOfRange})
-	}
-	if len(bad) > 0 {
+	if bad := checkPlanSize("", *req.Body); len(bad) > 0 {
 		return fieldErrors(errcode.ValidationFailed, "Width and height must be 1 to 10000 centimetres.", bad...), nil
 	}
 	const op = "putRoomPlan"
@@ -246,6 +240,95 @@ func (s *appServer) DeleteRoomPlan(ctx context.Context, req appapi.DeleteRoomPla
 		s.publish(ctx, events.Deleted(events.ResourceRoomPlan, store.UUIDOf(id)), aud)
 	}
 	return appapi.DeleteRoomPlan204Response{}, nil
+}
+
+// checkPlanSize checks the sides of a plan size at the pointer at.
+func checkPlanSize(at string, size appapi.RoomPlanSize) []FieldProblem {
+	var bad []FieldProblem
+	if size.Width < appapi.RuleRoomPlanSizeWidthMinimum || size.Width > appapi.RuleRoomPlanSizeWidthMaximum {
+		bad = append(bad, FieldProblem{Field: at + "/width", Problem: ProblemOutOfRange})
+	}
+	if size.Height < appapi.RuleRoomPlanSizeHeightMinimum || size.Height > appapi.RuleRoomPlanSizeHeightMaximum {
+		bad = append(bad, FieldProblem{Field: at + "/height", Problem: ProblemOutOfRange})
+	}
+	return bad
+}
+
+// roomMiddle is the middle of a room in the house in cm, x to the right and z
+// to the front (FR-ROOM-012).
+type roomMiddle struct{ x, z int32 }
+
+// planResize is a new plan size for a room whose middle goes from one spot to
+// another.
+type planResize struct {
+	room          pgtype.UUID
+	width, height int32
+	from, to      roomMiddle
+}
+
+// position keeps a position of the old plan at its spot in the house and pulls
+// it onto the nearest wall when the new plan ends before it. A position is
+// measured from the bottom-left corner, x to the right and y to the back.
+func (r planResize) position(old db.GetRoomPlanRow, x, y int32) (int32, int32) {
+	// Twice the left and the front edge, which may lie on half a centimetre.
+	left := func(m roomMiddle, width int32) int32 { return 2*m.x - width }
+	front := func(m roomMiddle, height int32) int32 { return 2*m.z + height }
+	// The spot is taken as a whole centimetre, so that no chain of sizes moves
+	// it: houseX rounds down and houseZ up, x and y both round up.
+	houseX := (left(r.from, old.Width) + 2*x) >> 1
+	houseZ := (front(r.from, old.Height) - 2*y + 1) >> 1
+	nx := (2*houseX - left(r.to, r.width) + 1) >> 1
+	ny := (front(r.to, r.height) - 2*houseZ + 1) >> 1
+	return min(max(nx, 0), r.width), min(max(ny, 0), r.height)
+}
+
+// resizePlans stores the new plan sizes, moving the positions so that the
+// speakers stay in place, and returns the rooms whose plan changed. A size
+// equal to the stored one changes nothing: the room only moves. The caller
+// holds the room locks; the speakers on the plans are locked in ID order
+// before their positions are read, so none leaves its room meanwhile.
+func resizePlans(ctx context.Context, q *db.Queries, now time.Time, resizes []planResize) ([]pgtype.UUID, error) {
+	var speakers []pgtype.UUID
+	for _, r := range resizes {
+		rows, err := q.ListRoomPlanPositions(ctx, r.room)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // callers pass it to storeFailure
+		}
+		for _, row := range rows {
+			speakers = append(speakers, row.SpeakerID)
+		}
+	}
+	if len(speakers) > 0 {
+		if _, err := q.LockAdoptedSpeakersRooms(ctx, speakers); err != nil {
+			return nil, err //nolint:wrapcheck // as above
+		}
+	}
+	var changed []pgtype.UUID
+	for _, r := range resizes {
+		old, err := q.LockRoomPlan(ctx, r.room)
+		had := err == nil
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err //nolint:wrapcheck // as above
+		}
+		if had && old.Width == r.width && old.Height == r.height {
+			continue
+		}
+		if err := q.UpsertRoomPlan(ctx, db.UpsertRoomPlanParams{RoomID: r.room, Width: r.width, Height: r.height, Now: now}); err != nil {
+			return nil, err //nolint:wrapcheck // as above
+		}
+		changed = append(changed, r.room)
+		rows, err := q.ListRoomPlanPositions(ctx, r.room)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // as above
+		}
+		for _, row := range rows {
+			x, y := r.position(db.GetRoomPlanRow(old), row.X, row.Y)
+			if err := q.UpsertSpeakerPosition(ctx, db.UpsertSpeakerPositionParams{SpeakerID: row.SpeakerID, RoomID: r.room, X: x, Y: y}); err != nil {
+				return nil, err //nolint:wrapcheck // as above
+			}
+		}
+	}
+	return changed, nil
 }
 
 // checkPositionBody checks a position body against the largest plan (0 to

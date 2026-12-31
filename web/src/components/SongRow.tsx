@@ -19,6 +19,10 @@ export interface SongRowProps {
   readonly entry: LibraryEntryItem & { readonly artist?: string | undefined };
   /** Pressing the row plays the song. Absent: the row only shows it. */
   readonly play?: PlayAction | undefined;
+  /** In place of the cover, for example the number of a song in its album. */
+  readonly art?: ReactNode;
+  /** Between the words and the buttons: the album, the length. */
+  readonly detail?: ReactNode;
   /** Buttons at the end of the row (a menu). */
   readonly actions?: ReactNode;
   readonly isCurrent?: boolean;
@@ -30,7 +34,7 @@ export interface SongRowProps {
 }
 
 /** One song: its cover, its title (else the file name) and its artist, both in full. */
-export function SongRow({ libraryId, entry, play, actions, isCurrent = false, sounds = false, isInGrid = false, className }: SongRowProps) {
+export function SongRow({ libraryId, entry, play, art, detail, actions, isCurrent = false, sounds = false, isInGrid = false, className }: SongRowProps) {
   const intl = useIntl();
   const unsupported = entry.supported === false;
   const title = shownTitle(entry.title, entry.name);
@@ -40,13 +44,14 @@ export function SongRow({ libraryId, entry, play, actions, isCurrent = false, so
   const content = (
     <>
       <span className={styles.art} aria-hidden="true">
-        {unsupported ? <EntityIcon kind="file" size="md" /> : <CoverImage libraryId={libraryId} itemId={entry.coverItemId} size={40} className={styles.cover} />}
+        {art !== undefined ? art : unsupported ? <EntityIcon kind="file" size="md" /> : <CoverImage libraryId={libraryId} itemId={entry.coverItemId} size={40} className={styles.cover} />}
       </span>
       <span className={styles.words}>
         <span className={styles.title}>{title}</span>
         {/* The space keeps the two apart where the row is read as one text; the layout drops it. */}
         {second ? <> <span className={styles.second}>{second}</span></> : null}
       </span>
+      {detail}
       {play?.isPending ? <LoaderIcon size="sm" className={styles.pending} /> : isCurrent && sounds ? <LevelMeter className={styles.mark} /> : null}
     </>
   );

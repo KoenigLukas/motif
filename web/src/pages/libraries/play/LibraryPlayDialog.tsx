@@ -11,7 +11,7 @@ import { PlaybackLevelMark } from '../../playback/player/PlaybackBarSong';
 import { sessionTrack } from '../../playback/sessionText';
 import { joinNames } from '../../shared/format';
 import { SessionCover } from '../../shared/SessionCover';
-import type { LibraryItem } from './libraryItem';
+import type { PlayItem } from './libraryItem';
 import type { Place } from './readPlaces';
 import styles from './LibraryPlayDialog.module.css';
 
@@ -23,7 +23,7 @@ export interface EndingPlayback {
 
 export interface LibraryPlayQuestion {
   readonly kind: 'question';
-  readonly item: LibraryItem;
+  readonly item: PlayItem;
   readonly place: Place;
   readonly ending: readonly EndingPlayback[];
   readonly canAppend: boolean;

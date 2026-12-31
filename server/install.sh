@@ -55,8 +55,10 @@ unset CDPATH GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE \
 	COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES \
 	DOCKER_CONTEXT DOCKER_DEFAULT_PLATFORM BUILDX_BUILDER \
 	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SPOTIFY_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
+	MOTIF_DUCKDNS_NAME MOTIF_OWN_DOMAIN MOTIF_DUCKDNS_TOKEN_SUM \
 	MOTIF_PUBLIC_ORIGIN MOTIF_LAN_ADDRESS MOTIF_MUSIC_DIR MOTIF_MUSIC_BIND MOTIF_CERTIFICATE_SUM \
-	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT MOTIF_STREAM_BUFFER_MS
+	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT MOTIF_STREAM_BUFFER_MS \
+	MOTIF_MONITORING_DIR MOTIF_MONITORING_SUM
 export DOCKER_HOST=unix:///var/run/docker.sock
 export LC_ALL=C
 PATH=$PATH:/usr/sbin:/sbin
@@ -80,6 +82,14 @@ Installs the motif server from this clone, or updates it to the clone's commit.
                            100 to 10000 (default: 1000). Less is heard sooner
                            after Play and Next; too little for the Wi-Fi gives
                            gaps
+  --duckdns <name>         a free name from duckdns.org, such as my-motif: at
+                           https://my-motif.duckdns.org no device needs a setup.
+                           Asks for the token of your DuckDNS account. Read
+                           "A certificate without setup" in docs/install.md
+  --own-domain <name>      with --duckdns: open motif at a domain of yours, such
+                           as music.example.org, whose records you set yourself
+  --duckdns-token-file <file>  read the token from this file instead of asking
+  --no-duckdns             forget the name, the token and the certificate
   --allow-public-address   install although the machine's address is public
   --yes                    do not ask before updating an existing server
   --build                  build the images of a new version on this machine
@@ -88,12 +98,16 @@ Installs the motif server from this clone, or updates it to the clone's commit.
                            back then (for a server whose database is broken)
   --spotify                add the Spotify Connect experiment, which is off otherwise
   --no-spotify             remove it again
+  --no-monitoring          leave out the charts and logs of the administration,
+                           which need about 100 MB of memory, and delete what
+                           they stored
+  --monitoring             add them again
   --go-back                after a test version: bring back the version before it,
                            with the data saved then
   --help                   show this help
 
-A later run keeps --address, --music, --sound-buffer and --spotify unless they
-are given again.
+A later run keeps --address, --music, --sound-buffer, --duckdns, --spotify and
+--no-monitoring unless they are given again.
 USAGE
 }
 
@@ -252,10 +266,16 @@ this_command() {
 	[ -z "$music_given" ] || printf ' --music %s' "$(quote "$music_given")"
 	[ -z "$no_music" ] || printf ' --no-music'
 	[ -z "$sound_buffer" ] || printf ' --sound-buffer %s' "$sound_buffer"
+	[ -z "$duckdns_given" ] || printf ' --duckdns %s' "$duckdns_given"
+	[ -z "$own_domain_given" ] || printf ' --own-domain %s' "$own_domain_given"
+	[ -z "$token_file" ] || printf ' --duckdns-token-file %s' "$(quote "$token_file")"
+	[ -z "$no_duckdns" ] || printf ' --no-duckdns'
 	[ -z "$allow_public" ] || printf ' --allow-public-address'
 	[ -z "$build_here" ] || printf ' --build'
 	[ -z "$spotify_given" ] || printf ' --spotify'
 	[ -z "$no_spotify" ] || printf ' --no-spotify'
+	[ -z "$monitoring_given" ] || printf ' --monitoring'
+	[ -z "$no_monitoring_given" ] || printf ' --no-monitoring'
 	[ $# = 0 ] || printf ' %s' "$@"
 }
 
@@ -304,6 +324,13 @@ forget_spotify() {
 	fi
 	say "The Spotify key and sign-ins are still stored on this machine. To delete them:"
 	say "  sudo docker volume rm $spotify_data"
+}
+
+# forget_monitoring deletes the charts and logs, once their containers are gone.
+forget_monitoring() {
+	for name in monitoring-data logs-data collector-data docker-logs-run; do
+		docker volume rm "${PROJECT}_$name" >/dev/null 2>&1 || true
+	done
 }
 
 # remove_old_images removes those of other commits: a Pi's disk is small, and an
@@ -419,33 +446,45 @@ address=
 music=
 no_music=
 sound_buffer=
+duckdns=
+own_domain=
+token_file=
+no_duckdns=
 allow_public=
 yes=
 no_backup=
 build_here=
 spotify=
 no_spotify=
+monitoring=
+no_monitoring=
 want_back=
 
 while [ $# -gt 0 ]; do
 	case $1 in
-	--role | --address | --music | --sound-buffer)
+	--role | --address | --music | --sound-buffer | --duckdns | --own-domain | --duckdns-token-file)
 		if [ $# -lt 2 ] || [ -z "$2" ]; then usage_error "$1 needs a value"; fi
 		case $1 in
 		--role) role=$2 ;;
 		--address) address=$2 ;;
 		--music) music=$2 ;;
 		--sound-buffer) sound_buffer=$2 ;;
+		--duckdns) duckdns=$2 ;;
+		--own-domain) own_domain=$2 ;;
+		--duckdns-token-file) token_file=$2 ;;
 		esac
 		shift
 		;;
 	--no-music) no_music=1 ;;
+	--no-duckdns) no_duckdns=1 ;;
 	--allow-public-address) allow_public=1 ;;
 	--yes) yes=1 ;;
 	--no-backup) no_backup=1 ;;
 	--build) build_here=1 ;;
 	--spotify) spotify=1 ;;
 	--no-spotify) no_spotify=1 ;;
+	--monitoring) monitoring=1 ;;
+	--no-monitoring) no_monitoring=1 ;;
 	--go-back) want_back=1 ;;
 	--help | -h)
 		usage
@@ -465,6 +504,9 @@ music_given=$music
 [ -z "$music" ] || [ -z "$no_music" ] || usage_error "--music and --no-music exclude each other"
 spotify_given=$spotify
 [ -z "$spotify" ] || [ -z "$no_spotify" ] || usage_error "--spotify and --no-spotify exclude each other"
+monitoring_given=$monitoring
+no_monitoring_given=$no_monitoring
+[ -z "$monitoring" ] || [ -z "$no_monitoring" ] || usage_error "--monitoring and --no-monitoring exclude each other"
 case $sound_buffer in
 '') ;;
 *[!0-9]* | 0* | ??????*) usage_error "--sound-buffer must be a number from 100 to 10000 (milliseconds), not $sound_buffer" ;;
@@ -479,6 +521,22 @@ if [ -n "$address" ]; then
 	is_ipv4 "$address" || is_host_name "$address" ||
 		usage_error "--address must be a host name or an IPv4 address without https:// and without a port, not $address"
 fi
+if [ -n "$duckdns$own_domain$token_file" ] && [ -n "$no_duckdns" ]; then
+	usage_error "--no-duckdns excludes the other options of a public name"
+fi
+if [ -n "$duckdns" ]; then
+	duckdns=$(printf '%s' "$duckdns" | tr '[:upper:]' '[:lower:]')
+	duckdns=${duckdns%.duckdns.org}
+	case $duckdns in *.*) false ;; *) is_host_name "$duckdns" ;; esac ||
+		usage_error "--duckdns must be the name that you chose at duckdns.org, such as my-motif, not $duckdns"
+fi
+if [ -n "$own_domain" ]; then
+	own_domain=$(printf '%s' "$own_domain" | tr '[:upper:]' '[:lower:]')
+	case $own_domain in *.duckdns.org) false ;; *.*) is_host_name "$own_domain" && ! in_home "$own_domain" ;; *) false ;; esac ||
+		usage_error "--own-domain must be a name in a domain of yours, such as music.example.org, not $own_domain"
+fi
+duckdns_given=$duckdns
+own_domain_given=$own_domain
 
 # --- checks: nothing is changed before stop_on_problems has passed -----------
 
@@ -588,6 +646,15 @@ old_address=$(setting MOTIF_ADDRESS)
 old_origin=$(setting MOTIF_PUBLIC_ORIGIN)
 old_lan=$(setting MOTIF_LAN_ADDRESS)
 old_bind=$(setting MOTIF_MUSIC_BIND)
+# The public name (ADR 0191). --duckdns alone gives up an own domain.
+if [ -z "$no_duckdns$duckdns" ]; then
+	duckdns=$(setting MOTIF_DUCKDNS_NAME)
+	own_domain=${own_domain:-$(setting MOTIF_OWN_DOMAIN)}
+fi
+public_host=
+[ -z "$duckdns" ] || public_host=${own_domain:-$duckdns.duckdns.org}
+[ -z "$own_domain$token_file" ] || [ -n "$duckdns" ] ||
+	problem "--own-domain and --duckdns-token-file need a name at DuckDNS too: add --duckdns."
 stream_buffer=${sound_buffer:-$(setting MOTIF_STREAM_BUFFER_MS)}
 tried_image=$(setting MOTIF_SERVER_IMAGE)
 address_from="given with --address"
@@ -637,6 +704,15 @@ if [ -n "$spotify" ]; then
 		fi
 	fi
 fi
+
+# The charts and logs (ADR 0183, ADR 0187): on, unless turned off now or before.
+if [ -z "$no_monitoring" ] && { [ -n "$monitoring" ] || [ "$(setting MOTIF_MONITORING)" != off ]; }; then
+	monitoring=1
+	monitoring_images=$(sed -n 's/^ *image: *\([^$ ]*@sha256:[^ ]*\) *$/\1/p' "$server_dir/deploy/compose/compose.monitoring.yaml" | tr '\n' ' ')
+else
+	monitoring_images=
+fi
+old_monitoring_images=$(released monitoring_images)
 
 containers=
 db_volume=
@@ -796,6 +872,24 @@ if [ -n "$lan" ] && is_ipv4 "$address" && [ "$address" != "$lan" ] &&
 	problem "This machine does not have the address $address ($address_from); its address is $lan. Run: $(this_command --address "$lan")"
 fi
 origin=https://${address:-$lan}
+[ -z "$public_host" ] || [ "$public_host" != "$address" ] ||
+	problem "$address cannot be both the address in the home and the public name. Run: $(this_command --address "${lan:-motif.local}")"
+
+# The token of DuckDNS. It is asked for below, so that a run that stops here
+# asks nothing.
+is_token() { printf '%s\n' "$1" | grep -Eqx '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'; }
+token=
+ask_token=
+if [ -n "$token_file" ]; then
+	token=$(tr -d '[:space:]' <"$token_file" 2>/dev/null) || token=
+	is_token "$token" || problem "$token_file does not hold a DuckDNS token. It looks like 01234567-89ab-cdef-0123-456789abcdef and stands at the top of duckdns.org after signing in."
+elif [ -n "$duckdns_given" ] || { [ -n "$duckdns" ] && [ ! -s "$secrets/duckdns-token" ]; }; then
+	if [ -t 0 ]; then
+		ask_token=1
+	elif [ ! -s "$secrets/duckdns-token" ]; then
+		problem "The token of DuckDNS is missing, and there is no terminal to ask on. Add --duckdns-token-file with a file that holds it."
+	fi
+fi
 
 # The music folder. On the root file system it is mounted itself. On another
 # disk or share the parent of the mount point is mounted instead: Docker does
@@ -927,8 +1021,40 @@ say "motif installer: role server$([ -n "$role" ] || printf ' (the default; a sp
 say "  Version:  $(version_of "$commit")$([ "$dirty" = no ] || printf ' with local changes that are not committed')"
 say "  Address:  $origin"
 say "  Music:    ${music:-no folder (--music adds one)}"
+if [ -n "$public_host" ]; then
+	say "  Name:     https://$public_host"
+fi
 [ -z "$spotify" ] || say "  Spotify:  on (an experiment; --no-spotify removes it)"
+[ -n "$monitoring" ] || say "  Charts and logs: off (--monitoring turns them on)"
 [ -z "$test_version" ] || say "  Test:     $test_version, which is not a release"
+if [ -n "$duckdns_given$own_domain_given" ]; then
+	say ""
+	say "The certificate for $public_host comes from Let's Encrypt. Going on accepts its terms:"
+	say "  https://letsencrypt.org/repository/"
+	say "Everybody can see that this name has a certificate and that it leads to $lan, an address"
+	say "that works only in your home. Nothing of motif opens to the internet."
+fi
+if [ -n "$ask_token" ]; then
+	trap 'stty echo; exit 1' HUP INT TERM
+	while :; do
+		say ""
+		if [ -s "$secrets/duckdns-token" ]; then
+			printf 'Token of your DuckDNS account (Enter keeps the present one; it is not shown): '
+		else
+			printf 'Token of your DuckDNS account, from the top of duckdns.org (it is not shown): '
+		fi
+		stty -echo
+		read -r token || token=stop
+		stty echo
+		say ""
+		token=$(printf '%s' "$token" | tr -d '[:space:]')
+		if [ -z "$token" ] && [ -s "$secrets/duckdns-token" ]; then break; fi
+		if is_token "$token"; then break; fi
+		[ "$token" != stop ] || exit 2
+		say "That is no DuckDNS token. It looks like 01234567-89ab-cdef-0123-456789abcdef."
+	done
+	trap 'exit 1' HUP INT TERM
+fi
 
 # An update that failed on the way is one still: it asks again.
 #
@@ -992,6 +1118,11 @@ fi
 if [ -z "$(image_id "$postgres_image")" ]; then
 	docker pull "$postgres_image" </dev/null || die "downloading PostgreSQL failed. The installation was not changed."
 fi
+for name in $monitoring_images; do
+	[ -n "$(image_id "$name")" ] || docker pull "$name" </dev/null ||
+		die "downloading $name failed. The installation was not changed.
+Run this script again, or add --no-monitoring to install without the charts and logs."
+done
 
 # --- keys: made in a folder of their own, which takes its place in one step ------
 
@@ -1188,9 +1319,20 @@ if [ ! -d "$STATE/compose" ]; then
 	mkdir "$STATE/compose"
 	chmod 0755 "$STATE/compose"
 fi
-for f in compose/compose.yaml compose/compose.install.yaml install/compose.music.yaml install/db-owner.sql; do
+for f in compose/compose.yaml compose/compose.install.yaml install/compose.music.yaml install/compose.duckdns.yaml install/db-owner.sql; do
 	put 0644 "$STATE/compose/${f#*/}" <"$server_dir/deploy/$f"
 done
+rm -f "$STATE/compose/compose.monitoring.yaml" "$STATE/compose/scrape.yml" "$STATE/compose/vector.yaml"
+monitoring_env="
+MOTIF_MONITORING='off'"
+if [ -n "$monitoring" ]; then
+	for f in compose/compose.monitoring.yaml monitoring/scrape.yml monitoring/vector.yaml; do
+		put 0644 "$STATE/compose/${f#*/}" <"$server_dir/deploy/$f"
+	done
+	monitoring_env="
+MOTIF_MONITORING_DIR='$STATE/compose'
+MOTIF_MONITORING_SUM='$(cat "$STATE/compose/scrape.yml" "$STATE/compose/vector.yaml" | sha256sum | cut -d ' ' -f 1)'"
+fi
 rm -f "$STATE/compose/compose.spotify.yaml"
 spotify_env=
 if [ -n "$spotify" ]; then
@@ -1198,6 +1340,15 @@ if [ -n "$spotify" ]; then
 	spotify_env="
 MOTIF_SPOTIFY_IMAGE='$spotify_image'"
 fi
+
+if [ -n "$token" ]; then
+	printf '%s\n' "$token" | put 0400 "$secrets/duckdns-token"
+	chown "$SERVICE_UID:$SERVICE_UID" "$secrets/duckdns-token"
+elif [ -n "$no_duckdns" ]; then
+	rm -f "$secrets/duckdns-token"
+fi
+token_sum=
+[ -z "$duckdns" ] || token_sum=$(sum_of "$secrets/duckdns-token")
 
 certificate_sum=$(sum_of "$secrets/browser.crt")
 # What browsers have met so far: after an update that was cut off, env may name
@@ -1221,8 +1372,11 @@ MOTIF_MUSIC_DIR='$music'
 MOTIF_MUSIC_BIND='$music_bind'
 MOTIF_CERTIFICATE_SUM='$certificate_sum'
 MOTIF_STREAM_BUFFER_MS='${stream_buffer:-1000}'
+MOTIF_DUCKDNS_NAME='$duckdns'
+MOTIF_OWN_DOMAIN='$own_domain'
+MOTIF_DUCKDNS_TOKEN_SUM='$token_sum'
 MOTIF_DATABASE_READY='$database_ready'
-MOTIF_DATABASE_MAJOR='$database_major'$spotify_env
+MOTIF_DATABASE_MAJOR='$database_major'$spotify_env$monitoring_env
 ENV
 	sync
 }
@@ -1237,7 +1391,9 @@ rm -rf "$STATE/.secrets.old" # from here on the backup is the way back
 
 compose() {
 	if [ -n "$music" ]; then set -- -f "$STATE/compose/compose.music.yaml" "$@"; fi
+	if [ -n "$duckdns" ]; then set -- -f "$STATE/compose/compose.duckdns.yaml" "$@"; fi
 	if [ -n "$spotify" ]; then set -- -f "$STATE/compose/compose.spotify.yaml" "$@"; fi
+	if [ -n "$monitoring" ]; then set -- -f "$STATE/compose/compose.monitoring.yaml" "$@"; fi
 	docker compose --project-name "$PROJECT" --env-file "$STATE/env" \
 		-f "$STATE/compose/compose.yaml" -f "$STATE/compose/compose.install.yaml" "$@" </dev/null
 }
@@ -1309,6 +1465,8 @@ compose up --detach --remove-orphans --wait --wait-timeout "$START_TIMEOUT_SECON
 more=
 [ -z "$spotify" ] || more="
 spotify_image=$(image_id "$spotify_image")"
+[ -z "$monitoring" ] || more="$more
+monitoring_images=$monitoring_images"
 [ -z "$test_version" ] || more="$more
 test_version=$test_version"
 put 0644 "$STATE/release" <<RELEASE
@@ -1346,19 +1504,58 @@ if [ -n "$old_postgres" ] && [ "$old_postgres" != "$postgres_image" ]; then
 	id=$(image_id "$old_postgres")
 	[ -z "$id" ] || docker image rm "$id" >/dev/null 2>&1 || true # another program may use it
 fi
+if [ ! -d "$before_test" ]; then # the version before a test needs its own
+	for name in $old_monitoring_images; do
+		case " $monitoring_images" in *" $name "*) continue ;; esac
+		docker image rm "$name" >/dev/null 2>&1 || true # another program may use it
+	done
+fi
 administrator=$(compose exec -T db psql --username=motif --dbname=motif --no-align --tuples-only \
 	--command='SELECT EXISTS (SELECT 1 FROM users WHERE is_admin)' 2>/dev/null) || administrator=
 
+# The certificate of the public name: the first one takes a minute or two.
+public_state=
+public_ready=
+if [ -n "$public_host" ]; then
+	say "Waiting for the certificate of $public_host."
+	if public_state=$(compose exec -T server /motif-server public-certificate --wait 6m); then public_ready=1; fi
+elif [ -n "$no_duckdns" ]; then
+	docker volume rm "${PROJECT}_public-certificate" >/dev/null 2>&1 || true
+fi
+
 remove_old_images
 [ -z "$no_spotify" ] || forget_spotify
+[ -n "$monitoring" ] || forget_monitoring
 
 # --- hand-off ----------------------------------------------------------------
 
 say ""
 say "The motif server is running."
 say ""
+if [ -n "$public_host" ]; then
+	say "Web address:   https://$public_host"
+	if [ -n "$public_ready" ]; then
+		say "No device needs a setup there. The server renews the certificate by itself."
+	else
+		say "Its certificate is not in order yet:"
+		say "$public_state" | sed 's/^/  /'
+		say "The server tries again by itself. This command shows the state:"
+		say "  sudo docker compose -p $PROJECT exec server /motif-server public-certificate"
+	fi
+	if ! getent ahostsv4 "$public_host" 2>/dev/null | grep -q "^$lan "; then
+		say "This machine does not find $public_host at $lan. Many routers hide names that lead into"
+		say "the home (DNS rebind protection): enter $public_host there as an exception. In a FRITZ!Box:"
+		say "Home Network, Network, Network Settings, DNS Rebind Protection."
+		[ -z "$own_domain" ] || say "Your domain also needs an A record from $own_domain to $lan."
+	fi
+	say ""
+	say "Without internet that name may not open. This address always does:"
+	say ""
+fi
 say "Web address:   $origin"
-if [ "$address" = motif.local ]; then
+if [ -n "$public_host" ]; then
+	say "Each of the two has its own sign-in."
+elif [ "$address" = motif.local ]; then
 	say "Signing in works only at this address."
 else
 	say "Signing in works only at this address. https://motif.local may open too, but signing in"
@@ -1366,7 +1563,12 @@ else
 fi
 host=${origin#https://}
 say ""
-if [ -n "$authority" ] && in_home "$host" && [ -n "$update" ] && [ "$administrator" = t ] &&
+if [ -n "$authority" ] && [ -n "$public_host" ] && in_home "$host"; then
+	say "A device warns there about motif's own certificate until it is set up: http://$host/trust"
+	say "The device shows the fingerprint (SHA-256) of the certificate that it installs. Go on only"
+	say "if it is exactly this one:"
+	say "  $authority"
+elif [ -n "$authority" ] && in_home "$host" && [ -n "$update" ] && [ "$administrator" = t ] &&
 	[ -z "$new_certificate" ] && [ "$old_origin" = "$origin" ]; then
 	say "Your phones and computers stay set up. A new one is set up at: http://$host/trust"
 	say "The command that prints the certificate's fingerprint for it:"

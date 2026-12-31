@@ -41,6 +41,23 @@ SONGS = [
     {"itemId": f"c29uZ{i}", "name": f"0{i} Song.flac", "title": f"Song {i}"}
     for i in range(1, 5)
 ]
+# An ID that has to survive a media content ID and an address.
+GENRE = "R&B / Soul 100%"
+MUSIC_ALBUM = "a1b2"
+ARTIST = "c3d4"
+PLAYLIST = make_id("playlist")
+_COVERS = [{"libraryId": LIBRARY, "itemId": "Y292ZXI"}]
+# What a token could not read before App API 2.9.0.
+_NEWER = {
+    "getRoomPlan",
+    "listFloors",
+    "listMusicAlbums",
+    "listMusicArtists",
+    "listMusicGenres",
+    "listMusicSongs",
+    "listPlaylists",
+    "searchMusic",
+}
 
 
 class Refusal(Exception):
@@ -101,6 +118,14 @@ class FakeMotif:
         self.edits = 0
         # Whether the server is older than device tokens.
         self.outdated = False
+        # Whether it is older than App API 2.9.0 (ADR 0194).
+        self.closed_reads = False
+        self.floors: list[dict[str, Any]] = []
+        self.plans: dict[str, tuple[int, int]] = {}
+        self.many_albums = 0
+        # Whether the last song has no album.
+        self.has_single = False
+        self.slow_plan = 0.0
         self.sign_ins = 0
         self.passwords_seen: list[str] = []
         self.requests: list[str] = []
@@ -270,6 +295,37 @@ class FakeMotif:
         self.changed(session)
         return session
 
+    def play_spotify(self, room: str) -> dict[str, Any]:
+        """Let a Spotify app play in a room."""
+        session = self._new_session(self.rooms[make_id(room)], "spotify")
+        session["spotifyTrack"] = {
+            "title": "Spotify song",
+            "artist": "Spotify artist",
+            "album": "Spotify album",
+            "url": "https://open.spotify.com/track/0123456789abcdefghijAB",
+            "coverId": "Y292ZXI",
+        }
+        self.changed(session)
+        return session
+
+    def arrange(
+        self,
+        room: str,
+        floor: str | None,
+        place: tuple[int, int] | None = None,
+        size: tuple[int, int] | None = None,
+    ) -> None:
+        """Put a room on a floor, in centimetres as an administrator does."""
+        found = self.rooms[make_id(room)]
+        found["floorId"] = make_id(floor) if floor else None
+        found["place"] = {"x": place[0], "z": place[1]} if place else None
+        found["hasPlan"] = size is not None
+        if size:
+            self.plans[found["id"]] = size
+        if floor and make_id(floor) not in [f["id"] for f in self.floors]:
+            self.floors.append({"id": make_id(floor), "name": floor})
+        self.publish("room", found["id"])
+
     # ---- HTTP -----------------------------------------------------------------------
 
     async def _answer(self, request: web.Request) -> web.StreamResponse:
@@ -318,6 +374,8 @@ class FakeMotif:
             return
         if not _CONTRACT.accepts_token(request.method, template):
             self.violations.append(f"{operation} is closed to device tokens")
+        if self.closed_reads and operation in _NEWER:
+            raise Refusal(401, "unauthenticated")
         self.tokens_seen.add(_token(request))
         if _token(request) not in self.tokens:
             raise Refusal(401, "unauthenticated")
@@ -421,7 +479,13 @@ class FakeMotif:
 
     async def _startPlayback(self, request: web.Request, body: Any) -> Any:
         source = body["source"]
-        items = _files(source.get("itemId"))
+        if source["kind"] == "music":
+            items = _selected(source["selection"])
+            if start := source.get("startAt"):
+                first = [song["itemId"] for song in items].index(start["itemId"])
+                items = items[first:]
+        else:
+            items = _files(source.get("itemId"))
         if source.get("continueFolder") and len(items) == 1:
             items = SONGS[SONGS.index(items[0]) :]
         session = self._new_session(self.rooms[body["target"]["id"]], "file")
@@ -497,6 +561,15 @@ class FakeMotif:
         self.changed(session)
         return session
 
+    async def _setSleepTimer(self, request: web.Request, body: Any, sid: str) -> Any:
+        session = self._session(sid)
+        session.pop("sleepAt", None)
+        if body["minutes"] is not None:
+            ends_at = datetime.now(UTC) + timedelta(minutes=body["minutes"])
+            session["sleepAt"] = ends_at.isoformat().replace("+00:00", "Z")
+        self.publish("playbackSession", sid)
+        return session
+
     async def _editQueue(self, request: web.Request, body: Any, sid: str) -> Any:
         self.edits += 1
         if self.before_edit and self.before_edit[0] == self.edits:
@@ -508,6 +581,11 @@ class FakeMotif:
         if edit["op"] == "append":
             files = _files(edit["itemId"])
             queue += [dict(item) for item in files]
+            added = {"added": len(files), "skipped": 0}
+        elif edit["op"] == "add":
+            files = [dict(item) for item in _selected(edit["selection"])]
+            at = pending if edit.get("next") else len(queue)
+            queue[at:at] = files
             added = {"added": len(files), "skipped": 0}
         elif edit["op"] == "move":
             assert min(edit["fromPosition"], edit["toPosition"]) >= pending
@@ -672,6 +750,53 @@ class FakeMotif:
     ) -> Any:
         return web.Response(body=COVER, content_type="image/png")
 
+    # ---- Floors and music ------------------------------------------------------------
+
+    async def _listFloors(self, request: web.Request, body: Any) -> Any:
+        return {"items": self.floors}
+
+    async def _getRoomPlan(self, request: web.Request, body: Any, rid: str) -> Any:
+        if rid not in self.plans:
+            raise Refusal(404, "not_found")
+        width, height = self.plans[rid]
+        await asyncio.sleep(self.slow_plan)
+        return {"roomId": rid, "width": width, "height": height, "positions": []}
+
+    async def _listPlaylists(self, request: web.Request, body: Any) -> Any:
+        return {"items": [_playlist()]}
+
+    async def _listMusicArtists(self, request: web.Request, body: Any) -> Any:
+        return _page(request, [_artist()])
+
+    async def _listMusicGenres(self, request: web.Request, body: Any) -> Any:
+        genre = {"name": GENRE, "songs": 4, "albums": 1, "covers": _COVERS}
+        return {"genres": [genre], "decades": []}
+
+    async def _listMusicAlbums(self, request: web.Request, body: Any) -> Any:
+        assert request.query.get("genre", GENRE) == GENRE
+        assert request.query.get("artist", ARTIST) == ARTIST
+        more = [{**_album(), "id": f"more{i}"} for i in range(self.many_albums)]
+        return _page(request, [_album(), *more])
+
+    async def _listMusicSongs(self, request: web.Request, body: Any) -> Any:
+        songs = [_song(song) for song in _selected(request.query)]
+        if self.has_single:
+            songs[-1].update(album="", albumId="")
+        return {**_page(request, songs), "durationMs": 0}
+
+    async def _searchMusic(self, request: web.Request, body: Any) -> Any:
+        words = request.query["q"].casefold()
+
+        def named(items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+            return [item for item in items if words in item[key].casefold()]
+
+        return {
+            "songs": named([_song(song) for song in SONGS], "title"),
+            "albums": named([_album()], "title"),
+            "artists": named([_artist()], "name"),
+            "playlists": named([_playlist()], "name"),
+        }
+
     async def _getSessionCover(
         self, request: web.Request, body: Any, sid: str, cover: str
     ) -> Any:
@@ -699,6 +824,76 @@ def _files(item_id: str | None) -> list[dict[str, Any]]:
     if item_id in (None, ALBUM):
         return SONGS
     return [song for song in SONGS if song["itemId"] == item_id]
+
+
+def _selected(selection: Any) -> list[dict[str, Any]]:
+    """Return the songs of a MusicSelection; the playlist has them backwards."""
+    match selection["view"]:
+        case "songs":
+            wanted = [song["itemId"] for song in selection["songs"]]
+            return [song for song in SONGS if song["itemId"] in wanted]
+        case "playlist":
+            assert selection["key"] == PLAYLIST
+            return SONGS[::-1]
+        case "favourites":
+            return SONGS[1:3]
+        case "album":
+            assert selection["key"] == MUSIC_ALBUM
+        case "artist":
+            assert selection["key"] == ARTIST
+        case "genre":
+            assert selection["key"] == GENRE
+    return SONGS
+
+
+def _page(request: web.Request, items: list[dict[str, Any]]) -> dict[str, Any]:
+    first, limit = int(request.query["offset"]), int(request.query["limit"])
+    assert limit <= 500
+    return {"items": items[first : first + limit], "total": len(items)}
+
+
+def _playlist() -> dict[str, Any]:
+    return {
+        "id": PLAYLIST,
+        "name": "Sunday",
+        "own": True,
+        "shared": False,
+        "songs": 4,
+        "durationMs": 720_000,
+        "covers": _COVERS,
+    }
+
+
+def _artist() -> dict[str, Any]:
+    return {"id": ARTIST, "name": "Artist", "albums": 1, "songs": 4, "covers": _COVERS}
+
+
+def _album() -> dict[str, Any]:
+    return {
+        "id": MUSIC_ALBUM,
+        "libraryId": LIBRARY,
+        "title": "Album songs",
+        "artist": "Artist",
+        "artistId": ARTIST,
+        "songs": 4,
+        "durationMs": 720_000,
+        "coverItemId": "Y292ZXI",
+    }
+
+
+def _song(song: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "libraryId": LIBRARY,
+        "itemId": song["itemId"],
+        "title": song["title"],
+        "artist": "Artist",
+        "artistId": ARTIST,
+        "album": "Album songs",
+        "albumId": MUSIC_ALBUM,
+        "favourite": False,
+        "plays": 0,
+        "addedAt": "2026-12-25T20:00:00Z",
+    }
 
 
 def _values(template: str, path: str) -> list[str]:

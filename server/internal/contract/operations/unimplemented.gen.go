@@ -24,6 +24,11 @@ func (UnimplementedApp) AddPlaybackTarget(context.Context, appapi.AddPlaybackTar
 	return nil, ErrNotImplemented
 }
 
+// AddPlaylistSongs answers ErrNotImplemented (POST /music/playlists/{playlistId}/songs).
+func (UnimplementedApp) AddPlaylistSongs(context.Context, appapi.AddPlaylistSongsRequestObject) (appapi.AddPlaylistSongsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // AdoptSpeaker answers ErrNotImplemented (POST /pending-speakers/{speakerId}/adopt).
 func (UnimplementedApp) AdoptSpeaker(context.Context, appapi.AdoptSpeakerRequestObject) (appapi.AdoptSpeakerResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -59,6 +64,11 @@ func (UnimplementedApp) CreateDeviceToken(context.Context, appapi.CreateDeviceTo
 	return nil, ErrNotImplemented
 }
 
+// CreateFloor answers ErrNotImplemented (POST /floors).
+func (UnimplementedApp) CreateFloor(context.Context, appapi.CreateFloorRequestObject) (appapi.CreateFloorResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // CreateInvitation answers ErrNotImplemented (POST /invitations).
 func (UnimplementedApp) CreateInvitation(context.Context, appapi.CreateInvitationRequestObject) (appapi.CreateInvitationResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -71,6 +81,11 @@ func (UnimplementedApp) CreateLibrary(context.Context, appapi.CreateLibraryReque
 
 // CreateLibraryFolder answers ErrNotImplemented (POST /libraries/{libraryId}/folders).
 func (UnimplementedApp) CreateLibraryFolder(context.Context, appapi.CreateLibraryFolderRequestObject) (appapi.CreateLibraryFolderResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// CreatePlaylist answers ErrNotImplemented (POST /music/playlists).
+func (UnimplementedApp) CreatePlaylist(context.Context, appapi.CreatePlaylistRequestObject) (appapi.CreatePlaylistResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -89,6 +104,11 @@ func (UnimplementedApp) CreateUserGroup(context.Context, appapi.CreateUserGroupR
 	return nil, ErrNotImplemented
 }
 
+// DeleteFloor answers ErrNotImplemented (DELETE /floors/{floorId}).
+func (UnimplementedApp) DeleteFloor(context.Context, appapi.DeleteFloorRequestObject) (appapi.DeleteFloorResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // DeleteLibrary answers ErrNotImplemented (DELETE /libraries/{libraryId}).
 func (UnimplementedApp) DeleteLibrary(context.Context, appapi.DeleteLibraryRequestObject) (appapi.DeleteLibraryResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -101,6 +121,11 @@ func (UnimplementedApp) DeleteLibraryItem(context.Context, appapi.DeleteLibraryI
 
 // DeleteMyAccount answers ErrNotImplemented (POST /me/delete).
 func (UnimplementedApp) DeleteMyAccount(context.Context, appapi.DeleteMyAccountRequestObject) (appapi.DeleteMyAccountResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// DeletePlaylist answers ErrNotImplemented (DELETE /music/playlists/{playlistId}).
+func (UnimplementedApp) DeletePlaylist(context.Context, appapi.DeletePlaylistRequestObject) (appapi.DeletePlaylistResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -154,6 +179,16 @@ func (UnimplementedApp) EndUserSessions(context.Context, appapi.EndUserSessionsR
 	return nil, ErrNotImplemented
 }
 
+// ExportPlaylist answers ErrNotImplemented (GET /music/playlists/{playlistId}/file).
+func (UnimplementedApp) ExportPlaylist(context.Context, appapi.ExportPlaylistRequestObject) (appapi.ExportPlaylistResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ForgetMissingMusic answers ErrNotImplemented (DELETE /music/missing).
+func (UnimplementedApp) ForgetMissingMusic(context.Context, appapi.ForgetMissingMusicRequestObject) (appapi.ForgetMissingMusicResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ForgetMyBluetoothPhone answers ErrNotImplemented (DELETE /me/bluetooth-phones/{phoneId}).
 func (UnimplementedApp) ForgetMyBluetoothPhone(context.Context, appapi.ForgetMyBluetoothPhoneRequestObject) (appapi.ForgetMyBluetoothPhoneResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -164,8 +199,58 @@ func (UnimplementedApp) GetLibraryCover(context.Context, appapi.GetLibraryCoverR
 	return nil, ErrNotImplemented
 }
 
+// GetLogCounts answers ErrNotImplemented (GET /admin/logs/counts).
+func (UnimplementedApp) GetLogCounts(context.Context, appapi.GetLogCountsRequestObject) (appapi.GetLogCountsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetLogs answers ErrNotImplemented (GET /admin/logs).
+func (UnimplementedApp) GetLogs(context.Context, appapi.GetLogsRequestObject) (appapi.GetLogsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // GetMe answers ErrNotImplemented (GET /me).
 func (UnimplementedApp) GetMe(context.Context, appapi.GetMeRequestObject) (appapi.GetMeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMonitoring answers ErrNotImplemented (GET /admin/monitoring).
+func (UnimplementedApp) GetMonitoring(context.Context, appapi.GetMonitoringRequestObject) (appapi.GetMonitoringResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicLetters answers ErrNotImplemented (GET /music/letters).
+func (UnimplementedApp) GetMusicLetters(context.Context, appapi.GetMusicLettersRequestObject) (appapi.GetMusicLettersResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicListening answers ErrNotImplemented (GET /music/listening).
+func (UnimplementedApp) GetMusicListening(context.Context, appapi.GetMusicListeningRequestObject) (appapi.GetMusicListeningResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicLyrics answers ErrNotImplemented (GET /music/lyrics).
+func (UnimplementedApp) GetMusicLyrics(context.Context, appapi.GetMusicLyricsRequestObject) (appapi.GetMusicLyricsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicOverview answers ErrNotImplemented (GET /music).
+func (UnimplementedApp) GetMusicOverview(context.Context, appapi.GetMusicOverviewRequestObject) (appapi.GetMusicOverviewResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicSettings answers ErrNotImplemented (GET /music/settings).
+func (UnimplementedApp) GetMusicSettings(context.Context, appapi.GetMusicSettingsRequestObject) (appapi.GetMusicSettingsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicSong answers ErrNotImplemented (GET /music/song).
+func (UnimplementedApp) GetMusicSong(context.Context, appapi.GetMusicSongRequestObject) (appapi.GetMusicSongResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetMusicTidy answers ErrNotImplemented (GET /music/tidy).
+func (UnimplementedApp) GetMusicTidy(context.Context, appapi.GetMusicTidyRequestObject) (appapi.GetMusicTidyResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -234,6 +319,16 @@ func (UnimplementedApp) GetUserRights(context.Context, appapi.GetUserRightsReque
 	return nil, ErrNotImplemented
 }
 
+// HideMusicCopies answers ErrNotImplemented (PUT /music/copies).
+func (UnimplementedApp) HideMusicCopies(context.Context, appapi.HideMusicCopiesRequestObject) (appapi.HideMusicCopiesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ImportPlaylist answers ErrNotImplemented (POST /music/playlists/file).
+func (UnimplementedApp) ImportPlaylist(context.Context, appapi.ImportPlaylistRequestObject) (appapi.ImportPlaylistResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // IssueRecoveryLink answers ErrNotImplemented (POST /users/{userId}/recovery-links).
 func (UnimplementedApp) IssueRecoveryLink(context.Context, appapi.IssueRecoveryLinkRequestObject) (appapi.IssueRecoveryLinkResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -244,6 +339,11 @@ func (UnimplementedApp) ListAvatars(context.Context, appapi.ListAvatarsRequestOb
 	return nil, ErrNotImplemented
 }
 
+// ListFloors answers ErrNotImplemented (GET /floors).
+func (UnimplementedApp) ListFloors(context.Context, appapi.ListFloorsRequestObject) (appapi.ListFloorsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ListInvitations answers ErrNotImplemented (GET /invitations).
 func (UnimplementedApp) ListInvitations(context.Context, appapi.ListInvitationsRequestObject) (appapi.ListInvitationsResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -251,6 +351,26 @@ func (UnimplementedApp) ListInvitations(context.Context, appapi.ListInvitationsR
 
 // ListLibraries answers ErrNotImplemented (GET /libraries).
 func (UnimplementedApp) ListLibraries(context.Context, appapi.ListLibrariesRequestObject) (appapi.ListLibrariesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListMusicAlbums answers ErrNotImplemented (GET /music/albums).
+func (UnimplementedApp) ListMusicAlbums(context.Context, appapi.ListMusicAlbumsRequestObject) (appapi.ListMusicAlbumsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListMusicArtists answers ErrNotImplemented (GET /music/artists).
+func (UnimplementedApp) ListMusicArtists(context.Context, appapi.ListMusicArtistsRequestObject) (appapi.ListMusicArtistsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListMusicGenres answers ErrNotImplemented (GET /music/genres).
+func (UnimplementedApp) ListMusicGenres(context.Context, appapi.ListMusicGenresRequestObject) (appapi.ListMusicGenresResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListMusicSongs answers ErrNotImplemented (GET /music/songs).
+func (UnimplementedApp) ListMusicSongs(context.Context, appapi.ListMusicSongsRequestObject) (appapi.ListMusicSongsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -276,6 +396,11 @@ func (UnimplementedApp) ListPendingSpeakers(context.Context, appapi.ListPendingS
 
 // ListPlaybackSessions answers ErrNotImplemented (GET /playback/sessions).
 func (UnimplementedApp) ListPlaybackSessions(context.Context, appapi.ListPlaybackSessionsRequestObject) (appapi.ListPlaybackSessionsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListPlaylists answers ErrNotImplemented (GET /music/playlists).
+func (UnimplementedApp) ListPlaylists(context.Context, appapi.ListPlaylistsRequestObject) (appapi.ListPlaylistsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -334,6 +459,11 @@ func (UnimplementedApp) PlayQueueItem(context.Context, appapi.PlayQueueItemReque
 	return nil, ErrNotImplemented
 }
 
+// PreviewPlaylistRules answers ErrNotImplemented (POST /music/playlists/preview).
+func (UnimplementedApp) PreviewPlaylistRules(context.Context, appapi.PreviewPlaylistRulesRequestObject) (appapi.PreviewPlaylistRulesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // PreviousQueueItem answers ErrNotImplemented (POST /playback/sessions/{sessionId}/previous).
 func (UnimplementedApp) PreviousQueueItem(context.Context, appapi.PreviousQueueItemRequestObject) (appapi.PreviousQueueItemResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -379,6 +509,11 @@ func (UnimplementedApp) RemoveSpeaker(context.Context, appapi.RemoveSpeakerReque
 	return nil, ErrNotImplemented
 }
 
+// RenameMusic answers ErrNotImplemented (PUT /music/names).
+func (UnimplementedApp) RenameMusic(context.Context, appapi.RenameMusicRequestObject) (appapi.RenameMusicResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // RenameUserGroup answers ErrNotImplemented (PATCH /user-groups/{userGroupId}).
 func (UnimplementedApp) RenameUserGroup(context.Context, appapi.RenameUserGroupRequestObject) (appapi.RenameUserGroupResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -396,6 +531,11 @@ func (UnimplementedApp) ReplaceUserGroupGrants(context.Context, appapi.ReplaceUs
 
 // ReplaceUserGroupMembers answers ErrNotImplemented (PUT /user-groups/{userGroupId}/members).
 func (UnimplementedApp) ReplaceUserGroupMembers(context.Context, appapi.ReplaceUserGroupMembersRequestObject) (appapi.ReplaceUserGroupMembersResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// RescanMusic answers ErrNotImplemented (POST /music/rescan).
+func (UnimplementedApp) RescanMusic(context.Context, appapi.RescanMusicRequestObject) (appapi.RescanMusicResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -419,6 +559,11 @@ func (UnimplementedApp) RevokeMyDeviceToken(context.Context, appapi.RevokeMyDevi
 	return nil, ErrNotImplemented
 }
 
+// SearchMusic answers ErrNotImplemented (GET /music/search).
+func (UnimplementedApp) SearchMusic(context.Context, appapi.SearchMusicRequestObject) (appapi.SearchMusicResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // SeekPlayback answers ErrNotImplemented (POST /playback/sessions/{sessionId}/seek).
 func (UnimplementedApp) SeekPlayback(context.Context, appapi.SeekPlaybackRequestObject) (appapi.SeekPlaybackResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -434,6 +579,11 @@ func (UnimplementedApp) SetAdministratorStatus(context.Context, appapi.SetAdmini
 	return nil, ErrNotImplemented
 }
 
+// SetFloorOrder answers ErrNotImplemented (PUT /floors).
+func (UnimplementedApp) SetFloorOrder(context.Context, appapi.SetFloorOrderRequestObject) (appapi.SetFloorOrderResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // SetLibraryFolderOrder answers ErrNotImplemented (PUT /libraries/{libraryId}/order).
 func (UnimplementedApp) SetLibraryFolderOrder(context.Context, appapi.SetLibraryFolderOrderRequestObject) (appapi.SetLibraryFolderOrderResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -444,8 +594,38 @@ func (UnimplementedApp) SetMasterVolume(context.Context, appapi.SetMasterVolumeR
 	return nil, ErrNotImplemented
 }
 
+// SetMusicFavourites answers ErrNotImplemented (PUT /music/favourites).
+func (UnimplementedApp) SetMusicFavourites(context.Context, appapi.SetMusicFavouritesRequestObject) (appapi.SetMusicFavouritesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetMusicSettings answers ErrNotImplemented (PUT /music/settings).
+func (UnimplementedApp) SetMusicSettings(context.Context, appapi.SetMusicSettingsRequestObject) (appapi.SetMusicSettingsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetMusicTags answers ErrNotImplemented (PUT /music/tags).
+func (UnimplementedApp) SetMusicTags(context.Context, appapi.SetMusicTagsRequestObject) (appapi.SetMusicTagsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetMusicTagsEach answers ErrNotImplemented (PUT /music/tags/each).
+func (UnimplementedApp) SetMusicTagsEach(context.Context, appapi.SetMusicTagsEachRequestObject) (appapi.SetMusicTagsEachResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetPlaylistOrder answers ErrNotImplemented (PUT /music/playlists/{playlistId}/songs).
+func (UnimplementedApp) SetPlaylistOrder(context.Context, appapi.SetPlaylistOrderRequestObject) (appapi.SetPlaylistOrderResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // SetRepeatMode answers ErrNotImplemented (PUT /playback/sessions/{sessionId}/repeat).
 func (UnimplementedApp) SetRepeatMode(context.Context, appapi.SetRepeatModeRequestObject) (appapi.SetRepeatModeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetRoomPlaces answers ErrNotImplemented (PATCH /house/places).
+func (UnimplementedApp) SetRoomPlaces(context.Context, appapi.SetRoomPlacesRequestObject) (appapi.SetRoomPlacesResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -456,6 +636,11 @@ func (UnimplementedApp) SetRoomSpeakerPosition(context.Context, appapi.SetRoomSp
 
 // SetRoomSpotifyVisibility answers ErrNotImplemented (PUT /rooms/{roomId}/spotify-visibility).
 func (UnimplementedApp) SetRoomSpotifyVisibility(context.Context, appapi.SetRoomSpotifyVisibilityRequestObject) (appapi.SetRoomSpotifyVisibilityResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SetSleepTimer answers ErrNotImplemented (PUT /playback/sessions/{sessionId}/sleep).
+func (UnimplementedApp) SetSleepTimer(context.Context, appapi.SetSleepTimerRequestObject) (appapi.SetSleepTimerResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -471,6 +656,11 @@ func (UnimplementedApp) SetSpeakerSpotifyVisibility(context.Context, appapi.SetS
 
 // SetSpotifyKey answers ErrNotImplemented (PUT /spotify/key).
 func (UnimplementedApp) SetSpotifyKey(context.Context, appapi.SetSpotifyKeyRequestObject) (appapi.SetSpotifyKeyResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ShowMusicCopies answers ErrNotImplemented (DELETE /music/copies).
+func (UnimplementedApp) ShowMusicCopies(context.Context, appapi.ShowMusicCopiesRequestObject) (appapi.ShowMusicCopiesResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -499,6 +689,16 @@ func (UnimplementedApp) TestSpeakerMediaPath(context.Context, appapi.TestSpeaker
 	return nil, ErrNotImplemented
 }
 
+// UndoMusicTags answers ErrNotImplemented (POST /music/tags/undo).
+func (UnimplementedApp) UndoMusicTags(context.Context, appapi.UndoMusicTagsRequestObject) (appapi.UndoMusicTagsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// UpdateFloor answers ErrNotImplemented (PATCH /floors/{floorId}).
+func (UnimplementedApp) UpdateFloor(context.Context, appapi.UpdateFloorRequestObject) (appapi.UpdateFloorResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // UpdateLibrary answers ErrNotImplemented (PATCH /libraries/{libraryId}).
 func (UnimplementedApp) UpdateLibrary(context.Context, appapi.UpdateLibraryRequestObject) (appapi.UpdateLibraryResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -506,6 +706,11 @@ func (UnimplementedApp) UpdateLibrary(context.Context, appapi.UpdateLibraryReque
 
 // UpdateMe answers ErrNotImplemented (PATCH /me).
 func (UnimplementedApp) UpdateMe(context.Context, appapi.UpdateMeRequestObject) (appapi.UpdateMeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// UpdatePlaylist answers ErrNotImplemented (PUT /music/playlists/{playlistId}).
+func (UnimplementedApp) UpdatePlaylist(context.Context, appapi.UpdatePlaylistRequestObject) (appapi.UpdatePlaylistResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

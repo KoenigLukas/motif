@@ -1,6 +1,6 @@
 /* The page for browsers that cannot show the app: plain colours only, because such a browser cannot
    compute the colours of the app's own style sheet (ADR 0139). The grays of src/styles/glass.css, by
-   hand: the page, one card and the ball, as in the Gate (src/components/Gate.module.css). */
+   hand: the page, one card and the logo, as in the Gate (src/components/Gate.module.css). */
 body {
   margin: 0;
 }
@@ -39,13 +39,11 @@ body {
   box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.28);
   text-align: center;
 }
-.motif-unsupported-orb {
+.motif-unsupported-logo {
   display: block;
   width: 84px;
   height: 84px;
   margin: 0 auto 1.25rem;
-  border-radius: 50%;
-  background-color: #2b2c2f;
 }
 .motif-unsupported-card h1 {
   margin: 0 0 1rem;
@@ -87,9 +85,6 @@ body {
     background-color: #17181a;
     color: #fafafa;
   }
-  .motif-unsupported-orb {
-    background-color: #eceef0;
-  }
   .motif-unsupported-card {
     background-color: #28292b;
     box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.5);
@@ -100,10 +95,5 @@ body {
   }
   .motif-unsupported-muted {
     color: #d6d7d9;
-  }
-}
-@media (forced-colors: active) {
-  .motif-unsupported-orb {
-    background: CanvasText;
   }
 }

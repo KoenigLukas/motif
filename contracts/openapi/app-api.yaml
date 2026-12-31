@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: motif App API
-  version: 2.4.0
+  version: 2.9.0
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -61,7 +61,14 @@ info:
     beside their base letter and numbers by their value (`LibrarySort`, ADR 0179); 2.2.0 (D-281) lets an `ItemId` have 1,280 characters and a
     `LibraryEntryName` 255, so that paths of up to 960 bytes in a library are listed and played (ADR 0180); 2.3.0 (D-282) lets a file session
     wait in `sourceStatus` `reconnect_wait` for a library that cannot be read, and refuses a control that
-    finds it so with `409 library_unavailable` (FR-AUDIO-017, ADR 0181). 2.4.0 (D-279, D-286) adds the Spotify Connect experiment:
+    finds it so with `409 library_unavailable` (FR-AUDIO-017, ADR 0181). 2.9.0 (D-294) opens the reads of the
+    music library, `listFloors` and `getRoomPlan` to device tokens (ADR 0194). 2.8.1 (D-284) lets a server with a public name
+    accept that name as a second `Origin` and use it in issued links (ADR 0191); the messages are unchanged. 2.5.0 (D-290, D-291) adds the `music` operations, the
+    `music` source and the `add` edit over an index of the songs' tags (ADR 0182), `setSleepTimer`,
+    and `getMonitoring`, `getLogs` and `getLogCounts` (ADR 0183, ADR 0187). 2.7.0 (D-287) adds `getMusicLyrics`,
+    and `getMusicSettings` and `setMusicSettings` with `onlineLyrics` (ADR 0188). 2.8.0 (D-288) adds the floors of the house: `listFloors`, `createFloor`,
+    `setFloorOrder`, `updateFloor`, `deleteFloor` and `setRoomPlaces`, `floorId` and `place` of a room, and the
+    `resourceType` `floor` (FR-ROOM-011, FR-ROOM-012, ADR 0189). 2.4.0 (D-279, D-286) adds the Spotify Connect experiment:
     `getSpotifySettings`, `setSpotifyKey`, `deleteSpotifyKey`, `setSpeakerSpotifyVisibility`,
     `setRoomSpotifyVisibility`, `PlaybackSession.spotifyTrack`, whose cover `getSessionCover` serves, the `controls`
     that Spotify takes, and `503 spotify_unavailable` (FR-AUDIO-004, ADR 0168). The review points settled before acceptance are
@@ -95,8 +102,9 @@ info:
       `Authorization: Bearer <token>`. The token is an opaque 256-bit value,
       shown only in that answer, and has no expiry.
     - It is accepted only by the operations that list the `deviceToken`
-      security scheme: rooms, playback, library reading and the event
-      stream. Every other operation ignores the header and answers
+      security scheme: rooms with their floors and plans, playback, reading
+      the libraries and the music, and the event stream. It changes only
+      playbacks (2.9.0, D-294). Every other operation ignores the header and answers
       `401 unauthenticated`. Within those operations it has the rights of
       its user, read fresh on every request.
     - A request that carries an access cookie is judged by the cookie alone.
@@ -113,7 +121,8 @@ info:
     - Every state-changing operation uses a non-GET method (IR-AUTH-001),
       requires `Content-Type: application/json` when it has a body
       (`400 invalid_content_type`) and an `Origin` header equal to the server
-      origin (`403 origin_rejected`). No CSRF token is used (ADR 0011).
+      origin or, where one is set up, to the origin of its public name
+      (ADR 0191) (`403 origin_rejected`). No CSRF token is used (ADR 0011).
     - Bodies are limited to 1 MiB by default (`413 body_too_large`). Rate
       limits: 60 requests per minute per source address on unauthenticated
       operations, 600 per minute per session on authenticated ones
@@ -211,6 +220,8 @@ servers:
     description: Same origin as the web interface.
 
 tags:
+  - name: music
+    description: The songs of the libraries by their tags, favourites and playlists (AUDIO).
   - name: auth
     description: Sign-in, sessions, signup and recovery (AUTH).
   - name: me
@@ -235,6 +246,8 @@ tags:
     description: Playback sessions, volume and file queues (PLAY, AUDIO).
   - name: spotify
     description: The optional Spotify Connect experiment (FR-AUDIO-004)
+  - name: monitoring
+    description: The state of the running system, for administrators (ADR 0183).
   - name: libraries
     description: Audio libraries, their files, order and covers (FR-AUDIO-012, FR-AUDIO-013, FR-AUDIO-018 to FR-AUDIO-021).
   - name: events
@@ -1564,6 +1577,149 @@ paths:
         '404': {$ref: './common.yaml#/components/responses/NotFound'}
 
   # ===========================================================================
+  # Floors and the arrangement of the house
+  # ===========================================================================
+  /floors:
+    get:
+      tags: [rooms]
+      operationId: listFloors
+      summary: List the floors of the house
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-ROOM-011, DR-ROOM-002]
+      responses:
+        '200':
+          description: The floors, the lowest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FloorList'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+    post:
+      tags: [rooms]
+      operationId: createFloor
+      summary: Add a floor on top of the others
+      description: Errors include `409 name_taken`.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-ROOM-011, DR-ROOM-002]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FloorName'}
+      responses:
+        '201':
+          description: Created.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Floor'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '409': {$ref: './common.yaml#/components/responses/Conflict'}
+    put:
+      tags: [rooms]
+      operationId: setFloorOrder
+      summary: Put the floors in another order
+      description: |
+        `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+        another administrator added a floor, answers `400 validation_failed` and changes nothing.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-ROOM-011, DR-ROOM-002]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FloorOrder'}
+      responses:
+        '200':
+          description: The floors in their new order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FloorList'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  /floors/{floorId}:
+    parameters:
+      - $ref: '#/components/parameters/FloorId'
+    patch:
+      tags: [rooms]
+      operationId: updateFloor
+      summary: Rename a floor
+      description: Errors include `409 name_taken`.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-ROOM-011, DR-ROOM-002]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FloorName'}
+      responses:
+        '200':
+          description: The renamed floor.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Floor'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409': {$ref: './common.yaml#/components/responses/Conflict'}
+    delete:
+      tags: [rooms]
+      operationId: deleteFloor
+      summary: Delete a floor
+      description: Its rooms stay, without a floor and without a place (FR-ROOM-011).
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-ROOM-011, DR-ROOM-002]
+      responses:
+        '204':
+          description: Deleted.
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /house/places:
+    patch:
+      tags: [rooms]
+      operationId: setRoomPlaces
+      summary: Arrange rooms on their floor and change their size
+      description: |
+        Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+        more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+        `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+
+        A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+        speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+        without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-ROOM-010, FR-ROOM-012, DR-ROOM-002]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoomPlacesChange'}
+      responses:
+        '200':
+          description: All rooms of that floor, ordered by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Room'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  # ===========================================================================
   # Rooms
   # ===========================================================================
   /rooms:
@@ -1633,8 +1789,8 @@ paths:
     patch:
       tags: [rooms]
       operationId: updateRoom
-      summary: Change a room's name, description or symbol
-      description: Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+      summary: Change a room's name, description, symbol or floor
+      description: Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
       x-motif-authorization: {kind: 'manage:room'}
       x-motif-requirements: [FR-ROOM-002, DR-ROOM-001, IR-ROOM-001, IR-ROOM-002]
       requestBody:
@@ -1720,6 +1876,7 @@ paths:
       operationId: getRoomPlan
       summary: Read the room plan with speaker positions
       description: Positions are included only for member speakers the caller can see. `404 not_found` when the room has no plan.
+      security: [{accessCookie: []}, {deviceToken: []}]
       x-motif-authorization: {kind: 'use:room'}
       x-motif-requirements: [FR-ROOM-010, FR-SPKR-009]
       responses:
@@ -2662,6 +2819,34 @@ paths:
         '502': {$ref: './common.yaml#/components/responses/BadGateway'}
         '504': {$ref: './common.yaml#/components/responses/GatewayTimeout'}
 
+  /playback/sessions/{sessionId}/sleep:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    put:
+      tags: [playback]
+      operationId: setSleepTimer
+      summary: End a playback by itself after some time
+      description: |
+        The playback of any source gets quieter in the last 20 seconds and is
+        then stopped, as `stopPlayback` does. A new time replaces the one
+        before; null takes it away. The levels shown stay, and so does the
+        incarnation. The timer is not kept over a restart of the server.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: 'use:sessionOrigin'}
+      x-motif-requirements: [FR-PLAY-002, FR-APP-016]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SleepTimer'}
+      responses:
+        '200': {$ref: '#/components/responses/SessionControlAccepted'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409': {$ref: './common.yaml#/components/responses/Conflict'}
+
   /playback/sessions/{sessionId}/queue:
     parameters:
       - $ref: '#/components/parameters/SessionId'
@@ -2826,8 +3011,851 @@ paths:
         '504': {$ref: './common.yaml#/components/responses/GatewayTimeout'}
 
   # ===========================================================================
+  # Monitoring
+  # ===========================================================================
+  /admin/monitoring:
+    get:
+      tags: [monitoring]
+      operationId: getMonitoring
+      summary: Read how the server, database, playback and speakers are doing
+      description: |
+        The current state as the server itself knows it, and the course of a few values over the chosen range (2.5.0,
+        ADR 0183). The course comes from an optional store beside the server; without one, or while it does not answer,
+        `history` is false and `series` is empty, and the current state is complete all the same. The answer names no
+        user or song, and speakers only by their ID.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-OPS-008, FR-PERM-004, NFR-OPS-001, NFR-OPS-002]
+      parameters:
+        - name: range
+          in: query
+          description: How far back `series` goes.
+          schema: {$ref: '#/components/schemas/MonitoringRange'}
+      responses:
+        '200':
+          description: The state now and the course of the range.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Monitoring'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  /admin/logs:
+    get:
+      tags: [monitoring]
+      operationId: getLogs
+      summary: Read the logs of all parts and speakers in one list
+      description: |
+        The newest lines that fit, newest first, from the optional log store beside the server (2.5.0, ADR 0187). Without
+        one, or while it does not answer, `available` is false and `items` is empty. Text is plain text to be rendered as
+        text; values shaped like a secret are replaced.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-OPS-008, FR-APP-015, FR-PERM-004, NFR-OPS-002, NFR-SEC-004]
+      parameters:
+        - {name: range, in: query, description: How far back., schema: {$ref: '#/components/schemas/MonitoringRange'}}
+        - {name: source, in: query, description: Only lines of this part., schema: {$ref: '#/components/schemas/LogSource'}}
+        - {name: speakerId, in: query, description: Only lines of this speaker., schema: {$ref: './common.yaml#/components/schemas/Id'}}
+        - {name: level, in: query, description: Lines of this level and the more serious ones., schema: {$ref: '#/components/schemas/LogLevel'}}
+        - {name: search, in: query, description: 'Words that the text, the component or the details hold, in any order and case.', schema: {type: string, maxLength: 200}}
+        - {name: before, in: query, description: 'The `cursor` of a line: only older ones.', schema: {$ref: '#/components/schemas/LogCursor'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+      responses:
+        '200':
+          description: The lines, newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LogPage'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  /admin/logs/counts:
+    get:
+      tags: [monitoring]
+      operationId: getLogCounts
+      summary: Count the warnings and errors in the logs over time
+      description: |
+        How many warnings and errors there were in each step of the range, for each part and speaker that had one (2.5.0,
+        ADR 0187). Without the log store, or while it does not answer, `available` is false and `items` is empty.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-OPS-008, FR-PERM-004]
+      parameters:
+        - {name: range, in: query, description: How far back., schema: {$ref: '#/components/schemas/MonitoringRange'}}
+      responses:
+        '200':
+          description: The counts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LogCounts'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  # ===========================================================================
   # Libraries
   # ===========================================================================
+  # ---- Music (2.5.0): the songs of the libraries by their tags -------------------
+  /music:
+    get:
+      tags: [music]
+      operationId: getMusicOverview
+      summary: Read the start page of the music
+      description: |
+        What the index of the songs holds, for the libraries the caller can play from now:
+        the counts, how far the index is, and the newest and last heard albums. The files stay the
+        truth; the index follows them in the background.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicOverview'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/albums:
+    get:
+      tags: [music]
+      operationId: listMusicAlbums
+      summary: List albums
+      description: |
+        Albums by name, one per library. `artist` is an artist ID, `genre` a name.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Only entries that hold every word, whatever the case and the accents.
+          schema: {type: string, maxLength: 100}
+        - name: artist
+          in: query
+          required: false
+          description: Only albums with a song of this artist.
+          schema: {type: string, maxLength: 64}
+        - name: genre
+          in: query
+          required: false
+          description: Only albums with a song of this genre.
+          schema: {type: string, maxLength: 200}
+        - name: sort
+          in: query
+          required: false
+          description: Default `artist`; `year` and `added` newest first.
+          schema: {type: string, enum: [title, artist, year, added]}
+        - name: limit
+          in: query
+          required: false
+          description: The most entries to answer. Default 100.
+          schema: {type: integer, minimum: 1, maximum: 500}
+        - name: offset
+          in: query
+          required: false
+          description: The entries to leave out before the first. Default 0.
+          schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: The albums.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicAlbumPage'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/artists:
+    get:
+      tags: [music]
+      operationId: listMusicArtists
+      summary: List artists
+      description: |
+        Artists by name.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Only entries that hold every word, whatever the case and the accents.
+          schema: {type: string, maxLength: 100}
+        - name: limit
+          in: query
+          required: false
+          description: The most entries to answer. Default 100.
+          schema: {type: integer, minimum: 1, maximum: 500}
+        - name: offset
+          in: query
+          required: false
+          description: The entries to leave out before the first. Default 0.
+          schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: The artists.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicArtistPage'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/genres:
+    get:
+      tags: [music]
+      operationId: listMusicGenres
+      summary: List genres and decades
+      description: |
+        Genres by the number of their songs, and the decades of the songs with a year.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '200':
+          description: The genres.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicGenres'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/listening:
+    get:
+      tags: [music]
+      operationId: getMusicListening
+      summary: Get what the caller listened to
+      description: |
+        The caller's own songs heard in a time, counted by day or month, by the hour of the day, and by song, album and
+        artist. A song counts with its whole length once it was heard, so times are close, not exact.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013]
+      parameters:
+        - name: period
+          in: query
+          required: true
+          description: The last 30 days or the last twelve months.
+          schema: {$ref: '#/components/schemas/MusicPeriod'}
+        - name: zone
+          in: query
+          required: true
+          description: The time zone of the reader, such as `Europe/Berlin`. An unknown one is read as UTC.
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: What was heard.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicListening'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/lyrics:
+    get:
+      tags: [music]
+      operationId: getMusicLyrics
+      summary: Get the words of a song
+      description: |
+        The words from the file of the same name that ends in `.lrc`, else from the tags of the song.
+        For a song without either, the server asks LRCLIB when an administrator switched that on (`onlineLyrics`, ADR 0188).
+        A song without words, or whose words could not be asked for, answers no lines.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-003, FR-APP-016]
+      parameters:
+        - name: libraryId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: itemId
+          in: query
+          required: true
+          schema: {$ref: '#/components/schemas/ItemId'}
+      responses:
+        '200':
+          description: The words.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicLyrics'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+        '409': {$ref: './common.yaml#/components/responses/Conflict'}
+  /music/song:
+    get:
+      tags: [music]
+      operationId: getMusicSong
+      summary: Get one song of the index
+      description: |
+        What the lists say about it, for a place that knows only the file, such as the playing song, and where the file is. A file that the index does
+        not have yet is not found.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-APP-016]
+      parameters:
+        - name: libraryId
+          in: query
+          required: true
+          schema: {$ref: './common.yaml#/components/schemas/Id'}
+        - name: itemId
+          in: query
+          required: true
+          schema: {$ref: '#/components/schemas/ItemId'}
+      responses:
+        '200':
+          description: The song.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicSong'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+  /music/songs:
+    get:
+      tags: [music]
+      operationId: listMusicSongs
+      summary: List the songs of a selection
+      description: |
+        The same songs in the same order that a playback of this selection plays.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      parameters:
+        - name: view
+          in: query
+          required: false
+          description: Default `allSongs`.
+          schema: {$ref: '#/components/schemas/MusicView'}
+        - name: key
+          in: query
+          required: false
+          description: What `view` needs, see `MusicSelection.key`.
+          schema: {type: string, maxLength: 200}
+        - name: search
+          in: query
+          required: false
+          description: Only entries that hold every word, whatever the case and the accents.
+          schema: {type: string, maxLength: 100}
+        - name: sort
+          in: query
+          required: false
+          description: Without it, the order of the view.
+          schema: {$ref: '#/components/schemas/MusicSort'}
+        - name: limit
+          in: query
+          required: false
+          description: The most entries to answer. Default 100.
+          schema: {type: integer, minimum: 1, maximum: 500}
+        - name: offset
+          in: query
+          required: false
+          description: The entries to leave out before the first. Default 0.
+          schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: The songs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicSongPage'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/search:
+    get:
+      tags: [music]
+      operationId: searchMusic
+      summary: Search songs, albums, artists and playlists
+      description: |
+        The best few of each kind for what was typed so far. When nothing holds the words, the closest words the music knows
+        are searched instead, and `searched` says which.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The words typed.
+          schema: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        '200':
+          description: What was found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicSearch'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/favourites:
+    put:
+      tags: [music]
+      operationId: setMusicFavourites
+      summary: Mark songs as favourites or take the mark away
+      description: |
+        Favourites belong to the caller. Songs the index does not hold are left out.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusicFavouriteChange'}
+      responses:
+        '204': {description: Stored.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/tags:
+    put:
+      tags: [music]
+      operationId: setMusicTags
+      summary: Correct what the lists show for songs
+      description: |
+        Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+        text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+        libraries the caller manages; the others are left out, and
+        404 says that none is left.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusicTagChange'}
+      responses:
+        '204': {description: Stored.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/tags/each:
+    put:
+      tags: [music]
+      operationId: setMusicTagsEach
+      summary: Correct several songs, each in its own way
+      description: |
+        Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+        It takes over what `getMusicTidy` proposes.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changes]
+              additionalProperties: false
+              properties:
+                changes: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/MusicTagChange'}}
+      responses:
+        '204': {description: Stored.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/tags/undo:
+    post:
+      tags: [music]
+      operationId: undoMusicTags
+      summary: Take the last correction back
+      description: |
+        The last `setMusicTags`, `setMusicTagsEach` or `renameMusic` of the caller within the last hour, for the libraries the caller manages.
+        The songs and automatic playlists are as before it. 404 says that there is nothing to take back.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '204': {description: Taken back.}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/names:
+    put:
+      tags: [music]
+      operationId: renameMusic
+      summary: Give an artist or a genre another name in all songs
+      description: |
+        Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+        ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+        finds in several spellings. 404 says that no song has one of the names.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, names, name]
+              additionalProperties: false
+              properties:
+                kind: {$ref: '#/components/schemas/MusicNameKind'}
+                names: {type: array, minItems: 1, maxItems: 50, items: {type: string, minLength: 1, maxLength: 1000}, description: The names to replace.}
+                name: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        '200':
+          description: The songs have the name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, songs]
+                properties:
+                  key: {type: string, description: What `listMusicSongs` calls the artist or the genre now.}
+                  songs: {type: integer}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/missing:
+    delete:
+      tags: [music]
+      operationId: forgetMissingMusic
+      summary: Forget the songs whose files are away
+      description: |
+        For the libraries the caller manages. The songs `getMusicTidy` lists as missing leave the index with their favourites,
+        playlist entries, plays and corrections; without this they wait 90 days for their files. A file that comes back later is a new song.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '204': {description: Forgotten.}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+  /music/copies:
+    put:
+      tags: [music]
+      operationId: hideMusicCopies
+      summary: Keep one of several copies of a song in the lists
+      description: |
+        For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+        favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groups]
+              additionalProperties: false
+              properties:
+                groups:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [libraryId, keep, copies]
+                    additionalProperties: false
+                    properties:
+                      libraryId: {$ref: './common.yaml#/components/schemas/Id'}
+                      keep: {$ref: '#/components/schemas/ItemId'}
+                      copies: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/ItemId'}}
+      responses:
+        '204': {description: Hidden.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+    delete:
+      tags: [music]
+      operationId: showMusicCopies
+      summary: Bring hidden copies back into the lists
+      description: |
+        For the libraries the caller manages. Favourites, playlist entries and plays stay with the song that was kept.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '204': {description: Shown.}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/playlists:
+    get:
+      tags: [music]
+      operationId: listPlaylists
+      summary: List the caller's playlists and the shared ones
+      description: |
+        The caller's own playlists first, each group by name.
+      security: [{accessCookie: []}, {deviceToken: []}]
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '200':
+          description: The playlists.
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Playlist'}}}}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+    post:
+      tags: [music]
+      operationId: createPlaylist
+      summary: Create a playlist
+      description: |
+        With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistCreate'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Playlist'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/playlists/preview:
+    post:
+      tags: [music]
+      operationId: previewPlaylistRules
+      summary: See which songs rules find
+      description: |
+        The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistRules'}
+      responses:
+        '200':
+          description: The songs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicSongPage'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/playlists/{playlistId}:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    put:
+      tags: [music]
+      operationId: updatePlaylist
+      summary: Rename or share a playlist
+      description: |
+        Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistUpdate'}
+      responses:
+        '200':
+          description: The playlist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Playlist'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+    delete:
+      tags: [music]
+      operationId: deletePlaylist
+      summary: Delete a playlist
+      description: |
+        Only the owner's own playlist, else `404 not_found`. No song is deleted.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '204': {description: Deleted.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/playlists/file:
+    post:
+      tags: [music]
+      operationId: importPlaylist
+      summary: Make a playlist from a playlist file
+      description: |
+        Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+        file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+        named. When none is found, no playlist is made.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistFile'}
+      responses:
+        '200':
+          description: What was found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistImport'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/playlists/{playlistId}/file:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    get:
+      tags: [music]
+      operationId: exportPlaylist
+      summary: Read a playlist as a playlist file
+      description: |
+        The songs as the text of an `.m3u8` file, with their paths from the folder of the library. In that folder, other players find the songs by it.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '200':
+          description: The file.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlaylistFile'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/playlists/{playlistId}/songs:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    post:
+      tags: [music]
+      operationId: addPlaylistSongs
+      summary: Add songs to a playlist
+      description: |
+        At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistAddition'}
+      responses:
+        '200':
+          description: The playlist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Playlist'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+    put:
+      tags: [music]
+      operationId: setPlaylistOrder
+      summary: Put a playlist in another order or take songs out
+      description: |
+        `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlaylistOrder'}
+      responses:
+        '200':
+          description: The playlist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Playlist'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '404': {$ref: './common.yaml#/components/responses/NotFound'}
+
+  /music/letters:
+    get:
+      tags: [music]
+      operationId: getMusicLetters
+      summary: Read where each letter begins in a list
+      description: |
+        Of `listMusicAlbums`, `listMusicArtists` or the view `allSongs` of `listMusicSongs` in the order `sort`, to jump
+        to a letter in a long list.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      parameters:
+        - name: list
+          in: query
+          required: true
+          schema: {type: string, enum: [albums, artists, songs]}
+        - name: sort
+          in: query
+          required: false
+          description: What the list is sorted by. Default `artist` for albums and artists, `title` for songs.
+          schema: {type: string, enum: [title, artist, album]}
+      responses:
+        '200':
+          description: The letters that are there, in the order of the list.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicLetters'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/tidy:
+    get:
+      tags: [music]
+      operationId: getMusicTidy
+      summary: Read what could be tidied in the libraries
+      description: |
+        Songs without title, artist or album, albums without a cover or with songs missing between those that are there, songs that seem to be there twice and files that cannot be played, of the libraries the caller manages.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '200':
+          description: What was found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicTidy'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
+  /music/settings:
+    get:
+      tags: [music]
+      operationId: getMusicSettings
+      summary: Read the settings for the music of the whole house
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-APP-016]
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MusicSettings'}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+    put:
+      tags: [music]
+      operationId: setMusicSettings
+      summary: Change the settings for the music of the whole house
+      description: What is left out stays as it is.
+      x-motif-authorization: {kind: admin}
+      x-motif-requirements: [FR-APP-016]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusicSettingsChange'}
+      responses:
+        '204': {description: Changed.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './common.yaml#/components/responses/Forbidden'}
+
+  /music/rescan:
+    post:
+      tags: [music]
+      operationId: rescanMusic
+      summary: Read all libraries again now
+      description: |
+        For the libraries the caller manages; it runs in the background.
+      x-motif-authorization: {kind: authenticated}
+      x-motif-requirements: [FR-AUDIO-013, FR-AUDIO-014]
+      responses:
+        '204': {description: Asked for.}
+        '400': {$ref: './common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './common.yaml#/components/responses/Unauthenticated'}
+
   /libraries:
     get:
       tags: [libraries]
@@ -3386,6 +4414,11 @@ components:
       in: path
       required: true
       schema: {$ref: './common.yaml#/components/schemas/Id'}
+    FloorId:
+      name: floorId
+      in: path
+      required: true
+      schema: {$ref: './common.yaml#/components/schemas/Id'}
     RoomId:
       name: roomId
       in: path
@@ -3404,6 +4437,11 @@ components:
       schema: {$ref: './common.yaml#/components/schemas/Id'}
     DeviceTokenId:
       name: deviceTokenId
+      in: path
+      required: true
+      schema: {$ref: './common.yaml#/components/schemas/Id'}
+    PlaylistId:
+      name: playlistId
       in: path
       required: true
       schema: {$ref: './common.yaml#/components/schemas/Id'}
@@ -3675,7 +4713,10 @@ components:
         link:
           type: string
           format: uri
-          description: The full single-use link with its secret token. Returned only once, in this response.
+          description: >-
+            The full single-use link with its secret token, at the address the
+            request came from (its `Origin`). Returned only once, in this
+            response.
         expiresAt: {$ref: './common.yaml#/components/schemas/Timestamp'}
 
     # ---- User groups and grants ------------------------------------------------
@@ -4029,6 +5070,16 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EntitySymbol'
             - type: 'null'
+        floorId:
+          description: 'The floor it stands on; `null` for none, absent means the same (2.8.0, D-288).'
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Id'
+            - type: 'null'
+        place:
+          description: 'Where an administrator put it on its floor; `null` while nobody did, absent means the same (2.8.0, D-288).'
+          oneOf:
+            - $ref: '#/components/schemas/RoomPlace'
+            - type: 'null'
         members:
           type: array
           description: Current member speakers with online state (FR-ROOM-004). Use on the room grants Use on its members (FR-PERM-007).
@@ -4048,6 +5099,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EntitySymbol'
             - type: 'null'
+        floorId:
+          description: 'Omitted or `null`: none. An unknown floor answers `400 validation_failed` (2.8.0, D-288).'
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Id'
+            - type: 'null'
     RoomUpdate:
       type: object
       additionalProperties: false
@@ -4060,6 +5116,79 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EntitySymbol'
             - type: 'null'
+        floorId:
+          description: '`null` takes it off its floor. An unknown floor answers `400 validation_failed` (2.8.0, D-288).'
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Id'
+            - type: 'null'
+    RoomPlace:
+      type: object
+      required: [x, z]
+      additionalProperties: false
+      description: |
+        The middle of the room in centimetres from the axis that all floors share, seen from the front of the house:
+        `x` runs to the right and `z` to the front. It stays the same when the size of the room changes (ADR 0189).
+      properties:
+        x: {type: integer, minimum: -10000, maximum: 10000}
+        z: {type: integer, minimum: -10000, maximum: 10000}
+    Floor:
+      type: object
+      required: [id, name]
+      properties:
+        id: {$ref: './common.yaml#/components/schemas/Id'}
+        name: {$ref: './common.yaml#/components/schemas/Name'}
+    FloorList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: The lowest first.
+          items: {$ref: '#/components/schemas/Floor'}
+    FloorName:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {$ref: './common.yaml#/components/schemas/Name'}
+    FloorOrder:
+      type: object
+      required: [floorIds]
+      additionalProperties: false
+      properties:
+        floorIds:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items: {$ref: './common.yaml#/components/schemas/Id'}
+    RoomPlacesChange:
+      type: object
+      required: [floorId, places]
+      additionalProperties: false
+      properties:
+        floorId:
+          description: '`null`: the rooms without a floor.'
+          oneOf:
+            - $ref: './common.yaml#/components/schemas/Id'
+            - type: 'null'
+        places:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: A room may appear once.
+          items:
+            type: object
+            required: [roomId, place]
+            additionalProperties: false
+            properties:
+              roomId: {$ref: './common.yaml#/components/schemas/Id'}
+              place:
+                description: '`null` gives the room back to the automatic arrangement.'
+                oneOf:
+                  - $ref: '#/components/schemas/RoomPlace'
+                  - type: 'null'
+              size:
+                $ref: '#/components/schemas/RoomPlanSize'
     MembershipChange:
       type: object
       additionalProperties: false
@@ -4298,6 +5427,21 @@ components:
               additionalProperties: false
               properties:
                 kind: {const: spotify}
+            - type: object
+              required: [kind, selection]
+              additionalProperties: false
+              description: |
+                The songs of a selection (2.5.0), at most 5000, as a `file` session; its queue may hold
+                songs of several libraries. A selection without a playable song is `400 item_unsupported`.
+              properties:
+                kind: {const: music}
+                selection: {$ref: '#/components/schemas/MusicSelection'}
+                startAt:
+                  description: The song to begin with; the ones after it follow. Absent or not in the selection means the first.
+                  $ref: '#/components/schemas/MusicSongRef'
+                shuffle:
+                  type: boolean
+                  description: '`true` plays the songs in a random order, `startAt` first, and starts with shuffle on.'
     IncarnationBinding:
       type: object
       required: [incarnation]
@@ -4371,6 +5515,18 @@ components:
           minimum: 0
           description: As in `IncarnationBinding`.
         mode: {$ref: '#/components/schemas/RepeatMode'}
+    SleepTimer:
+      type: object
+      required: [minutes]
+      additionalProperties: false
+      properties:
+        minutes:
+          description: From now on. Null for no timer.
+          oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 720
+            - type: 'null'
     VolumeChange:
       type: object
       required: [incarnation, volume]
@@ -4466,6 +5622,10 @@ components:
           oneOf:
             - $ref: './common.yaml#/components/schemas/Timestamp'
             - type: 'null'
+        sleepAt:
+          description: When the playback ends by itself (2.5.0, `setSleepTimer`). Absent without a sleep timer.
+          readOnly: true
+          $ref: './common.yaml#/components/schemas/Timestamp'
         controls:
           type: array
           readOnly: true
@@ -4662,6 +5822,176 @@ components:
       required: [visible]
       properties:
         visible: {type: boolean}
+    MonitoringRange:
+      type: string
+      enum: [hour, day, week]
+      default: hour
+    Monitoring:
+      type: object
+      readOnly: true
+      description: The state of the server, as an administrator sees it (2.5.0, ADR 0183).
+      required: [at, range, server, requests, database, playback, speakers, host, libraries, history, series]
+      properties:
+        at: {type: string, format: date-time, description: When the state was read.}
+        range: {$ref: '#/components/schemas/MonitoringRange'}
+        server:
+          type: object
+          required: [version, startedAt, memoryBytes, openPages]
+          properties:
+            version: {type: string}
+            startedAt: {type: string, format: date-time}
+            memoryBytes: {type: integer, format: int64, minimum: 0, description: The memory the server process holds.}
+            cpuPercent: {type: number, minimum: 0, description: 'Its use of the processor since the read before, where 100 is one core. Absent until there are two reads.'}
+            openPages: {type: integer, minimum: 0, description: Open live-update streams.}
+        requests:
+          type: object
+          description: The App API requests of the last five minutes, without streams and uploads.
+          required: [count, failed]
+          properties:
+            count: {type: integer, minimum: 0}
+            failed: {type: integer, minimum: 0, description: Answers with a 5xx status.}
+            medianMs: {type: number, minimum: 0, description: Absent without a request.}
+            p95Ms: {type: number, minimum: 0, description: 95 of 100 answers took at most this long. Absent without a request.}
+        database:
+          type: object
+          required: [reachable, connectionsInUse, connectionsMax]
+          properties:
+            reachable: {type: boolean}
+            answerMs: {type: number, minimum: 0, description: How long it took to answer a ping.}
+            sizeBytes: {type: integer, format: int64, minimum: 0}
+            connectionsInUse: {type: integer, minimum: 0}
+            connectionsMax: {type: integer, minimum: 0}
+        playback:
+          type: object
+          required: [engineReady, sessions, playing, bySource, songsStarted, songsFailed]
+          properties:
+            engineReady: {type: boolean, description: Whether files can be played (the audio engine answers).}
+            sessions: {type: integer, minimum: 0}
+            playing: {type: integer, minimum: 0}
+            bySource:
+              type: array
+              description: The sessions of each source that has one.
+              items:
+                type: object
+                required: [source, sessions]
+                properties:
+                  source: {type: string, enum: [bluetooth, file, spotify]}
+                  sessions: {type: integer, minimum: 1}
+            songsStarted: {type: integer, format: int64, minimum: 0, description: Files begun since the server started.}
+            songsFailed: {type: integer, format: int64, minimum: 0, description: 'Files skipped because they could not be played, since the server started.'}
+        speakers:
+          type: object
+          required: [total, online]
+          properties:
+            total: {type: integer, minimum: 0, description: Adopted speakers.}
+            online: {type: integer, minimum: 0}
+            course:
+              type: array
+              description: 'The speakers that are adopted now, each with its course over the range. Absent without a store.'
+              items: {$ref: '#/components/schemas/SpeakerCourse'}
+        host:
+          type: object
+          description: |
+            The machine the server runs on, as far as it can see it. With Docker Desktop that is the virtual machine of Docker.
+          properties:
+            cpuPercent: {type: number, minimum: 0, maximum: 100, description: 'How busy all its cores are together. Absent until there are two reads.'}
+            cores: {type: integer, minimum: 1}
+            memoryUsedBytes: {type: integer, format: int64, minimum: 0, description: What programs hold. The cache of files does not count.}
+            memoryTotalBytes: {type: integer, format: int64, minimum: 0}
+            diskUsedBytes: {type: integer, format: int64, minimum: 0, description: Of the disk with motif's data.}
+            diskTotalBytes: {type: integer, format: int64, minimum: 0}
+            temperatureCelsius: {type: number, description: The warmest sensor of the processor. Absent on a machine that shows none.}
+            startedAt: {type: string, format: date-time}
+        logs: {type: boolean, description: Whether the log store answers. Absent when none is set.}
+        libraries:
+          type: object
+          required: [total, unavailable]
+          properties:
+            total: {type: integer, minimum: 0, description: Enabled libraries.}
+            unavailable: {type: integer, minimum: 0, description: Those whose folder could not be read at the last check.}
+        history: {type: boolean, description: Whether the store answered.}
+        series:
+          type: array
+          items: {$ref: '#/components/schemas/MonitoringSeries'}
+    MonitoringSeries:
+      type: object
+      readOnly: true
+      description: |
+        One value over the range: `values[i]` belongs to `from` plus `i` times `stepSeconds`, and is null where nothing
+        was measured. `speakersOnline` is the lowest and `playing` the highest number within each step.
+      required: [name, from, stepSeconds, values]
+      properties:
+        name: {type: string, enum: [memoryBytes, cpuPercent, answerMedianMs, answerP95Ms, playing, speakersOnline, hostCpuPercent, hostMemoryPercent, hostTemperature]}
+        from: {type: string, format: date-time}
+        stepSeconds: {type: integer, minimum: 1}
+        values:
+          type: array
+          maxItems: 500
+          items: {type: [number, 'null']}
+    SpeakerCourse:
+      type: object
+      readOnly: true
+      description: 'The share of each step in which a speaker was online, 0 to 1, on the steps of `series`; null where nothing was measured.'
+      required: [speakerId, values]
+      properties:
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        values:
+          type: array
+          maxItems: 500
+          items: {type: [number, 'null']}
+    LogSource:
+      type: string
+      enum: [server, database, audio, spotify, monitoring, speaker]
+      description: 'A part of motif: `audio` is the media server and the decoder, `monitoring` the stores and the collector.'
+    LogLevel:
+      type: string
+      enum: [debug, info, warning, error]
+      default: info
+    LogCursor:
+      type: string
+      pattern: '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$'
+      maxLength: 30
+      description: The place of a line, for `before` and `after`.
+    LogPage:
+      type: object
+      readOnly: true
+      required: [available, items, more]
+      properties:
+        available: {type: boolean}
+        items: {type: array, items: {$ref: '#/components/schemas/LogEntry'}}
+        more: {type: boolean, description: Whether further lines match that did not fit.}
+    LogEntry:
+      type: object
+      readOnly: true
+      required: [cursor, at, source, level, text]
+      properties:
+        cursor: {$ref: '#/components/schemas/LogCursor'}
+        at: {type: string, format: date-time, description: 'When it was written; for a speaker, when the server received it.'}
+        source: {$ref: '#/components/schemas/LogSource'}
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        level: {$ref: '#/components/schemas/LogLevel'}
+        text: {type: string}
+        component: {type: string, description: The part of the program that wrote it.}
+        details: {type: string, description: 'More about it, as `key=value`.'}
+    LogCounts:
+      type: object
+      readOnly: true
+      required: [available, from, stepSeconds, items]
+      properties:
+        available: {type: boolean}
+        from: {type: string, format: date-time}
+        stepSeconds: {type: integer, minimum: 1}
+        items: {type: array, items: {$ref: '#/components/schemas/LogCount'}}
+    LogCount:
+      type: object
+      readOnly: true
+      description: The warnings and errors of a part or a speaker; `warnings[i]` belongs to `from` plus `i` times `stepSeconds`.
+      required: [source, warnings, errors]
+      properties:
+        source: {$ref: '#/components/schemas/LogSource'}
+        speakerId: {$ref: './common.yaml#/components/schemas/Id'}
+        warnings: {type: array, maxItems: 500, items: {type: integer, minimum: 0}}
+        errors: {type: array, maxItems: 500, items: {type: integer, minimum: 0}}
     BluetoothTrack:
       type: object
       readOnly: true
@@ -4819,6 +6149,447 @@ components:
               properties:
                 op: {const: shuffle}
                 enabled: {type: boolean}
+            - type: object
+              required: [op, selection]
+              additionalProperties: false
+              description: Add the songs of a selection (2.5.0), up to 5000.
+              properties:
+                op: {const: add}
+                selection: {$ref: '#/components/schemas/MusicSelection'}
+                next:
+                  type: boolean
+                  description: '`true` puts them right after the current item, absent or false at the end.'
+                shuffle:
+                  type: boolean
+                  description: '`true` adds them in a random order.'
+
+    # ---- Music ----------------------------------------------------------------------
+    MusicView:
+      type: string
+      enum: [allSongs, songs, album, artist, genre, decade, playlist, favourites, recentlyAdded, recentlyPlayed, mostPlayed, neverPlayed, forgotten]
+      description: Which songs. `forgotten` were heard before, but not in the last 60 days.
+    MusicSort:
+      type: string
+      enum: [title, artist, album, added, year, duration, plays]
+    MusicSongRef:
+      type: object
+      required: [libraryId, itemId]
+      additionalProperties: false
+      properties:
+        libraryId: {$ref: './common.yaml#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/ItemId'}
+    MusicLyrics:
+      type: object
+      required: [timed, lines]
+      additionalProperties: false
+      properties:
+        timed:
+          type: boolean
+          description: Every line has the time it is sung at.
+        lines:
+          type: array
+          maxItems: 2000
+          items: {$ref: '#/components/schemas/MusicLyricsLine'}
+        source:
+          type: string
+          enum: [lrclib]
+          description: The service on the internet the words come from. Absent for words from the song's own files.
+    MusicLyricsLine:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        atMs:
+          type: integer
+          minimum: 0
+          description: When the line is sung, from the start of the song. Only when `timed`; the lines are in this order.
+        text:
+          type: string
+          maxLength: 200
+          description: Empty for a pause.
+    MusicSelection:
+      type: object
+      required: [view]
+      additionalProperties: false
+      description: Songs named by what a list shows, so what is seen is what plays.
+      properties:
+        view: {$ref: '#/components/schemas/MusicView'}
+        key:
+          type: string
+          maxLength: 200
+          description: The album, artist or playlist ID, the genre, or the first year of the decade, for the view that needs one.
+        search: {type: string, maxLength: 100}
+        sort: {$ref: '#/components/schemas/MusicSort'}
+        songs:
+          type: array
+          maxItems: 500
+          items: {$ref: '#/components/schemas/MusicSongRef'}
+          description: For `view` `songs`, exactly these, in this order.
+    MusicSong:
+      type: object
+      required: [libraryId, itemId, title, artist, artistId, album, albumId, favourite, plays, addedAt]
+      properties:
+        libraryId: {$ref: './common.yaml#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/ItemId'}
+        title: {type: string, description: 'The title, or the file name without one.'}
+        artist: {type: string, description: Empty when the file names none.}
+        artistId: {type: string}
+        album: {type: string, description: Empty when the file names none.}
+        albumId: {type: string, description: Empty without an album.}
+        genre: {type: string}
+        year: {type: integer}
+        trackNumber: {type: integer}
+        discNumber: {type: integer}
+        durationMs: {type: integer}
+        coverItemId: {$ref: '#/components/schemas/ItemId'}
+        favourite: {type: boolean}
+        plays: {type: integer, description: How often the caller heard it.}
+        addedAt: {type: string, format: date-time}
+        folderNames:
+          type: array
+          items: {type: string}
+          description: Where the file is; in the answers of `getMusicSong` and `getMusicTidy` only.
+        sizeBytes: {type: integer, description: 'How large the file is; in the answers of `getMusicSong` and `getMusicTidy` only.'}
+        proposal: {$ref: '#/components/schemas/MusicProposal'}
+    MusicProposal:
+      type: object
+      description: |
+        What the names of the file and its folders say about a song that lacks details; in `getMusicTidy` only, and
+        only what the song lacks. Absent when they say nothing. The caller decides; nothing is stored by itself.
+      properties:
+        title: {type: string}
+        artist: {type: string}
+        album: {type: string}
+        year: {type: integer}
+        trackNumber: {type: integer}
+    MusicAlbum:
+      type: object
+      required: [id, libraryId, title, artist, artistId, songs, durationMs]
+      properties:
+        id: {type: string}
+        libraryId: {$ref: './common.yaml#/components/schemas/Id'}
+        title: {type: string}
+        artist: {type: string, description: Empty for an album of several artists.}
+        artistId: {type: string}
+        year: {type: integer}
+        genre: {type: string}
+        songs: {type: integer}
+        durationMs: {type: integer}
+        coverItemId: {$ref: '#/components/schemas/ItemId'}
+        folderId:
+          allOf: [{$ref: '#/components/schemas/ItemId'}]
+          description: |
+            In `getMusicTidy`, of an album without a cover: the folder that holds all its songs and no other album. A picture
+            uploaded there as `cover.jpg` becomes its cover. Left out where there is no such folder.
+    MusicCover:
+      type: object
+      required: [libraryId, itemId]
+      properties:
+        libraryId: {$ref: './common.yaml#/components/schemas/Id'}
+        itemId: {$ref: '#/components/schemas/ItemId'}
+    MusicArtist:
+      type: object
+      required: [id, name, albums, songs, covers]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        albums: {type: integer}
+        songs: {type: integer}
+        covers: {type: array, items: {$ref: '#/components/schemas/MusicCover'}}
+    MusicAlbumPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/MusicAlbum'}}
+        total: {type: integer}
+    MusicArtistPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/MusicArtist'}}
+        total: {type: integer}
+    MusicSongPage:
+      type: object
+      required: [items, total, durationMs]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/MusicSong'}}
+        total: {type: integer}
+        durationMs: {type: integer, description: Of all songs of the selection.}
+    MusicGenre:
+      type: object
+      required: [name, songs, albums, covers]
+      properties:
+        name: {type: string}
+        songs: {type: integer}
+        albums: {type: integer}
+        covers: {type: array, items: {$ref: '#/components/schemas/MusicCover'}}
+    MusicPeriod:
+      type: string
+      enum: [last30Days, last12Months]
+      description: Songs heard more than a year ago are forgotten.
+    MusicListening:
+      type: object
+      required: [plays, durationMs, steps, hours, artists, albums, songs]
+      properties:
+        plays: {type: integer, description: How many songs were heard.}
+        durationMs: {type: integer}
+        steps:
+          type: array
+          description: The time heard per day (`last30Days`) or month (`last12Months`), the oldest first, without gaps.
+          items: {$ref: '#/components/schemas/MusicListeningStep'}
+        hours:
+          type: array
+          minItems: 24
+          maxItems: 24
+          items: {type: integer}
+          description: The milliseconds heard in each hour of the day.
+        artists:
+          type: array
+          description: The most heard ones. `albums` and `songs` of an artist count what was heard.
+          items:
+            type: object
+            required: [artist, plays]
+            properties:
+              artist: {$ref: '#/components/schemas/MusicArtist'}
+              plays: {type: integer}
+        albums:
+          type: array
+          description: The most heard ones. `songs` and `durationMs` of an album count what was heard.
+          items:
+            type: object
+            required: [album, plays]
+            properties:
+              album: {$ref: '#/components/schemas/MusicAlbum'}
+              plays: {type: integer}
+        songs:
+          type: array
+          description: The most heard ones; `plays` counts this time only.
+          items: {$ref: '#/components/schemas/MusicSong'}
+    MusicListeningStep:
+      type: object
+      required: [day, durationMs]
+      properties:
+        day: {type: string, format: date, description: 'Its first day.'}
+        durationMs: {type: integer}
+    MusicGenres:
+      type: object
+      required: [genres, decades]
+      properties:
+        genres: {type: array, items: {$ref: '#/components/schemas/MusicGenre'}}
+        decades: {type: array, items: {$ref: '#/components/schemas/MusicGenre'}, description: '`name` is the first year.'}
+    MusicMix:
+      type: object
+      required: [view, songs, covers]
+      properties:
+        view: {$ref: '#/components/schemas/MusicView'}
+        key: {type: string}
+        songs: {type: integer}
+        covers: {type: array, items: {$ref: '#/components/schemas/MusicCover'}}
+    MusicOverview:
+      type: object
+      required: [songs, albums, artists, genres, playlists, reading, mixes, newestAlbums, lastAlbums]
+      properties:
+        songs: {type: integer}
+        albums: {type: integer}
+        artists: {type: integer}
+        genres: {type: integer}
+        playlists: {type: integer}
+        reading:
+          type: boolean
+          description: The index is being brought up to date now.
+        read: {type: integer, description: 'Songs looked at so far, while `reading`.'}
+        mixes: {type: array, items: {$ref: '#/components/schemas/MusicMix'}}
+        newestAlbums: {type: array, items: {$ref: '#/components/schemas/MusicAlbum'}}
+        lastAlbums: {type: array, items: {$ref: '#/components/schemas/MusicAlbum'}}
+    MusicSearch:
+      type: object
+      required: [songs, albums, artists, playlists]
+      properties:
+        songs: {type: array, items: {$ref: '#/components/schemas/MusicSong'}}
+        albums: {type: array, items: {$ref: '#/components/schemas/MusicAlbum'}}
+        artists: {type: array, items: {$ref: '#/components/schemas/MusicArtist'}}
+        playlists: {type: array, items: {$ref: '#/components/schemas/Playlist'}}
+        searched:
+          type: string
+          description: What was searched instead of the words typed, which nothing holds.
+    MusicFavouriteChange:
+      type: object
+      required: [songs, favourite]
+      additionalProperties: false
+      properties:
+        songs: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/MusicSongRef'}}
+        favourite: {type: boolean}
+    MusicTagChange:
+      type: object
+      required: [songs]
+      additionalProperties: false
+      properties:
+        songs: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/MusicSongRef'}}
+        title: {type: string, maxLength: 200}
+        artist: {type: string, maxLength: 200}
+        album: {type: string, maxLength: 200}
+        albumArtist: {type: string, maxLength: 200}
+        genre: {type: string, maxLength: 100}
+        year: {type: integer, minimum: 0, maximum: 2100}
+        trackNumber: {type: integer, minimum: 0, maximum: 999}
+        reset: {type: boolean}
+    Playlist:
+      type: object
+      required: [id, name, own, shared, songs, durationMs, covers]
+      properties:
+        id: {$ref: './common.yaml#/components/schemas/Id'}
+        name: {type: string}
+        own: {type: boolean}
+        shared: {type: boolean, description: Everyone can see and play it; songs of libraries they cannot use are left out.}
+        ownerName: {type: string, description: Of a playlist that is not the caller's own.}
+        songs: {type: integer}
+        durationMs: {type: integer}
+        covers: {type: array, items: {$ref: '#/components/schemas/MusicCover'}}
+        rules: {$ref: '#/components/schemas/PlaylistRules'}
+    PlaylistRules:
+      type: object
+      required: [order, most]
+      additionalProperties: false
+      description: |
+        Which songs a playlist that fills itself has. A song has to meet every rule that is there. What was heard and the
+        favourites are those of the caller, so a shared playlist differs from reader to reader.
+      properties:
+        words: {type: string, maxLength: 100, description: 'Words of the title, artist or album.'}
+        genres: {type: array, maxItems: 20, items: {type: string, minLength: 1, maxLength: 100}, description: One of these.}
+        exceptGenres: {type: boolean, description: 'None of `genres` instead; songs without a genre stay.'}
+        yearFrom: {type: integer, minimum: 1, maximum: 2100}
+        yearTo: {type: integer, minimum: 1, maximum: 2100}
+        favourites: {type: boolean, description: Only favourites.}
+        addedDays: {type: integer, minimum: 1, maximum: 3650, description: Added in the last so many days.}
+        unheardDays: {type: integer, minimum: 1, maximum: 3650, description: Not heard in the last so many days.}
+        plays: {type: integer, minimum: 1, maximum: 1000, description: Heard at least so often.}
+        order: {$ref: '#/components/schemas/PlaylistRulesOrder'}
+        most: {type: integer, minimum: 1, maximum: 500, description: 'So many songs at most, the first in this order.'}
+    PlaylistRulesOrder:
+      type: string
+      enum: [mixed, added, mostPlayed, longestUnheard, artist]
+      description: '`mixed` is another mix every day.'
+    PlaylistCreate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        shared: {type: boolean}
+        selection: {$ref: '#/components/schemas/MusicSelection'}
+        rules: {$ref: '#/components/schemas/PlaylistRules'}
+    PlaylistUpdate:
+      type: object
+      required: [name, shared]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        shared: {type: boolean}
+        rules: {$ref: '#/components/schemas/PlaylistRules'}
+    PlaylistAddition:
+      type: object
+      required: [selection]
+      additionalProperties: false
+      properties:
+        selection: {$ref: '#/components/schemas/MusicSelection'}
+    PlaylistOrder:
+      type: object
+      required: [order]
+      additionalProperties: false
+      properties:
+        order: {type: array, maxItems: 5000, items: {type: integer, minimum: 0}}
+    PlaylistFile:
+      type: object
+      required: [name, text]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        text: {type: string, maxLength: 900000, description: The lines of the file.}
+    PlaylistImport:
+      type: object
+      required: [missing, missingTotal]
+      properties:
+        playlist: {$ref: '#/components/schemas/Playlist'}
+        missing:
+          type: array
+          maxItems: 100
+          description: The first songs that were not found, as the file names them.
+          items: {type: string}
+        missingTotal: {type: integer, minimum: 0}
+    MusicSettings:
+      type: object
+      required: [onlineLyrics]
+      properties:
+        onlineLyrics:
+          type: boolean
+          description: |
+            The server asks LRCLIB (lrclib.net) for the words of a song that has none in its files, and sends it the title, the
+            artist and the length of the song (ADR 0188). Off until an administrator switches it on.
+    MusicSettingsChange:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        onlineLyrics: {type: boolean}
+    MusicLetters:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [letter, at]
+            properties:
+              letter: {type: string, description: 'A to Z, `#` for what comes before them and `…` for what comes after.'}
+              at: {type: integer, description: How many entries come before the first with this letter.}
+    MusicNameKind:
+      type: string
+      enum: [artist, genre]
+    MusicSpelling:
+      type: object
+      description: One artist or genre whose name is written in several ways ("The Beatles", "Beatles, The").
+      required: [kind, names]
+      properties:
+        kind: {$ref: '#/components/schemas/MusicNameKind'}
+        names:
+          type: array
+          description: The most common first.
+          items: {type: object, required: [name, songs], properties: {name: {type: string}, songs: {type: integer}}}
+    MusicTidy:
+      type: object
+      required: [spellings, spellingsTotal, untagged, untaggedTotal, coverless, coverlessTotal, duplicates, duplicatesTotal, unplayable, unplayableTotal, missing, missingTotal, copies, copiesTotal, gaps, gapsTotal]
+      properties:
+        spellings: {type: array, items: {$ref: '#/components/schemas/MusicSpelling'}}
+        spellingsTotal: {type: integer}
+        untagged: {type: array, items: {$ref: '#/components/schemas/MusicSong'}}
+        untaggedTotal: {type: integer}
+        coverless: {type: array, items: {$ref: '#/components/schemas/MusicAlbum'}}
+        coverlessTotal: {type: integer}
+        duplicates:
+          type: array
+          items: {type: array, items: {$ref: '#/components/schemas/MusicSong'}}
+        duplicatesTotal: {type: integer}
+        unplayable: {type: array, items: {$ref: '#/components/schemas/MusicSong'}}
+        unplayableTotal: {type: integer}
+        missing: {type: array, description: 'Songs whose files were not there at the last look, the newest loss first. No other list shows them until the files are back.', items: {$ref: '#/components/schemas/MusicSong'}}
+        missingTotal: {type: integer}
+        copies: {type: array, description: Songs hidden behind another copy (`hideMusicCopies`)., items: {$ref: '#/components/schemas/MusicSong'}}
+        copiesTotal: {type: integer}
+        gaps: {type: array, description: 'Albums that lack songs, by the numbers of those that are there.', items: {$ref: '#/components/schemas/MusicAlbumGap'}}
+        gapsTotal: {type: integer}
+    MusicAlbumGap:
+      type: object
+      required: [album, discs]
+      properties:
+        album: {$ref: '#/components/schemas/MusicAlbum'}
+        discs: {type: array, items: {$ref: '#/components/schemas/MusicDiscGap'}}
+    MusicDiscGap:
+      type: object
+      required: [trackNumbers]
+      properties:
+        disc: {type: integer, description: Absent when the album has one disc.}
+        trackNumbers: {type: array, description: 'The numbers without a song, up to the last song that is there.', items: {type: integer}}
 
     # ---- Libraries ------------------------------------------------------------------
     ItemId:
@@ -5059,7 +6830,7 @@ components:
           enum: [resource_changed, resource_deleted, resync, signed_out]
         resourceType:
           type: string
-          enum: [speaker, pendingSpeaker, room, roomPlan, speakerGroup, playbackSession, queue, user, userGroup, invitation, library, rights]
+          enum: [speaker, pendingSpeaker, room, roomPlan, floor, speakerGroup, playbackSession, queue, user, userGroup, invitation, library, rights]
         resourceId: {$ref: './common.yaml#/components/schemas/Id'}
     Readiness:
       type: object

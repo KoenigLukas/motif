@@ -1,5 +1,5 @@
-# The images of motif 0.3.0, written by tools/publish-images/run.sh. Do not edit.
-version=0.3.0
-server=ghcr.io/koeniglukas/motif-server@sha256:3e751b8a61f90e3c4a2f6f7487924cf42f73b86a9027764e0eecf692aee47cfd
-audio=ghcr.io/koeniglukas/motif-audio@sha256:6cb1952d29ba0842601065cdf8335c1efa60c17f87092469eddff62688ae2c42
-spotify=ghcr.io/koeniglukas/motif-spotify@sha256:c321bd162717d53aa55d8a1953cf0d8418beca42fa8824a19c7672520dd377a2
+# The images of motif 0.4.0, written by tools/publish-images/run.sh. Do not edit.
+version=0.4.0
+server=ghcr.io/koeniglukas/motif-server@sha256:8beeaa6d09a09a748280d4b5243a0e632f1fdbf98446ab1b8a9604bc8a432835
+audio=ghcr.io/koeniglukas/motif-audio@sha256:8f71a13229f4c55880ca49b45edf97a1257deb88b7deb911f8d92feb446754ef
+spotify=ghcr.io/koeniglukas/motif-spotify@sha256:3b52a6972e34e644deaea4de7de2027251de03d8663adc57c69923a19b068310

@@ -354,6 +354,13 @@ func (h *Hub) OpenStreams(sessionID uuid.UUID) int {
 	return h.perSession[sessionID]
 }
 
+// Streams returns the number of open streams.
+func (h *Hub) Streams() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.subs)
+}
+
 // Close ends every subscription with ReasonShutdown and refuses later
 // Subscribe and Publish calls with ErrClosed. Call it before the HTTP
 // server's graceful shutdown, which waits for open streams.

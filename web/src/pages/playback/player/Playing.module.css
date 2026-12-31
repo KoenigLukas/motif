@@ -93,6 +93,13 @@
 }
 
 /* ---------- Words and state ---------- */
+.placeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-2);
+}
+
 .placeTitle {
   display: flex;
   align-items: center;
@@ -332,6 +339,13 @@
   .stage.stage,
   .player {
     gap: 16px;
+  }
+}
+
+/* The words of the song need the room more than the gaps do. */
+@media (max-width: 767.98px) {
+  .page:has([data-open][data-fills]) :is(.stage, .player) {
+    gap: 10px;
   }
 }
 

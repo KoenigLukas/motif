@@ -22,7 +22,7 @@ import { saveSpeakerGroupMembers } from './speakerGroupMembers';
 import styles from './SpeakerGroups.module.css';
 
 /**
- * /speaker-groups/:speakerGroupId (CD4 SG-5 to SG-9): the room's page without the floor plan. Controls
+ * /speaker-groups/:speakerGroupId (CD4 SG-5 to SG-9): the room's page without the way to the house. Controls
  * follow `rights.manage`; Delete is in Edit details.
  */
 export function SpeakerGroupDetailPage() {

@@ -269,25 +269,6 @@
   color: var(--motif-soft);
 }
 
-.logLevel {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-  font-weight: var(--motif-font-weight-semibold);
-}
-
-.logLevel > svg {
-  margin-block-start: 3px;
-}
-
-.logLines > [data-level='error'] .logLevel {
-  color: var(--motif-bad);
-}
-
-.logLines > [data-level='warning'] .logLevel {
-  color: var(--motif-warn);
-}
-
 @media (max-width: 520px) {
   .logLines > li {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

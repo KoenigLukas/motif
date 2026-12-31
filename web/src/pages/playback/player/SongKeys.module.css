@@ -1,0 +1,22 @@
+.keys {
+  display: flex;
+  flex: none;
+  margin-block: -10px;
+  margin-inline-start: auto;
+}
+
+.keys.keys + * {
+  margin-inline-start: 0;
+}
+
+.heart {
+  color: var(--motif-soft);
+}
+
+.heart[aria-pressed='true'] {
+  color: var(--motif-accent);
+}
+
+.heart[aria-pressed='true'] svg {
+  fill: currentColor;
+}

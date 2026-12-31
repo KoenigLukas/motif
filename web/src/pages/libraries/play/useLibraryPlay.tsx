@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, type Library, type MotifApiClient, type PlaybackSession } from '../../../api';
+import type { components } from '../../../api/generated/app-api';
 import { type PlayAction } from '../../../components';
 import { apiErrorTexts, type NormalizedApiError } from '../../../errors';
 import { useLatest } from '../../../hooks/useTimers';
@@ -15,7 +16,7 @@ import { startErrorAlert } from '../../playback/playText';
 import { joinNames } from '../../shared/format';
 import { useLateNotice } from '../../shared/useLateNotice';
 import { LibraryPlayDialog, type LibraryPlayView } from './LibraryPlayDialog';
-import { canPlayFrom, playKey, readItem, type LibraryItem } from './libraryItem';
+import { canPlayFrom, playKey, readItem, type PlayItem } from './libraryItem';
 import { hasQueue, placeOffer, type PlaceOffer } from './placeOffer';
 import { isSamePlace, placeNames, readPlaces, type Place, type PlacesRead } from './readPlaces';
 import type { Places } from './usePlaces';
@@ -34,8 +35,8 @@ const isUnclear = (error: NormalizedApiError) =>
 
 export interface LibraryPlayOptions {
   readonly places: Places;
-  /** The library on screen; null while it loads. */
-  readonly library: Library | null;
+  /** The library on screen; null while it loads. `music`: a view over all of them. */
+  readonly library: Library | 'music' | null;
   /** The new playback, once it is in the session list. The user stays where they are (D-244). */
   readonly onStarted?: (sessionId: string) => void;
 }
@@ -47,16 +48,40 @@ export interface LibraryPlay {
   readonly reason: string | null;
   readonly reasonId: string;
   /** The Play control of an item for `CoverTile`, `SongRow` or a button; undefined: none. */
-  readonly playAction: (item: LibraryItem) => PlayAction | undefined;
+  readonly playAction: (item: PlayItem) => PlayAction | undefined;
   /** Adds an item to the queue of the chosen place; undefined where no queue takes it. */
-  readonly appendAction: (item: LibraryItem) => PlayAction | undefined;
+  readonly appendAction: (item: PlayItem) => PlayAction | undefined;
+  /** Puts the songs of a music view right after the current one; undefined as for `appendAction`. */
+  readonly nextAction: (item: PlayItem) => PlayAction | undefined;
   /** The question and every message. Render it once. */
   readonly dialog: ReactNode;
 }
 
+/** A whole library goes into no queue. */
+const canAppend = (item: PlayItem) => item.kind === 'music' || item.itemId !== undefined;
+
+function startSource(item: PlayItem): components['schemas']['StartPlaybackRequest']['source'] {
+  if (item.kind === 'music') {
+    return {
+      kind: 'music',
+      selection: item.selection,
+      ...(item.startAt ? { startAt: item.startAt } : {}),
+      ...(item.shuffle ? { shuffle: true } : {}),
+    };
+  }
+  return {
+    kind: 'file',
+    libraryId: item.libraryId,
+    ...(item.itemId === undefined ? {} : { itemId: item.itemId }),
+    ...(item.sort !== 'default' ? { sort: item.sort } : {}),
+    // The songs after a pressed one follow (D-264).
+    ...(item.kind === 'file' ? { continueFolder: true } : {}),
+  };
+}
+
 /** One "Play now" from its first press to its end. */
 interface Attempt {
-  readonly item: LibraryItem;
+  readonly item: PlayItem;
   readonly place: Place;
   /** The playbacks the user agreed to end. */
   readonly agreed: ReadonlySet<string>;
@@ -72,7 +97,7 @@ interface Now extends PlacesRead {
 
 interface Busy {
   readonly key: string;
-  readonly verb: 'play' | 'append';
+  readonly verb: 'play' | 'append' | 'next';
 }
 
 async function readQueue(api: MotifApiClient, sessionId: string): Promise<QueueReread & { readonly error?: NormalizedApiError }> {
@@ -115,14 +140,14 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
   const latest = useLatest({ onStarted, refreshPlaces: places.refresh });
 
   const place = places.chosen;
-  const offer = place !== null && library !== null && canPlayFrom(library) ? placeOffer(intl, place, sessions) : null;
+  const offer = place !== null && library !== null && (library === 'music' || canPlayFrom(library)) ? placeOffer(intl, place, sessions) : null;
   const text = {
     ended: (names: readonly string[]) => intl.formatMessage({ id: 'libraryPlay.ended' }, { places: joinNames(intl, names) }),
     notStarted: (name: string) => intl.formatMessage({ id: 'libraryPlay.notStarted' }, { name }),
   };
 
   /** Runs one press at a time; a second one waits for the first to end. */
-  async function run(item: LibraryItem, verb: Busy['verb'], work: (api: MotifApiClient) => Promise<void>): Promise<void> {
+  async function run(item: PlayItem, verb: Busy['verb'], work: (api: MotifApiClient) => Promise<void>): Promise<void> {
     if (!api || busyRef.current) return;
     busyRef.current = true;
     dismiss(false);
@@ -163,7 +188,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
     return alert && [alert.title, alert.body].filter(Boolean).join(' ');
   }
 
-  function showNoSongs(item: LibraryItem, ended: readonly string[] = []): void {
+  function showNoSongs(item: PlayItem, ended: readonly string[] = []): void {
     show({
       title: intl.formatMessage({ id: 'libraryPlay.noSongs' }, { name: item.name }),
       body: ended.length > 0 ? text.ended(ended) : undefined,
@@ -230,7 +255,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
           item: attempt.item,
           place: now.place,
           ending: ending.map((session) => ({ session, places: placeNames(session.members, now.roomNames) })),
-          canAppend: now.offer.kind === 'ask' && now.offer.appendTo !== null && attempt.item.itemId !== undefined,
+          canAppend: now.offer.kind === 'ask' && now.offer.appendTo !== null && canAppend(attempt.item),
         });
       }
       return;
@@ -309,21 +334,14 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
   }
 
   /** Step 4: the start alone. "Try again" repeats only this. */
-  async function start(client: MotifApiClient, attempt: Attempt, choice: PlayChoice, before: readonly PlaybackSession[]): Promise<void> {
+  async function start(client: MotifApiClient, attempt: Attempt, choice: PlayChoice | null, before: readonly PlaybackSession[]): Promise<void> {
     const { item, place: target } = attempt;
     const again = () => void run(item, 'play', (next) => start(next, attempt, choice, before));
     const result = await callApi(() =>
       client.client.POST('/playback/sessions', {
         body: {
           target: { kind: target.kind, id: target.id },
-          source: {
-            kind: 'file',
-            libraryId: item.libraryId,
-            ...(item.itemId === undefined ? {} : { itemId: item.itemId }),
-            ...(item.sort !== 'default' ? { sort: item.sort } : {}),
-            // The songs after a pressed one follow (D-264).
-            ...(item.kind === 'file' ? { continueFolder: true } : {}),
-          },
+          source: startSource(item),
         },
       }),
     );
@@ -365,7 +383,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
   async function lookForStart(
     client: MotifApiClient,
     attempt: Attempt,
-    choice: PlayChoice,
+    choice: PlayChoice | null,
     before: readonly PlaybackSession[],
     again: () => void,
   ): Promise<void> {
@@ -414,8 +432,8 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
     }
   }
 
-  async function started({ item, place: target }: Attempt, choice: PlayChoice, sessionId: string, isLimited = false): Promise<void> {
-    if (me) {
+  async function started({ item, place: target }: Attempt, choice: PlayChoice | null, sessionId: string, isLimited = false): Promise<void> {
+    if (me && choice !== null && item.kind !== 'music') {
       rememberPlay(me.id, target, {
         source: 'file',
         choice,
@@ -439,7 +457,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
   }
 
   /** The music that was to take the item has ended: starting it is what is left to offer. */
-  function showQueueEnded(item: LibraryItem, target: Place): void {
+  function showQueueEnded(item: PlayItem, target: Place): void {
     void refreshSessions();
     latest.current.refreshPlaces();
     show({
@@ -448,9 +466,11 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
     });
   }
 
-  async function append(client: MotifApiClient, item: LibraryItem, target: Place): Promise<void> {
-    if (item.itemId === undefined || item.kind === 'library') return;
-    const again = () => void run(item, 'append', (next) => append(next, item, target));
+  async function append(client: MotifApiClient, item: PlayItem, target: Place, isNext = false): Promise<void> {
+    if (item.kind === 'library') return;
+    const added = item.kind === 'music' ? { kind: item.kind, selection: item.selection, next: isNext } : item.itemId === undefined ? null : { ...item, kind: item.kind, itemId: item.itemId };
+    if (added === null) return;
+    const again = () => void run(item, isNext ? 'next' : 'append', (client) => append(client, item, target, isNext));
     const notAdded = (reason: string | undefined, retry?: () => void) =>
       show({
         title: intl.formatMessage({ id: 'libraryPlay.notAdded' }, { name: item.name }),
@@ -477,7 +497,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
     let current = first.session ?? session;
     const result = await appendToQueue({
       api: client,
-      item: { kind: item.kind, libraryId: item.libraryId, itemId: item.itemId, sort: item.sort },
+      item: added,
       queue: first.queue,
       session: () => current,
       reread: async () => {
@@ -491,7 +511,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
       case 'added':
         late.tell({
           variant: 'success',
-          title: intl.formatMessage({ id: 'libraryPlay.added' }, { name: item.name, place: target.name, skipped: result.skipped }),
+          title: intl.formatMessage({ id: isNext ? 'libraryPlay.addedNext' : 'libraryPlay.added' }, { name: item.name, place: target.name, skipped: result.skipped }),
           ...(result.queue.limited ? { body: limitedText(intl) } : {}),
         });
         if (late.isHere()) setView(null);
@@ -506,7 +526,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
         const { error } = result;
         if (error.code === 'session_not_active') {
           showQueueEnded(item, target);
-        } else if (error.code === 'item_unsupported' && item.kind === 'folder') {
+        } else if (error.code === 'item_unsupported' && item.kind !== 'file') {
           showNoSongs(item);
         } else if (isUnclear(error)) {
           show({ title: intl.formatMessage({ id: 'libraryPlay.addUnclear' }, { name: item.name }) });
@@ -519,7 +539,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
     }
   }
 
-  function play(item: LibraryItem, target: Place, agreed: ReadonlySet<string> = new Set()): void {
+  function play(item: PlayItem, target: Place, agreed: ReadonlySet<string> = new Set()): void {
     void run(item, 'play', (client) => playNow(client, { item, place: target, agreed, ended: [] }));
   }
 
@@ -531,7 +551,7 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
 
   const isBlocked = offer?.kind === 'blocked';
   const reason = offer?.kind === 'blocked' ? offer.reason : null;
-  const actionFor = (item: LibraryItem, verb: Busy['verb'], label: string, onPress: () => void): PlayAction => {
+  const actionFor = (item: PlayItem, verb: Busy['verb'], label: string, onPress: () => void): PlayAction => {
     const isRunning = busy?.verb === verb && busy.key === playKey(item);
     return {
       label,
@@ -561,15 +581,21 @@ export function useLibraryPlay({ places, library, onStarted }: LibraryPlayOption
             () => play(item, place),
           ),
     appendAction: (item) =>
-      offer?.kind !== 'ask' || offer.appendTo === null || place === null || item.itemId === undefined
+      offer?.kind !== 'ask' || offer.appendTo === null || place === null || !canAppend(item)
         ? undefined
         : actionFor(item, 'append', intl.formatMessage({ id: 'libraryPlay.add' }, { name: item.name, place: place.name }), () =>
             void run(item, 'append', (client) => append(client, item, place)),
           ),
+    nextAction: (item) =>
+      item.kind !== 'music' || offer?.kind !== 'ask' || offer.appendTo === null || place === null
+        ? undefined
+        : actionFor(item, 'next', intl.formatMessage({ id: 'libraryPlay.addNext' }, { name: item.name, place: place.name }), () =>
+            void run(item, 'next', (client) => append(client, item, place, true)),
+          ),
     dialog: (
       <LibraryPlayDialog
         view={isDismissed ? null : view}
-        pending={busy && !isChecking ? busy.verb : null}
+        pending={busy && !isChecking ? (busy.verb === 'play' ? 'play' : 'append') : null}
         isActionPaused={engineWait.secondsLeft > 0}
         onPlayNow={(question) => play(question.item, question.place, new Set(question.ending.map(({ session }) => session.id)))}
         onAppend={(question) => void run(question.item, 'append', (client) => append(client, question.item, question.place))}

@@ -205,6 +205,44 @@ type Listing struct {
 
 // ListFolder is List and FindFolderImage in one call.
 func (r *Root) ListFolder(ctx context.Context, folderRel string) (Listing, error) {
+	return r.listFolder(ctx, folderRel, nil)
+}
+
+// EachFolder gives each the listing of the root and of every folder below it,
+// level by level, until limit folders were listed; incomplete reports that there
+// are more. A folder reached a second time, through a link, and one that is gone
+// or cannot be read are passed over. Every folder is one bounded call, so the
+// walk has no time limit but ctx.
+//
+// Errors: those of ListFolder for the root, ErrUnavailable, or the end of ctx.
+func (r *Root) EachFolder(ctx context.Context, limit int, each func(l Listing)) (incomplete bool, err error) {
+	var seen visited
+	folders := []string{""}
+	for i := 0; i < len(folders); i++ {
+		if i == limit {
+			return true, nil
+		}
+		l, err := r.listFolder(ctx, folders[i], &seen)
+		switch {
+		case ctx.Err() != nil:
+			return false, ctx.Err() //nolint:wrapcheck // the caller's own
+		case errors.Is(err, ErrUnavailable), err != nil && i == 0:
+			return false, err
+		case err != nil:
+			continue
+		}
+		for _, e := range l.Entries {
+			if e.Type == EntryFolder {
+				folders = append(folders, e.Rel)
+			}
+		}
+		each(l)
+	}
+	return false, nil
+}
+
+// listFolder is ListFolder; a folder that seen has gives an empty listing.
+func (r *Root) listFolder(ctx context.Context, folderRel string, seen *visited) (Listing, error) {
 	if !ValidRel(folderRel) {
 		return Listing{}, ErrNotFound
 	}
@@ -214,6 +252,15 @@ func (r *Root) ListFolder(ctx context.Context, folderRel string) (Listing, error
 			return Listing{}, err
 		}
 		defer root.Close()
+		if seen != nil {
+			fi, err := root.Stat(path.Join(".", folderRel))
+			if err != nil {
+				return Listing{}, itemError(err)
+			}
+			if seen.visit(fi) {
+				return Listing{}, nil
+			}
+		}
 		entries, err := r.list(root, folderRel)
 		if err != nil {
 			return Listing{}, err

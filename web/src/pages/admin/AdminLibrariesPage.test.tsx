@@ -255,6 +255,25 @@ describe('C6.5 library administration list (LB)', { timeout: 20_000 }, () => {
     await waitFor(() => expect(row('Music')).not.toHaveTextContent('Disabled'));
   });
 
+  // Verifies: FR-APP-016 (lyrics from the internet are off until switched on, and the switch says what LRCLIB sees)
+  it('switches lyrics from LRCLIB on and sends nothing else', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderList();
+    const setting = await screen.findByRole('switch', { name: 'Look up lyrics on the internet' });
+    expect(setting).not.toBeChecked();
+    expect(screen.getByText(/title, artist and length of the song.*internet address of your home/)).toBeVisible();
+    server.use(
+      http.put('*/music/settings', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await user.click(setting);
+    await waitFor(() => expect(sent).toEqual([{ onlineLyrics: true }]));
+    expect(setting).toBeChecked();
+  });
+
   // Verifies: NFR-APP-002 (focus never moves from where the user put it; BUG-075)
   it('stops moving focus after a delete once the page has gone', async () => {
     const user = userEvent.setup();

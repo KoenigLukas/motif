@@ -3,31 +3,14 @@ import { useIntl, type IntlShape } from 'react-intl';
 import { callApi, noClient, type components } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import type { NormalizedApiError } from '../../errors';
+import { formatLineTime } from '../shared/format';
 import type { LogLine } from './SpeakerLogList';
 
 type RawLine = components['schemas']['SpeakerLogLines']['lines'][number];
 
-/** Local time with seconds; a line that is not from today shows its date first (SK-25). */
-function lineTime(intl: IntlShape, iso: string, now: Date = new Date()): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return date.toDateString() === now.toDateString()
-    ? intl.formatTime(date, { timeStyle: 'medium' })
-    : intl.formatDate(date, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      });
-}
-
 function toLogLines(intl: IntlShape, lines: readonly RawLine[]): LogLine[] {
   return lines.map((line) => ({
-    time: lineTime(intl, line.receivedAt),
+    time: formatLineTime(intl, line.receivedAt),
     level: line.level,
     message: line.text,
   }));

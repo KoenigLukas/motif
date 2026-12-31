@@ -51,6 +51,8 @@ type CallerOptions struct {
 	// Timeout is nodes.node_call_timeout, the limit of one whole call from
 	// dial to the last byte of the answer (NFR-PLAY-002). Required.
 	Timeout time.Duration
+	// Failed, when set, is told the kind of every failed call (monitoring).
+	Failed func(FailureKind)
 }
 
 // Caller is the server's client of the Node API (server to node). Each call
@@ -63,6 +65,7 @@ type CallerOptions struct {
 type Caller struct {
 	cert    tls.Certificate
 	timeout time.Duration
+	failed  func(FailureKind)
 	// now is the clock the call's deadline is checked against; nil means
 	// time.Now (tests set one).
 	now func() time.Time
@@ -70,7 +73,7 @@ type Caller struct {
 
 // NewCaller returns a Caller.
 func NewCaller(o CallerOptions) *Caller {
-	return &Caller{cert: o.Certificate, timeout: o.Timeout}
+	return &Caller{cert: o.Certificate, timeout: o.Timeout, failed: o.Failed}
 }
 
 // Timeout is the node-call limit of every call.
@@ -226,6 +229,15 @@ func (c *Caller) SelectOutput(ctx context.Context, t Target, outputID string) (O
 // call runs one Node API call to t: send issues it on the generated client,
 // decode checks and reads a 2xx body.
 func (c *Caller) call(ctx context.Context, t Target, op string,
+	send func(context.Context, *nodeapi.Client) (*http.Response, error), decode func([]byte) error) error {
+	err := c.send(ctx, t, op, send, decode)
+	if err != nil && c.failed != nil {
+		c.failed(CallErrorOf(op, err).Kind)
+	}
+	return err
+}
+
+func (c *Caller) send(ctx context.Context, t Target, op string,
 	send func(context.Context, *nodeapi.Client) (*http.Response, error), decode func([]byte) error) error {
 	fail := func(kind FailureKind, status int, err error) error {
 		return &CallError{Kind: kind, Operation: op, Status: status, Err: err}

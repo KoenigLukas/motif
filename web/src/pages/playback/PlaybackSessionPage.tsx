@@ -13,6 +13,7 @@ import { MissingSession, PlaybackSessionView } from './PlaybackSessionView';
 import { sessionWave, sortSessionsNewestFirst, waitsForPhone } from './playbackPresentation';
 import { useChosenPlayback, useSwitchPlayback } from './player/ChosenPlayback';
 import { CoverDeck } from './player/CoverDeck';
+import { LyricsPlace } from './player/LyricsPlace';
 import { PlayingSwitcher } from './player/PlayingSwitcher';
 import { QuietPlaying } from './player/QuietPlaying';
 import { useIsPhonePlayer } from './player/usePlayerPlaces';
@@ -117,10 +118,14 @@ export function PlaybackSessionPage() {
           {hasSwitcher ? <PlayingSwitcher sessions={byStart} shownId={shownId} onChoose={switchTo} /> : null}
           {shown === null ? (
             <div className={styles.coverLoading} />
-          ) : isPhone ? (
-            <CoverDeck sessions={byStart} shown={shown} onChoose={switchTo} onLeave={leave} />
           ) : (
-            <SessionCover session={shown} moving={!isLow} className={styles.cover} full />
+            <LyricsPlace session={listed ?? undefined} className={isPhone ? undefined : styles.cover}>
+              {isPhone ? (
+                <CoverDeck sessions={byStart} shown={shown} onChoose={switchTo} onLeave={leave} />
+              ) : (
+                <SessionCover session={shown} moving={!isLow} className={styles.cover} full />
+              )}
+            </LyricsPlace>
           )}
           <PlaybackSessionView
             key={shownId}

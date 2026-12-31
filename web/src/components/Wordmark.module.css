@@ -1,12 +1,24 @@
-/* The name (ADR 0144). */
+/* The name (ADR 0192). */
 .wordmark {
   flex: none;
   display: block;
   width: auto;
-  fill: currentColor;
+  fill: var(--motif-logo-ink);
 }
 
-/* The gold gradient would stay: in forced colours the dot is as plain as the letters. */
+.light {
+  stop-color: var(--motif-ball-light);
+}
+
+.middle {
+  stop-color: var(--motif-ball);
+}
+
+.shade {
+  stop-color: var(--motif-ball-shade);
+}
+
+/* In forced colours the dot is as plain as the letters. */
 @media (forced-colors: active) {
   .wordmark {
     fill: CanvasText;

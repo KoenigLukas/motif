@@ -143,7 +143,7 @@ export function AdminListState({ loadingText, error, isLoading, onRetry, childre
   return <>{children}</>;
 }
 
-export type AdminAreaId = 'users' | 'invitations' | 'user-groups' | 'pending-speakers' | 'libraries' | 'spotify';
+export type AdminAreaId = 'users' | 'invitations' | 'user-groups' | 'pending-speakers' | 'libraries' | 'monitoring' | 'spotify';
 
 /** What the last read said, per session client, so the tab does not come and go from page to page. */
 const spotifyEnabled = new WeakMap<MotifApiClient, boolean>();
@@ -208,6 +208,7 @@ export function AdminSubNav({ current }: { readonly current: AdminAreaId }) {
         : { badge: { count: pendingCount, label: intl.formatMessage({ id: 'admin.nav.pendingCountLabel' }) } }),
     },
     tab('libraries', '/admin/libraries', 'admin.nav.libraries'),
+    tab('monitoring', '/admin/monitoring', 'admin.nav.monitoring'),
     ...(hasSpotify ? [tab('spotify', '/admin/spotify', 'admin.nav.spotify')] : []),
   ];
   return <TabBar label={intl.formatMessage({ id: 'admin.nav.label' })} items={items} />;

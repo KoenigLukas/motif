@@ -3,6 +3,18 @@ import type { playback as en } from '../en/playback';
 
 export const playback = translation<typeof en>()({
   // Session state labels (PB-2)
+  'playback.song.more': 'Mehr zu {name}',
+  'playback.song.addQueue': 'Warteschlange als Playlist behalten…',
+  'playback.sleep': 'Einschlaftimer',
+  'playback.sleep.left': 'Einschlaftimer: noch {minutes, plural, one {# Minute} other {# Minuten}}',
+  'playback.sleep.minutes': '{minutes} Min.',
+  'playback.sleep.in': 'In {minutes} Minuten beenden',
+  'playback.sleep.off': 'Kein Einschlaftimer',
+  'playback.lyrics.show': 'Songtext zeigen',
+  'playback.lyrics.hide': 'Cover zeigen',
+  'playback.lyrics.label': 'Songtext von {name}',
+  'playback.lyrics.pause': 'Instrumental',
+  'playback.lyrics.source': 'Songtext von LRCLIB',
   'playback.state.starting': 'Startet',
   'playback.state.stopping': 'Stoppt',
   'playback.state.ending': 'Endet',
@@ -239,6 +251,7 @@ export const playback = translation<typeof en>()({
   'playback.append.addFilesButton': 'Songs hinzufügen',
   'playback.append.title': 'Songs zur Warteschlange in {place} hinzufügen',
   'playback.append.reason': 'Wähle einen Song oder öffne einen Ordner.',
+  'playback.append.start': 'Playlists und Ordner',
   'playback.append.forbidden':
     'Du darfst keine Songs aus Bibliotheken hinzufügen. Die Warteschlange ist unverändert.',
   'playback.append.close': 'Schließen',

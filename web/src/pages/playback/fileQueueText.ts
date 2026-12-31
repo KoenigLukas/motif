@@ -1,4 +1,5 @@
 import type { IntlShape } from 'react-intl';
+import type { QueueItem } from '../../api';
 import { memoByIntl } from './textMemo';
 
 /**
@@ -83,9 +84,12 @@ export function removedText(intl: IntlShape, name: string): string {
 
 /**
  * QU-7 (D-207 G1): where a queued file comes from, "Music / Album" from `libraryName` and
- * `folderNames` (display names, never a path). Undefined when the server sent neither.
+ * `folderNames` (display names, never a path). Undefined when the server sent neither. A song with title and
+ * artist names its folder only, so that a row stays short.
  */
-export function queueItemTrail(item: { readonly libraryName?: string; readonly folderNames?: readonly string[] }): string | undefined {
+export function queueItemTrail(item: Pick<QueueItem, 'title' | 'artist' | 'libraryName' | 'folderNames'>): string | undefined {
+  // A song with its names needs only its folder, mostly the album; the whole way is for files that say nothing else.
+  if (item.title && item.artist && item.folderNames?.length) return item.folderNames.at(-1);
   const parts = [...(item.libraryName ? [item.libraryName] : []), ...(item.folderNames ?? [])];
   return parts.length > 0 ? parts.join(' / ') : undefined;
 }

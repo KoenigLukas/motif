@@ -134,12 +134,20 @@ type tagScan struct {
 	*budgetScan
 	p *tagPieces
 	t Tags
+	// album, when set, is filled too (ReadTrack); the scan then goes on once
+	// title and artist are found.
+	album *AlbumTags
 }
 
+// done reports whether nothing is left to look for.
+func (s *tagScan) done() bool { return s.album == nil && s.t.complete() }
+
 // tagsIn is readTags with the header reads going through r, which reads p.
-func tagsIn(r io.ReaderAt, p *tagPieces) Tags {
+func tagsIn(r io.ReaderAt, p *tagPieces) Tags { return allTagsIn(r, p, nil) }
+
+func allTagsIn(r io.ReaderAt, p *tagPieces, album *AlbumTags) Tags {
 	b := p.window
-	s := &tagScan{budgetScan: &budgetScan{r: r, size: p.size(), limit: maxTagScanBytes}, p: p}
+	s := &tagScan{budgetScan: &budgetScan{r: r, size: p.size(), limit: maxTagScanBytes}, p: p, album: album}
 	switch {
 	case bytes.HasPrefix(b, []byte("fLaC")):
 		s.flacTags(4)
@@ -154,9 +162,9 @@ func tagsIn(r io.ReaderAt, p *tagPieces) Tags {
 	case bytes.HasPrefix(b, []byte("OggS")):
 		pkt := oggCommentPacket(b)
 		if c, ok := bytes.CutPrefix(pkt, []byte("\x03vorbis")); ok {
-			vorbisComment(c, &s.t)
+			vorbisFields(c, &s.t, s.album)
 		} else if c, ok := bytes.CutPrefix(pkt, []byte("OpusTags")); ok {
-			vorbisComment(c, &s.t)
+			vorbisFields(c, &s.t, s.album)
 		}
 	case len(b) >= 8 && string(b[4:8]) == "ftyp":
 		s.mp4Tags()
@@ -182,16 +190,16 @@ func (s *tagScan) flacTags(pos int64) {
 		if typ != 4 {
 			return false
 		}
-		vorbisComment(s.start(start, end), &s.t)
+		vorbisFields(s.start(start, end), &s.t, s.album)
 		return true
 	})
 }
 
-// vorbisComment fills the empty values of t from a Vorbis comment structure
+// vorbisFields fills the empty values of t, and of album unless it is nil, from a Vorbis comment structure
 // (vendor string, then a count of "KEY=value" fields, all lengths 32-bit
 // little-endian). Only fields wholly inside d count; a repeated key keeps its
 // first non-empty value.
-func vorbisComment(d []byte, t *Tags) {
+func vorbisFields(d []byte, t *Tags, album *AlbumTags) {
 	if len(d) < 4 {
 		return
 	}
@@ -224,6 +232,8 @@ func vorbisComment(d []byte, t *Tags) {
 			t.Title = TagText(string(val))
 		case t.Artist == "" && bytes.EqualFold(key, []byte("ARTIST")):
 			t.Artist = TagText(string(val))
+		case album != nil:
+			album.vorbis(strings.ToUpper(string(key)), string(val))
 		}
 	}
 }
@@ -282,13 +292,22 @@ func (s *tagScan) id3Tags() {
 			dst = &s.t.Title
 		case "TPE1":
 			dst = &s.t.Artist
-		default:
+		case "USLT", "SYLT":
+			if s.album.wantsLyrics() {
+				if d, ok := s.p.slice(start, n); ok {
+					s.album.keepLyrics(id3Lyrics(id, d))
+				}
+			}
 			return false
+		default:
+			if dst = s.album.id3(id); dst == nil {
+				return false
+			}
 		}
 		if d, ok := s.p.slice(start, n); ok && *dst == "" {
 			*dst = id3Text(d)
 		}
-		return s.t.complete()
+		return s.done()
 	})
 }
 
@@ -363,6 +382,8 @@ func (s *tagScan) mp4Tags() {
 				s.t.Title = s.mp4Text(payload, next)
 			case typ == "\xa9ART" && s.t.Artist == "":
 				s.t.Artist = s.mp4Text(payload, next)
+			case s.album != nil:
+				s.mp4Album(typ, payload, next)
 			}
 		}
 		return s.t.Title != "" || s.t.Artist != ""

@@ -1,4 +1,5 @@
-/* Loading (style lab "glass", .bones): empty glass in the shape of what comes. It breathes while it waits. */
+/* Loading (style lab "glass", .bones): empty glass in the shape of what comes. The ball of the logo rolls through its
+   pictures (ADR 0192); what has no picture breathes. */
 .container {
   display: flex;
   flex-direction: column;
@@ -116,15 +117,33 @@
   height: 12px;
 }
 
-/* Neighbours breathe in turn. */
-.bone:nth-child(even) .block {
-  animation-delay: -0.7s;
+/* The ball is the only thing that moves in a list. */
+.bone .block,
+.room {
+  opacity: 0.8;
+  animation: none;
+}
+
+/* The ball keeps its full gold. */
+.block.room {
+  opacity: 1;
+  position: relative;
+  overflow: hidden;
 }
 
 .bone .circle {
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
+}
+
+/* Too small for a floor of its own: the ball rolls through its middle. */
+.bones[data-shape='rows'] .circle {
+  --rolling-ball: 36%;
+  --rolling-pace: 0.8s;
+
+  /* A door, like those of the logo. */
+  border-radius: 1.25rem 1.25rem 0.375rem 0.375rem;
 }
 
 .circle {

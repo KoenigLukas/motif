@@ -467,3 +467,59 @@ func TestListFolderOfManyEntries(t *testing.T) {
 		t.Errorf("%s has no size or time: %+v", e.Name, e)
 	}
 }
+
+// Verifies: FR-AUDIO-003 (each folder once, also behind links, and never fewer
+// without a word)
+func TestEachFolder(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeTree(t, dir, "Ada/Orbit/1.wav", "Bo/1.wav")
+	symlink(t, "../Ada/Orbit", filepath.Join(dir, "Bo", "again"))
+	symlink(t, "..", filepath.Join(dir, "Bo", "up"))
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	walk := func(limit int) (files []string, incomplete bool) {
+		incomplete, err := r.EachFolder(t.Context(), limit, func(l Listing) {
+			for _, e := range l.Entries {
+				if e.Type == EntryFile {
+					files = append(files, e.Rel)
+				}
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files, incomplete
+	}
+	if files, incomplete := walk(100); !slices.Equal(files, []string{"Bo/1.wav", "Ada/Orbit/1.wav"}) || incomplete {
+		t.Errorf("files = %v, incomplete %v", files, incomplete)
+	}
+	if files, incomplete := walk(2); len(files) != 0 || !incomplete {
+		t.Errorf("with two folders: %v, incomplete %v", files, incomplete)
+	}
+}
+
+// Verifies: FR-AUDIO-012 (a share that fails while a song is read is no song
+// without details; another read error costs only what it hit)
+func TestReadTaggedTellsOfAFailedShare(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "1.mp3"), []byte("song"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := newRoot(t, KindServerFolder, dir, "", Options{})
+	read := func(behind, own error) error {
+		_, err := readTagged(t.Context(), r, "1.mp3", func(_ *os.File, _ int64, p *tagPieces) (string, error) {
+			p.err = behind
+			return string(p.window), own
+		})
+		return err
+	}
+	for _, err := range []error{read(syscall.EIO, nil), read(nil, errors.Join(nil, syscall.ESTALE))} {
+		if !errors.Is(err, ErrUnavailable) {
+			t.Errorf("a failed share = %v, want ErrUnavailable", err)
+		}
+	}
+	if err := read(syscall.EACCES, io.ErrUnexpectedEOF); err != nil {
+		t.Errorf("another error = %v, want none", err)
+	}
+}

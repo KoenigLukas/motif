@@ -36,6 +36,7 @@ const RESOURCE_TYPES: ReadonlySet<string> = new Set<ResourceType>([
   'pendingSpeaker',
   'room',
   'roomPlan',
+  'floor',
   'speakerGroup',
   'playbackSession',
   'queue',

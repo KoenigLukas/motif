@@ -1,4 +1,5 @@
-import type { CallerRights, ChangeEvent, Me, PendingSpeaker, PlaybackSession, SourceStatus } from '../api';
+import type { CallerRights, ChangeEvent, Me, PendingSpeaker, PlaybackSession, SourceStatus, Schemas,
+} from '../api';
 import { newId } from './ids';
 import {
   MockEventHub,
@@ -40,7 +41,7 @@ import { MockLibraries } from './libraries';
 import type { MockUploadBehavior } from './libraryFiles';
 import type { ItemErrorCode, MockQueueEditInput } from './fileSessions';
 import type { MockNodeSeed } from './libraryFixtures';
-import { planFromSeed, type MockPosition, type MockRoomPlan } from './roomPlans';
+import { planFromSeed, positionInNewSize, type MockPlace, type MockPosition, type MockRoomPlan } from './roomPlans';
 import {
   speakerFromSeed,
   type MockSpeaker,
@@ -307,6 +308,8 @@ export class MockStore {
   private pendingSpeakers!: PendingSpeaker[];
   private speakers!: MockSpeaker[];
   private roomPlans!: Map<string, MockRoomPlan>;
+  /** The floors of the house, the lowest first (D-288). */
+  floors!: Schemas['Floor'][];
   private pairings!: Map<string, MockPairing>;
   private rejectedIds!: Set<string>;
   private stopResults!: Map<string, MockStopResult>;
@@ -357,6 +360,7 @@ export class MockStore {
         ? { name: room.name, online: this.world.permissions.roomMemberIds(room.id).some((id) => this.findSpeaker(id)?.online) }
         : null;
     });
+    this.floors = structuredClone([...(config.floors ?? [])]);
     this.roomPlans = new Map(
       (config.roomPlans ?? []).map((seed) => [seed.roomId, planFromSeed(seed)]),
     );
@@ -829,6 +833,17 @@ export class MockStore {
     this.roomPlans.set(roomId, plan);
     this.emitRoomPlan('resource_changed', roomId);
     return plan;
+  }
+
+  /** The `size` of `setRoomPlaces`: speakers stay in the house, a room without a plan gets one. Returns whether the plan changed. */
+  resizeRoomPlan(roomId: string, size: { width: number; height: number }, before: MockPlace | null, after: MockPlace | null): boolean {
+    const old = this.roomPlans.get(roomId);
+    if (old?.width === size.width && old.height === size.height) {
+      return false;
+    }
+    const positions = [...(old?.positions ?? [])].map(([id, at]) => [id, positionInNewSize(at, old!, size, before, after)] as const);
+    this.roomPlans.set(roomId, { width: size.width, height: size.height, positions: new Map(positions) });
+    return true;
   }
 
   /** `deleteRoomPlan`: silent when there is no plan; otherwise `roomPlan` deleted. Returns whether one existed. */

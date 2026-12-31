@@ -71,12 +71,15 @@ type seedRoom struct {
 	Name        string
 	Description string
 	Plan        *appapi.RoomPlanSize // nil: no plan
+	Floor       string               // one of seedFloors
+	Place       appapi.RoomPlace     // its middle on the floor, in centimetres
 }
 
 type seedSpeaker struct {
 	Name     string
 	Room     string               // "": unassigned
 	Position *appapi.PlanPosition // nil: not placed on the room's plan
+	Gone     bool                 // adopted, then its simulated node is removed: offline for good
 }
 
 type seedSpeakerGroup struct {
@@ -92,6 +95,7 @@ type seedLibrary struct {
 	MountSource string // nas_mount only
 	Disabled    bool
 	Publish     bool
+	Samples     bool // filled with the invented music (deploy/samplemusic)
 }
 
 type seedUser struct {
@@ -110,23 +114,36 @@ type seedUserGroup struct {
 	Rooms         []seedGrant
 	Speakers      []seedGrant
 	SpeakerGroups []seedGrant
+	Libraries     []seedGrant
+}
+
+// seedUserGrants are rights of one user beside those of the user groups.
+type seedUserGrants struct {
+	User      string
+	Speakers  []seedGrant
+	Libraries []seedGrant
 }
 
 func plan(w, h int) *appapi.RoomPlanSize { return &appapi.RoomPlanSize{Width: w, Height: h} }
 func at(x, y int) *appapi.PlanPosition   { return &appapi.PlanPosition{X: x, Y: y} }
 
-// The rooms: three with a plan, three without (one of them empty).
+// The floors of the house, the lowest first.
+var seedFloors = []string{"Ground floor", "First floor", "Attic"}
+
+// The rooms: all with a plan but the office. On their floor they stand wall to
+// wall (26 cm apart, as the house draws them), and the floors lie above each
+// other: the garden in front of the living room, the bedroom above that.
 var seedRooms = []seedRoom{
-	{Name: "Living room", Description: "Ground floor, facing the garden", Plan: plan(650, 480)},
-	{Name: "Kitchen", Plan: plan(420, 360)},
-	{Name: "Bedroom", Description: "First floor", Plan: plan(450, 400)},
-	{Name: "Office"},
-	{Name: "Garden", Description: "Terrace and lawn"},
-	{Name: "Bathroom"},
+	{Name: "Living room", Description: "Ground floor, facing the garden", Plan: plan(650, 480), Floor: "Ground floor", Place: appapi.RoomPlace{X: 0, Z: 0}},
+	{Name: "Kitchen", Description: "Ground floor", Plan: plan(420, 360), Floor: "Ground floor", Place: appapi.RoomPlace{X: 561, Z: 60}},
+	{Name: "Bedroom", Description: "First floor", Plan: plan(450, 400), Floor: "First floor", Place: appapi.RoomPlace{X: -100, Z: -40}},
+	{Name: "Office", Floor: "Attic", Place: appapi.RoomPlace{X: -100, Z: -40}},
+	{Name: "Garden", Description: "Terrace and lawn", Plan: plan(800, 420), Floor: "Ground floor", Place: appapi.RoomPlace{X: 75, Z: 476}},
+	{Name: "Bathroom", Plan: plan(280, 260), Floor: "First floor", Place: appapi.RoomPlace{X: 291, Z: -110}},
 }
 
-// The adopted speakers. "Bedroom" stays unplaced on its plan and "Portable"
-// has no room, so both of those states are on staging too.
+// The adopted speakers. "Bedroom" stays unplaced on its plan, "Portable" has
+// no room and "Bathroom" is offline, so those states are on staging too.
 var seedSpeakers = []seedSpeaker{
 	{Name: "Living room left", Room: "Living room", Position: at(80, 60)},
 	{Name: "Living room right", Room: "Living room", Position: at(570, 60)},
@@ -135,8 +152,16 @@ var seedSpeakers = []seedSpeaker{
 	{Name: "Bedside", Room: "Bedroom", Position: at(60, 340)},
 	{Name: "Bedroom", Room: "Bedroom"},
 	{Name: "Office desk", Room: "Office"},
-	{Name: "Patio", Room: "Garden"},
+	{Name: "Patio", Room: "Garden", Position: at(120, 360)},
+	{Name: "Bathroom", Room: "Bathroom", Position: at(220, 200), Gone: true},
 	{Name: "Portable"},
+}
+
+// seedLogs are lines the simulated speakers write, for the logs of a speaker.
+var seedLogs = []struct{ Speaker, Level, Text string }{
+	{"Kitchen ceiling", "warning", "output buffer ran low, 3 times in the last minute"},
+	{"Office desk", "error", "USB DAC does not answer, trying again"},
+	{"Office desk", "info", "USB DAC is back"},
 }
 
 var seedSpeakerGroups = []seedSpeakerGroup{
@@ -162,6 +187,7 @@ var seedUserGroups = []seedUserGroup{
 		Members:       []string{"anna", "ben", "clara"},
 		Rooms:         []seedGrant{{Item: "Living room", Manage: true}, {Item: "Kitchen", Manage: true}, {Item: "Garden"}},
 		SpeakerGroups: []seedGrant{{Item: "Downstairs", Manage: true}, {Item: "Party"}},
+		Libraries:     []seedGrant{{Item: "Test tones"}},
 	},
 	{
 		Name:          "Parents",
@@ -182,17 +208,33 @@ var seedUserGroups = []seedUserGroup{
 	},
 }
 
-// The libraries, all but "Uploads" on the fixture folder deploy/library-fixture/music,
-// which the staging server mounts read-only at /srv/motif-library
-// (compose.staging.yaml). There is no nas_mount library: createLibrary refuses
-// one unless its share is really mounted on the server.
+// anna tidies the music without being an administrator.
+var seedGrantsOfUsers = []seedUserGrants{
+	{User: "anna", Libraries: []seedGrant{{Item: "Music", Manage: true}}},
+	{User: "clara", Speakers: []seedGrant{{Item: "Office desk"}}},
+}
+
+// seedInvitation is the note of an invitation nobody used yet, and seedToken
+// the name of a program signed in for the administrator.
+const (
+	seedInvitation = "For the neighbours"
+	seedToken      = "Home Assistant"
+)
+
+// testTones is the fixture folder deploy/library-fixture/music in the staging
+// server, mounted read-only (compose.staging.yaml).
+const testTones = "/srv/motif-library"
+
+// The libraries. There is no nas_mount library: createLibrary refuses one
+// unless its share is really mounted on the server.
 var seedLibraries = []seedLibrary{
-	{Name: "Music", Kind: appapi.LibraryCreateKindServerFolder, RootPath: "/srv/motif-library", Publish: true},
-	{Name: "Album", Kind: appapi.LibraryCreateKindServerFolder, RootPath: "/srv/motif-library/Album"},
-	{Name: "Old collection", Kind: appapi.LibraryCreateKindServerFolder, RootPath: "/srv/motif-library", Disabled: true},
-	// Created without a path: the server makes its folder in its data root, so
-	// staging has a library that is writable and takes uploads (FR-AUDIO-014).
+	// Without a path the server makes the folder in its data root, so songs can
+	// be uploaded, deleted and given a cover there (FR-AUDIO-014).
+	{Name: "Music", Kind: appapi.LibraryCreateKindServerFolder, Publish: true, Samples: true},
 	{Name: "Uploads", Kind: appapi.LibraryCreateKindServerFolder, Publish: true},
+	// Only for administrators and those with a grant.
+	{Name: "Test tones", Kind: appapi.LibraryCreateKindServerFolder, RootPath: testTones},
+	{Name: "Old collection", Kind: appapi.LibraryCreateKindServerFolder, RootPath: testTones, Disabled: true},
 }
 
 // seedNodeShapes are the outputs of the simulated nodes stackseed creates,

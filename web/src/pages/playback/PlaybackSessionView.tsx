@@ -19,6 +19,8 @@ import { SESSION_SLOTS, type SessionSlotContext } from './PlaybackSessionSlots';
 import { PlainPlayer } from './player/PlainPlayer';
 import { QueueLines, SheetKey } from './player/PlayerKeys';
 import { PlayerSheet } from './player/PlayerSheet';
+import { SongKeys } from './player/SongKeys';
+import { SleepKey } from './player/SleepKey';
 import { SessionSpeakers } from './player/SessionSpeakers';
 import { useIsPhonePlayer, useMovableHost } from './player/usePlayerPlaces';
 import {
@@ -538,7 +540,11 @@ export function PlaybackSessionView({ sessionId, listed, light, queuePlace, onMi
     <div className={styles.view}>
       <div className={styles.player}>
         {liveRegion}
-        {title}
+        <div className={styles.placeRow}>
+          {title}
+          <SongKeys session={session} />
+          {running && session.canControl ? <SleepKey session={session} setSession={context.setSession} /> : null}
+        </div>
         {live.failure ? (
           <ErrorAlert error={live.failure} onRetry={live.retry} />
         ) : firstReadFailure ? (

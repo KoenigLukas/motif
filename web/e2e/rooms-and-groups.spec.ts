@@ -3,7 +3,7 @@ import { wavBytes } from './audioFixtures';
 import { settle } from './axe';
 import { expect, test } from './driver/fixtures';
 import type { Driver, TestUser } from './driver/types';
-import { fieldByLabel, LAYOUT_TIMEOUT_MS } from './helpers';
+import { fieldByLabel, gotoMocked, LAYOUT_TIMEOUT_MS } from './helpers';
 import { callMock } from './live';
 import { playSheet, startWithBluetooth } from './playbackHelpers';
 import {
@@ -419,20 +419,19 @@ test.describe('A room and what stands on its page', () => {
     }
   });
 
-  // Mock-only: the seeded plan of the Attic.
-  // Verifies: FR-ROOM-010 (the plan is seen on the room's page and opens from there)
-  test('the floor plan stands beside the speakers and opens', async ({ page, driver }) => {
+  // Mock-only: the seeded Attic.
+  // Verifies: FR-ROOM-010 (the room's page leads to its place in the house, and the old plan address does too)
+  test("the room's page and the old plan address lead to the house", async ({ page, driver }) => {
     const admin = await actor(driver, { role: 'admin' });
-    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, driver, admin, `/rooms/${ROOM_IDS.attic}`, 'room-plan');
-    const plan = page.getByRole('region', { name: 'Room plan' });
-    await expect(plan.getByRole('link', { name: 'Room plan', exact: true })).toHaveAccessibleDescription(/^Plan of Attic/);
-    const speakers = page.getByRole('region', { name: 'Speakers' });
-    const [left, right] = [await speakers.boundingBox(), await plan.boundingBox()];
-    expect(Math.abs(left!.y - right!.y)).toBeLessThanOrEqual(2);
-    expect(right!.x).toBeGreaterThan(left!.x + left!.width);
-    await plan.getByRole('link', { name: 'Room plan', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/rooms/${ROOM_IDS.attic}/plan$`));
+    await page.getByRole('link', { name: 'Show in the house' }).click();
+    await expect(page).toHaveURL(new RegExp(`/house\\?room=${ROOM_IDS.attic}$`));
+    await expect(page.getByRole('heading', { level: 2, name: 'Attic' })).toBeVisible();
+    // Back comes to the room's page, not to an address that leads on again.
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Attic' })).toBeVisible();
+    await gotoMocked(page, `/rooms/${ROOM_IDS.attic}/plan?mockScenario=room-plan`);
+    await expect(page).toHaveURL(new RegExp(`/house\\?room=${ROOM_IDS.attic}$`));
   });
 });
 

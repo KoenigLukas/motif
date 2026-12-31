@@ -27,7 +27,7 @@ import { formatIsoDateTime } from '../shared/format';
 import { MissingItemState } from '../shared/MissingItemState';
 import { PlaceHero } from '../shared/PlaceHero';
 import { PlaceHeroLoading } from '../shared/PlaceHeroLoading';
-import { usePlaceState, type HomePlace } from '../shared/usePlaceState';
+import { speakerPlace, usePlaceState } from '../shared/usePlaceState';
 import { SavedVolumeRow } from './SavedVolumeRow';
 import styles from './SpeakerDetail.module.css';
 import { useSpeakerHue } from './useSpeakerHue';
@@ -37,12 +37,6 @@ import { SpeakerLogPane } from './SpeakerLogPane';
 import { SpeakerOutputRow } from './SpeakerOutputRow';
 import { SpeakerRemoveDialog } from './SpeakerRemove';
 import { SpeakerRoomDialog, SpeakerRoomRow, useSpeakerRooms } from './SpeakerRoom';
-
-/** A speaker as a place of its own: itself is its only member. */
-function speakerPlace(speaker: Speaker): HomePlace {
-  const { id, name, description, playback, rights, online } = speaker;
-  return { kind: 'speaker', id, name, description, members: [{ id, name, online }], playback, rights };
-}
 
 /**
  * "Offline" for everybody; an administrator also gets when it was last heard from (FR-SPKR-001: the server sends the

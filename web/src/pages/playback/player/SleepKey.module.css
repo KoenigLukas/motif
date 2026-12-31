@@ -1,0 +1,29 @@
+.sleep {
+  flex: none;
+  margin-block: -10px;
+  /* Also where the switcher names the place and this stands alone. */
+  margin-inline-start: auto;
+}
+
+.sleep > button {
+  inline-size: auto;
+  min-inline-size: var(--motif-touch-target-min);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.sleep[data-on] .key {
+  color: var(--motif-ink);
+}
+
+.sleep[data-on] svg {
+  fill: currentColor;
+}

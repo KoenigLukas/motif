@@ -1,0 +1,1166 @@
+/*
+ * The house (/house): the picture fills what the page has, its list or the open room stands beside it. On a
+ * phone that is a sheet over the lower end of the picture, inside the page and so clear of the bars.
+ */
+.page {
+  --house-pad: 2 * var(--motif-space-4);
+  --motif-page-title-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-2);
+  min-block-size: calc(100dvh - var(--motif-shell-bars) - env(safe-area-inset-top, 0px) - var(--house-pad));
+}
+
+/* The words of the page lie over the picture: a drag that begins beside or on them moves the house and marks no text. */
+.header {
+  position: relative;
+  z-index: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.header :is(a, button) {
+  pointer-events: auto;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-block-size: 27rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  gap: var(--motif-space-6);
+}
+
+.body:not([data-picture]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--motif-space-4);
+  max-inline-size: 40rem;
+}
+
+.noPicture {
+  margin: 0;
+  color: var(--motif-soft);
+}
+
+/* The picture reaches up behind the heading and out to the edge of the page. */
+.stage {
+  --picture-inset: -3.5rem 0 0 calc(-1 * var(--motif-shell-pad-inline));
+  position: relative;
+  min-inline-size: 0;
+}
+
+.picture {
+  position: absolute;
+  inset: var(--picture-inset);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  /* What is near runs out softly at the sides of the page. */
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent), linear-gradient(transparent, #000 2.5rem calc(100% - 1.25rem), transparent);
+  mask-composite: intersect;
+}
+
+.picture > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.names {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.names > span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--motif-ink);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  transition: opacity var(--motif-duration-slow) var(--motif-easing-standard);
+}
+
+.names b {
+  position: absolute;
+  inset-block-start: 0;
+  display: block;
+  inline-size: max-content;
+  max-inline-size: max(8rem, var(--room, 8rem));
+  overflow: hidden;
+  font-weight: var(--motif-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+/* A plate on the wall: it reads on every floor and cover. */
+.names b {
+  padding: 3px 9px;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-float);
+  box-shadow: var(--motif-shadow-1);
+}
+
+/* The plate of music that can move: its cover is what is taken. */
+.names .carries {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.names .carries:active {
+  cursor: grabbing;
+}
+
+.plateCover {
+  --cover-size: 1.5rem;
+  --cover-radius: var(--motif-radius-full);
+  /* Else the browser drags the picture itself. */
+  pointer-events: none;
+}
+
+.names > [data-target] > b {
+  background: var(--motif-ink);
+  color: var(--motif-float);
+}
+
+/* Over the picture and the switch, in the pixels of the picture. */
+.air {
+  position: absolute;
+  inset: var(--picture-inset);
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.carried {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+/* Beside the finger, so that the names of the floors stay readable. */
+.carried[data-on-switch] .carriedCover {
+  translate: 4rem 3rem;
+  scale: 0.75;
+}
+
+.carriedCover {
+  --cover-size: 4rem;
+  position: absolute;
+  inset: -4.5rem auto auto -2rem;
+  border-radius: var(--motif-radius-md);
+  box-shadow: var(--motif-shadow-2);
+  opacity: 0.85;
+  transition: scale var(--motif-duration-fast) var(--motif-easing-standard), translate var(--motif-duration-fast) var(--motif-easing-standard);
+}
+
+.carried[data-over] .carriedCover {
+  opacity: 1;
+  scale: 1.12;
+}
+
+.names > :is([data-away], [data-hidden]) {
+  opacity: 0;
+}
+
+/* A plate that is carried keeps the finger, seen or not. */
+.names > :is([data-away], [data-hidden]):not([data-held]) .carries {
+  pointer-events: none;
+}
+
+.names > [data-kind='speaker'] {
+  color: var(--motif-soft);
+  font-size: 0.8125rem;
+}
+
+.names > [data-kind='speaker'] > b {
+  transform: translate(-50%, 0);
+}
+
+.names > [data-kind='speaker'][data-inside] > b {
+  transform: translate(-50%, -100%);
+}
+
+.tools {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  display: flex;
+  gap: var(--motif-space-2);
+}
+
+.tools > button {
+  background: var(--motif-float);
+}
+
+/* ---------- The switch between the floors ---------- */
+/* At the edge of the picture, above the tools. */
+.floors {
+  position: absolute;
+  inset-block: 0 calc(var(--motif-touch-target-min) + var(--motif-space-4));
+  inset-inline-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  max-inline-size: 11rem;
+  pointer-events: none;
+}
+
+.switch {
+  composes: segments from '../../components/Glass.module.css';
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-block-size: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+/* What differs from the groove of other switches: it stands upright and over a picture. */
+.floors > .switch {
+  flex-direction: column;
+  background: linear-gradient(var(--motif-well), var(--motif-well)), var(--motif-float);
+}
+
+.switchEntry {
+  composes: segment from '../../components/Glass.module.css';
+  position: relative;
+  flex: none;
+  gap: var(--motif-space-2);
+  overflow: hidden;
+}
+
+.switch > .switchEntry {
+  justify-content: flex-start;
+  padding-inline: var(--motif-space-3);
+}
+
+.switchEntry:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+/* It fills while a cover is held over it, as long as DWELL_MS (FloorSwitch.tsx). */
+.switchEntry[data-filling]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--motif-accent) 32%, transparent);
+  transform-origin: left;
+  animation: fill 500ms linear both;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.switchName {
+  position: relative;
+  min-inline-size: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The wave of the playback, small. */
+.switchWave {
+  flex: none;
+  inline-size: 28px;
+  margin: -8px -7px;
+  scale: 0.5;
+  mask-image: none;
+}
+
+/* The one sentence of a floor without rooms, on its plate. */
+.bare {
+  position: absolute;
+  inset-block-start: calc((100% - var(--covered, 0px)) / 2);
+  inset-inline: 0;
+  margin: 0;
+  padding-inline-start: var(--beside, 0px);
+  color: var(--motif-soft);
+  text-align: center;
+  pointer-events: none;
+}
+
+.panel {
+  position: relative;
+  min-inline-size: 0;
+  align-self: start;
+}
+
+/* In "Exact size": the size that someone else gave the plan meanwhile. */
+.sizeNow {
+  margin: 0;
+  color: var(--motif-color-text-muted);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- The floors dialog ---------- */
+/* Four buttons beside the name, also on a phone. */
+.floorRows {
+  display: grid;
+}
+
+.floorRow {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  min-block-size: 56px;
+}
+
+.floorRow + .floorRow {
+  border-block-start: 1px solid var(--motif-fill-2);
+}
+
+.floorRow[data-dragging] {
+  opacity: 0.5;
+}
+
+.floorRow:is(:focus-visible, [data-focus-visible]),
+.floorGrip:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+  border-radius: var(--motif-radius-md);
+}
+
+.floorGrip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: var(--motif-touch-target-min);
+  margin-inline-start: calc(-1 * var(--motif-space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  background: none;
+  color: var(--motif-soft);
+  cursor: grab;
+}
+
+.floorName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+/* Where the dragged floor would go. */
+.floorGap .floorLine {
+  display: none;
+}
+
+.floorGap[data-drop-target] .floorLine {
+  display: block;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--motif-color-accent);
+}
+
+.floorActions {
+  display: inline-flex;
+  margin-inline-end: calc(-1 * var(--motif-space-2));
+}
+
+.floorUp > svg {
+  rotate: 180deg;
+}
+
+.floorActions > [aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.floorAdd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--motif-space-3);
+}
+
+.floorAdd > :first-child {
+  flex: 1 1 12rem;
+}
+
+/* ---------- The list ---------- */
+.levels {
+  display: grid;
+  gap: var(--motif-space-4);
+}
+
+.levels h2,
+.menuHeader {
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.levels h2 {
+  margin-block-end: var(--motif-space-2);
+}
+
+.menuHeader {
+  padding: var(--motif-space-2) var(--motif-space-3) var(--motif-space-1);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--motif-space-2);
+}
+
+.row {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  border: 0;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-sheet);
+  box-shadow: var(--motif-fall);
+  color: var(--motif-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row[data-lit] {
+  background: var(--motif-pane-lit);
+}
+
+.row[data-lit][data-low] {
+  background: var(--motif-pane-low);
+}
+
+.row[data-pressed] {
+  transform: scale(0.98);
+}
+
+.row:is(:focus-visible, [data-focus-visible]),
+.musicAction:is(:focus-visible, [data-focus-visible]),
+.member:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+  box-shadow: 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.rowCover {
+  --cover-size: 44px;
+  --cover-radius: 12px;
+}
+
+.rowWords {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  line-height: 1.3;
+}
+
+.rowName {
+  font-weight: var(--motif-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowSong {
+  overflow: hidden;
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- The house while it is edited ---------- */
+.undo[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.editList {
+  display: grid;
+  gap: var(--motif-space-3);
+}
+
+.editList .row {
+  min-block-size: 52px;
+  padding-inline: 14px;
+}
+
+.row[aria-pressed='true'] {
+  background: var(--motif-float);
+  box-shadow: inset 0 0 0 2px var(--motif-accent);
+}
+
+.row[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--motif-accent), 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.pickedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+/* Drawing is on: pressed like the chosen room and speaker. */
+.newRoom[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--motif-accent);
+}
+
+.newRoom[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--motif-accent), 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+.drawHint {
+  position: absolute;
+  inset-block-start: var(--motif-space-2);
+  inset-inline: 0;
+  z-index: 1;
+  margin: 0 auto;
+  inline-size: fit-content;
+  padding: 6px 14px;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-float);
+  box-shadow: var(--motif-shadow-3);
+  font-size: 0.875rem;
+  font-weight: var(--motif-font-weight-semibold);
+  pointer-events: none;
+}
+
+/* A speaker that can be taken: a place a finger finds around it. */
+.grips > span {
+  position: absolute;
+  inset-block-start: calc(var(--motif-touch-target-min) / -2);
+  inset-inline-start: calc(var(--motif-touch-target-min) / -2);
+  box-sizing: border-box;
+  inline-size: var(--motif-touch-target-min);
+  block-size: var(--motif-touch-target-min);
+  border: 2px dashed var(--motif-accent);
+  border-radius: var(--motif-radius-full);
+  cursor: grab;
+}
+
+.grips > span[data-picked] {
+  border-style: solid;
+  border-width: 3px;
+}
+
+.grips > [data-hidden] {
+  display: none;
+}
+
+/* A name stands clear of the ring around its speaker, also seen steeply from above. */
+.stage:has(.grips > span) .names > [data-kind='speaker'] > b {
+  transform: translate(-50%, calc(-100% - 1.75rem));
+}
+
+/* ---------- The speakers of a room while they are moved ---------- */
+.placing {
+  display: grid;
+  gap: var(--motif-space-3);
+}
+
+.addSpeakers {
+  display: grid;
+  justify-items: start;
+  gap: var(--motif-space-2);
+}
+
+.addReason {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+/* They can lie over the picture. */
+.placing .member {
+  background: var(--motif-float);
+  box-shadow: var(--motif-shadow-1);
+}
+
+.placing .member[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--motif-accent);
+}
+
+.placing .member[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--motif-accent), 0 0 0 var(--motif-focus-ring-offset) var(--motif-color-focus-halo);
+}
+
+/* On a phone they lie over the picture: on the surface of the app's panels. */
+.picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+  padding: var(--motif-space-3);
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-sheet);
+  box-shadow: var(--motif-fall);
+}
+
+.picked > p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--motif-soft);
+}
+
+/* The walls and corners of the chosen room, as the eye sees them: a dot in a place a finger finds. */
+.handles > span {
+  position: absolute;
+  inset-block-start: calc(var(--motif-touch-target-min) / -2);
+  inset-inline-start: calc(var(--motif-touch-target-min) / -2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--motif-touch-target-min);
+  block-size: var(--motif-touch-target-min);
+}
+
+.handles > span::before {
+  content: '';
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 3px solid var(--motif-accent);
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-float);
+  box-shadow: var(--motif-shadow-3);
+  transform: translate(var(--dot-x, 0), var(--dot-y, 0));
+}
+
+.handles > [data-hidden] {
+  display: none;
+}
+
+/* The size in metres at the room while it changes. */
+.measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+}
+
+.measure > b {
+  position: absolute;
+  transform: translate(-50%, 8px);
+  padding: 4px 10px;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-ink);
+  color: var(--motif-card);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* For the eye too once someone is there by keyboard, where there is space for it. */
+@media (min-width: 900px) {
+  .editList:has(.row:focus-visible) .editHint {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    clip-path: none;
+    color: var(--motif-soft);
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+}
+
+/* ---------- An open room or speaker ---------- */
+.place {
+  position: relative;
+}
+
+/* The head of a place in a narrow column, as on a phone. */
+.place [data-place-hero] {
+  --art-size: 6.5rem;
+  grid-template:
+    'art words' auto
+    'about about' auto
+    'play play' auto
+    'level level' auto
+    'alert alert' auto
+    'more more' auto
+    / var(--art-size) minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 16px;
+}
+
+.place [data-place-hero][data-own-art] {
+  --art-size: 3.75rem;
+}
+
+.place h2 {
+  padding-inline-end: 44px;
+  font-size: 1.375rem;
+}
+
+.place .close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+}
+
+.cabinet {
+  inline-size: 3.25rem;
+}
+
+.more {
+  grid-area: more;
+  display: grid;
+  gap: var(--motif-space-3);
+  margin-block-start: var(--motif-space-4);
+}
+
+/* What the music of the room can do, below its player. */
+.musicActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+.musicActions:empty {
+  display: none;
+}
+
+.musicAction {
+  flex: 1 1 8.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: var(--motif-touch-target-min);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill);
+  color: var(--motif-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--motif-font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.speakersHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-block-size: var(--motif-touch-target-min);
+}
+
+.speakersHead h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+  color: var(--motif-soft);
+}
+
+/* The reason below takes the whole line under the heading. */
+.addIcon {
+  display: contents;
+}
+
+.addIcon > .addReason {
+  flex-basis: 100%;
+  margin-block-end: var(--motif-space-2);
+}
+
+.speakerRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-fill);
+}
+
+.speakerRows > li + li {
+  border-block-start: 1px solid var(--motif-fill-2);
+}
+
+.speakerRow {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 48px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--motif-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.speakerRow > svg:last-child {
+  flex: none;
+  color: var(--motif-soft);
+}
+
+.speakerRow > .memberWords {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Inside the row: the group cuts off what reaches out. */
+.speakerRow:is(:focus-visible, [data-focus-visible]) {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--motif-space-3);
+}
+
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+.member {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--motif-touch-target-min);
+  padding: 6px 14px 6px 10px;
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill);
+  color: var(--motif-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.member[data-hovered],
+.musicAction[data-hovered],
+.speakerRow[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.member[data-off],
+.speakerRow[data-off] {
+  color: var(--motif-soft);
+}
+
+.memberWords {
+  display: grid;
+  text-align: start;
+}
+
+.memberWhere,
+.roomSize {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.roomSize {
+  margin: 0;
+}
+
+.gone {
+  margin: 0 0 var(--motif-space-3);
+  color: var(--motif-soft);
+}
+
+.toPage {
+  justify-self: start;
+  padding-block: 8px;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+@media (min-width: 768px) {
+  .page {
+    --house-pad: 2 * var(--motif-space-6);
+  }
+}
+
+@media (min-width: 1280px) {
+  .page {
+    --house-pad: (var(--motif-space-8) + var(--motif-space-6));
+  }
+}
+
+/* A phone, or a tablet held upright: the picture has the whole page, the sheet lies over its end. */
+@media (max-width: 899.98px) {
+  .body[data-picture] {
+    display: block;
+    /* A short phone with a tall player still shows the list above it. */
+    min-block-size: 18rem;
+  }
+
+  .body[data-picture] .stage {
+    --picture-inset: -5rem calc(-1 * var(--motif-shell-pad-inline)) calc(-1 * var(--motif-space-4));
+    position: absolute;
+    inset: 0;
+  }
+
+  .picture {
+    mask-image: linear-gradient(transparent, #000 5rem);
+  }
+
+  .names > span,
+  .names > [data-kind='speaker'] {
+    font-size: 0.75rem;
+  }
+
+  .names b {
+    padding: 2px 7px;
+  }
+
+  .body[data-picture] .panel {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  /* One line above the rooms, near the chosen one in the picture. */
+  .editList {
+    gap: var(--motif-space-2);
+  }
+
+  .editList .pickedActions {
+    order: -1;
+    gap: var(--motif-space-1);
+  }
+
+  .pickedActions button {
+    padding-inline: var(--motif-space-2);
+  }
+
+  .pickedActions button:not(.deleteRoom) svg {
+    display: none;
+  }
+
+  /* Done beside the heading, so that the rest has a line of its own. */
+  .editHeader {
+    padding-inline-end: 6rem;
+  }
+
+  .editHeader > :last-child {
+    flex: none;
+    gap: var(--motif-space-1);
+    inline-size: calc(100% + 6rem);
+    margin-inline-end: -6rem;
+  }
+
+  .editHeader > :last-child > button {
+    padding-inline: var(--motif-space-2);
+  }
+
+  .editHeader > :last-child > button.done {
+    position: absolute;
+    inset-block-start: var(--motif-space-1);
+    inset-inline-end: 0;
+    padding-inline: var(--motif-space-4);
+  }
+
+  /* Only the bin: its words stay for screen readers. */
+  .pickedActions .deleteRoom {
+    inline-size: var(--motif-control-size);
+    padding: 0;
+  }
+
+  .deleteRoom .deleteWords {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Under the heading, down to the sheet. */
+  .floors {
+    inset-block: 0 var(--covered, 0px);
+    align-items: flex-start;
+  }
+
+  /* An open room needs this place, unless its music is on the way to another floor. */
+  .stage:not([data-carrying]) > .floors[data-open] {
+    display: none;
+  }
+
+  /* The room itself stays in sight above the sheet; what does not fit scrolls. */
+  .body[data-picture] .panel[data-open] {
+    display: flex;
+    flex-direction: column;
+    max-block-size: min(25rem, 62%);
+  }
+
+  .body[data-picture] .tools {
+    /* Beside the heading, where no sheet reaches. */
+    inset-block: -3.25rem auto;
+    inset-inline: auto 0;
+    z-index: 2;
+  }
+
+  /* Beside the heading stands the button of an administrator; the tools go below it. */
+  .page[data-manage] .body[data-picture] .tools {
+    inset-block: 0 auto;
+  }
+
+  /* The tools and the switch are at the top here: the hint goes to the foot of the picture. */
+  .body[data-picture] .drawHint {
+    inset-block: auto calc(var(--covered, 0px) + var(--motif-space-2));
+  }
+
+  /* Floor by floor the list is high: it leaves the house in sight and scrolls. */
+  .body[data-picture] .levels {
+    max-block-size: min(14rem, 30dvh);
+    margin-inline: calc(-1 * var(--motif-shell-pad-inline));
+    padding-inline: var(--motif-shell-pad-inline);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body[data-picture] .levels .list {
+    padding-block-start: 4px;
+  }
+
+  /* The room is in the picture above, the words about it are on its page. */
+  .body[data-picture] .place [data-place-hero] {
+    --art-size: 5rem;
+    padding: 12px 14px;
+  }
+
+  .body[data-picture] .place [data-place-hero] > p,
+  .body[data-picture] .place [data-place-hero] > button[aria-expanded] {
+    display: none;
+  }
+
+  .body[data-picture] .more {
+    margin-block-start: var(--motif-space-2);
+  }
+
+  .body[data-picture] .place {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--motif-radius-pane);
+    box-shadow: var(--motif-shadow-3);
+  }
+
+  /* One row to swipe; it runs to both edges. */
+  .body[data-picture] .list {
+    display: flex;
+    margin-inline: calc(-1 * var(--motif-shell-pad-inline));
+    padding: 4px var(--motif-shell-pad-inline) 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--motif-shell-pad-inline);
+  }
+
+  .body[data-picture] .list > li {
+    flex: none;
+    max-inline-size: 15rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .floors {
+    max-inline-size: 8.75rem;
+  }
+
+  .switch > .switchEntry {
+    gap: 4px;
+    padding-inline: 10px 6px;
+  }
+}
+
+/* ---------- Colours to be read by the picture (HouseProbe.tsx); nobody sees these elements ---------- */
+.probe,
+.probe * {
+  transition: none;
+}
+
+.plate {
+  background-color: light-dark(color-mix(in oklab, var(--motif-card) 40%, var(--motif-wall)), var(--motif-card));
+}
+
+.plateSide {
+  background-color: light-dark(var(--motif-wall), var(--motif-card));
+}
+
+.wall {
+  background-color: light-dark(var(--motif-card), color-mix(in oklab, var(--motif-card) 90%, var(--motif-ink)));
+}
+
+.wallTop {
+  background-color: light-dark(var(--motif-float), color-mix(in oklab, var(--motif-card) 74%, var(--motif-ink)));
+}
+
+.ring {
+  background-color: var(--motif-accent);
+}
+
+.shade {
+  background-color: var(--motif-shade);
+}
+
+.rim {
+  background-color: var(--motif-tile, var(--motif-line));
+}
+
+/* A floor is larger than a tile, so its colour is calmer. */
+.floor {
+  background-color: color-mix(in oklab, var(--motif-tile, var(--motif-wall)) 68%, var(--motif-card));
+}
+
+.litSide {
+  background-color: oklch(from var(--motif-ground) var(--motif-hill-l) c h);
+}
+
+.cabinetSide {
+  background-color: var(--motif-hill, var(--motif-soft));
+}
+
+.cone {
+  background-color: var(--motif-symbol, var(--motif-ink));
+}
+
+.lamp {
+  background-color: var(--motif-lamp);
+}
+
+.litCone {
+  background-color: var(--motif-ground);
+}

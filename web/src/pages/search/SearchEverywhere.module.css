@@ -1,0 +1,110 @@
+/* The search over everything: one panel near the top, so it keeps its place while the results change below. */
+.surface.surface {
+  overflow: hidden;
+  display: flex;
+}
+
+.panel.panel {
+  flex: 1;
+  min-height: 0;
+  padding-block-end: 0;
+  gap: var(--motif-space-2);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--motif-space-3));
+  padding: 0 0 var(--motif-space-3);
+  scroll-padding-block: 2rem var(--motif-space-3);
+  scrollbar-width: thin;
+  scrollbar-color: var(--motif-color-border-strong) transparent;
+}
+
+.heading {
+  padding: var(--motif-space-3) var(--motif-space-3) var(--motif-space-1);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-xs);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: var(--motif-space-3);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 3px var(--motif-space-3);
+  border-radius: var(--motif-radius-md);
+  color: var(--motif-ink);
+  cursor: pointer;
+}
+
+.entry[data-hovered] {
+  background: var(--motif-fill);
+}
+
+/* The keyboard's place: Enter opens it. */
+.entry[data-focused] {
+  background: var(--motif-fill-2);
+}
+
+/* Inside the row, because the list clips what stands out. */
+.entry[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.picture {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.name,
+.second {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:last-child {
+  grid-row: 1 / span 2;
+}
+
+.name {
+  align-self: end;
+  font-weight: var(--motif-font-weight-medium);
+}
+
+.name:last-child {
+  align-self: center;
+}
+
+.second {
+  grid-column: 2;
+  align-self: start;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-xs);
+}
+
+.none {
+  margin: 0;
+  padding: var(--motif-space-4) var(--motif-space-3);
+  color: var(--motif-soft);
+}
+
+@media (min-width: 768px) {
+  .surface.surface {
+    align-self: flex-start;
+    width: 36rem;
+    max-width: 100%;
+    max-height: min(40rem, 76dvh);
+    margin-block-start: 11dvh;
+  }
+}

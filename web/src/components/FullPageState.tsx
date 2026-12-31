@@ -12,7 +12,7 @@ export interface FullPageStateProps {
   secondaryText?: string;
   /** Collapsed "Details" disclosure, for example "Code: invitation_invalid" (M2). */
   details?: string;
-  /** The page goes on by itself: a polite status line, and the ball beats. */
+  /** The page goes on by itself: a polite status line, and the ball rolls. */
   statusText?: string;
   action?: PrimaryAction | ReactElement;
   /** Without the navigation: the state is the whole screen, a `Gate`. */
@@ -26,7 +26,6 @@ export const FullPageState = forwardRef<HTMLHeadingElement, FullPageStateProps>(
   { title, body, secondaryText, details, statusText, action, showBrandHeader = false, headingId, className },
   ref,
 ) {
-  const orb = statusText ? 'beat' : 'gone';
   const more = (
     <>
       {secondaryText ? <p className={styles.muted}>{secondaryText}</p> : null}
@@ -40,14 +39,14 @@ export const FullPageState = forwardRef<HTMLHeadingElement, FullPageStateProps>(
   );
   if (!showBrandHeader) {
     return (
-      <StateScene ref={ref} art="orb" orb={orb} level={1} title={title} text={body} action={action} headingId={headingId} className={className}>
+      <StateScene ref={ref} art="orb" orb={statusText ? 'beat' : 'gone'} level={1} title={title} text={body} action={action} headingId={headingId} className={className}>
         {more}
       </StateScene>
     );
   }
   const renderedAction = renderPrimaryAction(action);
   return (
-    <Gate ref={ref} title={title} orb={orb} headingId={headingId}>
+    <Gate ref={ref} title={title} logo={statusText ? 'roll' : 'gone'} headingId={headingId}>
       <div className={styles.words}>
         {body ? <p>{body}</p> : null}
         {more}

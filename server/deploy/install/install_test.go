@@ -99,6 +99,8 @@ case "$*" in
 	secret-* | authority-*) echo "home certificate authority SHA-256 (as devices show it): 12:34:56" ;;
 	esac
 	;;
+*"motif-server public-certificate --wait 6m") cat "$STUB/public-certificate"; grep -q "valid until" "$STUB/public-certificate" ;;
+"volume rm "*) ;;
 *"motif-server setup-admin") cat "$STUB/setup-admin" >&2; exit 2 ;;
 *psql*) cat "$STUB/administrator" ;;
 *) echo "docker stub: $*" >&2; exit 99 ;;
@@ -109,6 +111,7 @@ case "$*" in
 *addr*) echo "2: eth0    inet 192.168.1.77/24 brd 192.168.1.255 scope global eth0" ;;
 esac`,
 	"ss":        `cat "$STUB/listening"`,
+	"getent":    `cat "$STUB/hosts" 2>/dev/null`,
 	"sleep":     `[ ! -e "$STUB/db-state-next" ] || mv "$STUB/db-state-next" "$STUB/db-state"`,
 	"systemctl": `cat "$STUB/enabled"`,
 	"uname":     `case "$1" in -m) cat "$STUB/machine" ;; -s) echo Linux ;; *) echo pi-lounge ;; esac`,
@@ -152,7 +155,7 @@ func newMachine(t *testing.T) *machine {
 	}
 	base := filepath.Join(t.TempDir(), "with space")
 	m := &machine{t: t, root: filepath.Join(base, "root"), clone: filepath.Join(base, "clone"), bin: filepath.Join(base, "bin"), st: filepath.Join(base, "stub")}
-	for _, d := range []string{m.root + "/etc", m.root + "/run", m.root + "/proc/self", m.bin, m.st, m.clone + "/server/deploy/compose", m.clone + "/server/deploy/install"} {
+	for _, d := range []string{m.root + "/etc", m.root + "/run", m.root + "/proc/self", m.bin, m.st, m.clone + "/server/deploy/compose", m.clone + "/server/deploy/install", m.clone + "/server/deploy/monitoring"} {
 		if err := os.MkdirAll(d, 0o755); err != nil { // #nosec G301 -- the simulated / of a host.
 			t.Fatal(err)
 		}
@@ -167,7 +170,7 @@ func newMachine(t *testing.T) *machine {
 		m.set(name, content)
 	}
 	m.set("db-files", filepath.Join(base, "db-files"))
-	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/compose/compose.spotify.yaml", "deploy/install/compose.music.yaml", "deploy/install/db-owner.sql"} {
+	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/compose/compose.spotify.yaml", "deploy/compose/compose.monitoring.yaml", "deploy/monitoring/scrape.yml", "deploy/monitoring/vector.yaml", "deploy/install/compose.music.yaml", "deploy/install/compose.duckdns.yaml", "deploy/install/db-owner.sql"} {
 		m.write(filepath.Join(m.clone, "server", f), read(t, "../../"+f))
 	}
 	m.write(m.clone+"/server/toolchain.sh", `echo "$*" >>"$STUB/build.log"
@@ -516,6 +519,7 @@ func TestFirstInstallation(t *testing.T) {
 		"env": "-rw-r--r-- 0:0", "release": "-rw-r--r-- 0:0",
 		"compose/compose.yaml": "-rw-r--r-- 0:0", "compose/compose.install.yaml": "-rw-r--r-- 0:0",
 		"compose/compose.music.yaml": "-rw-r--r-- 0:0", "compose/db-owner.sql": "-rw-r--r-- 0:0",
+		"compose/compose.monitoring.yaml": "-rw-r--r-- 0:0", "compose/scrape.yml": "-rw-r--r-- 0:0", "compose/vector.yaml": "-rw-r--r-- 0:0",
 		"secrets/browser.crt": "-r-------- 65532:65532", "secrets/browser.key": "-r-------- 65532:65532",
 		"secrets/control.crt": "-r-------- 65532:65532", "secrets/control.key": "-r-------- 65532:65532",
 		"secrets/hmac.key": "-r-------- 65532:65532", "secrets/db-password": "-r--r----- 65532:999",

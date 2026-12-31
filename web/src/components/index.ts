@@ -48,6 +48,9 @@ export { StateScene } from './StateScene';
 export type { SceneTiles, StateSceneProps } from './StateScene';
 export { Orb } from './Orb';
 export type { OrbProps, OrbState } from './Orb';
+export { LogoMark, type LogoMarkProps, type LogoState } from './LogoMark';
+export { PageLoading } from './PageLoading';
+export { RollingBall, type RollingBallProps } from './RollingBall';
 export { Wordmark, type WordmarkProps } from './Wordmark';
 export { Gate } from './Gate';
 export type { GateProps } from './Gate';
@@ -72,6 +75,7 @@ export {
   ToastRegion,
   useToast,
 } from './Toast';
+export { useErrorToast } from './useErrorToast';
 export type {
   ToastAction,
   ToastContextValue,
@@ -180,16 +184,16 @@ export { CoverImage, coverUrl } from './CoverImage';
 export type { CoverImageProps, CoverImageSize } from './CoverImage';
 export { sessionCoverUrl } from './sessionCover';
 export { SpotifyMark, type SpotifyMarkProps } from './SpotifyMark';
-export { CoverTile } from './CoverTile';
+export { CoverTile, pressPlay } from './CoverTile';
 export type { CoverTileProps, PlayAction } from './CoverTile';
 export { RowContent, RowContents } from './RowContent';
 export type { RowContentsProps } from './RowContent';
 export { FilterField } from './FilterField';
-export { FolderGrid, FOLDER_WINDOW_THRESHOLD } from './FolderGrid';
+export { CoverGrid, FolderGrid, FOLDER_WINDOW_THRESHOLD } from './FolderGrid';
 export type { FolderGridProps } from './FolderGrid';
 export { SongRow, SONG_ROW_HEIGHT } from './SongRow';
 export type { SongRowProps } from './SongRow';
-export { CoverSkeleton, LibraryBrowser, LIBRARY_FILTER_THRESHOLD } from './LibraryBrowser';
+export { CoverSkeleton, LibraryBrowser, LIBRARY_FILTER_THRESHOLD, SongGrid } from './LibraryBrowser';
 export type { LibraryBrowserMode, LibraryBrowserProps, LibraryEntryItem } from './LibraryBrowser';
 export { LIBRARY_SORTS, SortSelect } from './SortSelect';
 export type { SortSelectProps } from './SortSelect';
@@ -205,6 +209,7 @@ export { SoundWave, type SoundWaveProps } from './SoundWave';
 export { LibraryTile } from './LibraryTile';
 export { SpeakerCabinet } from './SpeakerCabinet';
 export type { SpeakerCabinetProps, SpeakerCabinetSize } from './SpeakerCabinet';
+export { formatBytes } from './formatBytes';
 export { PlaybackProgress, formatClock, usePlaybackPosition } from './PlaybackProgress';
 export type { PlaybackPositionInput, PlaybackProgressProps } from './PlaybackProgress';
 export { QueueList, moveTarget } from './QueueList';

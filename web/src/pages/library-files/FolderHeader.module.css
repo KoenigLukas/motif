@@ -50,6 +50,16 @@
   min-width: 0;
 }
 
+.search {
+  flex: 1 1 16rem;
+  max-inline-size: 34rem;
+  margin-inline-end: auto;
+}
+
+.words:has(+ .search) {
+  flex: none;
+}
+
 .title {
   margin: 0;
   border-radius: var(--motif-radius-sm);
@@ -65,6 +75,16 @@
 .title:focus-visible {
   outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
   outline-offset: var(--motif-focus-ring-offset);
+}
+
+.line {
+  margin: var(--motif-space-1) 0 0;
+  color: var(--motif-soft);
+  overflow-wrap: anywhere;
+}
+
+.line a {
+  color: var(--motif-ink);
 }
 
 .path {
@@ -139,6 +159,17 @@
 
   .back ~ .row > :is(.cover, .words, .actions) {
     grid-row: 2;
+  }
+
+  /* The search has a line of its own below; the first one is as high with keys as without. */
+  .header:has(.search) {
+    grid-template-rows: minmax(52px, auto) auto;
+  }
+
+  .search {
+    grid-area: 2 / 1 / auto / -1;
+    max-inline-size: none;
+    margin: 0;
   }
 
   .words {

@@ -1,0 +1,21 @@
+set_sleep_timer:
+  target:
+    entity:
+      integration: motif
+      domain: media_player
+  fields:
+    minutes:
+      required: true
+      example: 30
+      selector:
+        number:
+          min: 1
+          max: 720
+          mode: box
+          unit_of_measurement: min
+
+clear_sleep_timer:
+  target:
+    entity:
+      integration: motif
+      domain: media_player

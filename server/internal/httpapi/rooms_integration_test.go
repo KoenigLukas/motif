@@ -28,6 +28,8 @@ type roomJSON struct {
 	Name        string
 	Description *string
 	Symbol      *string
+	FloorID     *string
+	Place       *placeJSON
 	Members     []struct {
 		ID, Name string
 		Online   bool

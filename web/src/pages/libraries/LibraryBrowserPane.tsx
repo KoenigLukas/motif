@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { type ApiResult, callApi, type Library, type LibraryFolder, type LibrarySort, noClient, shownTitle } from '../../api';
 import { useSession } from '../../session/SessionContext';
@@ -17,6 +17,7 @@ import { joinClasses } from '../../components/classNames';
 import type { RefreshResult } from '../../hooks/useResource';
 import { bringsCovers, useCoverReread } from '../../hooks/useCoverReread';
 import { useLiveRead } from '../../hooks/useLiveRead';
+import { AppendFoot } from './AppendFoot';
 import { LibraryList } from './LibraryList';
 import { UnpublishedLibrary } from './UnpublishedLibrary';
 import { isPublishableLibrary, useUsableLibraries } from './useUsableLibraries';
@@ -107,6 +108,10 @@ interface AppendPaneProps extends PaneHostProps {
   readonly statusMessage?: string;
   /** The user changed the selection (an item ID, or null when cleared). */
   readonly onSelectionChange?: (itemId: string | null) => void;
+  /** Stands above the libraries (playlists). With it the pane also begins at the libraries when there is only one. */
+  readonly above?: ReactNode;
+  /** Names the way back to them. */
+  readonly backLabel?: string;
   /** Stands at the foot while the whole open folder can be added and no file is picked (BL-9a). */
   readonly folderOption?: ReactNode;
 }
@@ -312,7 +317,7 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
       }));
     } else {
       const [first] = libs.listed;
-      initial = first && libs.listed.length === 1 ? [{ libraryId: first.id, folderId: null, name: first.name }] : [];
+      initial = first && libs.listed.length === 1 && !append?.above ? [{ libraryId: first.id, folderId: null, name: first.name }] : [];
     }
     levels = initial;
     setNav(initial);
@@ -728,7 +733,7 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
   const heading = (unpublished ?? level)?.name ?? intl.formatMessage({ id: isChoosing ? 'libraries.pane.listLabel' : 'libraries.pane.files' });
   const isLost = libraryGone || unavailable;
   // Two libraries, or one left after the open one went: the way back to all of them (BL-4).
-  const hasOthers = !isPreview && libs.listed.some((library) => library.id !== rootLevel?.libraryId);
+  const hasOthers = !isPreview && (Boolean(append?.above) || libs.listed.some((library) => library.id !== rootLevel?.libraryId));
   const hasWayBack = level !== undefined && hasOthers && (isRoot || isLost);
 
   let body: ReactNode;
@@ -754,7 +759,14 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
       />
     );
   } else if (isChoosing) {
-    body = <LibraryList libraries={libs.listed} chosenId={choice?.libraryId} onOpen={openLibrary} />;
+    const list = <LibraryList libraries={libs.listed} chosenId={choice?.libraryId} onOpen={openLibrary} />;
+    body = append?.above ? (
+      <>
+        {append.above}
+        <h4 className={styles.heading}>{intl.formatMessage({ id: 'music.tab.folders' })}</h4>
+        {list}
+      </>
+    ) : list;
   } else if (!level || !rootLevel) {
     body = <p className={styles.note}>{intl.formatMessage({ id: 'libraries.pane.noneAvailable' })}</p>;
   } else if (libraryGone) {
@@ -839,7 +851,7 @@ export function LibraryBrowserPane(props: LibraryBrowserPaneProps) {
         <div className={styles.top} data-root={(isRoot && !hasWayBack) || !level || undefined} data-back={hasWayBack || undefined}>
           {hasWayBack ? (
             <Button variant="quiet" onPress={() => go([], null)}>
-              <span aria-hidden="true">‹</span> {intl.formatMessage({ id: 'libraries.pane.all' })}
+              <span aria-hidden="true">‹</span> {append?.backLabel ?? intl.formatMessage({ id: 'libraries.pane.all' })}
             </Button>
           ) : null}
           <h3 ref={headingRef} tabIndex={-1} className={styles.heading}>
@@ -893,71 +905,4 @@ function keepRevealed(reveal: () => void): () => void {
   };
   frame = window.requestAnimationFrame(step);
   return () => window.cancelAnimationFrame(frame);
-}
-
-interface AppendFootProps {
-  readonly statusMessage: string | undefined;
-  readonly option: ReactNode;
-  readonly isPending: boolean;
-  /** The picked file. */
-  readonly file: LibraryChoice | null;
-  /** The open folder, when it can be added whole. */
-  readonly folder: LibraryChoice | null;
-  readonly filtered: number | null;
-  readonly onAdd: (choice: LibraryChoice) => void;
-  readonly onDone: () => void;
-}
-
-/** The foot of the append dialog: add the picked file or the open folder, and Done (QU-11, BL-8, BL-9a). */
-function AppendFoot({ statusMessage, option, isPending, file, folder, filtered, onAdd, onDone }: AppendFootProps) {
-  const intl = useIntl();
-  const reasonId = useId();
-  const [pressed, setPressed] = useState<LibraryChoice['kind'] | null>(null);
-  const add = (choice: LibraryChoice | null) => {
-    if (!choice) return;
-    setPressed(choice.kind);
-    onAdd(choice);
-  };
-  const hasReason = !file && !folder && !isPending;
-  return (
-    <div className={styles.foot}>
-      {statusMessage ? (
-        <p role="status" className={styles.note}>
-          {statusMessage}
-        </p>
-      ) : null}
-      {hasReason && !statusMessage ? (
-        <p id={reasonId} className={styles.note}>
-          {intl.formatMessage({ id: 'playback.append.reason' })}
-        </p>
-      ) : null}
-      {option}
-      <div className={styles.actions}>
-        <Button variant="quiet" onPress={onDone}>
-          {intl.formatMessage({ id: 'common.action.done' })}
-        </Button>
-        {folder ? (
-          <Button
-            variant="secondary"
-            isPending={isPending && pressed === 'folder'}
-            isDisabled={isPending && pressed !== 'folder'}
-            onPress={() => add(folder)}
-          >
-            {filtered
-              ? intl.formatMessage({ id: 'components.library.addAllNotOnly' }, { name: folder.name, count: filtered })
-              : intl.formatMessage({ id: 'components.library.addAll' }, { name: folder.name })}
-          </Button>
-        ) : null}
-        <Button
-          variant="primary"
-          aria-describedby={hasReason ? reasonId : undefined}
-          isPending={isPending && pressed === 'file'}
-          isDisabled={!file || (isPending && pressed !== 'file')}
-          onPress={() => add(file)}
-        >
-          {intl.formatMessage({ id: 'components.library.addFile' })}
-        </Button>
-      </div>
-    </div>
-  );
 }

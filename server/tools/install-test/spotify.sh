@@ -26,7 +26,7 @@ plain=$(root sh -c 'cd /etc/motif && sha256sum env compose/*')
 
 step "smoke: --spotify"
 install 0 "sudo server/install.sh --spotify"
-all_healthy 5 || fail "the services are not healthy with Spotify"
+all_healthy 7 || fail "the services are not healthy with Spotify"
 within 15 "the server reaches the service, which has no Soloist yet" same_settings '[true,"none"]'
 same "its volumes" "motif_spotify-data motif_spotify-run " "$(volumes)"
 same "it has no capability, and only the server's user" "[ALL] true 65532:65532 host" \
@@ -48,7 +48,7 @@ install 0 "sudo server/backup.sh create"
 lacks "the backup has nothing of the service" "$(root tar -tf "$output")" spotify
 pi 'git commit --quiet --allow-empty -m "the next version"'
 install 0 "sudo server/install.sh --yes"
-all_healthy 5 || fail "the services are not healthy after the update"
+all_healthy 7 || fail "the services are not healthy after the update"
 within 15 "the update keeps the experiment" same_settings '[true,"none"]'
 must "and what the service stored" root docker exec motif-spotify-1 test -f /var/lib/motif-spotify/marker
 
@@ -118,7 +118,7 @@ install 0 "sudo server/install.sh --spotify --yes"
 sed -n '/^motif installer/,/^Your music\|^Ports/ s/^/   | /p' <<<"$output"
 lacks "it downloads nothing" "$output" "Downloading"
 same "it builds nothing" "$builds" "$(root sh -c 'cat /var/log/motif-test-builds | wc -l')"
-all_healthy 5 || fail "the services of the bundle are not healthy"
+all_healthy 7 || fail "the services of the bundle are not healthy"
 within 15 "the server reaches the service" same_settings '[true,"none"]'
 same "the data is there" "Before" "$(rooms)"
 within 90 "the speaker beside the server is still connected" api GET "/speakers/$speaker_id/outputs"
@@ -129,7 +129,7 @@ back=$(sed -n 's/^  \(sudo .* --go-back\)$/\1/p' <<<"$output")
 
 step "back to $base"
 install 0 "$back --yes"
-all_healthy || fail "the services are not healthy after going back"
+all_healthy 4 || fail "the services are not healthy after going back"
 same "the image of $base runs" "$old_image" "$(root docker inspect --format '{{.Config.Image}} {{.Image}}' motif-server-1)"
 same "the files are those of $base" "$before" "$(root sh -c 'cd /etc/motif && sha256sum env release compose/*')"
 must "sign-in works" sign_in
@@ -161,7 +161,7 @@ this_version
 pi 'git commit --quiet --allow-empty --message "the version after the test"' # the bundle holds this commit
 install 0 "sudo server/install.sh --yes"
 holds "it is an update" "$output" "This updates"
-all_healthy 5 || fail "the services are not healthy after the test version"
+all_healthy 7 || fail "the services are not healthy after the test version"
 same "what was changed during the test stays" "Before During" "$(rooms)"
 within 15 "Spotify stays on" same_settings '[true,"none"]'
 must "and what the service stored" root docker exec motif-spotify-1 test -f /var/lib/motif-spotify/marker
@@ -191,7 +191,7 @@ changed=$!
 install 1 "sudo server/install.sh --yes"
 if kill "$changed" 2>/dev/null; then fail "the failed version never changed the database"; fi
 holds "it says so" "$output" "The previous version is running again"
-all_healthy || fail "the services are not healthy after the failed update"
+all_healthy 4 || fail "the services are not healthy after the failed update"
 same "the image of 0.2.0 runs" "$old_image" "$(root docker inspect --format '{{.Config.Image}} {{.Image}}' motif-server-1)"
 same "the files are those of 0.2.0" "$before" "$(root sh -c 'cd /etc/motif && sha256sum env release compose/*')"
 same "with its database" "$old_database" "$(database_version)"

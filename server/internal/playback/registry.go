@@ -92,6 +92,8 @@ type sessionState struct {
 	// lastItemError is the item a file session's last advance skipped, shown
 	// until the next advance that skips none (filesource.go).
 	lastItemError *ItemError
+	// sleepAt is when the session ends by itself (sleep.go); zero: never.
+	sleepAt time.Time
 }
 
 // unclearedMark is one mark of SetUncleared.

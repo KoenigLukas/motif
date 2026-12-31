@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { GridList, GridListItem, ListLayout, Virtualizer } from 'react-aria-components';
 import { type LibraryEntry, shownTitle } from '../../api';
-import { FOLDER_WINDOW_THRESHOLD, type PlayAction, RowContent, RowContents, SONG_ROW_HEIGHT, SongRow } from '../../components';
+import { FOLDER_WINDOW_THRESHOLD, type PlayAction, pressPlay, RowContent, RowContents, SONG_ROW_HEIGHT, SongRow } from '../../components';
 import { useLatest } from '../../hooks/useTimers';
 import styles from './LibraryFiles.module.css';
 
@@ -17,10 +17,6 @@ export interface SongListProps {
   readonly currentId: string | null;
   /** The current song is heard now, not paused. */
   readonly sounds: boolean;
-}
-
-function press(action: PlayAction | undefined): void {
-  if (action && !action.isDisabled && !action.isPending) action.onPress();
 }
 
 /** The songs of the open folder, scrolling with the page. From 60 on only the rows near the window are in it. */
@@ -43,7 +39,7 @@ export function SongList({ 'aria-label': label, libraryId, songs, play, menu, cu
           id={song.itemId}
           textValue={shownTitle(song.title, song.name)}
           className={styles.song!}
-          {...(canPlay && song.supported !== false ? { onAction: () => press(latest.current(song)) } : {})}
+          {...(canPlay && song.supported !== false ? { onAction: () => pressPlay(latest.current(song)) } : {})}
         >
           <RowContent item={song} />
         </GridListItem>

@@ -280,7 +280,7 @@ describe('The Library (LF, D-244)', { timeout: 30_000 }, () => {
     const inPage = () => screen.getAllByRole('row').length;
     expect(inPage()).toBeGreaterThan(0);
     expect(inPage()).toBeLessThan(120);
-    await user.type(screen.getByRole('searchbox'), 'song 299');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter this folder' }), 'song 299');
     await waitFor(() => expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual([expect.stringContaining('Song 299')]), WAIT);
   });
 

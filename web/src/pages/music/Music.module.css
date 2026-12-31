@@ -1,0 +1,482 @@
+/* The music by what its files say (ADR 0182). Semantic --motif-* tokens only. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--motif-space-2) var(--motif-space-4);
+}
+
+.quietLink {
+  margin-inline-end: auto;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.note {
+  margin: 0;
+  color: var(--motif-soft);
+}
+
+/* A search that looked for other words than those typed. */
+.instead {
+  margin-block: 0 var(--motif-space-4);
+  color: var(--motif-soft);
+}
+
+/* The rules of a playlist that fills itself, and what they find. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--motif-space-3);
+}
+
+.genres {
+  display: grid;
+  gap: var(--motif-space-2);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.genreChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+.genreChip {
+  min-height: var(--motif-touch-target-min);
+  padding: var(--motif-space-1) var(--motif-space-4);
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.genreChip[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.genreChip[data-selected] {
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+}
+
+.genreChip[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+
+.rules {
+  display: grid;
+  gap: var(--motif-space-4);
+}
+
+/* As high with five songs as with none, so nothing jumps while the rules change. */
+.preview {
+  min-height: 21.5rem;
+  padding-block-start: var(--motif-space-3);
+  border-block-start: 1px solid var(--motif-line);
+}
+
+.preview .tidyRow {
+  flex-wrap: nowrap;
+}
+
+.previewSongs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .rulesSurface.rulesSurface {
+    width: 58rem;
+    max-width: 100%;
+  }
+}
+
+/* Side by side what is asked and what is found. */
+@media (min-width: 900px) {
+  .rules {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--motif-space-6);
+  }
+
+  .rules .preview {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  .rules > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.heading,
+.shelfHead h2,
+.paneHeading {
+  margin: 0;
+  font-size: var(--motif-font-size-lg);
+  font-weight: var(--motif-font-weight-bold);
+  letter-spacing: var(--motif-tracking-display);
+}
+
+.heading {
+  margin-block: var(--motif-space-4) var(--motif-space-3);
+}
+
+/* A row of covers: it scrolls sideways, and the shadows of the covers have room. */
+.shelf {
+  display: grid;
+  gap: var(--motif-space-3);
+  min-width: 0;
+  margin-block-start: var(--motif-space-2);
+}
+
+.shelfHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-4);
+  min-height: 2rem;
+}
+
+.shelfRow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 156px;
+  justify-content: start;
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--motif-space-3);
+  margin: -8px calc(-1 * var(--motif-space-3)) 0;
+  padding: 8px var(--motif-space-3) var(--motif-space-2);
+  scrollbar-width: none;
+}
+
+.shelfRow > * {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 700px) {
+  .shelfRow {
+    grid-auto-columns: 140px;
+    gap: 14px;
+  }
+}
+
+.mosaic {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    oklch(from var(--motif-tile, var(--motif-fill-2)) calc(l + 0.03) c h),
+    oklch(from var(--motif-tile, var(--motif-fill-2)) calc(l + -0.04) c calc(h + 22))
+  );
+  color: var(--motif-symbol, var(--motif-soft));
+}
+
+.mosaic > svg {
+  inline-size: 27%;
+  block-size: 27%;
+}
+
+.mosaic > :is(img, span) {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mosaic[data-count='4'] {
+  grid-template: 1fr 1fr / 1fr 1fr;
+}
+
+.songsPane {
+  padding: var(--motif-space-4) var(--motif-space-5);
+}
+
+@media (max-width: 700px) {
+  .songsPane {
+    padding-inline: var(--motif-space-3);
+  }
+}
+
+.count {
+  margin: 0 0 var(--motif-space-2);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.songs {
+  container-type: inline-size;
+  margin-inline: calc(-1 * var(--motif-space-2));
+}
+
+.song {
+  border-radius: var(--motif-radius-md);
+}
+
+.song + .song {
+  box-shadow: 0 -1px 0 var(--motif-line);
+}
+
+.song[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+/* The songs chosen: what can be done with them stays in sight while the list scrolls. */
+.chosenBar {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: var(--motif-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-2);
+  margin: calc(-1 * var(--motif-space-2)) calc(-1 * var(--motif-space-2)) var(--motif-space-2);
+  padding: var(--motif-space-2);
+  border-radius: var(--motif-radius-md);
+  background: var(--motif-fill-2);
+}
+
+.chosenCount {
+  flex: 1;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 2px solid var(--motif-soft);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.tick[data-on] {
+  border-color: var(--motif-ink);
+  background: var(--motif-ink);
+  color: var(--motif-pane);
+}
+
+.song[data-selected] {
+  background: var(--motif-fill);
+}
+
+.dropIndicator > span {
+  display: block;
+  block-size: 2px;
+  border-radius: 1px;
+}
+
+.dropIndicator[data-drop-target] > span {
+  background: var(--motif-accent);
+}
+
+.disc {
+  padding: var(--motif-space-4) var(--motif-space-2) var(--motif-space-1);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-weight: var(--motif-font-weight-bold);
+}
+
+.number {
+  color: var(--motif-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.album,
+.time {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.album {
+  display: none;
+  flex: 0 1 34%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  flex: none;
+  min-inline-size: 2.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@container (min-width: 620px) {
+  .album {
+    display: block;
+  }
+}
+
+@container (max-width: 420px) {
+  .time {
+    display: none;
+  }
+}
+
+.heart {
+  color: var(--motif-soft);
+}
+
+.heart[aria-pressed='true'] {
+  color: var(--motif-accent);
+}
+
+.heart[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+/* A song of a playlist is dragged by it to another place. */
+.handle {
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
+  min-block-size: var(--motif-touch-target-min);
+  border: 0;
+  background: transparent;
+  color: var(--motif-soft);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle[data-focus-visible] {
+  border-radius: var(--motif-radius-md);
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+}
+
+/* Little room: the heart gives way to the handle, the menu of the song has it. */
+@container (max-width: 420px) {
+  .heart:has(~ .handle) {
+    display: none;
+  }
+}
+
+/* An empty heart waits for the pointer or the focus; a touch screen shows it always, quietly. */
+@media (hover: hover) and (any-pointer: fine) and (not (any-pointer: coarse)) {
+  .songRow:not(:hover, :focus-within) :is(.heart[aria-pressed='false'], .handle) {
+    opacity: 0;
+  }
+}
+
+.end {
+  block-size: 1px;
+}
+
+.choices {
+  display: grid;
+  gap: var(--motif-space-1);
+  max-block-size: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--motif-space-3);
+  inline-size: 100%;
+  min-height: 56px;
+  padding: var(--motif-space-1) var(--motif-space-2);
+  border: 0;
+  border-radius: var(--motif-radius-md);
+  background: none;
+  color: var(--motif-ink);
+  font: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice[data-hovered] {
+  background: var(--motif-fill);
+}
+
+.choice[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.choice > .mosaic {
+  flex: none;
+  inline-size: 44px;
+  border-radius: 10px;
+}
+
+.newList,
+.fields {
+  display: grid;
+  gap: var(--motif-space-4);
+}
+
+.short {
+  max-inline-size: 10rem;
+}
+
+.paneHeading {
+  margin-block-end: var(--motif-space-3);
+}
+
+.tidyRows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tidyGroup + .tidyGroup {
+  margin-block-start: var(--motif-space-3);
+  padding-block-start: var(--motif-space-3);
+  border-block-start: 1px solid var(--motif-line);
+}
+
+.tidyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2) var(--motif-space-3);
+  padding-block: var(--motif-space-2);
+}
+
+.tidyWords {
+  flex: 1 1 12rem;
+  display: grid;
+  min-width: 0;
+}
+
+.tidyTitle {
+  font-weight: var(--motif-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.tidyOffer {
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.tidyLine {
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  overflow-wrap: anywhere;
+}

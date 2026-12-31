@@ -7,6 +7,7 @@ import type {
 import { findContractOperationId, validateContractRequest } from './contractValidator';
 import { createAuthRoutes } from './routes/auth';
 import { createEventRoutes } from './routes/events';
+import { createFloorRoutes } from './routes/floors';
 import {
   checkAuth,
   checkPostAuthFault,
@@ -20,12 +21,14 @@ import { createLibraryRoutes } from './routes/libraries';
 import { createLibraryCoverRoutes } from './routes/libraryCovers';
 import { createLibraryFileRoutes } from './routes/libraryFiles';
 import { createMeRoutes } from './routes/me';
+import { createMusicRoutes } from './routes/music';
 import { createPlaybackRoutes } from './routes/playback';
 import { createQueueRoutes } from './routes/queue';
 import { createRoomPlanRoutes } from './routes/roomPlan';
 import { createRoomRoutes } from './routes/rooms';
 import { createSpeakerGroupRoutes } from './routes/speakerGroups';
 import { createSpeakerRoutes } from './routes/speakers';
+import { createMonitoringRoutes } from './routes/monitoring';
 import { createSpotifyRoutes } from './routes/spotify';
 import { createUserGroupRoutes } from './routes/userGroups';
 import { createUserRoutes } from './routes/users';
@@ -161,7 +164,9 @@ export function createMockHandlers(
     ...createInvitationRoutes(ctx),
     ...createSpeakerRoutes(ctx),
     ...createRoomRoutes(ctx),
+    ...createFloorRoutes(ctx),
     ...createRoomPlanRoutes(ctx),
+    ...createMonitoringRoutes(ctx),
     ...createSpotifyRoutes(ctx),
     ...createSpeakerGroupRoutes(ctx),
     ...createPlaybackRoutes(ctx),
@@ -169,6 +174,7 @@ export function createMockHandlers(
     ...createLibraryRoutes(ctx),
     ...createLibraryFileRoutes(ctx),
     ...createLibraryCoverRoutes(ctx),
+    ...createMusicRoutes(ctx),
     ...createEventRoutes(ctx),
 
     http.get<never, never, PendingSpeakerList | ErrorResponse>(

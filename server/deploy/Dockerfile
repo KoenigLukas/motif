@@ -30,6 +30,8 @@ COPY --chown=65532:65532 deploy/speaker-logs/.keep /var/lib/motif/speaker-logs/.
 # server-created libraries go to a volume mounted here. The file is hidden, so
 # the folder listing never shows it.
 COPY --chown=65532:65532 deploy/speaker-logs/.keep /var/lib/motif/library-data/.keep
+# The certificate of a public name (ADR 0191, compose.duckdns.yaml) likewise.
+COPY --chown=65532:65532 deploy/speaker-logs/.keep /var/lib/motif/public-certificate/.keep
 
 # The license texts of everything linked (NFR-SEC-006). Only build:release writes
 # them, so other builds find nothing here; .keep is there for the COPY to match.

@@ -1,0 +1,82 @@
+.periods {
+  justify-self: start;
+  align-self: start;
+}
+
+.sum {
+  margin: var(--motif-space-2) 0 0;
+  font-size: var(--motif-font-size-lg);
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--motif-space-4);
+}
+
+.chart {
+  min-width: 0;
+  padding: var(--motif-space-4) var(--motif-space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.said {
+  margin: 2px 0 var(--motif-space-3);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  display: flex;
+  block-size: 148px;
+  touch-action: pan-y;
+}
+
+/* The whole column answers the pointer, also above a low bar. */
+.bar {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: end;
+  min-width: 0;
+  padding-block-end: 22px;
+  padding-inline: 1.5px;
+}
+
+.fill {
+  flex: none;
+  min-block-size: 2px;
+  border-radius: 4px 4px 1px 1px;
+  background: color-mix(in srgb, var(--motif-ink) 34%, transparent);
+}
+
+.bar[data-shown] .fill {
+  background: var(--motif-ink);
+}
+
+.mark {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 1.5px;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-xs);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .fill {
+    background: CanvasText;
+  }
+
+  .bar[data-shown] .fill {
+    background: Highlight;
+  }
+}

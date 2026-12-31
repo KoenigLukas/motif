@@ -281,7 +281,7 @@ func (s *appServer) IssueRecoveryLink(ctx context.Context, req appapi.IssueRecov
 		return s.storeFailure(ctx, "issueRecoveryLink", err), nil
 	}
 	return jsonCreated{body: appapi.IssueRecoveryLink201JSONResponse{
-		Link:      s.issuedLink(recoveryLinkPath, token),
+		Link:      s.issuedLink(ctx, recoveryLinkPath, token),
 		ExpiresAt: expires.UTC(),
 	}}, nil
 }

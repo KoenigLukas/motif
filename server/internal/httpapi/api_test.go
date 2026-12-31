@@ -298,7 +298,7 @@ func TestRequestLogOfCancelledRequest(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var logs bytes.Buffer
-			h := logRequests("listRooms", "GET /api/v1/rooms", slog.New(slog.NewJSONHandler(&logs, nil)),
+			h := logRequests("listRooms", "GET /api/v1/rooms", slog.New(slog.NewJSONHandler(&logs, nil)), nil,
 				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tc.answer) }))
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, httptest.NewRequestWithContext(tc.ctx, http.MethodGet, "/", nil))

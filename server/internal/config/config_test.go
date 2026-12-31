@@ -116,7 +116,8 @@ func TestEveryKeyHasALegalEnvironmentVariable(t *testing.T) {
 		"nodes.pending_max": "50", "nodes.pending_expiry": "48h",
 		"playback.authority_validity": "20s", "playback.authority_renew_within": "5s",
 		"playback.source_wait": "90s", "playback.reconnect_grace": "45s",
-		"spotify.pause_limit":   "3m",
+		"spotify.pause_limit": "3m",
+		"monitoring.listen":   ":4", "monitoring.store_url": "http://store.example:8428", "monitoring.logs_url": "http://logs.example:9428",
 		"library.check_timeout": "3s", "library.check_interval": "2m",
 		"library.data_root": "/srv/motif-data", "library.upload_max_file_bytes": "5242880",
 		"library.upload_min_free_bytes": "0", "library.upload_max_concurrent": "2",
@@ -125,6 +126,8 @@ func TestEveryKeyHasALegalEnvironmentVariable(t *testing.T) {
 		"audio.media_host": "media.example", "audio.media_port": "1705",
 		"audio.control_url": "http://snap:1780", "audio.fifo_dir": "/env/fifo", "audio.decoder_socket": "/env/d.sock", "audio.stream_buffer_ms": "500",
 		"discovery.enabled": "false", "discovery.instance_name": "Kitchen server",
+		"public_certificate.duckdns_name": "my-motif", "public_certificate.own_domain": "music.example.org",
+		"public_certificate.address": "192.168.1.20",
 	}
 	var environ []string
 	for _, kv := range KeyList() {

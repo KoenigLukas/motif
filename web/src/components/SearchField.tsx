@@ -14,8 +14,9 @@ import styles from './SearchField.module.css';
 export interface SearchFieldProps {
   /** Visible label (never a placeholder). */
   label: string;
-  value: string;
-  onChange: (value: string) => void;
+  /** Left out inside an `Autocomplete`, which holds the text itself. */
+  value?: string;
+  onChange?: (value: string) => void;
   /** Accessible name of the clear button, for example "Clear search". */
   clearLabel?: string;
   help?: string;
@@ -26,6 +27,8 @@ export interface SearchFieldProps {
    * announced), for example while the user is still typing. Default 0: shown at once.
    */
   statusDelay?: number;
+  /** The field takes the focus when it appears; only for a search the user has just asked for. */
+  autoFocus?: boolean;
   className?: string;
 }
 
@@ -38,6 +41,7 @@ export function SearchField({
   help,
   status,
   statusDelay = 0,
+  autoFocus = false,
   className,
 }: SearchFieldProps) {
   const intl = useIntl();
@@ -52,7 +56,12 @@ export function SearchField({
   const announced = statusDelay > 0 ? shownStatus : status;
 
   return (
-    <RacSearchField value={value} onChange={onChange} className={joinClasses(styles.search, className)}>
+    <RacSearchField
+      {...(value === undefined ? {} : { value })}
+      {...(onChange ? { onChange } : {})}
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- a search that was just asked for (Ctrl K)
+      autoFocus={autoFocus}
+      className={joinClasses(styles.search, className)}>
       <Label className={styles.label}>{label}</Label>
       <div className={styles.box}>
         <SearchIcon size="sm" className={styles.icon} />

@@ -7,8 +7,8 @@
  * has focus schedules the fixup, so a re-render under Vitest's fake timers starts the interval on
  * the fake clock. Back on real timers that interval is gone, but jsdom still holds its handle and
  * never starts a real one: no frame fires again in the worker. Test files share their worker
- * (ADR 0102), so one such file broke the focus moves that wait for a frame in later files (RP-9 in
- * RoomPlanPage, add speakers in RoomsPage).
+ * (ADR 0102), so one such file broke the focus moves that wait for a frame in later files (in the room
+ * plan of that time, add speakers in RoomsPage).
  *
  * A frame that always requests the next one keeps a real interval running, so jsdom never needs a
  * new one. It goes through jsdom's own `requestAnimationFrame`, taken here while real timers are

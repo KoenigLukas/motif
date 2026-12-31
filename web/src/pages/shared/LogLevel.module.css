@@ -1,0 +1,18 @@
+.level {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.level > svg {
+  margin-block-start: 3px;
+}
+
+.level[data-level='error'] {
+  color: var(--motif-bad);
+}
+
+.level[data-level='warning'] {
+  color: var(--motif-warn);
+}

@@ -332,11 +332,12 @@ func (s *appServer) UploadLibraryFile(ctx context.Context, req appapi.UploadLibr
 	if err != nil {
 		return s.libraryWriteFailure(ctx, op, "name", errFolderNotFound, err), nil
 	}
-	role := appapi.Audio
+	role := appapi.LibraryUploadRoleAudio
 	if res.Class == library.ClassImage {
-		role = appapi.Cover
+		role = appapi.LibraryUploadRoleCover
 	}
 	s.newest.markChanged(l.ID)
+	s.music.markChanged(l.ID)
 	s.publishWrite(ctx, op, l)
 	return jsonCreated{body: appapi.UploadLibraryFile201JSONResponse{ItemId: res.Entry.ItemID, Name: res.Entry.Name, Role: role}}, nil
 }
@@ -367,6 +368,7 @@ func (s *appServer) CreateLibraryFolder(ctx context.Context, req appapi.CreateLi
 		return s.libraryWriteFailure(ctx, op, "/name", errFolderNotFound, err), nil
 	}
 	s.newest.markChanged(l.ID)
+	s.music.markChanged(l.ID)
 	s.publishWrite(ctx, op, l)
 	modified := s.now().UTC()
 	return jsonCreated{body: appapi.CreateLibraryFolder201JSONResponse{
@@ -460,6 +462,7 @@ func (s *appServer) DeleteLibraryItem(ctx context.Context, req appapi.DeleteLibr
 		s.storeFailure(ctx, op+" commit", err)
 	}
 	s.newest.markChanged(l.ID)
+	s.music.markChanged(l.ID)
 	s.publishWrite(ctx, op, l)
 	return noContent{}, nil
 }

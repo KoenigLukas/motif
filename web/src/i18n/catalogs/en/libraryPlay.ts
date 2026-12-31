@@ -14,6 +14,10 @@ export const libraryPlay = {
 
   'libraryPlay.play': 'Play {name} in {place}',
   'libraryPlay.playSong': 'Play {name}, {artist}, in {place}',
+  'libraryPlay.addNext': 'Play {name} next in {place}',
+  'libraryPlay.playNext': 'Play next',
+  'libraryPlay.addedNext':
+    '{name} plays next in {place}.{skipped, plural, =0 {} one { # song cannot be played.} other { # songs cannot be played.}}',
   'libraryPlay.add': 'Add {name} to the queue in {place}',
 
   // The question on a place that plays

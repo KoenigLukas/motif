@@ -56,9 +56,14 @@
 }
 
 .symbol {
+  display: grid;
   inline-size: 27%;
-  block-size: auto;
   aspect-ratio: 1;
+}
+
+.symbol > svg {
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .name {
@@ -67,6 +72,20 @@
   font-weight: var(--motif-font-weight-semibold);
   line-height: var(--motif-line-height-snug);
   overflow-wrap: anywhere;
+}
+
+.second {
+  display: block;
+  color: var(--motif-soft);
+  font-weight: var(--motif-font-weight-regular);
+}
+
+.tile[data-round] .open > .cover {
+  border-radius: 50%;
+}
+
+.tile[data-round] .name {
+  text-align: center;
 }
 
 .mark {

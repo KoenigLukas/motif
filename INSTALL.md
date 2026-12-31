@@ -36,7 +36,7 @@ sudo docker compose -p motif exec server /motif-server setup-admin
 2. During these steps the device shows the certificate's fingerprint. Go on only if it is the printed one. To print it again: `sudo docker compose -p motif exec server /motif-server fingerprint`, line "home certificate authority".
 3. Open the web address and sign in with your administrator.
 
-You can skip the setup page: the browser then warns, and again about once a year, when the certificate is renewed. The certificate counts only for home addresses (a private IP address, or a name such as `motif.local` or `music.home.arpa`). At any other name the warning stays.
+You can skip the setup page: the browser then warns, and again about once a year, when the certificate is renewed. The certificate counts only for home addresses (a private IP address, or a name such as `motif.local` or `music.home.arpa`). At any other name the warning stays. If you want no setup on any device, see [A certificate without setup](#a-certificate-without-setup).
 
 Always use the printed address. With another one, `https://motif.local` included, the page may open, but signing in fails. To use that name instead, run the script again with `--address motif.local`; not every phone finds such names.
 
@@ -69,6 +69,47 @@ The speaker looks for the server and appears in the administration, where you ac
 
 [The speaker guide](SPEAKER.md) has every step, settings, updates, backups and help when something goes wrong.
 
+## A certificate without setup
+
+With a public name, every phone and computer opens motif without a warning and without step 3, guests included. It is an option; without it everything stays as described above.
+
+**What you should know first:**
+
+- The name is public, for good. Everybody can look up that it has a certificate and which home address it leads to, such as `192.168.1.20`. That address works only in your home. Nothing of motif opens to the internet, and you forward no port.
+- The server needs internet every few weeks to renew the certificate. It does that by itself.
+- Without internet, or when DuckDNS is down, the name may not open. The address from step 2 always works, with the setup page as before.
+- The certificate comes from [Let's Encrypt](https://letsencrypt.org/repository/), whose terms you accept with this option.
+
+**Set it up:**
+
+1. Sign in at [duckdns.org](https://www.duckdns.org) and add a free name, for example `my-motif`. The token stands at the top of that page. Treat it like a password.
+2. Run the script with the name. It asks for the token and waits for the certificate, which takes a minute or two:
+
+   ```sh
+   sudo server/install.sh --duckdns my-motif
+   ```
+
+3. Open `https://my-motif.duckdns.org` and sign in. The two addresses have separate sign-ins.
+
+**If the name does not open**, your router probably hides names that lead into the home (DNS rebind protection). Enter the name there as an exception. In a FRITZ!Box: Home Network, Network, Network Settings, DNS Rebind Protection.
+
+**With a domain of your own**, do step 1 as well, then set two records at your domain's provider:
+
+| Name | Type | Value |
+|---|---|---|
+| `music.example.org` | A | the server's address in your home, for example `192.168.1.20` |
+| `_acme-challenge.music.example.org` | CNAME | `my-motif.duckdns.org` |
+
+Then run `sudo server/install.sh --duckdns my-motif --own-domain music.example.org`. DuckDNS is used only to prove that the domain is yours, so motif never gets a key to your domain.
+
+To see until when the certificate is valid, or why it is missing:
+
+```sh
+sudo docker compose -p motif exec server /motif-server public-certificate
+```
+
+To stop using the name: `sudo server/install.sh --no-duckdns`, then delete it at duckdns.org. After restoring a backup on a new machine, run the script with `--duckdns` once more.
+
 ## Install with an AI agent
 
 If you use a coding agent that can run commands on your machine, or reach it over SSH, give it this text. It uses the same steps as above, so you can take over at any point.
@@ -99,7 +140,7 @@ git pull
 sudo server/install.sh
 ```
 
-Keys, accounts, music and settings stay. `--address`, `--music`, `--sound-buffer` and `--spotify` are remembered.
+Keys, accounts, music and settings stay. `--address`, `--music`, `--sound-buffer`, `--duckdns`, `--spotify` and `--no-monitoring` are remembered.
 
 Afterwards:
 
@@ -131,6 +172,18 @@ Everyone in your home network then sees them in the Spotify app and can play the
 - The key and the sign-ins are in no backup of motif. After a restore on a new machine, enter the key again.
 
 To turn it off: `sudo server/install.sh --no-spotify`. The script asks whether to delete the key and the sign-ins too.
+
+## Charts and logs
+
+The administration has a page **System**. It shows how the server and the speakers are doing, with charts of the last 30 days, and the logs of all parts of the last 14 days. Everything stays on your machine.
+
+This is on by default and needs about 100 MB of memory and up to about 1 GB of disk. To save that, turn it off:
+
+```sh
+sudo server/install.sh --no-monitoring
+```
+
+This also deletes the charts and logs collected so far. The page then shows only the present state. `--monitoring` turns them on again.
 
 ## Back up and restore
 
@@ -180,6 +233,7 @@ To remove it and keep the data: `sudo docker compose -p motif down`. To erase ev
 | motif does not start after a power cut during an update | Run the script again: it repairs what was cut off |
 | The page does not open | `sudo docker compose -p motif ps` should show every service as running. Otherwise: `sudo docker compose -p motif logs --tail 50` |
 | Signing in is refused at once | Use exactly the printed web address |
+| The browser warns at the name from DuckDNS | The renewal failed for weeks. `sudo docker compose -p motif exec server /motif-server public-certificate` says why. Until it is solved, use the address from step 2 |
 | A speaker does not find the server | Both must be in the same network; guest networks and some mesh systems block the search. Give the speaker the address by hand (step 5) |
 | Play and Next take a second to be heard | The speakers hold the sound for one second, so that weak Wi-Fi makes no gaps. With good Wi-Fi, run the script with `--sound-buffer 400`. If there are gaps, take a larger number, or 1000 again |
 | A speaker shows as playing but is silent | The machine's address changed. Give it its old address back in the router |

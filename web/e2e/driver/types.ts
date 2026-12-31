@@ -28,6 +28,12 @@ export interface TestRoom {
   readonly name: string;
 }
 
+/** A floor of the house created through the driver. */
+export interface TestFloor {
+  readonly id: components['schemas']['Floor']['id'];
+  readonly name: string;
+}
+
 /** A speaker group created through the driver. */
 export interface TestSpeakerGroup {
   readonly id: components['schemas']['SpeakerGroup']['id'];
@@ -246,8 +252,13 @@ export interface Driver {
   issueRecoveryLink(admin: TestUser, user: TestUser, options?: LinkOptions): Promise<string>;
   /** Signs the user in `count` more times through separate API contexts. */
   openSessions(user: TestUser, count: number): Promise<TestSession[]>;
+  /**
+   * Adds a floor with a run-unique name on top of the house (createFloor). Everyone who sees one of its rooms sees it,
+   * and administrators always do, so it is deleted again when the driver is disposed (best effort).
+   */
+  createFloor(options: { name: string }): Promise<TestFloor>;
   /** Creates a room with a run-unique name (createRoom); `name` is the readable part of the name. */
-  createRoom(options?: { name?: string }): Promise<TestRoom>;
+  createRoom(options?: { name?: string; floor?: TestFloor }): Promise<TestRoom>;
   /** Renames a room (updateRoom); returns the room with its new name. */
   renameRoom(room: TestRoom, name: string): Promise<TestRoom>;
   /** Deletes a room (deleteRoom); the speakers stay. */

@@ -27,6 +27,7 @@ import type {
   QueueView,
   SimFault,
   StackControls,
+  TestFloor,
   TestGroup,
   TestLibrary,
   TestNode,
@@ -384,9 +385,18 @@ export class StackDriver implements Driver {
     return sessions;
   }
 
-  async createRoom(options?: { name?: string }): Promise<TestRoom> {
+  async createFloor(options: { name: string }): Promise<TestFloor> {
+    const name = `${options.name} ${uniqueSuffix()}`;
+    const response = await (await this.admin()).post(`${API}/floors`, { data: { name } });
+    expect(response.status(), `createFloor: ${await response.text()}`).toBe(201);
+    const { id } = (await response.json()) as Schemas['Floor'];
+    this.createdFloors.push(id);
+    return { id, name };
+  }
+
+  async createRoom(options?: { name?: string; floor?: TestFloor }): Promise<TestRoom> {
     const name = `${options?.name ?? 'Room'} ${uniqueSuffix()}`;
-    const response = await (await this.admin()).post(`${API}/rooms`, { data: { name } });
+    const response = await (await this.admin()).post(`${API}/rooms`, { data: { name, ...(options?.floor ? { floorId: options.floor.id } : {}) } });
     expect(response.status(), `createRoom: ${await response.text()}`).toBe(201);
     return { id: ((await response.json()) as Schemas['Room']).id, name };
   }
@@ -572,6 +582,7 @@ export class StackDriver implements Driver {
 
   /** Libraries created through the driver, deleted again by dispose(). */
   private readonly createdLibraries: TestLibrary[] = [];
+  private readonly createdFloors: string[] = [];
   /** Scratch roots hidden through libraryControls and not yet unhidden; dispose() moves them back. */
   private readonly hiddenRoots = new Set<string>();
 
@@ -1043,6 +1054,9 @@ export class StackDriver implements Driver {
     }
     for (const library of this.createdLibraries.splice(0)) {
       await this.deleteLibrary(library).catch(() => undefined);
+    }
+    for (const id of this.createdFloors.splice(0)) {
+      await (await this.admin()).delete(`${API}/floors/${id}`).catch(() => undefined);
     }
     for (const session of this.sessions.values()) {
       await session.dispose();

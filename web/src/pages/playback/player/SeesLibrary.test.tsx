@@ -31,7 +31,7 @@ describe('The Library entry', { timeout: 20_000 }, () => {
   // Verifies: FR-APP-002, FR-APP-017
   it('stands in the navigation of a listener with Use, until the last right is taken away', async () => {
     renderMotifApp('/rooms', { scenario: 'libraries-grant-use' });
-    await waitFor(() => expect(library()).toHaveAttribute('href', '/libraries'), WAIT);
+    await waitFor(() => expect(library()).toHaveAttribute('href', '/music'), WAIT);
     await act(() => testRouter().navigate(`/libraries/${LIBRARY_IDS.podcastsLibrary}`));
     await waitFor(() => expect(library()).toHaveAttribute('aria-current', 'page'), WAIT);
 

@@ -79,8 +79,27 @@ type Config struct {
 	Discovery Discovery `yaml:"discovery"`
 	// Audio is where nodes fetch the media stream (ADR 0069, IR-AUDIO-002).
 	Audio Audio `yaml:"audio"`
+	// PublicCertificate is the public name whose certificate every device
+	// trusts (ADR 0191).
+	PublicCertificate PublicCertificate `yaml:"public_certificate"`
 	// Spotify is the optional Spotify Connect experiment (D-279, ADR 0168).
 	Spotify Spotify `yaml:"spotify"`
+	// Monitoring is the optional monitoring (ADR 0183).
+	Monitoring Monitoring `yaml:"monitoring"`
+}
+
+// Monitoring holds where a store reads the server's numbers and where the
+// server reads their course back. Both are empty by default.
+type Monitoring struct {
+	// Listen is the address of a plain-HTTP listener with GET /metrics only.
+	// It has no sign-in: never publish its port. Empty disables it.
+	Listen string `yaml:"listen"`
+	// StoreURL is the base address (http or https) of a store with the
+	// Prometheus query API. Empty means the monitoring page has no charts.
+	StoreURL string `yaml:"store_url"`
+	// LogsURL is the base address (http or https) of a VictoriaLogs store with
+	// the logs of all parts (ADR 0187). Empty means there is no log page.
+	LogsURL string `yaml:"logs_url"`
 }
 
 // Spotify holds how the server reaches the Spotify service (FR-AUDIO-004).
@@ -418,7 +437,8 @@ func defaults() Config {
 			ReplayAge:            Duration(5 * time.Minute),
 			MaxStreamsPerSession: 10,
 		},
-		Discovery: Discovery{Enabled: true},
+		Discovery:         Discovery{Enabled: true},
+		PublicCertificate: PublicCertificate{Directory: DefaultPublicCertificateDirectory},
 		SpeakerLogs: SpeakerLogs{
 			Directory:  DefaultSpeakerLogDirectory,
 			MaxFileMiB: 1,
@@ -761,6 +781,15 @@ func validate(cfg *Config, dir string) []Problem {
 	}
 	ps = append(ps, checkRanges([]durationRange{{"spotify.pause_limit", cfg.Spotify.PauseLimit, time.Second, time.Hour}}, nil)...)
 
+	for _, a := range []struct{ key, value string }{{"monitoring.store_url", cfg.Monitoring.StoreURL}, {"monitoring.logs_url", cfg.Monitoring.LogsURL}} {
+		if a.value == "" {
+			continue
+		}
+		if u, err := url.Parse(a.value); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			add(a.key, "must be empty or an http or https URL, got %q", a.value)
+		}
+	}
+
 	addrs := map[string]string{}
 	for _, a := range []struct {
 		key, value string
@@ -769,6 +798,7 @@ func validate(cfg *Config, dir string) []Problem {
 		{"listen.https", cfg.Listen.HTTPS, false},
 		{"listen.http", cfg.Listen.HTTP, true},
 		{"listen.client_api", cfg.Listen.ClientAPI, false},
+		{"monitoring.listen", cfg.Monitoring.Listen, true},
 	} {
 		if a.value == "" {
 			if !a.optional {
@@ -840,6 +870,7 @@ func validate(cfg *Config, dir string) []Problem {
 	ps = append(ps, validateLibrary(&cfg.Library)...)
 	ps = append(ps, validateSpeakerLogs(&cfg.SpeakerLogs)...)
 	ps = append(ps, validateDiscovery(&cfg.Discovery)...)
+	ps = append(ps, validatePublicCertificate(&cfg.PublicCertificate, dir)...)
 	return ps
 }
 

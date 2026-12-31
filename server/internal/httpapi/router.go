@@ -30,6 +30,7 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/auth"
 	"github.com/KoenigLukas/motif/server/internal/contract/errcode"
 	"github.com/KoenigLukas/motif/server/internal/contract/operations"
+	"github.com/KoenigLukas/motif/server/internal/metrics"
 )
 
 // Mux is the ServeMux the generated HandlerWithOptions registers its routes
@@ -49,6 +50,7 @@ type Mux struct {
 	// method name, for the unknown-member check of the request rules.
 	bodyTypes map[string]reflect.Type
 	log       *slog.Logger
+	metrics   *metrics.Metrics // nil: nothing is counted
 	routes    []string
 	extra     []string
 	// closers run on Close (the capture uploads, client_capture.go).
@@ -76,15 +78,32 @@ func (m *Mux) HandleFunc(pattern string, handler func(http.ResponseWriter, *http
 	}
 	h = m.authorize(op, h)
 	h = recoverPanics(op.ID, m.log, h)
-	h = logRequests(op.ID, pattern, m.log, h)
+	h = logRequests(op.ID, pattern, m.log, m.count(op.ID), h)
 	m.mux.Handle(pattern, h)
+}
+
+// streamOperations last as long as the client stays or sends, so their time says
+// nothing about the server's.
+var streamOperations = map[string]bool{
+	"streamEvents": true, "uploadLibraryFile": true, captureUploadOperation: true,
+}
+
+// count returns what logRequests reports each answer of the operation to.
+func (m *Mux) count(operationID string) func(status int, took time.Duration) {
+	api := "app"
+	if m.client != nil {
+		api = "client"
+	}
+	return func(status int, took time.Duration) {
+		m.metrics.Request(api, operationID, status, took, streamOperations[operationID])
+	}
 }
 
 // handleOther registers a route that is not a contract operation (the web
 // bundle and the not-found fallback).
 func (m *Mux) handleOther(pattern string, h http.Handler) {
 	m.extra = append(m.extra, pattern)
-	m.mux.Handle(pattern, logRequests("", pattern, m.log, recoverPanics("", m.log, h)))
+	m.mux.Handle(pattern, logRequests("", pattern, m.log, nil, recoverPanics("", m.log, h)))
 }
 
 // ServeHTTP dispatches to the registered routes. An API path that is not in
@@ -322,8 +341,9 @@ const statusClientClosed = 499
 
 // logRequests logs one record per request with the operationId and the
 // route template. It never logs the raw path, query, headers or cookies, so
-// no user name, credential or secret reaches the log (NFR-OPS-002).
-func logRequests(operationID, route string, log *slog.Logger, next http.Handler) http.Handler {
+// no user name, credential or secret reaches the log (NFR-OPS-002). done, when
+// set, gets the same status and time.
+func logRequests(operationID, route string, log *slog.Logger, done func(status int, took time.Duration), next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w}
@@ -334,11 +354,15 @@ func logRequests(operationID, route string, log *slog.Logger, next http.Handler)
 			// (storeErrorCode) reached nobody and is no fault of the server.
 			status = statusClientClosed
 		}
+		took := time.Since(start)
+		if done != nil {
+			done(status, took)
+		}
 		attrs := []slog.Attr{
 			slog.String("method", r.Method),
 			slog.String("route", route),
 			slog.Int("status", status),
-			slog.Int64("duration_ms", time.Since(start).Milliseconds()),
+			slog.Int64("duration_ms", took.Milliseconds()),
 		}
 		if operationID != "" {
 			attrs = append(attrs, slog.String("operationId", operationID))

@@ -40,6 +40,7 @@ const (
 	smallT = "smallint"
 	bigT   = "bigint"
 	jsonbT = "jsonb"
+	realT  = "real"
 )
 
 type col struct {
@@ -304,11 +305,28 @@ var expectedSchema = []tableSpec{
 			null("description", textT),
 			notNull("created_at", tstz),
 			notNull("updated_at", tstz),
-			null("symbol", textT), // migration 0008 (D-236)
+			null("symbol", textT),   // migration 0008 (D-236)
+			null("floor_id", uuidT), // migration 0023 (D-288)
+			null("place_x", intT),   // migration 0023 (D-288)
+			null("place_z", intT),   // migration 0023 (D-288)
+		},
+		pk:  "id",
+		fks: []fk{ref("floor_id", "floors(id)", "SET NULL")},
+		checks: []string{
+			`length(name) BETWEEN 1 AND 100`, `length(description) <= 1000`, symbolCheck,
+			`place_x BETWEEN -10000 AND 10000`, `place_z BETWEEN -10000 AND 10000`, `(place_x IS NULL) = (place_z IS NULL)`,
+		},
+		indexes: []idx{unique("lower(name)"), index("floor_id")},
+	},
+	{
+		name: "floors", // migration 0023 (D-288)
+		cols: []col{
+			notNull("id", uuidT), notNull("name", textT), notNull("position", intT),
+			notNull("created_at", tstz), notNull("updated_at", tstz),
 		},
 		pk:      "id",
-		checks:  []string{`length(name) BETWEEN 1 AND 100`, `length(description) <= 1000`, symbolCheck},
-		indexes: []idx{unique("lower(name)")},
+		checks:  []string{`length(name) BETWEEN 1 AND 100`, `"position" >= 0`},
+		indexes: []idx{unique("lower(name)"), unique("position")},
 	},
 	{
 		name: "remembered_phones", // migration 0010 (D-253)
@@ -421,6 +439,101 @@ var expectedSchema = []tableSpec{
 		pk:      "library_id,folder_ref,position",
 		fks:     []fk{ref("library_id", "audio_libraries(id)", "CASCADE")},
 		indexes: []idx{unique("library_id, folder_ref, item_ref")},
+	},
+
+	// Music, migration 0015 (ADR 0182)
+	{
+		name: "music_tracks",
+		cols: []col{
+			notNull("library_id", uuidT), notNull("item_id", textT), notNull("folder", textT), notNull("file_name", textT),
+			notNull("title", textT), notNull("tagged", boolT), notNull("artist", textT), notNull("artist_name", textT),
+			notNull("artist_id", textT), notNull("album", textT), notNull("album_artist", textT), notNull("album_artist_id", textT),
+			notNull("album_id", textT), notNull("genre", textT), notNull("year", intT), notNull("track_number", intT),
+			notNull("disc_number", intT), notNull("duration_ms", bigT), notNull("size_bytes", bigT), notNull("modified_at", tstz),
+			notNull("added_at", tstz), notNull("cover_item_id", textT), notNull("playable", boolT), notNull("artist_key", textT),
+			notNull("sort_title", textT), notNull("sort_artist", textT), notNull("sort_album", textT), notNull("search", textT),
+			null("loudness", realT), null("peak", realT), null("gone_at", tstz), null("copy_of", textT),
+		},
+		pk:      "library_id,item_id",
+		fks:     []fk{ref("library_id", "audio_libraries(id)", "CASCADE"), ref("library_id,copy_of", "music_tracks(library_id,item_id)", "SET NULL")},
+		indexes: []idx{index("album_id"), index("artist_id"), {on: "library_id,copy_of", where: "copy_of IS NOT NULL"}},
+	},
+	{
+		name:   "music_settings",
+		cols:   []col{notNullDef("only_row", boolT, "true"), notNullDef("even_loudness", boolT, "true"), notNullDef("online_lyrics", boolT, "false")},
+		pk:     "only_row",
+		checks: []string{"only_row"},
+	},
+	{
+		name: "music_edits",
+		cols: []col{
+			notNull("library_id", uuidT), notNull("item_id", textT), null("title", textT), null("artist", textT), null("album", textT),
+			null("album_artist", textT), null("genre", textT), null("year", intT), null("track_number", intT), notNull("edited_at", tstz),
+		},
+		pk:  "library_id,item_id",
+		fks: []fk{ref("library_id,item_id", "music_tracks(library_id,item_id)", "CASCADE")},
+	},
+	{
+		name: "music_favourites",
+		cols: []col{notNull("user_id", uuidT), notNull("library_id", uuidT), notNull("item_id", textT), notNull("created_at", tstz)},
+		pk:   "user_id,library_id,item_id",
+		fks: []fk{
+			ref("user_id", "users(id)", "CASCADE"),
+			ref("library_id,item_id", "music_tracks(library_id,item_id)", "CASCADE"),
+		},
+		indexes: []idx{index("library_id, item_id")},
+	},
+	{
+		name: "music_plays",
+		cols: []col{notNull("id", uuidT), notNull("user_id", uuidT), notNull("library_id", uuidT), notNull("item_id", textT), notNull("played_at", tstz)},
+		pk:   "id",
+		fks: []fk{
+			ref("user_id", "users(id)", "CASCADE"),
+			ref("library_id,item_id", "music_tracks(library_id,item_id)", "CASCADE"),
+		},
+		indexes: []idx{index("user_id, library_id, item_id, played_at"), index("library_id, item_id")},
+	},
+	{
+		name: "alarms",
+		cols: []col{
+			notNull("id", uuidT), notNull("user_id", uuidT), null("speaker_id", uuidT), null("room_id", uuidT), null("group_id", uuidT),
+			notNull("at_time", textT), notNull("time_zone", textT), notNull("days", smallT), notNull("volume", smallT), notNull("selection", jsonbT),
+			notNull("shuffle", boolT), notNull("music_name", textT), null("next_at", tstz), notNullDef("problem", textT, "''::text"),
+		},
+		pk: "id",
+		fks: []fk{
+			ref("user_id", "users(id)", "CASCADE"), ref("speaker_id", "speakers(id)", "CASCADE"), ref("room_id", "rooms(id)", "CASCADE"),
+			ref("group_id", "speaker_groups(id)", "CASCADE"),
+		},
+		checks:  []string{`num_nonnulls(speaker_id, room_id, group_id) = 1`},
+		indexes: []idx{index("user_id"), index("next_at")},
+	},
+	{
+		name: "music_undo",
+		cols: []col{notNull("user_id", uuidT), notNull("made_at", tstz), notNull("songs", jsonbT), notNullDef("rules", jsonbT, "'[]'::jsonb")},
+		pk:   "user_id",
+		fks:  []fk{ref("user_id", "users(id)", "CASCADE")},
+	},
+	{
+		name: "playlists",
+		cols: []col{
+			notNull("id", uuidT), notNull("user_id", uuidT), notNull("name", textT), notNullDef("shared", boolT, "false"),
+			notNull("created_at", tstz), notNull("updated_at", tstz), null("rules", jsonbT),
+		},
+		pk:      "id",
+		fks:     []fk{ref("user_id", "users(id)", "CASCADE")},
+		checks:  []string{`length(name) BETWEEN 1 AND 100`},
+		indexes: []idx{index("user_id")},
+	},
+	{
+		name: "playlist_items",
+		cols: []col{notNull("playlist_id", uuidT), notNull("position", intT), notNull("library_id", uuidT), notNull("item_id", textT)},
+		pk:   "playlist_id,position",
+		fks: []fk{
+			ref("playlist_id", "playlists(id)", "CASCADE"),
+			ref("library_id,item_id", "music_tracks(library_id,item_id)", "CASCADE"),
+		},
+		indexes: []idx{index("library_id, item_id")},
 	},
 
 	// 6. Playback sessions
@@ -536,8 +649,9 @@ var expectedSchema = []tableSpec{
 // expectedViews and expectedTriggers are the other database objects the model
 // names: the effective_speaker_use view (section 3), the deferred
 // permission-set constraint triggers (section 3, extended to permission_sets
-// by the owner decision of 2026-11-19) and the trigger that clears a speaker's
-// position when its room changes (section 4). Each trigger is described as
+// by the owner decision of 2026-11-19) and the triggers that clear a speaker's
+// position when its room changes and a room's place when its floor changes
+// (section 4). Each trigger is described as
 // "<table>.<name>: <timing> <events> <level>" followed by whether it is a
 // constraint trigger, DEFERRABLE and INITIALLY DEFERRED, decoded from
 // pg_trigger.tgtype, tgattr, tgconstraint, tgdeferrable and tginitdeferred.
@@ -545,6 +659,7 @@ var (
 	expectedViews    = []string{"effective_speaker_use"}
 	expectedTriggers = []string{
 		"permission_sets.permission_sets_owner_keeps_set: AFTER DELETE OR UPDATE OF user_id,group_id ROW constraint deferrable initially-deferred",
+		"rooms.rooms_floor_change_clears_place: BEFORE UPDATE OF floor_id ROW plain not-deferrable initially-immediate",
 		"speakers.speakers_room_change_clears_position: AFTER UPDATE OF room_id ROW plain not-deferrable initially-immediate",
 		"user_groups.user_groups_permission_set_required: AFTER INSERT ROW constraint deferrable initially-deferred",
 		"users.users_permission_set_required: AFTER INSERT ROW constraint deferrable initially-deferred",
@@ -572,7 +687,7 @@ FROM pg_trigger
 WHERE NOT tgisinternal`
 
 // Verifies: CON-SYS-003 (migrations reproduce the accepted model), DR-SYS-001,
-// DR-ROOM-001 and DR-GRP-001 (the symbol CHECKs hold exactly EntitySymbol), DR-AUDIO-002
+// DR-ROOM-001 and DR-GRP-001 (the symbol CHECKs hold exactly EntitySymbol), DR-ROOM-002, DR-AUDIO-002
 func TestSchemaMatchesDataModel(t *testing.T) {
 	t.Parallel()
 	db := storetest.MigratedDB(t)

@@ -1,4 +1,4 @@
-/* Before the app knows who is there: the ball of the house on the page. */
+/* Before the app knows who is there: the logo on the page, its ball rolling. */
 .boot {
   display: grid;
   align-content: center;
@@ -11,6 +11,11 @@
 .boot:is(:focus-visible, [data-focus-visible]) {
   outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
   outline-offset: calc(-1 * var(--motif-focus-ring-width));
+}
+
+.bootLogo {
+  width: 7.5rem;
+  height: 7.5rem;
 }
 
 .bootStatus {

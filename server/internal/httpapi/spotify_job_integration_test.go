@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,8 +31,9 @@ type spotifyJobFixture struct {
 	service *spotifytest.Service
 	svc     *SpotifyService
 	job     *SpotifyJob
-	seen    int    // of the service's calls
-	end     func() // of the server
+	ends    atomic.Pointer[SpotifyJob] // the job that hears of ends, job for other goroutines
+	seen    int                        // of the service's calls
+	end     func()                     // of the server
 }
 
 // offeredSet is the watcher, with the set it was given last.
@@ -52,6 +54,8 @@ func newSpotifyJobFixture(t *testing.T) *spotifyJobFixture {
 	t.Helper()
 	f := &spotifyJobFixture{spotifySessionFixture: newSpotifySessionFixture(t), service: spotifytest.New(t)}
 	f.service.Ready()
+	// Set once: the goroutines of the sessions read it while a second server begins.
+	f.x.onEnd = func(e SpotifySessionEnd) { f.ends.Load().Ended(e) }
 	f.begin()
 	t.Cleanup(func() { f.end() })
 	return f
@@ -64,7 +68,7 @@ func (f *spotifyJobFixture) begin() {
 		Service: f.svc, Sessions: f.x, Queries: f.app.queries, Online: f.app.liveness.Online, Events: f.app.events, Now: f.clock.Now, Logger: discard(),
 	})
 	f.job.receivers = &offeredSet{Watcher: f.svc.Watcher}
-	f.x.onEnd = f.job.Ended
+	f.ends.Store(f.job)
 	f.app.spotify = f.svc
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -441,8 +445,9 @@ func TestSpotifyJobServiceRestartAndRemovalWithPostgreSQL(t *testing.T) {
 	f.pass()
 	signedIn("deleted while the service is away", room, true)
 	back()
+	// No receivers are wanted and none run, so offers cannot tell when the service has been told so.
+	waitFor(t, "the sign-in of the deleted room to go", func() bool { return !f.service.SignedIn(room) })
 	f.offers("deleted")
-	signedIn("deleted, the service is back", room, false)
 	f.wantTold("deleted while the service was away")
 }
 

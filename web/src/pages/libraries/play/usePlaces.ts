@@ -39,7 +39,7 @@ function lastPlayed(userId: string | undefined, places: readonly Place[]): Place
 
 /**
  * Where the Library can play. The first that is listed: the last pick in this tab, the place of the
- * chosen playback, the place played last, the first place that can play.
+ * chosen playback, the place played last, the first place that can play, one that is online.
  */
 export function usePlaces(chosenSession: PlaybackSession | null): Places {
   const { api, me, held: heldAnswers } = useSession();
@@ -61,16 +61,19 @@ export function usePlaces(chosenSession: PlaybackSession | null): Places {
     (chosenSession && chosenSession.members.length > 0
       ? places.find((place) => chosenSession.members.every((member) => place.speakers.some(({ id }) => id === member.speaker.id)))
       : undefined);
+  const isOnline = (place: Place) => place.speakers.some(({ online }) => online);
   // Kept until a playback or a pick says otherwise: the buttons never move to another place by themselves.
   const chosen =
     listed(picked) ??
     ofSession ??
     listed(held) ??
     lastPlayed(userId, places) ??
-    places.find((place) => !place.isBusy && place.speakers.some(({ online }) => online)) ??
+    places.find((place) => !place.isBusy && isOnline(place)) ??
+    places.find(isOnline) ??
     places[0] ??
     null;
-  if (chosen !== null && (held === null || !isSamePlace(chosen, held))) setHeld({ kind: chosen.kind, id: chosen.id });
+  // While no speaker is online, as right after a start of the server, nothing is kept: the first that comes takes over.
+  if (chosen !== null && places.some(isOnline) && (held === null || !isSamePlace(chosen, held))) setHeld({ kind: chosen.kind, id: chosen.id });
 
   const choose = useCallback(
     ({ kind, id }: PlaceRef) => {

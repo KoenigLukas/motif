@@ -337,7 +337,7 @@ test.describe('The Library of a listener', () => {
     await openMusic(page);
     await callMock(page, 'addLibraryEntries', LIBRARY_IDS.music, null,
       Array.from({ length: 300 }, (_, index) => ({ type: 'folder', name: `Shelf ${index + 1}${' with a long name'.repeat(index % 4)}`, children: [] })));
-    await expect(page.getByRole('searchbox')).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Filter this folder' })).toBeVisible();
     await page.mouse.move(600, 400);
     for (let turn = 0; turn < 12; turn += 1) {
       await page.mouse.wheel(0, 500);
@@ -364,11 +364,11 @@ test.describe('The Library of a listener', () => {
     // grid. The place is then right within about a row (260 px), and without it four or five rows off (FEAT-237).
     await expect.poll(async () => ((await tile.count()) === 1 ? Math.abs((await tile.boundingBox())!.y - top) : null)).toBeLessThan(500);
 
-    await page.getByRole('searchbox').fill('shelf 299');
+    await page.getByRole('searchbox', { name: 'Filter this folder' }).fill('shelf 299');
     await page.getByRole('main').getByRole('button', { name: /^Open Shelf 299/ }).click();
     await expect(page).toHaveURL(/folder=/);
     await page.goBack();
-    await expect(page.getByRole('searchbox')).toHaveValue('shelf 299');
+    await expect(page.getByRole('searchbox', { name: 'Filter this folder' })).toHaveValue('shelf 299');
   });
 
   // Verifies: FR-APP-017
@@ -439,6 +439,7 @@ test.describe('The Library on a phone', () => {
   test('the middle of a small cover opens the folder, its button plays it, and the way leads back up', async ({ page }) => {
     await gotoMocked(page, '/rooms?mockScenario=queue');
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Views of the library' }).getByRole('link', { name: 'Folders' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Library/ })).toBeVisible();
     // Several libraries: the switch names them, the open one is marked.
     const libraries = page.getByRole('main').getByRole('navigation', { name: 'Libraries' });
@@ -465,6 +466,7 @@ test.describe('The Library on a phone', () => {
   test('LF-1a: libraries that do not fit in one row are tiles, by the keyboard too, and a wide window has the row', async ({ page }) => {
     await gotoMocked(page, `/rooms?mockScenario=${RIGHTS}`);
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Views of the library' }).getByRole('link', { name: 'Folders' }).click();
     const libraries = page.getByRole('main').getByRole('navigation', { name: 'Libraries' });
     await expect(libraries.getByRole('link')).toHaveCount(8);
     await expectPasses(page, 'All libraries');

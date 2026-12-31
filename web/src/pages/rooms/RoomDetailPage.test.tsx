@@ -203,38 +203,16 @@ describe('C4.6 room details', { timeout: 20_000 }, () => {
     expect(store.permissions.findRoom(STUDY)?.name).toBe('Study');
   });
 
-  // Verifies: FR-ROOM-010, NFR-APP-001 (the plan is read only when there is one; its failure stays in its pane)
-  it('shows the plan of a room that has one, and keeps the page when it does not come', async () => {
-    const planReads = () => controls.getRequestLog().filter(({ operationId }) => operationId === 'getRoomPlan').length;
-    const first = renderDetail('room-plan', `/rooms/${PATIO}`);
-    await heading('Patio');
-    expect(await screen.findByRole('link', { name: 'Draw the plan' })).toHaveAttribute('href', `/rooms/${PATIO}/plan`);
-    expect(planReads()).toBe(0);
-    first.unmount();
-
-    renderDetail('room-plan', `/rooms/${ATTIC}`);
-    store.setFault(`/rooms/${ATTIC}/plan`, { kind: 'error', code: 'internal_error', once: true });
-    await heading('Attic');
-    const pane = await screen.findByRole('region', { name: 'Room plan' });
-    expect(await within(pane).findByText('The room plan could not be loaded.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Attic lamp' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play here: Attic' })).toBeEnabled();
-    await userEvent.setup().click(within(pane).getByRole('button', { name: 'Retry' }));
-    expect(await within(pane).findByRole('link', { name: 'Room plan' })).toHaveAccessibleDescription(/^Plan of Attic/);
+  // Verifies: FR-ROOM-010 (D-289: the room's page leads to its place in the house, and reads no plan)
+  it.each([
+    { scenario: 'room-plan', room: ATTIC, name: 'Attic' },
+    { scenario: 'room-plan-none', room: PATIO, name: 'Patio' },
+  ] as const)('leads from $name to the house', async ({ scenario, room, name }) => {
+    renderDetail(scenario, `/rooms/${room}`);
+    await heading(name);
+    expect(screen.getByRole('link', { name: 'Show in the house' })).toHaveAttribute('href', `/house?room=${room}`);
+    expect(controls.getRequestLog().filter(({ operationId }) => operationId === 'getRoomPlan')).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: 'Room plan' })).not.toBeInTheDocument();
   });
 
-  // Verifies: FR-ROOM-010, FR-APP-006 (a plan drawn or deleted on another device; only a roomPlan event tells it)
-  it('follows a plan that is created and deleted elsewhere', async () => {
-    renderDetail('room-plan', `/rooms/${PATIO}`);
-    await heading('Patio');
-    await screen.findByRole('link', { name: 'Draw the plan' });
-    await live.whenOpen();
-    controls.putRoomPlanExternally(PATIO, { width: 500, height: 300 });
-    expect(await screen.findByRole('link', { name: 'Room plan' })).toHaveAccessibleDescription(
-      /^Plan of Patio, 5 m wide and 3 m deep/,
-    );
-    store.deleteRoomPlanAndEmit(PATIO);
-    expect(await screen.findByRole('link', { name: 'Draw the plan' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Room plan' })).not.toBeInTheDocument();
-  });
 });

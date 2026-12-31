@@ -34,6 +34,7 @@ import {
   splitPathEnd,
 } from './libraryText';
 import type { NormalizedApiError } from '../../errors';
+import { MusicSettingsPane } from './MusicSettingsPane';
 import { blockingSessionIds, LibraryInUseSessions } from './LibraryInUseSessions';
 
 /**
@@ -388,6 +389,7 @@ export function AdminLibrariesPage({ actions = {}, renderDialogs }: AdminLibrari
               {items.map(rowSetting)}
             </SettingRows>
           </SectionPane>
+          <MusicSettingsPane />
         </>
       );
   }

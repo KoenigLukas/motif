@@ -544,6 +544,7 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 		if t.p.QueueRevision != nil {
 			ex.revision = int(*t.p.QueueRevision)
 		}
+		s.metrics.SongsFailed(len(skips))
 		return nil, ex, nil
 	}
 	queueChanged := wrapped && !slices.IsSorted(c.order)
@@ -597,6 +598,7 @@ func (s *appServer) advanceTx(ctx context.Context, id pgtype.UUID, r advanceRequ
 		undoErr()
 	})
 	if _, ok := answer.(jsonOK); ok {
+		s.metrics.SongsFailed(len(skips))
 		h.pause = pause
 	}
 	return answer, nil, nil

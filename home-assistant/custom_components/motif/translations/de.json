@@ -63,6 +63,23 @@
       "reconfigure_successful": "Die Verbindung zu motif wurde geändert."
     }
   },
+  "entity": {
+    "binary_sensor": {
+      "speakers": {
+        "name": "Lautsprecher",
+        "state_attributes": {
+          "offline": {
+            "name": "Offline"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "sleep_timer": {
+        "name": "Einschlaftimer"
+      }
+    }
+  },
   "exceptions": {
     "announce_not_supported": {
       "message": "motif kann noch keine Durchsagen abspielen."
@@ -85,6 +102,9 @@
     "nothing_plays": {
       "message": "In diesem Raum spielt gerade nichts."
     },
+    "outdated": {
+      "message": "Dieser motif-Server ist zu alt dafür. Aktualisiere zuerst motif."
+    },
     "request_failed": {
       "message": "motif: {error}"
     },
@@ -93,6 +113,22 @@
     },
     "too_many_for_next": {
       "message": "Dieser Ordner hat zu viele Lieder, um sie als Nächstes zu spielen. Sie stehen jetzt am Ende der Warteschlange."
+    }
+  },
+  "services": {
+    "set_sleep_timer": {
+      "name": "Einschlaftimer stellen",
+      "description": "Beendet die Musik nach einiger Zeit von selbst, in jedem Raum, der mitspielt. In den letzten Sekunden wird sie leiser. Eine neue Zeit ersetzt die bisherige.",
+      "fields": {
+        "minutes": {
+          "name": "Minuten",
+          "description": "Wie lange die Musik ab jetzt noch spielt."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "Einschlaftimer ausschalten",
+      "description": "Lässt die Musik weiterspielen."
     }
   }
 }

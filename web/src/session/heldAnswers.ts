@@ -3,6 +3,8 @@ import type { LibraryFolder, Queue } from '../api';
 /** How many folders and queues a tab keeps; each may have thousands of rows. */
 const FOLDERS = 20;
 const QUEUES = 3;
+/** How many answers of the music views a tab keeps. */
+const MUSIC = 40;
 
 /** The last answer of one read. */
 export interface HeldAnswer<T> {
@@ -38,6 +40,8 @@ export interface HeldAnswers {
   readonly folders: HeldByKey<LibraryFolder>;
   /** By the ID of the playback. */
   readonly queues: HeldByKey<Queue>;
+  /** By the view of the music and what it asks for; every reader of one key holds the same type. */
+  readonly music: <T>(key: string) => HeldAnswer<T>;
   /** A small list a page is built from; every reader of one name holds the same type (`useResource`). */
   readonly list: <T>(name: 'libraries' | 'rooms' | 'speakerGroups' | 'speakers' | 'places') => HeldAnswer<T>;
 }
@@ -100,20 +104,28 @@ function createHeld<T extends object>(limit: number, rowsOf: keyof T): HeldByKey
   return kept;
 }
 
+/** Whole answers by name, without a look at their rows; from `limit` on the one used longest ago goes. */
+function createNamed(limit = Infinity) {
+  const answers = new Map<string, unknown>();
+  return <T>(name: string): HeldAnswer<T> => ({
+    get: () => answers.get(name) as T | undefined,
+    drop: () => void answers.delete(name),
+    put: (answer: T) => {
+      const before = answers.get(name) as T | undefined;
+      const next = before !== undefined && isSame(before, answer) ? before : answer;
+      answers.delete(name);
+      answers.set(name, next);
+      if (answers.size > limit) answers.delete(answers.keys().next().value!);
+      return next;
+    },
+  });
+}
+
 export function createHeldAnswers(): HeldAnswers {
-  const lists = new Map<string, unknown>();
   return {
     folders: createHeld<LibraryFolder>(FOLDERS, 'entries'),
     queues: createHeld<Queue>(QUEUES, 'items'),
-    list: <T>(name: string) => ({
-      get: () => lists.get(name) as T | undefined,
-      drop: () => void lists.delete(name),
-      put: (answer: T) => {
-        const before = lists.get(name) as T | undefined;
-        if (before !== undefined && isSame(before, answer)) return before;
-        lists.set(name, answer);
-        return answer;
-      },
-    }),
+    music: createNamed(MUSIC),
+    list: createNamed(),
   };
 }

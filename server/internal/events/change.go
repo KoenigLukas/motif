@@ -39,6 +39,7 @@ const (
 	ResourcePendingSpeaker  = appapi.ChangeEventResourceTypePendingSpeaker
 	ResourceRoom            = appapi.ChangeEventResourceTypeRoom
 	ResourceRoomPlan        = appapi.ChangeEventResourceTypeRoomPlan
+	ResourceFloor           = appapi.ChangeEventResourceTypeFloor
 	ResourceSpeakerGroup    = appapi.ChangeEventResourceTypeSpeakerGroup
 	ResourcePlaybackSession = appapi.ChangeEventResourceTypePlaybackSession
 	ResourceQueue           = appapi.ChangeEventResourceTypeQueue

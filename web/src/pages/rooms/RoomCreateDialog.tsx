@@ -12,6 +12,8 @@ import {
 } from '../shared/useNameDescriptionDialog';
 import fieldStyles from '../shared/DialogFields.module.css';
 import { SymbolPicker } from '../shared/SymbolPicker';
+import { FloorSelect } from '../shared/FloorSelect';
+import { isFloorRefusal } from '../shared/floorRefusal';
 
 export const ROOM_LIMITS: NameDescriptionLimits = {
   nameMax: NAME_MAX,
@@ -31,6 +33,10 @@ export interface RoomCreateDialogProps {
   readonly onClose: () => void;
   /** The server-confirmed room (201). */
   readonly onCreated: (room: Room) => void;
+  /** What the dialog says of what comes next, where that is not the room's page. */
+  readonly description?: string;
+  /** The floor the room goes to (`null`: none) where it is set already; then the dialog does not ask. */
+  readonly onFloor?: string | null;
 }
 
 /**
@@ -38,10 +44,11 @@ export interface RoomCreateDialogProps {
  * checks first (E1), then the server's refusals: name_taken on the Name field (E2), forbidden as
  * a dialog alert with Close and a getMe re-read (E4). The text is kept on every failure.
  */
-export function RoomCreateDialog({ isOpen, onClose, onCreated }: RoomCreateDialogProps) {
+export function RoomCreateDialog({ isOpen, onClose, onCreated, onFloor, description }: RoomCreateDialogProps) {
   const { api } = useSession();
   const intl = useIntl();
   const [isForbidden, setIsForbidden] = useState(false);
+  const [floorId, setFloorId] = useState<string | null>(null);
   const { nameRef, descriptionRef, ...form } = useNameDescriptionDialog<Room, components['schemas']['RoomCreate']>({
     isOpen,
     initial: { name: '', description: '', symbol: null },
@@ -51,7 +58,16 @@ export function RoomCreateDialog({ isOpen, onClose, onCreated }: RoomCreateDialo
     update: api ? (body) => callApi(() => api.client.POST('/rooms', { body })) : null,
     onSaved: (room) => onCreated(room),
     onClose,
-    onOpen: () => setIsForbidden(false),
+    onOpen: () => {
+      setIsForbidden(false);
+      setFloorId(onFloor ?? null);
+    },
+    more: () => (floorId === null ? {} : { floorId }),
+    onFailure: (error) => {
+      if (!isFloorRefusal(error)) return false;
+      form.setFormError({ message: intl.formatMessage({ id: 'rooms.form.floorGone' }) });
+      return true;
+    },
     // The right is gone: say so here; the Create room control then disappears (E4).
     onForbidden: () => setIsForbidden(true),
   });
@@ -60,7 +76,7 @@ export function RoomCreateDialog({ isOpen, onClose, onCreated }: RoomCreateDialo
     <ConfirmDialog
       isOpen={isOpen}
       title={intl.formatMessage({ id: 'rooms.create.title' })}
-      description={intl.formatMessage({ id: 'rooms.create.description' })}
+      description={description ?? intl.formatMessage({ id: 'rooms.create.description' })}
       confirmLabel={intl.formatMessage({ id: form.isSaving ? 'rooms.create.creating' : 'common.action.create' })}
       cancelLabel={intl.formatMessage({ id: isForbidden ? 'common.action.close' : 'common.action.cancel' })}
       confirmVariant="primary"
@@ -94,6 +110,7 @@ export function RoomCreateDialog({ isOpen, onClose, onCreated }: RoomCreateDialo
           )}
           rows={3}
         />
+        {onFloor === undefined ? <FloorSelect value={floorId} onChange={setFloorId} isDisabled={form.isSaving} /> : null}
         <SymbolPicker kind="room" name={form.name} value={form.symbol} onChange={form.setSymbol} isDisabled={form.isSaving} error={form.fieldErrors.symbol} />
       </div>
     </ConfirmDialog>

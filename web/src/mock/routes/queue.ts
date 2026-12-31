@@ -370,6 +370,17 @@ export function createQueueRoutes(ctx: RouteContext): HttpHandler[] {
     control('/playback/sessions/:sessionId/next', 'next'),
     control('/playback/sessions/:sessionId/previous', 'previous'),
     control('/playback/sessions/:sessionId/repeat', 'repeat'),
+    // setSleepTimer: the time is kept and shown; the mock ends nothing by it.
+    http.put<SessionParams, { minutes: number | null }>(endpoint('/playback/sessions/:sessionId/sleep'), async ({ request, params }) => {
+      const guarded = guard(ctx, request);
+      if ('response' in guarded) return guarded.response;
+      const session = store.playback.find(params.sessionId);
+      const { account } = guarded.caller;
+      if (!session || !store.canUseTarget(account, session.origin)) return createErrorResponse('not_found');
+      const { minutes } = await request.json();
+      Object.assign(session, { sleepAt: minutes === null ? undefined : new Date(Date.now() + minutes * 60_000).toISOString() });
+      return HttpResponse.json(store.playback.viewFor(account, session), { status: 200 });
+    }),
     control('/playback/sessions/:sessionId/seek', 'seek'),
 
     http.get<SessionParams, never, Queue | ErrorResponse>(

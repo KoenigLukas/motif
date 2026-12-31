@@ -27,7 +27,7 @@ describe('Covers in the playback bar and the session view', { timeout: 20_000 },
     expect(within(region).getByText('The Mock Quartet')).toBeTruthy();
     await userEvent.setup().click(await within(region).findByRole('link', { name: /Patio/ }, WAIT));
     const art = await waitFor(() => {
-      const found = screen.getByRole('main').querySelector('[data-player] > * > [data-session-cover] img');
+      const found = screen.getByRole('main').querySelector('[data-player] [data-session-cover] img');
       expect(found).toBeTruthy();
       return found!;
     }, WAIT);
@@ -38,7 +38,7 @@ describe('Covers in the playback bar and the session view', { timeout: 20_000 },
     // Now playing: the title, the artist as a second line; the queue row of the next song likewise.
     expect(within(view as HTMLElement).getByText('Morning Light')).toBeTruthy();
     expect(within(view as HTMLElement).getByText('The Mock Quartet')).toBeTruthy();
-    expect(await screen.findByRole('row', { name: /Evening Tide/ }, WAIT)).toHaveTextContent('The Mock Quartet · Uploads / Album');
+    expect(await screen.findByRole('row', { name: /Evening Tide/ }, WAIT)).toHaveTextContent('The Mock Quartet · Album');
   });
 
   // Verifies: FR-AUDIO-021

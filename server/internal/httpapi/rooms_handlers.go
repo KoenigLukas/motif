@@ -65,12 +65,46 @@ type storedRoom struct {
 	Name        string
 	Description *string
 	Symbol      *string
+	FloorID     pgtype.UUID
+	PlaceX      *int32 // PlaceX and PlaceZ are both nil or both set
+	PlaceZ      *int32
 	HasPlan     bool
 }
 
 // storedRoomOf is the stored part of a Room answer read by GetRoom.
 func storedRoomOf(r db.GetRoomRow) storedRoom {
-	return storedRoom{ID: r.ID, Name: r.Name, Description: r.Description, Symbol: r.Symbol, HasPlan: r.HasPlan}
+	return storedRoom{
+		ID: r.ID, Name: r.Name, Description: r.Description, Symbol: r.Symbol,
+		FloorID: r.FloorID, PlaceX: r.PlaceX, PlaceZ: r.PlaceZ, HasPlan: r.HasPlan,
+	}
+}
+
+// storedRoomsOf is storedRoomOf for the rows of ListRoomsByID.
+func storedRoomsOf(rows []db.ListRoomsByIDRow) []storedRoom {
+	out := make([]storedRoom, len(rows))
+	for i, r := range rows {
+		out[i] = storedRoomOf(db.GetRoomRow(r))
+	}
+	return out
+}
+
+// floorIDOf is the floorId member of a Room answer: nil (absent) for a room
+// on no floor.
+func floorIDOf(id pgtype.UUID) *openapi_types.UUID {
+	if !id.Valid {
+		return nil
+	}
+	v := openapi_types.UUID(id.Bytes)
+	return &v
+}
+
+// roomPlaceOf is the place member of a Room answer: nil (absent) while nobody put
+// the room anywhere.
+func roomPlaceOf(r storedRoom) *appapi.RoomPlace {
+	if r.PlaceX == nil || r.PlaceZ == nil {
+		return nil
+	}
+	return &appapi.RoomPlace{X: int(*r.PlaceX), Z: int(*r.PlaceZ)}
 }
 
 // buildRooms maps stored rooms to Room answers for the caller, reading the
@@ -125,6 +159,7 @@ func (s *appServer) buildRooms(ctx context.Context, q *db.Queries, c Caller, row
 		out = append(out, appapi.Room{
 			Id: openapi_types.UUID(r.ID.Bytes), Name: r.Name, Description: r.Description,
 			Symbol:  entitySymbol(r.Symbol),
+			FloorId: floorIDOf(r.FloorID), Place: roomPlaceOf(r),
 			Members: m, HasPlan: r.HasPlan,
 			Playback: pb,
 			Rights:   appapi.CallerRights{Use: ir.Use, Manage: ir.Manage},
@@ -151,19 +186,15 @@ func (s *appServer) ListRooms(ctx context.Context, _ appapi.ListRoomsRequestObje
 	if err != nil {
 		return s.storeFailure(ctx, "listRooms", err), nil
 	}
-	stored := make([]storedRoom, len(rows))
-	for i, r := range rows {
-		stored[i] = storedRoom{ID: r.ID, Name: r.Name, Description: r.Description, Symbol: r.Symbol, HasPlan: r.HasPlan}
-	}
-	items, err := s.buildRooms(dctx, s.queries, c, stored)
+	items, err := s.buildRooms(dctx, s.queries, c, storedRoomsOf(rows))
 	if err != nil {
 		return s.storeFailure(ctx, "listRooms", err), nil
 	}
 	return jsonOK{body: appapi.ListRooms200JSONResponse{Items: items}}, nil
 }
 
-// CreateRoom creates a room (createRoom; FR-ROOM-001, DR-ROOM-001). The
-// router has applied the admin rule.
+// CreateRoom creates a room (createRoom; FR-ROOM-001, FR-ROOM-011,
+// DR-ROOM-001). The router has applied the admin rule.
 func (s *appServer) CreateRoom(ctx context.Context, req appapi.CreateRoomRequestObject) (appapi.CreateRoomResponseObject, error) {
 	c, ok := CallerFrom(ctx)
 	if !ok || s.pool == nil {
@@ -190,14 +221,23 @@ func (s *appServer) CreateRoom(ctx context.Context, req appapi.CreateRoomRequest
 	}
 	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
 	defer cancel()
-	err = s.queries.InsertRoom(dctx, db.InsertRoomParams{ID: id, Name: name, Description: desc, Symbol: symbol, Now: s.now()})
-	switch {
-	case store.IsUniqueViolation(err, "rooms_name_lower_key"):
-		return errRoomNameTaken, nil
-	case err != nil:
-		return s.storeFailure(ctx, "createRoom", err), nil
+	floor := optionalUUID(req.Body.FloorId)
+	_, failure := inTx(ctx, s, "createRoom", pgx.TxOptions{}, func(ctx context.Context, q *db.Queries) (struct{}, error) {
+		if ok, err := shareFloor(ctx, q, floor); err != nil {
+			return struct{}{}, err
+		} else if !ok {
+			return struct{}{}, txRefusal(errUnknownFloor)
+		}
+		err := q.InsertRoom(ctx, db.InsertRoomParams{ID: id, Name: name, Description: desc, Symbol: symbol, FloorID: floor, Now: s.now()})
+		if store.IsUniqueViolation(err, "rooms_name_lower_key") {
+			err = txRefusal(errRoomNameTaken)
+		}
+		return struct{}{}, err
+	})
+	if failure != nil {
+		return *failure, nil
 	}
-	rooms, err := s.buildRooms(dctx, s.queries, c, []storedRoom{{ID: id, Name: name, Description: desc, Symbol: symbol}})
+	rooms, err := s.buildRooms(dctx, s.queries, c, []storedRoom{{ID: id, Name: name, Description: desc, Symbol: symbol, FloorID: floor}})
 	if err != nil {
 		return s.storeFailure(ctx, "createRoom", err), nil
 	}
@@ -242,11 +282,13 @@ func (s *appServer) GetRoom(ctx context.Context, req appapi.GetRoomRequestObject
 	return jsonOK{body: rooms[0]}, nil
 }
 
-// UpdateRoom changes a room's name, description or symbol (updateRoom;
-// FR-ROOM-002, DR-ROOM-001, IR-ROOM-001, IR-ROOM-002, D-236). Omitted members
-// stay unchanged, a null or empty description clears it, a null symbol
-// clears the choice. In one transaction on the locked
-// row: no Use is 404 and Use without Manage 403 (404 before 403), field
+// UpdateRoom changes a room's name, description, symbol or floor (updateRoom;
+// FR-ROOM-002, FR-ROOM-011, DR-ROOM-001, IR-ROOM-001, IR-ROOM-002, D-236).
+// Omitted members stay unchanged, a null or empty description clears it, a
+// null symbol clears the choice, a null floor takes the room off its floor. A
+// room that changes its floor loses its place (trigger). In one transaction on
+// the locked row, after the key-share lock of the new floor (the order of
+// deleteFloor): no Use is 404 and Use without Manage 403 (404 before 403), field
 // rules are 400 validation_failed, a name taken by another room 409
 // name_taken; a refused request changes nothing. After the commit the room
 // holders and administrators get `room` changed; a rename also gives the
@@ -272,6 +314,11 @@ func (s *appServer) UpdateRoom(ctx context.Context, req appapi.UpdateRoomRequest
 	q := s.queries.WithTx(tx)
 	rt := RightsOn(q)
 
+	floor := optionalUUID(body.FloorId)
+	floorKnown, err := shareFloor(dctx, q, floor)
+	if err != nil {
+		return s.storeFailure(ctx, "updateRoom", err), nil
+	}
 	if _, err := q.LockRoom(dctx, id); errors.Is(err, pgx.ErrNoRows) {
 		return errNotFound, nil
 	} else if err != nil {
@@ -311,6 +358,12 @@ func (s *appServer) UpdateRoom(ctx context.Context, req appapi.UpdateRoomRequest
 		p.SetSymbol = true
 		p.Symbol, sp = validateSymbol(body.Symbol)
 		problems = append(problems, sp...)
+	}
+	if bodyHas(ctx, "floorId") {
+		p.SetFloor, p.FloorID = true, floor
+		if !floorKnown {
+			problems = append(problems, unknownFloor)
+		}
 	}
 	if len(problems) > 0 {
 		return fieldErrors(errcode.ValidationFailed, "The request body breaks field rules.", problems...), nil

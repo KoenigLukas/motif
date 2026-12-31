@@ -7,7 +7,7 @@ import { SearchField, type SearchFieldProps } from './SearchField';
  * give it another `key` to begin anew. `onTyped` comes with the letter, for what must not be lost when the page changes
  * before the list is drawn.
  */
-export function FilterField({ value, onChange, onTyped, ...props }: SearchFieldProps & { onTyped?: (value: string) => void }) {
+export function FilterField({ value, onChange, onTyped, ...props }: SearchFieldProps & Required<Pick<SearchFieldProps, 'value' | 'onChange'>> & { onTyped?: (value: string) => void }) {
   const [text, setText] = useState(value);
   return (
     <SearchField

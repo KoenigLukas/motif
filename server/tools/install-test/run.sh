@@ -147,12 +147,13 @@ opens() {
 		--resolve "$1:443:$ip" --output /dev/null "https://$1/"
 }
 
-# The five services, or six with Spotify: running, and healthy where Compose checks it.
+# The services: running, and healthy where Compose checks it. Spotify is one more,
+# and without the charts and logs there are two fewer.
 all_healthy() {
 	local list
 	list=$(root docker ps --filter label=com.docker.compose.project=motif \
 		--format '{{.Label "com.docker.compose.service"}} {{.Status}}')
-	[ "$(printf '%s\n' "$list" | grep -c '(healthy)$')" = "${1:-4}" ] &&
+	[ "$(printf '%s\n' "$list" | grep -c '(healthy)$')" = "${1:-6}" ] &&
 		grep -q '^announcer Up' <<<"$list"
 }
 
@@ -250,7 +251,9 @@ if [ -z "$full" ]; then
 	docker save motif-server:local motif-audio:local ${spotify:+motif-spotify:local} | root docker load --quiet >/dev/null
 	# Saves a download; without it (or when the archive loses the digest)
 	# install.sh pulls the image itself.
-	if docker image inspect "$postgres" >/dev/null 2>&1; then docker save "$postgres" | root docker load --quiet >/dev/null || true; fi
+	for image in "$postgres" $(sed -n 's/^ *image: *\([^$ ]*@sha256:[^ ]*\) *$/\1/p' deploy/compose/compose.monitoring.yaml); do
+		if docker image inspect "$image" >/dev/null 2>&1; then docker save "$image" | root docker load --quiet >/dev/null || true; fi
+	done
 	for name in server audio ${spotify:+spotify}; do
 		root docker tag "motif-$name:local" "motif-test-prebuilt-$name:local"
 		root docker image rm "motif-$name:local" >/dev/null
@@ -325,6 +328,16 @@ step "smoke: a speaker on the server's own machine"
 speaker "$machine" "$ip" "Speaker beside the server"
 own_speaker=$speaker_id
 
+step "smoke: the charts and logs"
+must "all services are healthy" all_healthy
+charts_and_logs() {
+	api GET '/admin/monitoring?range=hour' | jq -e .history &&
+		api GET '/admin/logs?source=server&limit=1' | jq -e '.items | length == 1'
+}
+within 60 "the server has its charts and its own lines" charts_and_logs
+same "only the filter has the Docker socket" "/motif-docker-logs-1" \
+	"$(root sh -c 'docker inspect --format "{{.Name}} {{range .Mounts}}{{.Source}} {{end}}" $(docker ps --quiet)' | sed -n 's/ .*docker\.sock.*//p')"
+
 # still_there <what>: keys, session, data and services after an event.
 keys=$(secrets)
 still_there() {
@@ -351,6 +364,32 @@ same "the certificate authority is the same" "$fingerprint" "$(printed_fingerpri
 must "a device that was set up before opens the new address" opens music.home.arpa
 install 0 "sudo server/install.sh --address $ip"
 still_there "back at the first address"
+
+step "a public name"
+# DuckDNS is closed off: the test asks nobody on the internet, and what is left
+# is what an installation does when DuckDNS is down.
+root iptables -I DOCKER-USER -p tcp --dport 443 -j REJECT --reject-with tcp-reset
+root sh -c 'echo 01234567-89ab-cdef-0123-456789abcdef >/root/duckdns-token'
+install 0 "sudo server/install.sh --duckdns motif-install-test --duckdns-token-file /root/duckdns-token"
+holds "it says why there is no certificate yet" "$output" "last attempt: DuckDNS does not answer"
+holds "the home address stays" "$output" "Web address:   https://$ip"
+lacks "the token is not in the server's log" "$(root docker logs motif-server-1 2>&1)" "01234567-89ab"
+same "the certificate of the home is the same" "$fingerprint" "$(served_fingerprint)"
+must "sign-in works at the home address" sign_in
+install 0 "sudo server/install.sh --no-duckdns"
+lacks "the volume of its certificate is gone" "$(root docker volume ls --quiet)" "public-certificate"
+if root test -e /etc/motif/secrets/duckdns-token; then fail "the token is still there"; fi
+root iptables -D DOCKER-USER 1
+still_there "without the public name"
+step "without the charts and logs, and with them again"
+install 0 "sudo server/install.sh --no-monitoring"
+must "the other services are healthy" all_healthy 4
+same "nothing of them is left" "" "$(root docker volume ls --quiet | grep -E 'monitoring|logs-data|collector|docker-logs')"
+holds "the server says so" "$(api GET '/admin/monitoring?range=hour')" '"history":false'
+install 0 "sudo server/install.sh"
+must "a later run leaves them out" all_healthy 4
+install 0 "sudo server/install.sh --monitoring"
+must "they are back" all_healthy
 
 step "secrets and ports"
 for f in browser.key db-password hmac.key; do

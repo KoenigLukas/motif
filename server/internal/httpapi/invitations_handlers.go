@@ -71,8 +71,15 @@ func (a jsonCreated) VisitCreateInvitationResponse(w http.ResponseWriter) error 
 	return writeJSON(w, http.StatusCreated, a.body)
 }
 
-// issuedLink is the full single-use link of a token (IssuedLink.link).
-func (s *appServer) issuedLink(path, token string) string { return s.origin + path + token }
+// issuedLink is the full single-use link of a token (IssuedLink.link), with the
+// address at which the administrator has motif open (ADR 0191).
+func (s *appServer) issuedLink(ctx context.Context, path, token string) string {
+	origin := s.origin
+	if s.publicName != "" && requestInfoFrom(ctx).origin == s.publicName {
+		origin = s.publicName
+	}
+	return origin + path + token
+}
 
 // newLinkToken returns a fresh link token and its keyed hash.
 func (s *appServer) newLinkToken() (string, []byte, error) {
@@ -218,7 +225,7 @@ func (s *appServer) CreateInvitation(ctx context.Context, req appapi.CreateInvit
 		State:      appapi.CreateInvitation201JSONResponseBodyState(inv.State),
 		RedeemedBy: inv.RedeemedBy,
 		Note:       inv.Note,
-		Link:       s.issuedLink(signupLinkPath, token),
+		Link:       s.issuedLink(ctx, signupLinkPath, token),
 	}}, nil
 }
 

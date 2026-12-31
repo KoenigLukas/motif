@@ -207,6 +207,8 @@ func (s *appServer) UpdateLibrary(ctx context.Context, req appapi.UpdateLibraryR
 	// Readers learn of an unpublication as well as of a change to a
 	// published library.
 	s.publishLibraryEvent(dctx, "updateLibrary", row.ID, old.Published || row.Published, old.Enabled || row.Enabled)
+	// While it was disabled no look could read it.
+	s.music.ask([]db.AudioLibrary{row}, row.Enabled && !old.Enabled)
 	return jsonOK{body: s.adminLibraryView(row)}, nil
 }
 
@@ -257,6 +259,7 @@ func (s *appServer) DeleteLibrary(ctx context.Context, req appapi.DeleteLibraryR
 		return s.storeFailure(ctx, "deleteLibrary", err), nil
 	}
 	s.newest.forget(old.ID)
+	s.music.forget(old.ID)
 	if deleteFiles {
 		// After the commit, so a failed delete never loses files; a failed
 		// removal leaves an orphaned folder, logged for the administrator.

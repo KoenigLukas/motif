@@ -13,6 +13,7 @@ package e2e
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"net/http"
@@ -161,6 +162,27 @@ func lastPlace(t *testing.T, s song, pcm []byte, what string) place {
 	return p
 }
 
+// Verifies: FR-PLAY-013 (BUG-188: a capture that is just long enough for heard is found in its song, wherever in a
+// 100 ms window the sound begins)
+func TestHeardIsEnoughForLastPlace(t *testing.T) {
+	s := newSong(784, 2, 5)
+	for silence := range hopsPerSecond / 10 {
+		var pcm []byte
+		for hop := 0; loudWindows(pcm) < heardWindows; hop++ {
+			var amp float64
+			if hop >= silence {
+				amp = s.env[hop-silence] * math.Sqrt2
+			}
+			for i := range hopBytes / captureFrameBytes {
+				v := int16(amp * 32767 * math.Sin(2*math.Pi*784*float64(i)/captureRate))
+				pcm = binary.LittleEndian.AppendUint16(pcm, uint16(v)) //nolint:gosec // reinterprets the sample's bits
+				pcm = binary.LittleEndian.AppendUint16(pcm, uint16(v)) //nolint:gosec // reinterprets the sample's bits
+			}
+		}
+		lastPlace(t, s, pcm, fmt.Sprintf("a capture with %d ms of silence before the song", silence*10))
+	}
+}
+
 // together fails when the two media clients do not play the same place of the
 // song now; it returns their gains. The captures need 3 s of sound.
 func (f *playbackFixture) together(s song, mcA, mcB, what string) (gainA, gainB float64) {
@@ -212,10 +234,15 @@ func (f *playbackFixture) savedVolume(sp simSpeaker, volume int) {
 	f.admin.want(f.admin.send("PATCH", "/speakers/"+sp.speakerID, map[string]any{"savedVolume": volume}, nil), http.StatusOK, "", "updateSpeaker savedVolume")
 }
 
-// heard waits for 2 s of sound in the capture of a media client.
+// heardWindows is how much sound heard waits for, in 100 ms windows: more than
+// the 2 s that lastPlace reads. The first window may begin in the silence
+// before the song, and no place of a song has silence before it (BUG-188).
+const heardWindows = 25
+
+// heard waits for more than 2 s of sound in the capture of a media client.
 func (f *playbackFixture) heard(mediaClient, what string) {
 	f.t.Helper()
-	f.awaitCapture(mediaClient, heardWithin, what, func(pcm []byte) bool { return loudWindows(pcm) >= 20 })
+	f.awaitCapture(mediaClient, heardWithin, what, func(pcm []byte) bool { return loudWindows(pcm) >= heardWindows })
 }
 
 // silentFor empties the capture and fails when sound arrives within d.

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -308,7 +309,8 @@ func (s *appServer) GetQueue(ctx context.Context, req appapi.GetQueueRequestObje
 
 // queueOp is one decoded edit.
 type queueOp struct {
-	kind   string // "append", "move", "remove" or "shuffle"
+	kind   string // "append", "add", "move", "remove" or "shuffle"
+	add    appapi.QueueEditEdit4
 	app    appapi.QueueEditEdit0
 	move   appapi.QueueEditEdit1
 	remove appapi.QueueEditEdit2
@@ -326,19 +328,21 @@ func parseQueueEdit(e appapi.QueueEdit_Edit) (queueOp, *apiError) {
 	}
 	raw, err := e.MarshalJSON()
 	if err != nil {
-		return bad(FieldProblem{Field: "/edit", Problem: ProblemInvalidFormat}, "The edit is not an append, move, remove or shuffle.")
+		return bad(FieldProblem{Field: "/edit", Problem: ProblemInvalidFormat}, "The edit is not an append, add, move, remove or shuffle.")
 	}
 	var head struct {
 		Op string `json:"op"`
 	}
 	if json.Unmarshal(raw, &head) != nil {
-		return bad(FieldProblem{Field: "/edit", Problem: ProblemInvalidFormat}, "The edit is not an append, move, remove or shuffle.")
+		return bad(FieldProblem{Field: "/edit", Problem: ProblemInvalidFormat}, "The edit is not an append, add, move, remove or shuffle.")
 	}
 	op := queueOp{kind: head.Op}
 	var t reflect.Type
 	switch head.Op {
 	case "append":
 		t = reflect.TypeOf(op.app)
+	case "add":
+		t = reflect.TypeOf(op.add)
 	case "move":
 		t = reflect.TypeOf(op.move)
 	case "remove":
@@ -346,7 +350,7 @@ func parseQueueEdit(e appapi.QueueEdit_Edit) (queueOp, *apiError) {
 	case "shuffle":
 		t = reflect.TypeOf(appapi.QueueEditEdit3{})
 	default:
-		return bad(FieldProblem{Field: "/edit/op", Problem: ProblemUnknownValue}, "The edit is not an append, move, remove or shuffle.")
+		return bad(FieldProblem{Field: "/edit/op", Problem: ProblemUnknownValue}, "The edit is not an append, add, move, remove or shuffle.")
 	}
 	if name, pointer, found := unknownMemberPath(raw, t); found {
 		return bad(FieldProblem{Field: "/edit" + pointer, Problem: ProblemUnknownMember},
@@ -364,6 +368,8 @@ func parseQueueEdit(e appapi.QueueEdit_Edit) (queueOp, *apiError) {
 		if err == nil && op.app.Sort != nil && !library.Sort(*op.app.Sort).Valid() {
 			return bad(FieldProblem{Field: "/edit/sort", Problem: ProblemUnknownValue}, "The sort is not default, name or newest.")
 		}
+	case "add":
+		op.add, err = e.AsQueueEditEdit4()
 	case "move":
 		op.move, err = e.AsQueueEditEdit1()
 	case "remove":
@@ -519,6 +525,10 @@ type appendPlan struct {
 	// limited is whether files beyond maxQueueItems were left out
 	// (Queue.limited, D-251); they are not in skipped.
 	limited bool
+	// next puts the items right after the current one.
+	next bool
+	// libraries are the libraries of the items as they were checked.
+	libraries map[pgtype.UUID]db.AudioLibrary
 }
 
 // EditQueue appends, moves or removes one pending item of a file session, or
@@ -553,6 +563,12 @@ func (s *appServer) EditQueue(ctx context.Context, req appapi.EditQueueRequestOb
 			return answer, nil
 		}
 	}
+	if op.kind == "add" {
+		var answer editAnswer
+		if plan, answer = s.resolveAdd(ctx, c, id, req.Body, op.add); answer != nil {
+			return answer, nil
+		}
+	}
 	q, aud, changed, answer := s.applyQueueEdit(ctx, c, id, req.Body, op, plan)
 	if answer != nil {
 		return answer, nil
@@ -561,11 +577,16 @@ func (s *appServer) EditQueue(ctx context.Context, req appapi.EditQueueRequestOb
 		s.details.add(id, plan.library, plan.items)
 	}
 	if changed {
-		s.prepareAgain(store.UUIDOf(id))
-		s.publish(ctx, events.Changed(events.ResourceQueue, store.UUIDOf(id)), aud)
-		s.publish(ctx, events.Changed(events.ResourcePlaybackSession, store.UUIDOf(id)), aud)
+		s.queueChanged(ctx, store.UUIDOf(id), aud)
 	}
 	return appapi.EditQueue200JSONResponse(q), nil
+}
+
+// queueChanged prepares the next item again and tells of the new queue.
+func (s *appServer) queueChanged(ctx context.Context, session uuid.UUID, aud events.Audience) {
+	s.prepareAgain(session)
+	s.publish(ctx, events.Changed(events.ResourceQueue, session), aud)
+	s.publish(ctx, events.Changed(events.ResourcePlaybackSession, session), aud)
 }
 
 // resolveAppend is the part of an append that needs no lock and may take the
@@ -650,7 +671,10 @@ func (s *appServer) resolveAppend(ctx context.Context, c Caller, id pgtype.UUID,
 		}
 	}
 	queueCovers(ctx, root, items)
-	return &appendPlan{library: l, items: items, skipped: skipped, limited: limited}, nil
+	for i := range items {
+		items[i].library = l.ID
+	}
+	return &appendPlan{library: l, items: items, skipped: skipped, limited: limited, libraries: map[pgtype.UUID]db.AudioLibrary{l.ID: l}}, nil
 }
 
 // asEditAnswer carries an error answer of the shared file helpers over; they
@@ -724,35 +748,23 @@ func (s *appServer) applyQueueEdit(ctx context.Context, c Caller, id pgtype.UUID
 	}
 
 	old := rows
-	if op.kind == "append" {
-		sl, err := q.ShareLibrary(dctx, plan.library.ID)
-		usable := false
-		if err == nil {
-			usable, err = stillUsable(dctx, q, c, sl.ID, sl.Enabled)
-		}
-		switch {
-		case errors.Is(err, pgx.ErrNoRows):
-			return refuse(errLibraryNotFound)
-		case err != nil:
+	if plan != nil {
+		if refusal, err := shareLibraries(dctx, q, c, plan.items, plan.libraries); err != nil {
 			return fail(err)
-		case !usable:
-			return refuse(errLibraryNotFound)
-		case unpublishedForAdmin(c, sl.Published):
-			return refuse(errLibraryUnpublished)
-		case sl.Kind != plan.library.Kind || sl.RootPath != plan.library.RootPath || !equalStrings(sl.ExpectedMountSource, plan.library.ExpectedMountSource):
-			return refuse(errLibraryUnavailable)
+		} else if refusal.refused() {
+			return refuse(refusal)
 		}
 		// Appended items come last in the original order too.
 		next := int32(0)
 		for _, r := range rows {
 			next = max(next, r.original+1)
 		}
-		first := len(rows)
-		for _, it := range plan.items {
-			rows = append(rows, queueRow{libraryID: sl.ID, itemRef: it.itemID, fileName: it.name, title: it.tags.Title, artist: it.tags.Artist, coverRef: it.cover, original: next})
-			next++
+		if plan.next {
+			rows = insertNext(rows, cur, plan.items)
+		} else {
+			rows = append(rows, musicRows(plan.items, next)...)
 		}
-		if err := writeQueueRows(dctx, q, id, first, rows[first:]); err != nil {
+		if err := rewriteQueueRows(dctx, q, id, old, rows); err != nil {
 			return fail(err)
 		}
 	} else {
@@ -802,7 +814,7 @@ func (s *appServer) applyQueueEdit(ctx context.Context, c Caller, id pgtype.UUID
 		return fail(err)
 	}
 	view := queueView(id, p.Incarnation, *rev, cur, shuffle, rows, libs)
-	if op.kind == "append" {
+	if plan != nil {
 		// Only the answer to an append carries the counts (D-207) and says
 		// that files were left out (D-251).
 		added, skipped := len(plan.items), plan.skipped

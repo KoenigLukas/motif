@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
-import type { EntitySymbol, PlaybackSession, PlaybackSummary, SpeakerRef, TargetKind } from '../../api';
+import type { EntitySymbol, PlaybackSession, PlaybackSummary, Speaker, SpeakerRef, TargetKind } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import { useSessionStop, type SessionStopState } from '../playback/PlaybackBarStop';
 import { playbackAbilities, type PlaybackAbilities } from '../playback/player/PlaybackBarAbilities';
@@ -18,6 +18,12 @@ export interface HomePlace {
   readonly members: readonly SpeakerRef[];
   readonly playback: PlaybackSummary;
   readonly rights: { readonly use: boolean; readonly manage: boolean };
+}
+
+/** A speaker as a place of its own: itself is its only member. */
+export function speakerPlace(speaker: Speaker): HomePlace {
+  const { id, name, description, playback, rights, online } = speaker;
+  return { kind: 'speaker', id, name, description, members: [{ id, name, online }], playback, rights };
 }
 
 export type PlaceState =

@@ -79,6 +79,40 @@ describe('The transport of the player bar', { timeout: 20_000 }, () => {
     expect(failures()).toHaveLength(0);
   });
 
+  // Verifies: FR-PLAY-010 (BUG-185: the read after a stale answer gives way to a newer one, which an event starts)
+  it('sends Next again with the new incarnation when a live update overtakes the re-read', async () => {
+    renderApp('queue-paused');
+    const region = await bar();
+    const session = store.playback.find(PATIO)!;
+    const sent: unknown[] = [];
+    let isOvertaken = false;
+    server.use(
+      http.post('*/playback/sessions/:sessionId/next', async ({ request }) => {
+        sent.push(((await request.clone().json()) as { incarnation: number }).incarnation);
+        if (sent.length === 1) {
+          // Another client's change, which this tab has not heard of.
+          session.incarnation += 1;
+          session.file = { ...session.file!, repeatMode: 'all' };
+        }
+        return undefined;
+      }),
+      http.get('*/playback/sessions', async ({ request }) => {
+        if (sent.length === 1 && !isOvertaken) {
+          isOvertaken = true;
+          store.playback.emitChanged(session);
+          await new Promise((resolve) => request.signal.addEventListener('abort', resolve));
+        }
+        return undefined;
+      }),
+    );
+    const before = session.incarnation;
+    await userEvent.click(within(region).getByRole('button', NEXT));
+    await within(region).findByText('A Night in Tunisia.flac', undefined, WAIT);
+    expect(isOvertaken).toBe(true);
+    expect(sent).toEqual([before, before + 1]);
+    expect(failures()).toHaveLength(0);
+  });
+
   // Verifies: FR-PLAY-010 (no second skip when someone else already moved on)
   it('sends no second Next when the re-read shows another file', async () => {
     renderApp('queue');

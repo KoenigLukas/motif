@@ -1,8 +1,12 @@
 package main
 
 import (
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/KoenigLukas/motif/server/deploy/internal/samples"
 )
 
 // TestSeedDataConsistent checks that every name the seed data refers to is
@@ -110,6 +114,54 @@ func TestSeedDataConsistent(t *testing.T) {
 		}
 	}
 	unique("library", names)
+
+	names = nil
+	for _, p := range seedPlaylists {
+		names = append(names, p.Owner+"/"+p.Name)
+		if p.Owner != adminUser && !userSet[p.Owner] {
+			t.Errorf("playlist %q: unknown owner %q", p.Name, p.Owner)
+		}
+	}
+	unique("playlist", names)
+}
+
+// Verifies: ADR 0190 (what the seed plays, likes and heard is in the sample music, and stays there)
+func TestSeedNamesSampleSongs(t *testing.T) {
+	stays := map[string]bool{}
+	for _, song := range samples.Songs() {
+		stays[song.Title] = !slices.Contains(samples.Gone, song.Title)
+	}
+	for _, title := range seedSongTitles() {
+		if !stays[title] {
+			t.Errorf("no sample song %q", title)
+		}
+	}
+	rooms := map[string]bool{}
+	for _, r := range seedRooms {
+		rooms[r.Name] = true
+	}
+	for _, a := range seedAlarms {
+		if !rooms[a.Room] || samples.Find(samples.Songs(), a.AlbumOf).Album.Name != a.Name {
+			t.Errorf("the alarm of %q names an unknown room or another album than %q", a.Room, a.Name)
+		}
+	}
+}
+
+// Verifies: ADR 0060 (only a folder of this machine, mounted read-only beside the sample music, becomes "My music")
+func TestOwnMusicFolder(t *testing.T) {
+	const sample = `{"Type":"bind","Destination":"/srv/motif-library","RW":false}`
+	for want, mounts := range map[string]string{
+		"":              `[` + sample + `,{"Type":"bind","Destination":"/run/secrets/db-password","RW":false},{"Type":"volume","Destination":"/srv/made","RW":false},{"Type":"bind","Destination":"/srv/writable","RW":true}]`,
+		"/srv/my-music": `[` + sample + `,{"Type":"bind","Destination":"/srv/my-music","RW":false}]`,
+	} {
+		var all []mount
+		if err := json.Unmarshal([]byte(mounts), &all); err != nil {
+			t.Fatal(err)
+		}
+		if got := pickOwnMusic(all); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
 }
 
 // Verifies: FR-AUTH-010 (an own seed password must meet the password policy;

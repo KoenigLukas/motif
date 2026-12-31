@@ -238,6 +238,15 @@ export function useFileControl(session: PlaybackSession): FileControl {
                   : { incarnation: target.incarnation },
             }),
       );
+    // A superseded read (`true`) says nothing about the state: a retry would send the stale incarnation
+    // again, and an error line would vanish as soon as the newer read lands (C6.12 D-7). Read again.
+    const readSessions = async () => {
+      let read = await shellReads.sessions();
+      for (let again = 0; read === true && again < 2 && late.isHere(); again += 1) {
+        read = await shellReads.sessions();
+      }
+      return read;
+    };
     return (async () => {
       let current = newest.current;
       const beforeRead: ReceivedSession =
@@ -249,7 +258,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
       const isStale = (code: string | null | undefined) =>
         code === 'stale_incarnation' || ((kind === 'next' || kind === 'shuffle') && code === 'stale_queue_revision');
       if (!result.ok && result.error.status === 409 && isStale(result.error.code)) {
-        const reread = await shellReads.sessions();
+        const reread = await readSessions();
         if (typeof reread !== 'boolean' && !reread.ok) {
           // The re-read failed: say so instead of staying silent.
           next = { kind: 'other', text: catalogueMessage(intl, 'stale_incarnation') };
@@ -320,12 +329,7 @@ export function useFileControl(session: PlaybackSession): FileControl {
         }
       }
       // The shell shows what the server returns: re-read on every answer.
-      // A superseded read (`true`) says nothing about the state: the line would be stamped with the
-      // state before the newer read and vanish as soon as that read lands (C6.12 D-7). Read again.
-      let final = await shellReads.sessions();
-      for (let again = 0; final === true && again < 2 && late.isHere(); again += 1) {
-        final = await shellReads.sessions();
-      }
+      const final = await readSessions();
       const seen =
         typeof final !== 'boolean' && final.ok
           ? final.data.items.find((item) => item.id === current.id)

@@ -49,6 +49,8 @@ import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { EntryList, type MoveVia } from './EntryList';
 import { EntryMenu } from './EntryMenu';
 import { FolderHeader, type UpperLevel } from './FolderHeader';
+import { LibraryTabs } from '../music/LibraryTabs';
+import { FolderPageSearch } from './LibrarySearch';
 import { FolderTools, toolsMenuButton } from './FolderTools';
 import { ReadOnlyMark } from './ReadOnlyMark';
 import styles from './LibraryFiles.module.css';
@@ -614,6 +616,7 @@ export function LibraryFilesPage() {
           title={folderId === null && !hasTiles ? intl.formatMessage({ id: 'shell.nav.library' }) : (openName ?? loadingText)}
           {...(folderId === null && !hasTiles && library ? { spoken: library.name } : {})}
           above={above}
+          search={folderId === null ? <FolderPageSearch /> : null}
           cover={folder?.coverItemId !== undefined ? { libraryId, itemId: folder.coverItemId } : null}
           mark={isReadOnly && (usable.length < 2 || hasTiles) && folderId === null ? <ReadOnlyMark /> : null}
           tools={
@@ -683,6 +686,7 @@ export function LibraryFilesPage() {
             ) : null
           }
         />
+        {folderId === null ? <LibraryTabs current="folders" canTidy={usable.some(({ rights }) => rights.manage)} /> : null}
         {showsPlaces && places.status === 'loading' ? (
           <div className={styles.loadingPlaces}>
             <SkeletonBlock variant="pill" />
@@ -764,12 +768,12 @@ export function LibraryFilesPage() {
             entry={deleting}
             onClose={() => setDeleting(null)}
             onReload={reload}
-            onDeleted={(entry) => {
-              const at = list.findIndex((e) => e.itemId === entry.itemId);
+            onDeleted={() => {
+              const at = list.findIndex((e) => e.itemId === deleting.itemId);
               const neighbour = list[at + 1] ?? list[at - 1];
               setDeleting(null);
               focusTarget.current = neighbour ? { kind: 'actions', id: neighbour.itemId } : { kind: 'upload' };
-              addToast({ variant: 'success', title: intl.formatMessage({ id: 'libraries.files.deleted' }, { name: entry.name }) });
+              addToast({ variant: 'success', title: intl.formatMessage({ id: 'libraries.files.deleted' }, { name: deleting.name }) });
               void refreshListing();
             }}
           />

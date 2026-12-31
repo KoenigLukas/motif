@@ -63,3 +63,6 @@
 2026-11-28T06:48:15.481350013Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
 2026-11-28T06:48:15.481351312Z 2026-11-28 06-48-15.481 [Error] (StreamSessionTCP) Error reading message header of length 0: End of file
 2026-11-28T06:48:15.481352494Z 2026-11-28 06-48-15.481 [Info] (StreamServer) onDisconnect: 
+# from a run on 2026-12-29 in which the disk of the host stalled and snapserver stood still for 8 s (BUG-123): its clients connect again, and it answers connections that they have given up
+2026-12-29T12:44:00.093229875Z 2026-12-29 12-44-00.093 [Error] (StreamSessionTCP) Error in socket shutdown: Transport endpoint is not connected
+2026-12-29T12:44:00.093704086Z 2026-12-29 12-44-00.093 [Error] (StreamSession) StreamSession write error (msg length: 0): Broken pipe

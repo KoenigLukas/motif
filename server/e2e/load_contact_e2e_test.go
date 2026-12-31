@@ -338,6 +338,11 @@ func linesBetween(lines []string, from, to time.Time) []string {
 	return out
 }
 
+// removedPipe is snapserver looking for the pipe of a session that was just
+// removed. When a read of it is still under way at that moment, snapserver
+// opens it again for up to ten seconds; whether it is, depends on timing.
+var removedPipe = regexp.MustCompile(`\[Error\] \((AsioStream\) Error reading message: Bad file descriptor|PipeStream\) failed to open fifo "[^"]*/session-[^"]*": 2)`)
+
 // requireKnownLines fails for a warning or error line whose shape the committed
 // log does not hold. Information lines are not checked: which of them appear
 // (a resync, a buffer notice) depends on timing.
@@ -348,6 +353,9 @@ func requireKnownLines(t *testing.T, what string, got []string, committed []byte
 		known[lineShape(l)] = true
 	}
 	for _, l := range got {
+		if removedPipe.MatchString(l) {
+			continue
+		}
 		if (strings.Contains(l, "[Error]") || strings.Contains(l, "[Warning]")) && !known[lineShape(l)] {
 			t.Errorf("%s: an error or warning line the committed fixture has no shape for: %q", what, l)
 		}

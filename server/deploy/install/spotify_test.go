@@ -272,10 +272,12 @@ func (m *machine) testBundle(digit string) string {
 	if err := os.MkdirAll(m.clone+"/server/deploy/install/images", 0o755); err != nil { // #nosec G301 -- as unpacked.
 		m.t.Fatal(err)
 	}
-	if err := os.MkdirAll(m.clone+"/server/deploy/compose", 0o755); err != nil { // #nosec G301 -- as unpacked.
-		m.t.Fatal(err)
+	for _, d := range []string{"compose", "monitoring"} {
+		if err := os.MkdirAll(m.clone+"/server/deploy/"+d, 0o755); err != nil { // #nosec G301 -- as unpacked.
+			m.t.Fatal(err)
+		}
 	}
-	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/compose/" + spotifyFile, "deploy/install/compose.music.yaml", "deploy/install/db-owner.sql"} {
+	for _, f := range []string{"install.sh", "backup.sh", "deploy/compose/compose.yaml", "deploy/compose/compose.install.yaml", "deploy/compose/" + spotifyFile, "deploy/compose/" + monitoringFile, "deploy/monitoring/scrape.yml", "deploy/monitoring/vector.yaml", "deploy/install/compose.music.yaml", "deploy/install/compose.duckdns.yaml", "deploy/install/db-owner.sql"} {
 		m.write(m.clone+"/server/"+f, read(m.t, "../../"+f))
 	}
 	for _, name := range []string{"server", "audio", "spotify"} {

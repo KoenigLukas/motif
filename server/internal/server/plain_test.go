@@ -41,7 +41,7 @@ func TestPlainHTTPServesOnlyTheSetupPage(t *testing.T) {
 		req := httptest.NewRequest(tc.method, tc.target, nil)
 		req.Host = "evil.example"
 		rec := httptest.NewRecorder()
-		plainHandler(tc.ca, origin).ServeHTTP(rec, req)
+		plainHandler(tc.ca, origin, "").ServeHTTP(rec, req)
 		location := ""
 		if tc.want == http.StatusPermanentRedirect {
 			location = origin + tc.target

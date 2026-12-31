@@ -38,15 +38,16 @@
   }
 }
 
-.wordmark {
+.logo {
   justify-self: center;
-  height: 2.125rem;
-  /* The dot of the i stands above the box of the letters. */
-  margin-top: 0.6875rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin-block: -6px -8px;
 }
 
-.orb {
+.wordmark {
   justify-self: center;
+  height: 2.25rem;
 }
 
 .title {

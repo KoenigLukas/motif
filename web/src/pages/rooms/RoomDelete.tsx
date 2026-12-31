@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { useNavigate } from 'react-router';
-import { callApi, type Room, type StopResult } from '../../api';
+import { callApi, type ApiResult, type Room, type Schemas, type StopResult } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import { ConfirmDialog, useToast } from '../../components';
 import { catalogueMessage, catalogueRecovery } from '../../errors';
@@ -159,6 +159,10 @@ export interface RoomDeleteDialogProps {
   readonly onGone: () => void;
   /** Re-read the room; its result says whether the room still exists. */
   readonly onReload: () => Promise<RefreshResult<Room>>;
+  /** Sends the deletion in its turn among other changes of the room. */
+  readonly turn?: (write: () => Promise<ApiResult<Schemas['RemovalResult']>>) => Promise<ApiResult<Schemas['RemovalResult']>>;
+  /** The page stays: it closes the dialog and shows a warning about a stop that is not confirmed. Without it, Home opens. */
+  readonly onDeleted?: (warning: RoomDeletedWarning | null) => void;
 }
 
 /**
@@ -172,6 +176,8 @@ export function RoomDeleteDialog({
   onClose,
   onGone,
   onReload,
+  turn = (write) => write(),
+  onDeleted,
 }: RoomDeleteDialogProps) {
   const { api, refreshMe } = useSession();
   const intl = useIntl();
@@ -229,8 +235,8 @@ export function RoomDeleteDialog({
     const before = heldRoom.current;
     setIsDeleting(true);
     setError(null);
-    const result = await callApi(() =>
-      api.client.DELETE('/rooms/{roomId}', { params: { path: { roomId: room.id } } }),
+    const result = await turn(() =>
+      callApi(() => api.client.DELETE('/rooms/{roomId}', { params: { path: { roomId: room.id } } })),
     );
     if (result.ok) {
       const stopped = result.data.stoppedSession;
@@ -256,9 +262,13 @@ export function RoomDeleteDialog({
       }
       setIsDeleting(false);
       const outcome = roomDeletionOutcome(intl, before, stopped);
+      if (outcome.kind === 'toast') addToast({ variant: 'success', title: outcome.title });
+      if (onDeleted) {
+        onDeleted(outcome.kind === 'panel' ? outcome.warning : null);
+        return;
+      }
       focusOnNextPage();
       if (outcome.kind === 'toast') {
-        addToast({ variant: 'success', title: outcome.title });
         void navigate('/rooms');
       } else {
         void navigate('/rooms', { state: { roomDeletedWarning: outcome.warning } });

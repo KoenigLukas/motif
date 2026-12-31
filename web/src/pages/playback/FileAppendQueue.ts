@@ -1,9 +1,18 @@
-import { callApi, type LibrarySort, type MotifApiClient, type PlaybackSession, type Queue } from '../../api';
+import { callApi, type LibrarySort, type MotifApiClient, type MusicSelection, type PlaybackSession, type Queue, type QueueEdit } from '../../api';
 import type { NormalizedApiError } from '../../errors';
 import type { QueueReread } from './PlaybackSessionSlots';
 
-/** What is added to the end of a queue: one file, or a folder with everything inside it. */
-export interface AppendItem {
+/** What is added to a queue: one file, a folder with everything inside it, or the songs of a music view. */
+export type AppendItem = AppendFiles | AppendMusic;
+
+export interface AppendMusic {
+  readonly kind: 'music';
+  readonly selection: MusicSelection;
+  /** Right after the current song, not at the end. */
+  readonly next?: boolean;
+}
+
+export interface AppendFiles {
   readonly kind: 'file' | 'folder';
   readonly libraryId: string;
   readonly itemId: string;
@@ -33,6 +42,22 @@ export interface AppendOptions {
   readonly reread: () => Promise<QueueReread>;
 }
 
+function appendEdit(item: AppendItem): QueueEdit['edit'] {
+  if (item.kind === 'music') return { op: 'add', selection: item.selection, ...(item.next ? { next: true } : {}) };
+  return {
+    op: 'append',
+    libraryId: item.libraryId,
+    itemId: item.itemId,
+    // BL-9a: a shuffled folder carries no sort. Otherwise a folder is appended in the
+    // order shown; absent means Default (contract). A single file carries neither.
+    ...(item.kind === 'folder' && item.shuffle
+      ? { shuffle: true as const }
+      : item.kind === 'folder' && item.sort !== 'default'
+        ? { sort: item.sort }
+        : {}),
+  };
+}
+
 /**
  * QU-11, QU-12: one append to the queue of a playback. A refusal because the queue changed meanwhile is
  * read again and sent once more, silently. No other failure is sent twice.
@@ -49,18 +74,7 @@ export async function appendToQueue({ api, item, queue, session, reread }: Appen
         body: {
           incarnation,
           queueRevision: revision,
-          edit: {
-            op: 'append',
-            libraryId: item.libraryId,
-            itemId: item.itemId,
-            // BL-9a: a shuffled folder carries no sort. Otherwise a folder is appended in the
-            // order shown; absent means Default (contract). A single file carries neither.
-            ...(item.kind === 'folder' && item.shuffle
-              ? { shuffle: true as const }
-              : item.kind === 'folder' && item.sort !== 'default'
-                ? { sort: item.sort }
-                : {}),
-          },
+          edit: appendEdit(item),
         },
       }),
     );

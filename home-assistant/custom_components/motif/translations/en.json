@@ -63,6 +63,23 @@
       "reconfigure_successful": "The connection to motif was changed."
     }
   },
+  "entity": {
+    "binary_sensor": {
+      "speakers": {
+        "name": "Speakers",
+        "state_attributes": {
+          "offline": {
+            "name": "Offline"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "sleep_timer": {
+        "name": "Sleep timer"
+      }
+    }
+  },
   "exceptions": {
     "announce_not_supported": {
       "message": "motif cannot play announcements yet."
@@ -85,6 +102,9 @@
     "nothing_plays": {
       "message": "Nothing is playing in this room."
     },
+    "outdated": {
+      "message": "This motif server is too old for this. Update motif first."
+    },
     "request_failed": {
       "message": "motif: {error}"
     },
@@ -93,6 +113,22 @@
     },
     "too_many_for_next": {
       "message": "This folder has too many songs to play next. They were added to the end of the queue."
+    }
+  },
+  "services": {
+    "set_sleep_timer": {
+      "name": "Set sleep timer",
+      "description": "Ends the music by itself after some time, in every room that plays along. It gets quieter in the last seconds. A new time replaces the one before.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long the music still plays, from now on."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "Clear sleep timer",
+      "description": "Lets the music go on."
     }
   }
 }

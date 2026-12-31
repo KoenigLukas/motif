@@ -144,6 +144,9 @@ func (s *appServer) removeSpeakerOnce(ctx context.Context, c Caller, id pgtype.U
 			s.log.LogAttrs(ctx, slog.LevelError, "speaker logs not deleted", slog.String("speaker", uid.String()), slog.String("error", err.Error()))
 		}
 	}
+	if err := s.monitor.o.Logs.DeleteSpeaker(ctx, uid); err != nil {
+		s.log.LogAttrs(ctx, slog.LevelError, "speaker logs not deleted from the log store", slog.String("speaker", uid.String()), slog.String("error", err.Error()))
+	}
 	s.publish(ctx, events.Deleted(events.ResourceSpeaker, uid), aud)
 	return jsonOK{body: appapi.RemovalResult{StoppedSession: stopped}}, nil
 }

@@ -17,7 +17,8 @@
   ask('/me').then(function (me) {
     if (!me.ok) return;
     ask('/playback/sessions');
-    if (!/^\/(rooms|libraries)?\/?$/.test(path)) return;
+    if (/^\/music\/?$/.test(path)) ask('/music');
+    if (!/^\/(rooms|libraries|music)?\/?$/.test(path)) return;
     ask('/rooms');
     ask('/speaker-groups');
     ask('/speakers');

@@ -13,6 +13,7 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/config"
 	"github.com/KoenigLukas/motif/server/internal/decoder"
 	"github.com/KoenigLukas/motif/server/internal/logging"
+	"github.com/KoenigLukas/motif/server/internal/metrics"
 	"github.com/KoenigLukas/motif/server/internal/playback"
 )
 
@@ -27,6 +28,8 @@ type MediaBridgeOptions struct {
 	Logger       *slog.Logger
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Metrics counts what the decoder fails at; nil counts nothing.
+	Metrics *metrics.Metrics
 }
 
 // MediaBridge is the production SessionMedia: the confined decoder
@@ -37,6 +40,7 @@ type MediaBridge struct {
 	decoder *decoder.Client
 	manager *audio.Manager
 	engine  *playback.Engine
+	metrics *metrics.Metrics
 
 	mu     sync.Mutex
 	onEnd  func(playback.ItemEnd)
@@ -49,6 +53,7 @@ func NewMediaBridge(o MediaBridgeOptions) *MediaBridge {
 	log := o.Logger
 	log = logging.OrDiscard(log)
 	b := &MediaBridge{
+		metrics: o.Metrics,
 		decoder: &decoder.Client{SocketPath: o.Audio.DecoderSocket, FirstPCMTimeout: o.CheckTimeout, IdleTimeout: o.CheckTimeout},
 		manager: audio.NewManager(&audio.Client{BaseURL: o.Audio.ControlURL}, o.Audio, log, o.Now),
 	}
@@ -90,6 +95,9 @@ func (b *MediaBridge) following(sessionID uuid.UUID, token uint64) (playback.PCM
 }
 
 func (b *MediaBridge) itemEnded(e playback.ItemEnd) {
+	if e.Err != nil {
+		b.metrics.DecoderFailed()
+	}
 	b.mu.Lock()
 	f := b.onEnd
 	b.mu.Unlock()
@@ -105,6 +113,9 @@ func (b *MediaBridge) Ready() error { return b.manager.Ready() }
 func (b *MediaBridge) Open(ctx context.Context, f *os.File, startMs int64) (playback.PCMStream, error) {
 	s, err := b.decoder.Open(ctx, f, startMs)
 	if err != nil {
+		if ctx.Err() == nil { // else the caller gave up
+			b.metrics.DecoderFailed()
+		}
 		return nil, err
 	}
 	return s, nil

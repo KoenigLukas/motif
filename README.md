@@ -20,17 +20,25 @@
 |---|---|
 | **Play to** | One speaker, a room or a group of rooms, with a volume for each speaker |
 | **Play from** | A folder on the server, a NAS, files uploaded in the browser, or a phone over Bluetooth |
-| **Control** | Queue, shuffle, repeat, seek and covers; rooms can join and leave while music plays |
+| **Find music** | By album, artist, song, genre or folder, with one search, favourites and playlists that can fill themselves |
+| **Control** | Queue, shuffle, repeat, seek, covers, lyrics and a sleep timer; rooms can join and leave while music plays |
+| **See your home** | A 3D view of every floor shows what plays where; carry a cover to another room to play it there |
 | **Share** | Accounts and groups, with rights for each speaker, room and group |
+| **Keep an eye on it** | Charts and logs of the server and every speaker on one page, kept at your home |
 | **Use it on** | Phone and computer, light and dark, in English and German |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/house-desktop-dark.webp">
+  <img src="images/house-desktop-light.webp" alt="The house in 3D: the ground floor with the living room and the kitchen, each with its speakers and the cover of what plays there, and the walls of the upper floor above it.">
+</picture>
 
 ### With Home Assistant
 
-Each room becomes a media player, so your dashboards and automations can use it. Your music is in Home Assistant's media browser, with covers. This is experimental: [what it does and how to set it up](home-assistant/README.md).
+Each room becomes a media player, so your dashboards and automations can use it. Your music is in Home Assistant's media browser, with covers and a search, and a card shows your house as a floor plan with what plays in each room. This is experimental: [what it does and how to set it up](home-assistant/README.md).
 
 <table>
   <tr>
-    <td width="55%"><picture><source media="(prefers-color-scheme: dark)" srcset="images/home-assistant-players-dark.webp"><img src="images/home-assistant-players-light.webp" alt="A Home Assistant dashboard with a player for each room: Living room, Kitchen and Studio play, Bedroom is ready."></picture></td>
+    <td width="55%"><picture><source media="(prefers-color-scheme: dark)" srcset="images/home-assistant-players-dark.webp"><img src="images/home-assistant-players-light.webp" alt="A Home Assistant dashboard: the floor plan with the covers of what plays in the living room and the kitchen, and the players of both rooms."></picture></td>
     <td width="45%"><picture><source media="(prefers-color-scheme: dark)" srcset="images/home-assistant-browser-dark.webp"><img src="images/home-assistant-browser-light.webp" alt="The music library in Home Assistant's media browser: albums with their covers, and the player of the living room."></picture></td>
   </tr>
 </table>
@@ -62,7 +70,7 @@ This is an early version (0.x), made for one home and shared as it is.
 
 - **Home network only.** Never forward motif's ports in your router.
 - **The music stream is not encrypted.** Others in your network could listen in or disturb it. Sign-in and control are encrypted.
-- **Each phone and computer needs a short setup.** Your server makes its own certificate, so browsers warn about it until the device trusts it. motif's setup page shows the steps; they take a few minutes, once per device.
+- **Each phone and computer needs a short setup.** Your server makes its own certificate, so browsers warn about it until the device trusts it. motif's setup page shows the steps; they take a few minutes, once per device. With a free name from DuckDNS or your own domain, [no device needs this setup](INSTALL.md#a-certificate-without-setup).
 - **Several speakers at once:** tight sync between two Raspberry Pis has not been measured yet.
 - **Home Assistant is experimental.** It has been tested with simulated speakers only.
 - **Bluetooth keyboards and mice** stop working on a speaker. Use USB ones.

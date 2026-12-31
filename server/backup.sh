@@ -34,6 +34,7 @@ BACKUPS=$root/var/backups/motif
 # The caller's environment must not win over /etc/motif/env.
 unset CDPATH COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES DOCKER_CONTEXT TAR_OPTIONS \
 	MOTIF_SERVER_IMAGE MOTIF_AUDIO_IMAGE MOTIF_SPOTIFY_IMAGE MOTIF_SECRETS_DIR MOTIF_INSTALL_DIR \
+	MOTIF_DUCKDNS_NAME MOTIF_OWN_DOMAIN MOTIF_DUCKDNS_TOKEN_SUM \
 	MOTIF_PUBLIC_ORIGIN MOTIF_LAN_ADDRESS MOTIF_MUSIC_DIR MOTIF_MUSIC_BIND MOTIF_CERTIFICATE_SUM \
 	MOTIF_HTTPS_PORT MOTIF_HTTP_PORT MOTIF_CLIENT_PORT MOTIF_AUDIO_PORT MOTIF_STREAM_BUFFER_MS
 export DOCKER_HOST=unix:///var/run/docker.sock
@@ -80,7 +81,9 @@ setting() { sed -n "s/^$1='\(.*\)'\$/\1/p" "$STATE/env"; }
 
 compose() {
 	if [ -n "$(setting MOTIF_MUSIC_BIND)" ]; then set -- -f "$STATE/compose/compose.music.yaml" "$@"; fi
+	if [ -n "$(setting MOTIF_DUCKDNS_NAME)" ]; then set -- -f "$STATE/compose/compose.duckdns.yaml" "$@"; fi
 	if [ -n "$(setting MOTIF_SPOTIFY_IMAGE)" ]; then set -- -f "$STATE/compose/compose.spotify.yaml" "$@"; fi
+	if [ -n "$(setting MOTIF_MONITORING_DIR)" ]; then set -- -f "$STATE/compose/compose.monitoring.yaml" "$@"; fi
 	docker compose --project-name "$PROJECT" --env-file "$STATE/env" \
 		-f "$STATE/compose/compose.yaml" -f "$STATE/compose/compose.install.yaml" "$@" </dev/null >&2
 }

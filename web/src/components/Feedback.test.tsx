@@ -376,8 +376,8 @@ describe('Feedback, state, and badge components', () => {
 
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main');
-    // It goes on by itself: the ball beats.
-    expect(main.querySelector('[data-orb]')).toHaveAttribute('data-orb', 'beat');
+    // It goes on by itself: the ball rolls.
+    expect(main.querySelector('[data-logo]')).toHaveAttribute('data-logo', 'roll');
     const h1 = screen.getByRole('heading', { level: 1, name: 'Server not ready' });
     expect(h1).toHaveAttribute('tabindex', '-1');
     headingRef.current?.focus();

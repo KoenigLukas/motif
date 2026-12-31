@@ -14,6 +14,10 @@ export const libraryPlay = translation<typeof en>()({
 
   'libraryPlay.play': '{name} in {place} abspielen',
   'libraryPlay.playSong': '{name}, {artist}, in {place} abspielen',
+  'libraryPlay.addNext': '{name} als Nächstes in {place} spielen',
+  'libraryPlay.playNext': 'Als Nächstes spielen',
+  'libraryPlay.addedNext':
+    '{name} kommt in {place} als Nächstes.{skipped, plural, =0 {} one { # Song kann nicht abgespielt werden.} other { # Songs können nicht abgespielt werden.}}',
   'libraryPlay.add': '{name} zur Warteschlange in {place} hinzufügen',
 
   // The question on a place that plays

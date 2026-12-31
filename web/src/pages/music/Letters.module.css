@@ -1,0 +1,82 @@
+.beside {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-2);
+}
+
+.list {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* As high as what is seen of the page between its edge and the bars. */
+.rail {
+  position: sticky;
+  inset-block-start: var(--motif-shell-fade-top);
+  flex: none;
+  max-block-size: calc(100dvh - var(--motif-shell-fade-top) - var(--motif-shell-bars) - var(--motif-space-4));
+  touch-action: none;
+  user-select: none;
+}
+
+.letters {
+  display: flex;
+  flex-direction: column;
+  max-block-size: inherit;
+}
+
+.letter {
+  flex: 0 1 1.75rem;
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  min-inline-size: 1.75rem;
+  border-radius: var(--motif-radius-sm);
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-xs);
+  font-weight: var(--motif-font-weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rail:not([data-sliding]) .letter:is([data-hovered], [data-pressed]) {
+  background: var(--motif-fill-2);
+  color: var(--motif-ink);
+}
+
+.letter[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* What the finger is on, beside it, where it is seen. */
+.bubble {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline-end: calc(100% + var(--motif-space-4));
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-ink);
+  color: var(--motif-base);
+  font-size: var(--motif-font-size-2xl);
+  font-weight: var(--motif-font-weight-bold);
+  pointer-events: none;
+}
+
+/* On a phone the letters stand in the margin of the page. */
+@media (max-width: 767px) {
+  .beside {
+    gap: 0;
+  }
+
+  .rail {
+    margin-inline-end: calc(-1 * var(--motif-space-3));
+  }
+
+  .letter {
+    min-inline-size: 1.5rem;
+  }
+}

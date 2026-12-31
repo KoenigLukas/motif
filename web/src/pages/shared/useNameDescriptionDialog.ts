@@ -121,6 +121,8 @@ export interface NameDescriptionDialogOptions<Saved, Body extends NameDescriptio
   readonly onForbidden?: () => void;
   /** More form state to reset whenever the dialog opens. */
   readonly onOpen?: () => void;
+  /** Changed fields of the body the dialog keeps itself, for example a room's floor. */
+  readonly more?: () => Partial<Body>;
   /** Extra client checks before the request; set the dialog's own errors and return true if any. */
   readonly checkMore?: () => boolean;
   /** First look at a failure the engine does not map; true when handled (it then shows its own text). */
@@ -235,6 +237,7 @@ export function useNameDescriptionDialog<Saved, Body extends NameDescriptionBody
       if (symbol !== null) {
         body.symbol = symbol;
       }
+      Object.assign(body, latest.current.more?.());
     } else {
       const base = latest.current.compareWith === 'live' ? latestInitial.current : opened.current;
       nameChanged = trimmedName !== base.name;
@@ -247,6 +250,7 @@ export function useNameDescriptionDialog<Saved, Body extends NameDescriptionBody
       if (base.symbol !== undefined && symbol !== (base.symbol ?? null)) {
         body.symbol = symbol;
       }
+      Object.assign(body, latest.current.more?.());
       if (Object.keys(body).length === 0) {
         latest.current.onClose();
         return;

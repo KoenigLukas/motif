@@ -177,6 +177,16 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
     }
   });
 
+  // Verifies: FR-ROOM-010 (D-289: the old address of a room's plan opens the room in the house, for anyone and any room)
+  it.each([
+    { who: 'a manager', scenario: 'room-plan', roomId: MOCK_IDS.atticRoom },
+    { who: 'a user without rights, for an unknown room', scenario: 'user', roomId: 'no-such-room' },
+  ] as const)('leads $who from the old plan address to the house', async ({ scenario, roomId }) => {
+    renderApp({ scenario, path: `/rooms/${roomId}/plan` });
+    expect(await screen.findByRole('heading', { level: 1, name: 'House' }, WAIT)).toBeInTheDocument();
+    expect(latestLocation()).toMatchObject({ pathname: '/house', search: `?room=${roomId}`, navigationType: 'REPLACE' });
+  });
+
   // Verifies: FR-PERM-004
   // Verifies: FR-APP-003
   it('shows identical Page not found for unknown routes and non-admin /admin*, and refreshes rights on 403 forbidden', async () => {
@@ -503,7 +513,7 @@ describe('MotifApp integration with MSW App API mock', { timeout: 20_000 }, () =
     const profileHeading = await screen.findByRole('heading', { level: 1, name: 'Profile' });
     expect(document.title).toBe('Profile - motif');
     expect(profileHeading).toHaveFocus();
-    expect(within(screen.getByRole('main')).getByText('Standard user')).toBeInTheDocument();
+    expect(await within(screen.getByRole('main')).findByText('Standard user')).toBeInTheDocument();
 
     // Clicking the Now playing bar opens /playback/:sessionId with its details, and no Back: Playing is a place of the navigation
     await user.click(within(pbar).getByRole('link'));

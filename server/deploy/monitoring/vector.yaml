@@ -1,0 +1,155 @@
+# Collects the logs of the stack for the log store (ADR 0187): what every
+# container of this project prints, and the stored lines of every speaker.
+# It brings all of them into one form: a time, a source, a level (debug, info,
+# warning, error), a text, and the rest as "key=value".
+data_dir: /tmp
+
+sources:
+  containers:
+    type: docker_logs
+    # Shows only the containers of this installation (internal/dockerlogs).
+    docker_host: unix:///run/docker-logs/docker.sock
+  speakers:
+    type: file
+    # The server writes and rotates one file for each speaker (ADR 0044).
+    include: ["/speaker-logs/*.log"]
+    ignore_older_secs: 1209600
+    offset_key: offset
+    glob_minimum_cooldown_ms: 2000
+
+transforms:
+  # One event for each message, also when a program wrote it over several lines:
+  # PostgreSQL begins the further ones with a tab and gives the statement a line
+  # of its own; a Go program that breaks off adds the stack.
+  container_messages:
+    type: reduce
+    inputs: [containers]
+    group_by: [container_id, stream]
+    merge_strategies: {message: concat_newline}
+    max_events: 1000
+    expire_after_ms: 500
+    flush_period_ms: 250
+    starts_when: |
+      !match_any(string!(.message), [
+        r'^(\t|\s*$)',
+        r'^\S+ \S+ \S+ \[\d+\] (\S+ )?(DETAIL|HINT|QUERY|CONTEXT|LOCATION|BACKTRACE|STATEMENT):',
+        r'^(goroutine \d+ |created by |\[signal |runtime stack:|\.\.\.additional frames|exit status \d)',
+        r'^[\w./*()\[\]{}·-]+\(.*\)$',
+      ])
+
+  container_lines:
+    type: remap
+    inputs: [container_messages]
+    drop_on_error: true
+    drop_on_abort: true
+    source: |
+      source = string!(.label."com.docker.compose.service")
+      # The names of app-api.yaml, LogSource. Others stay out: this program's own
+      # lines, and the simulated speakers print their pairing codes.
+      source, err = get({"server": "server", "db": "database", "audio": "audio", "decoder": "audio", "spotify": "spotify", "monitoring": "monitoring", "logs": "monitoring"}, [source])
+      if source == null { abort }
+      # The rest of a message whose beginning is not here: Docker gives the last
+      # line of a container that ended twice.
+      if starts_with(string!(.message), "\t") { abort }
+      # Colours only: strip_ansi_escape_codes takes the tabs as well.
+      text = strip_whitespace(replace(string!(.message), r'\x1b\[[0-9;]*[A-Za-z]', ""))
+      if text == "" { abort }
+      at = .timestamp
+      level = "info"
+      component = ""
+      details = {}
+      more = ""
+      record, err = parse_json(text)
+      if err == null && is_object(record) {
+        # motif's own programs (log/slog) and the VictoriaMetrics ones.
+        record = object!(record)
+        level = to_string(record.level) ?? "info"
+        component = to_string(record.component) ?? ""
+        text = to_string(record.msg) ?? text
+        details = record
+        del(details.time); del(details.ts); del(details.level); del(details.msg); del(details.component); del(details.caller)
+        status = to_int(record.status) ?? 0
+        # One line for each answered request would hide everything else.
+        if text == "request" {
+          # The pages that show this ask every few seconds; they would show themselves.
+          # 499: the browser left before the answer, as on every change of page.
+          answered = status < 400 || status == 499
+          if answered && includes(["getLogs", "getLogCounts", "getMonitoring"], record.operationId) { abort }
+          if answered { level = "debug" }
+          if status >= 500 { level = "error" }
+          text = "request " + (string(record.operationId) ?? string(record.route) ?? "") + " answered " + to_string(status)
+        }
+      } else {
+        # PostgreSQL: "2026-12-30 08:49:48.243 UTC [1] LOG:  text"
+        # Snapcast:   "2026-12-30 08-51-53.186 [Error] (ControlSessionHTTP) text"
+        m, err = parse_regex(text, r'^\S+ \S+ \S+ \[\d+\] (?:\S+ )?(?P<level>[A-Z]+\d?):\s+(?P<text>[\s\S]*)$')
+        if err != null {
+          m, err = parse_regex(text, r'^\S+ \S+ \[(?P<level>\w+)\] (?:\((?P<component>[^)]*)\) )?(?P<text>[\s\S]*)$')
+        }
+        if err != null {
+          # A Go program that breaks off says only this, and then its stack.
+          if match(text, r'^(panic|fatal error): ') {
+            level = "error"
+            parts = split(text, "\n", limit: 2)
+            text = parts[0]
+            stack = strip_whitespace(string(parts[1]) ?? "")
+            if stack != "" { more = "stack=" + stack }
+          }
+        } else {
+          level = m.level
+          component = to_string(m.component)
+          text = m.text
+          if source == "database" {
+            # The lines after the first are DETAIL, HINT, STATEMENT and the like.
+            parts = split(string!(text), r'\n\S+ \S+ \S+ \[\d+\] (?:[^\s:]+ )?')
+            text = replace(string!(parts[0]), "\n\t", "\n")
+            for_each(parts) -> |i, part| {
+              n, err = parse_regex(part, r'^(?P<key>[A-Z]+):\s+(?P<value>[\s\S]*)$')
+              if i > 0 && err == null { details = set!(details, [downcase(string!(n.key))], replace(string!(n.value), r'\s+', " ")) }
+            }
+            # The server cancels what it no longer needs, mostly because a
+            # browser left. When it gave up waiting, the failed request is an error.
+            if text == "canceling statement due to user request" { level = "debug" }
+          }
+          # Snapcast tells of every connection, and the health check makes one
+          # every few seconds. At every start it misses Avahi, which is left
+          # out of the container on purpose (ADR 0069).
+          if match(string(m.text) ?? "", r'^(New connection from|Removing \d+ inactive session|Failed to shudown socket)') { abort }
+          if starts_with(component, "ControlS") || component == "Avahi" { level = "debug" }
+          # It also calls these errors, though they belong to every song and
+          # every stop: the server closed or removed the pipe of a playback, or
+          # forgot a client that had left by itself. When the music breaks off,
+          # the server says so itself.
+          if match(string(m.text) ?? "", r'^(Error reading message: (End of file|Bad file descriptor|Operation canceled)\b|Error during async wait: Operation canceled\b|failed to open fifo "[^"]*/session-[^"]*": 2$|Server::onMessageReceived JsonRequestException: .*"Client not found".*"Server\.DeleteClient")') { level = "debug" }
+        }
+      }
+      level = downcase(string!(level))
+      level = if includes(["error", "fatal", "panic"], level) { "error" } else if includes(["warn", "warning"], level) { "warning" } else if starts_with(level, "debug") || level == "trace" { "debug" } else { "info" }
+      . = {"at": at, "source": source, "level": level, "component": component, "text": text}
+      if length(details) > 0 { more = encode_key_value(details) }
+      if more != "" { .details = more }
+
+  speaker_lines:
+    type: remap
+    inputs: [speakers]
+    drop_on_error: true
+    source: |
+      line = object!(parse_json!(string!(.message)))
+      # The lines of one upload share a time. Their place in the file, far below
+      # the millisecond, keeps them apart and in order.
+      at = to_unix_timestamp!(parse_timestamp!(line.receivedAt, "%+"), unit: "nanoseconds") + mod(int!(.offset), 1000000)
+      name = replace(string!(.file), r'^.*/', "")
+      . = {"at": from_unix_timestamp!(at, unit: "nanoseconds"), "source": "speaker", "speaker": slice!(name, 0, 36), "level": line.level, "text": line.text}
+
+sinks:
+  store:
+    type: http
+    inputs: [container_lines, speaker_lines]
+    uri: http://logs:9428/insert/jsonline?_stream_fields=source,speaker&_msg_field=text&_time_field=at
+    compression: gzip
+    encoding: {codec: json, timestamp_format: rfc3339}
+    framing: {method: newline_delimited}
+    healthcheck: {enabled: false}
+    batch: {timeout_secs: 1}
+    # Lines wait here while the store is away; when it is full, new ones are lost.
+    buffer: {type: memory, max_events: 5000, when_full: drop_newest}

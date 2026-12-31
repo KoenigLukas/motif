@@ -48,6 +48,8 @@ import { queueAt } from './queueAt';
 export const SLOW_AFTER_MS = 10_000;
 /** README C6: while nothing is known of the playback the session is read this often. */
 const ASK_AGAIN_MS = 5000;
+/** The notice of a skipped song goes by itself: its row in the queue keeps saying it. */
+export const SKIPPED_SHOWN_MS = 10_000;
 
 const PATHS = {
   pause: '/playback/sessions/{sessionId}/pause',
@@ -378,6 +380,11 @@ export function FileSession({ context, fileQueue, queueHost }: FileSessionProps)
       setSeenErrors([...seenErrors, itemError]);
     }
   }
+  useEffect(() => {
+    if (currentErrorKey === null) return undefined;
+    const timer = window.setTimeout(() => setDismissedKey(currentErrorKey), SKIPPED_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentErrorKey]);
 
   const acceptQueue = useCallback(
     (next: Queue) => {

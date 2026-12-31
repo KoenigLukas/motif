@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl, type IntlShape } from 'react-intl';
 import { RouterProvider as RacRouterProvider } from 'react-aria-components';
 import {
@@ -9,41 +9,18 @@ import {
   useHref,
   useLocation,
   useNavigate,
+  useParams,
   type NavigateOptions,
 } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { type MotifApiClient, type MotifApiClientOptions } from '../api';
-import { Alert, Button, FullPageState, Gate, Orb, SkipLink, ToastProvider, useToast } from '../components';
+import { Alert, Button, FullPageState, Gate, LogoMark, PageLoading, SkipLink, ToastProvider, useToast } from '../components';
 import { apiErrorTexts, normalizeNetworkError } from '../errors';
 import { LocaleProvider, type MessageId } from '../i18n';
-import {
-  AdminHubPage,
-  AdminLibrariesPage,
-  AdminInvitationsPage,
-  AdminUserDetailPage,
-  AdminUserGroupDetailPage,
-  AdminUserGroupsPage,
-  AdminUsersPage,
-  NotFoundPage,
-  ProfilePage,
-  ProfileSessionsPage,
-  RecoverLinkPage,
-  RecoverPage,
-  RoomDetailPage,
-  RoomPlanPage,
-  RoomsPage,
-  SignInPage,
-  SignupPage,
-  SpeakerGroupDetailPage,
-  SpeakerLogsPage,
-  SpeakersSplitPage,
-  AdminPendingSpeakersPage,
-  PlaybackPage,
-} from '../pages';
-import { AdminSpotifyPage } from '../pages/admin';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { RoomsPage } from '../pages/rooms/RoomsPage';
 import vhStyles from '../components/visuallyHidden.module.css';
 import { forgetLibraryPlace } from '../pages/libraries/play';
-import { LibrariesListPage, LibraryFilesPage } from '../pages/library-files';
 import { playingAddress } from '../pages/playback/player/ChosenPlayback';
 import { useSeesLibrary } from '../pages/playback/player/SeesLibrary';
 import { AppShell, UprightNote } from '../shell';
@@ -51,6 +28,35 @@ import { forgetPlaybackChoice } from '../pages/playback/player/PlaybackBarChoice
 import { isInSpeakersSplit } from '../pages/speakers/speakersSplitAddress';
 import { HouseholdProvider } from '../theme';
 import { LinkTokenProvider } from '../session/LinkTokenContext';
+import {
+  AdminHubPage,
+  AdminInvitationsPage,
+  AdminLibrariesPage,
+  AdminLogsPage,
+  AdminMonitoringPage,
+  AdminPendingSpeakersPage,
+  AdminSpotifyPage,
+  AdminUserDetailPage,
+  AdminUserGroupDetailPage,
+  AdminUserGroupsPage,
+  AdminUsersPage,
+  HousePage,
+  LibrariesListPage,
+  LibraryFilesPage,
+  MusicPage,
+  PlaybackPage,
+  ProfilePage,
+  ProfileSessionsPage,
+  RecoverLinkPage,
+  RecoverPage,
+  RoomDetailPage,
+  SignInPage,
+  SignupPage,
+  SpeakerGroupDetailPage,
+  SpeakerLogsPage,
+  SpeakersSplitPage,
+  usePagesSoon,
+} from './laterPages';
 import { RouteErrorScreen } from './RouteErrorScreen';
 import { ShellLiveViews } from './ShellLiveViews';
 import styles from './App.module.css';
@@ -61,6 +67,7 @@ import {
   useSession,
   type BootPhase,
 } from '../session/SessionContext';
+
 
 declare module 'react-aria-components' {
   interface RouterConfig {
@@ -132,6 +139,12 @@ function adminScreenTitleId(pathname: string): MessageId {
   if (pathname === '/admin/libraries') {
     return 'shell.title.libraries';
   }
+  if (pathname === '/admin/monitoring/logs') {
+    return 'admin.logs.title';
+  }
+  if (pathname === '/admin/monitoring') {
+    return 'admin.monitoring.title';
+  }
   // The page sets its own title: whether it exists is only known once the server has said so.
   if (pathname === '/admin/spotify') {
     return 'shell.title.administration';
@@ -160,6 +173,12 @@ function SignInRedirect() {
 function SpeakerGroupsRedirect() {
   const { search, state } = useLocation();
   return <Navigate to={{ pathname: '/rooms', search }} replace state={state} />;
+}
+
+/** The old address of a room's plan opens the room in the house (D-289); Back does not come here again. */
+function RoomPlanRedirect() {
+  const { roomId = '' } = useParams<{ roomId: string }>();
+  return <Navigate to={{ pathname: '/house', search: `?room=${encodeURIComponent(roomId)}` }} replace />;
 }
 
 function UnauthenticatedFallbackRedirect() {
@@ -228,7 +247,10 @@ function resolveScreenTitle(
       if (pathname === '/' || /^\/(rooms|speaker-groups)(\/|$)/.test(pathname)) {
         return withBrand('shell.nav.rooms');
       }
-      if (pathname === '/libraries' || pathname.startsWith('/libraries/')) {
+      if (pathname === '/house') {
+        return withBrand('house.title');
+      }
+      if (/^\/(music|libraries)(\/|$)/.test(pathname)) {
         return withBrand('shell.nav.library');
       }
       if (pathname === '/profile') {
@@ -308,6 +330,7 @@ function AppContent() {
     }
   }, [bootPhase, toasts, clearToasts]);
 
+  usePagesSoon(bootPhase === 'authenticated');
   const settledRef = useRef(false);
   const lastPathRef = useRef(location.pathname);
   const lastBootPhaseRef = useRef<BootPhase>(bootPhase);
@@ -364,9 +387,9 @@ function AppContent() {
     return (
       <>
         <SkipLink />
-        {/* Usually gone in a moment: only the ball on the page, no pane that would flash. The words come when it lasts. */}
+        {/* Usually gone in a moment: only the logo on the page, no pane that would flash. The words come when it lasts. */}
         <main className={styles.boot} id="main" tabIndex={-1}>
-          <Orb state="beat" />
+          <LogoMark state="roll" className={styles.bootLogo} />
           <h1 tabIndex={-1} className={vhStyles.visuallyHidden}>
             {intl.formatMessage({ id: 'shell.boot.loadingTitle' })}
           </h1>
@@ -387,7 +410,7 @@ function AppContent() {
     return (
       <>
         <SkipLink />
-        <Gate title={intl.formatMessage({ id: 'shell.title.connectionError' })} orb="gone">
+        <Gate title={intl.formatMessage({ id: 'shell.title.connectionError' })} logo="gone">
           <Alert
             variant="danger"
             title={bootTexts.message}
@@ -411,6 +434,7 @@ function AppContent() {
 
   if (bootPhase === 'unauthenticated' || !me || ENTRY_ROUTES_ANY_PHASE.has(location.pathname)) {
     return (
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignupPage />} />
@@ -418,6 +442,7 @@ function AppContent() {
         <Route path="/recover/link" element={<RecoverLinkPage />} />
         <Route path="*" element={<UnauthenticatedFallbackRedirect />} />
       </Routes>
+      </Suspense>
     );
   }
 
@@ -434,6 +459,7 @@ function AppContent() {
         liveConnection={liveConnection}
       >
         <ShellLiveViews />
+        <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/" element={<Navigate to="/rooms" replace />} />
           <Route path="/signin" element={<SignInRedirect />} />
@@ -445,9 +471,12 @@ function AppContent() {
           <Route path="/speakers/:speakerId/logs" element={<AdminOnly><SpeakerLogsPage /></AdminOnly>} />
           <Route path="/rooms" element={<RoomsPage />} />
           <Route path="/rooms/:roomId/play?" element={<RoomDetailPage />} />
-          <Route path="/rooms/:roomId/plan" element={<RoomPlanPage />} />
+          <Route path="/rooms/:roomId/plan" element={<RoomPlanRedirect />} />
+          <Route path="/house" element={<HousePage />} />
           <Route path="/speaker-groups" element={<SpeakerGroupsRedirect />} />
           <Route path="/speaker-groups/:speakerGroupId/play?" element={<SpeakerGroupDetailPage />} />
+          {/* One element for every view, so a switch keeps the search and the places. */}
+          <Route path="/music/:section?/:key?" element={<LibraryOnly><MusicPage /></LibraryOnly>} />
           <Route path="/libraries" element={<LibraryOnly><LibrariesListPage /></LibraryOnly>} />
           <Route path="/libraries/:libraryId" element={<LibraryOnly><LibraryFilesPage /></LibraryOnly>} />
           <Route path="/profile" element={<ProfilePage />} />
@@ -474,9 +503,12 @@ function AppContent() {
             element={<AdminOnly><AdminUserGroupDetailPage /></AdminOnly>}
           />
           <Route path="/admin/libraries" element={<AdminOnly><AdminLibrariesPage /></AdminOnly>} />
+          <Route path="/admin/monitoring/logs" element={<AdminOnly><AdminLogsPage /></AdminOnly>} />
+          <Route path="/admin/monitoring" element={<AdminOnly><AdminMonitoringPage /></AdminOnly>} />
           <Route path="/admin/spotify" element={<AdminOnly><AdminSpotifyPage /></AdminOnly>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </AppShell>
     </HouseholdProvider>
   );

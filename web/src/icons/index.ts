@@ -15,10 +15,14 @@ export {
 
 export {
   AdminIcon,
+  ArrangeIcon,
+  MoveOutIcon,
   ProfileIcon,
   RoomIcon,
+  RoomSizeIcon,
   SpeakerGroupIcon,
   SpeakerIcon,
+  WholeFloorIcon,
 } from './navigation';
 
 export {
@@ -30,10 +34,13 @@ export {
   EyeIcon,
   EyeOffIcon,
   LoaderIcon,
+  MinusIcon,
+  ModelIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
   RefreshIcon,
+  RotateIcon,
   SearchIcon,
   SignOutIcon,
   StopIcon,

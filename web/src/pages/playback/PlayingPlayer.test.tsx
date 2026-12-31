@@ -41,6 +41,17 @@ describe('the player of one playback on Playing', { timeout: 30_000 }, () => {
     expect(before(stop, master)).toBe(true);
   });
 
+  // Verifies: FR-PLAY-002, FR-APP-016
+  it('takes a sleep timer, says how long it still runs, and takes it away', async () => {
+    await open('queue', MOCK_IDS.patioFileSession, 'Playback on Patio');
+    const user = userEvent.setup();
+    await user.click(await within(main()).findByRole('button', { name: 'Sleep timer' }, WAIT));
+    await user.click(await screen.findByRole('menuitem', { name: 'Stop in 30 minutes' }));
+    await user.click(await within(main()).findByRole('button', { name: 'Sleep timer: 30 minutes left' }, WAIT));
+    await user.click(await screen.findByRole('menuitem', { name: 'No sleep timer' }));
+    expect(await within(main()).findByRole('button', { name: 'Sleep timer' }, WAIT)).toBeInTheDocument();
+  });
+
   // Verifies: FR-APP-016, FR-PLAY-007
   it('shows a sounding playback by moving hills, no bars beside them, and says "Playing" to a screen reader', async () => {
     await open('playback', MOCK_IDS.kitchenSession, 'Playback on Kitchen');

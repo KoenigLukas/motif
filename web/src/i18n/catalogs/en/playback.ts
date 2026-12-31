@@ -2,6 +2,18 @@ import type { AreaMessages } from '../../catalogTypes';
 
 export const playback = {
   // Session state labels (PB-2)
+  'playback.song.more': 'More actions for {name}',
+  'playback.song.addQueue': 'Keep queue as playlist…',
+  'playback.sleep': 'Sleep timer',
+  'playback.sleep.left': 'Sleep timer: {minutes, plural, one {# minute} other {# minutes}} left',
+  'playback.sleep.minutes': '{minutes} min',
+  'playback.sleep.in': 'Stop in {minutes} minutes',
+  'playback.sleep.off': 'No sleep timer',
+  'playback.lyrics.show': 'Show lyrics',
+  'playback.lyrics.hide': 'Show cover',
+  'playback.lyrics.label': 'Lyrics of {name}',
+  'playback.lyrics.pause': 'Instrumental',
+  'playback.lyrics.source': 'Lyrics from LRCLIB',
   'playback.state.starting': 'Starting',
   'playback.state.stopping': 'Stopping',
   'playback.state.ending': 'Ending',
@@ -230,6 +242,7 @@ export const playback = {
   'playback.append.addFilesButton': 'Add songs',
   'playback.append.title': 'Add songs to the queue in {place}',
   'playback.append.reason': 'Pick a song or open a folder.',
+  'playback.append.start': 'Playlists and folders',
   'playback.append.forbidden':
     "You don't have permission to add songs from libraries. The queue is unchanged.",
   'playback.append.close': 'Close',

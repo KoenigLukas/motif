@@ -36,8 +36,12 @@ import (
 	"github.com/KoenigLukas/motif/server/internal/keys"
 	"github.com/KoenigLukas/motif/server/internal/library"
 	"github.com/KoenigLukas/motif/server/internal/logging"
+	"github.com/KoenigLukas/motif/server/internal/logstore"
+	"github.com/KoenigLukas/motif/server/internal/lyrics"
+	"github.com/KoenigLukas/motif/server/internal/metrics"
 	"github.com/KoenigLukas/motif/server/internal/nodes"
 	"github.com/KoenigLukas/motif/server/internal/playback"
+	"github.com/KoenigLukas/motif/server/internal/publiccert"
 	"github.com/KoenigLukas/motif/server/internal/speakerlogs"
 	"github.com/KoenigLukas/motif/server/internal/store"
 	"github.com/KoenigLukas/motif/server/internal/store/db"
@@ -71,6 +75,7 @@ type Options struct {
 // services is everything Run builds before any listener or job starts. The
 // database pool is owned by Run and passed on separately.
 type services struct {
+	metrics     *metrics.Metrics
 	keyed       *auth.KeyedHash
 	hasher      *auth.Hasher
 	speakerLogs *speakerlogs.Store
@@ -91,8 +96,10 @@ type services struct {
 	lapses      *playback.Lapses
 	libraryOpts library.Options
 	newest      *httpapi.NewestCovers
+	music       *httpapi.MusicIndex
 	details     *httpapi.QueueDetails
 	media       *httpapi.MediaBridge
+	publicCert  *publiccert.Manager // nil without a public name (ADR 0191)
 	// The Spotify experiment; nil without spotify.socket.
 	spotify         *httpapi.SpotifyService
 	spotifySessions *httpapi.SpotifySessions
@@ -205,7 +212,7 @@ func openStore(ctx context.Context, opts Options) (*pgxpool.Pool, error) {
 // goroutine. On an error it releases what it opened.
 func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 	cfg := opts.Config
-	sv := &services{}
+	sv := &services{metrics: metrics.New(nil)}
 	var err error
 
 	sv.keyed, err = auth.NewKeyedHash(opts.Keys.HMACKey)
@@ -273,7 +280,7 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 	if callTimeout <= 0 {
 		callTimeout = config.DefaultNodeCallTimeout
 	}
-	sv.nodeCaller = nodes.NewCaller(nodes.CallerOptions{Certificate: opts.Keys.Control, Timeout: callTimeout})
+	sv.nodeCaller = nodes.NewCaller(nodes.CallerOptions{Certificate: opts.Keys.Control, Timeout: callTimeout, Failed: func(k nodes.FailureKind) { sv.metrics.NodeCallFailed(k.String()) }})
 	// The end-retry job finishes a normal ending whose database work failed
 	// after the session went stopping (BUG-008); the browser listener binds
 	// it to its end-session routine.
@@ -331,6 +338,10 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 	sv.newest = httpapi.NewNewestCovers(httpapi.NewestCoversOptions{
 		Pool: pool, Events: hub, Library: sv.libraryOpts, Logger: logging.Component(opts.Logger, "library"),
 	})
+	// The songs of all libraries by their tags (ADR 0182).
+	sv.music = httpapi.NewMusicIndex(httpapi.MusicIndexOptions{
+		Pool: pool, Events: hub, Library: sv.libraryOpts, Logger: logging.Component(opts.Logger, "library"),
+	})
 	// The titles and covers of long queues (ADR 0148): the browser listener
 	// hands over what a start or an append left open, a job finds it.
 	sv.details = httpapi.NewQueueDetails(httpapi.QueueDetailsOptions{
@@ -346,8 +357,9 @@ func buildServices(pool *pgxpool.Pool, opts Options) (*services, error) {
 		checkTimeout = library.DefaultCheckTimeout
 	}
 	sv.media = httpapi.NewMediaBridge(httpapi.MediaBridgeOptions{
-		Audio: cfg.Audio, CheckTimeout: checkTimeout, Logger: logging.Component(opts.Logger, "audio"),
+		Audio: cfg.Audio, CheckTimeout: checkTimeout, Logger: logging.Component(opts.Logger, "audio"), Metrics: sv.metrics,
 	})
+	sv.publicCert = publicCertificate(cfg, logging.Component(opts.Logger, "public-certificate"))
 	beat := cfg.Nodes.HeartbeatInterval.Std()
 	if beat <= 0 {
 		beat = config.DefaultHeartbeatInterval
@@ -416,7 +428,7 @@ func prepareLibraryStorage(ctx context.Context, sv *services, opts Options) (*li
 // redirect servers and the library job. Nothing serves yet.
 func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Options, dataRoot *library.DataRoot) (*servingSet, error) {
 	cfg := opts.Config
-	listeners, err := bindListeners(cfg.Listen)
+	listeners, err := bindListeners(cfg.Listen, cfg.Monitoring.Listen)
 	if err != nil {
 		return nil, err
 	}
@@ -437,7 +449,12 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 		Pool: pool, Events: sv.hub, Library: sv.libraryOpts, Interval: cfg.Library.CheckInterval.Std(),
 		Logger: logging.Component(opts.Logger, "library"),
 	})
+	monitor := httpapi.NewMonitor(httpapi.MonitorOptions{
+		Metrics: sv.metrics, Pool: pool, Events: sv.hub, Liveness: sv.liveness, Media: sv.media,
+		Store: metrics.NewStore(cfg.Monitoring.StoreURL), Logs: logstore.New(cfg.Monitoring.LogsURL), DataDir: cfg.SpeakerLogs.Directory, Logger: logging.Component(opts.Logger, "monitoring"),
+	})
 	clientAPI := httpapi.NewClient(httpapi.ClientOptions{
+		Metrics:          sv.metrics,
 		Pool:             pool,
 		Keyed:            sv.keyed,
 		Nodes:            cfg.Nodes,
@@ -455,6 +472,7 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 	})
 	servers := []*http.Server{
 		base(trustpage.Wrap(certs.CA(), cfg.Origin(), httpapi.NewBrowser(httpapi.BrowserOptions{
+			Monitor:            monitor,
 			SpeakerLogs:        sv.speakerLogs,
 			ControlFingerprint: keys.SPKIFingerprint(opts.Keys.Control.Leaf),
 			DB:                 poolPinger{pool},
@@ -462,6 +480,7 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 			Keyed:              sv.keyed,
 			Hasher:             sv.hasher,
 			Origin:             cfg.Origin(),
+			PublicName:         publicOrigin(sv.publicCert),
 			Auth:               cfg.Auth,
 			Requests:           cfg.Requests,
 			Events:             sv.hub,
@@ -480,21 +499,27 @@ func buildServers(ctx context.Context, pool *pgxpool.Pool, sv *services, opts Op
 			Rejoin:             func(id uuid.UUID) { sv.rejoin.Trigger(id) },
 			Library:            sv.libraryOpts,
 			NewestCovers:       sv.newest,
+			Music:              sv.music,
+			Lyrics:             lyrics.NewFinder(lyrics.LRCLIB, logging.Component(opts.Logger, "library")),
 			QueueDetails:       sv.details,
 			Spotify:            sv.spotify,
 			SpotifySessions:    sv.spotifySessions,
 			DataRoot:           dataRoot,
 			Upload:             uploadConfig(cfg.Library),
 			Logger:             logging.Component(opts.Logger, "app-api"),
-		})), browserTLS(certs)),
+		})), browserTLS(certs, sv.publicCert)),
 		base(clientAPI, clientAPITLS(opts.Keys.Control)),
 	}
+	lns := []net.Listener{listeners.https, listeners.clientAPI}
 	if listeners.http != nil {
-		servers = append(servers, base(plainHandler(certs.CA(), cfg.Origin()), nil))
+		servers, lns = append(servers, base(plainHandler(certs.CA(), cfg.Origin(), sv.publicCert.Host()), nil)), append(lns, listeners.http)
+	}
+	if listeners.metrics != nil {
+		servers, lns = append(servers, base(monitor, nil)), append(lns, listeners.metrics)
 	}
 	return &servingSet{
 		servers:    servers,
-		lns:        []net.Listener{listeners.https, listeners.clientAPI, listeners.http},
+		lns:        lns,
 		listeners:  listeners,
 		clientAPI:  clientAPI,
 		libraryJob: libraryJob,
@@ -519,6 +544,8 @@ func startJobs(jobCtx context.Context, pool *pgxpool.Pool, sv *services, library
 	job(logging.Component(opts.Logger, "library"), "library job", libraryJob.Run)
 	job(logging.Component(opts.Logger, "library"), "newest covers", sv.newest.Run)
 	job(logging.Component(opts.Logger, "library"), "queue details", sv.details.Run)
+	job(logging.Component(opts.Logger, "library"), "music index", sv.music.Run)
+	job(logging.Component(opts.Logger, "library"), "songs heard", sv.music.RunPlays)
 	job(logging.Component(opts.Logger, "liveness"), "liveness sweep", func(ctx context.Context) {
 		sv.liveness.Run(ctx, nodes.SweepInterval(sv.offline))
 	})
@@ -533,6 +560,9 @@ func startJobs(jobCtx context.Context, pool *pgxpool.Pool, sv *services, library
 	job(sessionsLog, "session cleanup", func(ctx context.Context) {
 		runSessionCleanup(ctx, db.New(pool), sv.hub, cfg.Auth.SessionCleanupInterval.Std(), time.Now, sessionsLog)
 	})
+	if sv.publicCert != nil {
+		job(logging.Component(opts.Logger, "public-certificate"), "public certificate", sv.publicCert.Run)
+	}
 	if sv.spotify != nil {
 		// Run supervises itself and keeps trying while the service is away.
 		wg.Go(func() { sv.spotify.Watcher.Run(jobCtx) })
@@ -577,6 +607,9 @@ func reportServing(log *slog.Logger, set *servingSet) Addresses {
 	if addrs.HTTP != nil {
 		attrs = append(attrs, slog.String("http_redirect", addrs.HTTP.String()))
 	}
+	if set.listeners.metrics != nil {
+		attrs = append(attrs, slog.String("metrics", set.listeners.metrics.Addr().String()))
+	}
 	log.Info("serving", attrs...)
 	return addrs
 }
@@ -611,11 +644,11 @@ func (e *StartError) Error() string { return e.Step + ": " + e.Err.Error() }
 func (e *StartError) Unwrap() error { return e.Err }
 
 type boundListeners struct {
-	https, http, clientAPI net.Listener
+	https, http, clientAPI, metrics net.Listener
 }
 
 func (b *boundListeners) close() {
-	for _, ln := range []net.Listener{b.https, b.http, b.clientAPI} {
+	for _, ln := range []net.Listener{b.https, b.http, b.clientAPI, b.metrics} {
 		if ln != nil {
 			_ = ln.Close()
 		}
@@ -624,7 +657,7 @@ func (b *boundListeners) close() {
 
 // bindListeners binds every listener before any serves, so the server exits when
 // one cannot bind instead of running half-functional (FR-OPS-008).
-func bindListeners(l config.Listen) (boundListeners, error) {
+func bindListeners(l config.Listen, metricsAddress string) (boundListeners, error) {
 	var b boundListeners
 	var err error
 	if b.https, err = net.Listen("tcp", l.HTTPS); err != nil {
@@ -641,17 +674,53 @@ func bindListeners(l config.Listen) (boundListeners, error) {
 			return b, &StartError{Step: "listen listen.http " + l.HTTP, Err: err}
 		}
 	}
+	if metricsAddress != "" {
+		if b.metrics, err = net.Listen("tcp", metricsAddress); err != nil {
+			b.close()
+			return b, &StartError{Step: "listen monitoring.listen " + metricsAddress, Err: err}
+		}
+	}
 	return b, nil
 }
 
 // browserTLS is TLS 1.2 or later; Go negotiates 1.3 when the browser offers
 // it (ADR 0005, NFR-SEC-008). The certificate is chosen at each handshake
-// (ADR 0149).
-func browserTLS(certs *keys.BrowserCertificates) *tls.Config {
+// (ADR 0149): the public one for the public name (ADR 0191), the server's own
+// for everything else.
+func browserTLS(certs *keys.BrowserCertificates, public *publiccert.Manager) *tls.Config {
 	return &tls.Config{
-		MinVersion:     tls.VersionTLS12,
-		GetCertificate: certs.GetCertificate,
+		MinVersion: tls.VersionTLS12,
+		GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+			if pair := public.Certificate(hello.ServerName); pair != nil {
+				return pair, nil
+			}
+			return certs.GetCertificate(hello)
+		},
 	}
+}
+
+// publicCertificate is the manager of the public name, or nil without one.
+func publicCertificate(cfg *config.Config, log *slog.Logger) *publiccert.Manager {
+	host, p := cfg.PublicHost(), cfg.PublicCertificate
+	if host == "" {
+		return nil
+	}
+	return publiccert.New(publiccert.Options{
+		Host:        host,
+		DuckDNSName: p.DuckDNSName,
+		Token:       publiccert.TokenFile(p.DuckDNSTokenFile),
+		Address:     p.Address,
+		Directory:   p.Directory,
+		Logger:      log,
+	})
+}
+
+// publicOrigin is the origin of the public name, or "".
+func publicOrigin(public *publiccert.Manager) string {
+	if host := public.Host(); host != "" {
+		return "https://" + host
+	}
+	return ""
 }
 
 // clientAPITLS presents the control key and requests, but does not require
@@ -669,15 +738,20 @@ func clientAPITLS(cert tls.Certificate) *tls.Config {
 
 // plainHandler is the handler of the plain-HTTP listener: the setup page of the
 // home CA (ADR 0149 point 5), and a redirect for everything else.
-func plainHandler(ca *x509.Certificate, origin string) http.Handler {
-	return trustpage.Wrap(ca, origin, redirectHandler(origin))
+func plainHandler(ca *x509.Certificate, origin, publicHost string) http.Handler {
+	return trustpage.Wrap(ca, origin, redirectHandler(origin, publicHost))
 }
 
 // redirectHandler sends every plain-HTTP request to the same path and query
 // on the configured HTTPS origin, with no body (NFR-SEC-008). The Host
-// header is not used, so the redirect cannot be pointed elsewhere.
-func redirectHandler(origin string) http.Handler {
+// header only chooses between it and the public name (ADR 0191), so the
+// redirect cannot be pointed elsewhere.
+func redirectHandler(configured, publicHost string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := configured
+		if host, _, _ := strings.Cut(r.Host, ":"); publicHost != "" && strings.EqualFold(host, publicHost) {
+			origin = "https://" + publicHost
+		}
 		target := r.URL.RequestURI()
 		if !strings.HasPrefix(target, "/") { // "OPTIONS *" and the like
 			target = "/"

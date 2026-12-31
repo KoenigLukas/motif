@@ -8,6 +8,7 @@ import {
   Separator,
   Text,
 } from 'react-aria-components';
+import { Button } from './Button';
 import { EllipsisVerticalIcon } from '../icons/queue';
 import { joinClasses } from './classNames';
 import styles from './RowMenu.module.css';
@@ -39,6 +40,8 @@ export interface RowMenuProps {
   isDisabled?: boolean;
   /** The trigger's icon; a vertical ellipsis by default. */
   icon?: ReactNode;
+  /** A button that shows its name after the icon, instead of the quiet round one. */
+  isWorded?: boolean;
   /** `data-*` attributes for the trigger button, for example to find it again. */
   triggerProps?: Readonly<Record<`data-${string}`, string | boolean | undefined>>;
   /** Where the menu opens against the trigger; `bottom end` by default (it flips when there is no room). */
@@ -57,6 +60,7 @@ export function RowMenu({
   onOpenChange,
   isDisabled = false,
   icon,
+  isWorded = false,
   triggerProps,
   placement = 'bottom end',
 }: RowMenuProps) {
@@ -106,9 +110,16 @@ export function RowMenu({
         }
       }}
     >
-      <RacButton ref={buttonRef} {...triggerProps} aria-label={label} className={styles.trigger} isDisabled={isDisabled}>
-        {icon ?? <EllipsisVerticalIcon size="md" />}
-      </RacButton>
+      {isWorded ? (
+        <Button ref={buttonRef} {...triggerProps} variant="secondary" isDisabled={isDisabled}>
+          {icon}
+          {label}
+        </Button>
+      ) : (
+        <RacButton ref={buttonRef} {...triggerProps} aria-label={label} className={styles.trigger} isDisabled={isDisabled}>
+          {icon ?? <EllipsisVerticalIcon size="md" />}
+        </RacButton>
+      )}
       <Popover className={joinClasses(overlay.menu, styles.popover)} placement={placement}>
         <Menu
           className={styles.menuList}

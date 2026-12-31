@@ -1,0 +1,9 @@
+# What the monitoring store reads (ADR 0183): the numbers of the motif server,
+# over the internal network of the two.
+global:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+scrape_configs:
+  - job_name: motif
+    static_configs:
+      - targets: ["server:9464"]

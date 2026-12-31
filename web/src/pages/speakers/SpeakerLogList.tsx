@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useIntl } from 'react-intl';
-import { AlertErrorIcon, AlertInfoIcon, AlertWarningIcon } from '../../icons';
 import { joinClasses } from '../../components/classNames';
+import { LogLevel } from '../shared/LogLevel';
 import styles from './SpeakerDetail.module.css';
 
 export interface LogLine {
@@ -27,7 +26,6 @@ export interface SpeakerLogListProps {
  * colour. The text goes in as React text, which is escaped; nothing is parsed as markup.
  */
 export function SpeakerLogList({ label, lines, isTall = false }: SpeakerLogListProps) {
-  const intl = useIntl();
   const ref = useRef<HTMLDivElement>(null);
 
   // Its own scroll position only: the page around it stays where it is.
@@ -50,14 +48,9 @@ export function SpeakerLogList({ label, lines, isTall = false }: SpeakerLogListP
     >
       <ol className={styles.logLines} aria-label={label}>
         {lines.map(({ time, level, message }, index) => (
-          <li key={index} data-level={level}>
+          <li key={index}>
             <time>{time}</time>
-            <span className={styles.logLevel}>
-              {level === 'error' ? <AlertErrorIcon size="sm" /> : null}
-              {level === 'warning' ? <AlertWarningIcon size="sm" /> : null}
-              {level === 'info' || level === 'debug' ? <AlertInfoIcon size="sm" /> : null}
-              {intl.formatMessage({ id: `components.logViewer.level.${level}` as const })}
-            </span>
+            <LogLevel level={level} />
             <span>{message}</span>
           </li>
         ))}

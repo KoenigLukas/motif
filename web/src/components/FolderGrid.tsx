@@ -91,10 +91,48 @@ export interface FolderGridProps {
   readonly focusItemId?: string | null;
 }
 
+export interface CoverGridProps<T extends object> {
+  readonly 'aria-label': string;
+  readonly items: readonly T[];
+  readonly idOf: (item: T) => string;
+  readonly textOf: (item: T) => string;
+  readonly onOpen: (item: T) => void;
+  /** The tile of an item; pass it `isInGrid`. */
+  readonly tile: (item: T) => ReactNode;
+  readonly focusItemId?: string | null;
+}
+
 /**
- * Folders as covers in as many columns as fit. One tab stop: the arrow keys move between the tiles in both
+ * Covers in as many columns as fit. One tab stop: the arrow keys move between the tiles in both
  * directions, Enter opens, Tab goes on to the buttons of the tile. It scrolls with the page or dialog.
  */
+export function CoverGrid<T extends object>({ 'aria-label': label, items, idOf, textOf, onOpen, tile, focusItemId = null }: CoverGridProps<T>) {
+  const open = useLatest(onOpen);
+  const windowed = items.length >= FOLDER_WINDOW_THRESHOLD;
+  const grid = (
+    <GridList
+      aria-label={label}
+      layout="grid"
+      // The list keeps a tile as long as its item is the same object; what a tile shows comes from RowContents.
+      items={items}
+      className={windowed ? styles.window : styles.grid}
+      render={(props, { state }) => <GridRoot {...props} state={state} focusItemId={focusItemId} />}
+    >
+      {(item) => (
+        <GridListItem id={idOf(item)} textValue={textOf(item)} className={styles.cell} onAction={() => open.current(item)}>
+          <RowContent item={item} />
+        </GridListItem>
+      )}
+    </GridList>
+  );
+  return (
+    <RowContents render={tile}>
+      <div className={styles.frame}>{windowed ? <Virtualizer layout={CoverLayout}>{grid}</Virtualizer> : grid}</div>
+    </RowContents>
+  );
+}
+
+/** Folders as covers (`CoverGrid`). */
 export function FolderGrid({
   'aria-label': label,
   libraryId,
@@ -107,42 +145,29 @@ export function FolderGrid({
   sounds = false,
   focusItemId = null,
 }: FolderGridProps) {
-  const open = useLatest(onOpen);
-  const windowed = folders.length >= FOLDER_WINDOW_THRESHOLD;
-  const grid = (
-    <GridList
-      aria-label={label}
-      layout="grid"
-      // The list keeps a tile as long as its folder is the same object; what a tile shows comes from RowContents.
-      items={folders}
-      className={windowed ? styles.window : styles.grid}
-      render={(props, { state }) => <GridRoot {...props} state={state} focusItemId={focusItemId} />}
-    >
-      {(folder) => (
-        <GridListItem id={folder.itemId} textValue={folder.name} className={styles.cell} onAction={() => open.current(folder)}>
-          <RowContent item={folder} />
-        </GridListItem>
-      )}
-    </GridList>
-  );
-  const tile = (folder: LibraryEntryItem) => (
-    <CoverTile
-      isInGrid
-      libraryId={libraryId}
-      name={folder.name}
-      coverItemId={folder.coverItemId}
-      onOpen={() => onOpen(folder)}
-      play={play?.(folder)}
-      menu={menu?.(folder)}
-      isSelected={folder.itemId === selectedId}
-      isCurrent={folder.itemId === currentId}
-      sounds={sounds}
-    />
-  );
   return (
-    <RowContents render={tile}>
-      <div className={styles.frame}>{windowed ? <Virtualizer layout={CoverLayout}>{grid}</Virtualizer> : grid}</div>
-    </RowContents>
+    <CoverGrid
+      aria-label={label}
+      items={folders}
+      idOf={(folder) => folder.itemId}
+      textOf={(folder) => folder.name}
+      onOpen={onOpen}
+      focusItemId={focusItemId}
+      tile={(folder) => (
+        <CoverTile
+          isInGrid
+          libraryId={libraryId}
+          name={folder.name}
+          coverItemId={folder.coverItemId}
+          onOpen={() => onOpen(folder)}
+          play={play?.(folder)}
+          menu={menu?.(folder)}
+          isSelected={folder.itemId === selectedId}
+          isCurrent={folder.itemId === currentId}
+          sounds={sounds}
+        />
+      )}
+    />
   );
 }
 

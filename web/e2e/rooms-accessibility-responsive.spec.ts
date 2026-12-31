@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test';
 import { expectHitArea, expectScreenPasses, settle } from './axe';
 import type { Driver, TestUser } from './driver/types';
 import { expect, test } from './driver/fixtures';
-import { ROOM_PLAN_SCREENS } from './roomPlanHelpers';
 import {
   actor,
   ATTIC_SPEAKER_IDS,
@@ -16,7 +15,7 @@ import {
   SPEAKER_IDS,
 } from './roomHelpers';
 
-// The merged accessibility pass of the rooms, speaker groups and room plan screens (CD4, NFR-APP-002).
+// The merged accessibility pass of the rooms and speaker groups screens (CD4, NFR-APP-002).
 
 interface Prepared {
   readonly user: TestUser;
@@ -148,9 +147,9 @@ const SCREENS: readonly RoomScreen[] = [
   },
 ];
 
-// One merged pass over the rooms, speaker groups and room plan screens; one page load per screen (ADR 0094).
+// One merged pass over the rooms and speaker groups screens; one page load per screen (ADR 0094).
 // Verifies: NFR-APP-002 (Narrow viewport)
-test('the rooms, groups and plan screens pass axe, overflow and targets', async ({ page, driver }) => {
+test('the rooms and groups screens pass axe, overflow and targets', async ({ page, driver }) => {
   test.setTimeout(600_000);
   for (const screen of SCREENS) {
     const { user, path, ready, phone, everyLayout } = await screen.prepare(driver);
@@ -160,10 +159,5 @@ test('the rooms, groups and plan screens pass axe, overflow and targets', async 
     await expectScreenPasses(page, screen.name);
     await phone?.(page);
     if (everyLayout) await expectAxeInEveryLayout(page, screen.name);
-  }
-  for (const state of ROOM_PLAN_SCREENS) {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await state.ready(page, driver);
-    await expectScreenPasses(page, `room plan, ${state.name}`);
   }
 });

@@ -46,6 +46,8 @@ export interface HomePlaces {
   readonly stale: LiveRead | null;
   readonly retry: () => void;
   readonly refresh: (kind: TargetKind) => Promise<RefreshResult<readonly { readonly id: string }[]>>;
+  /** The rooms as they were read, for the house. */
+  readonly rooms: Resource<readonly Room[]>;
   /** Every speaker this user is shown, also those in a room. */
   readonly speakers: Resource<readonly Speaker[]>;
 }
@@ -98,6 +100,7 @@ export function useHomePlaces(): HomePlaces {
     stale: live.find(({ failure }) => failure !== null) ?? null,
     retry: () => lists.forEach(({ state, retry }) => state.status !== 'ready' && retry()),
     refresh,
+    rooms,
     speakers,
   };
 }

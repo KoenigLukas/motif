@@ -57,6 +57,9 @@ export interface MockRoom {
   description: string | null;
   /** The chosen symbol (ADR 0118); absent or null while none is chosen. */
   symbol?: EntitySymbol | null;
+  /** The floor it stands on and where it stands there (D-288); absent or null for none. */
+  floorId?: string | null;
+  place?: Schemas['RoomPlace'] | null;
 }
 
 export interface MockSpeakerGroup {
@@ -99,6 +102,7 @@ export interface SeedRoom {
   readonly id: string;
   readonly name: string;
   readonly description?: string | null;
+  readonly floorId?: string | null;
 }
 
 export interface SeedSpeakerGroup {
@@ -188,6 +192,7 @@ export class MockPermissions {
       id: room.id,
       name: room.name,
       description: room.description ?? null,
+      floorId: room.floorId ?? null,
     }));
     this.speakerGroups = seed.speakerGroups.map((group) => ({
       id: group.id,

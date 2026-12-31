@@ -25,6 +25,8 @@ API_PATH = "/api/v1"
 # A start answers once every speaker is prepared, each within the server's node
 # call limit, so it may take longer than a read.
 _TIMEOUT = aiohttp.ClientTimeout(total=60, sock_connect=10)
+# The most entries of one list of the music, and of one answer.
+_LIST_MAX, _PAGE = 2000, 500
 # The server sends a comment every 15 seconds on an idle stream.
 _STREAM_TIMEOUT = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=45)
 
@@ -46,7 +48,7 @@ class MotifAuthError(MotifError):
 
 
 class MotifOutdatedError(MotifError):
-    """The server is older than device tokens (App API 2.1.0)."""
+    """The server is too old: for device tokens (2.1.0), or for one read (2.9.0)."""
 
 
 class MotifApiError(MotifError):
@@ -337,6 +339,67 @@ class MotifClient:
             "GET", f"/libraries/{library_id}/items", None, params
         )
 
+    # ---- Reads that a token may do since App API 2.9.0 (ADR 0194) ---------------
+
+    async def _newer(self, path: str, params: Any = None) -> Any:
+        """Read what an older server refuses to a token as if it were not valid.
+
+        The rooms tell the two apart: every server lets a valid token read them.
+        """
+        try:
+            return await self._request("GET", path, None, params)
+        except MotifAuthError as err:
+            await self.rooms()
+            raise MotifOutdatedError("motif is too old") from err
+
+    async def _newer_list(self, path: str, **params: str) -> list[dict[str, Any]]:
+        """Read a long list page by page."""
+        items: list[dict[str, Any]] = []
+        while len(items) < _LIST_MAX:
+            page = {**params, "limit": str(_PAGE), "offset": str(len(items))}
+            answer = await self._newer(path, page)
+            items += answer["items"]
+            if not answer["items"] or len(items) >= answer["total"]:
+                break
+        return items
+
+    async def floors(self) -> list[dict[str, Any]]:
+        """List the floors, the lowest first (listFloors)."""
+        return (await self._newer("/floors"))["items"]
+
+    async def plan(self, room_id: str) -> dict[str, Any] | None:
+        """Read the size of a room, None: it has none for this user (getRoomPlan)."""
+        try:
+            return await self._newer(f"/rooms/{room_id}/plan")
+        except MotifApiError as err:
+            if err.status not in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
+                raise
+            return None
+
+    async def playlists(self) -> list[dict[str, Any]]:
+        """List the user's playlists and the shared ones (listPlaylists)."""
+        return (await self._newer("/music/playlists"))["items"]
+
+    async def artists(self) -> list[dict[str, Any]]:
+        """List the artists (listMusicArtists)."""
+        return await self._newer_list("/music/artists")
+
+    async def albums(self, **only: str) -> list[dict[str, Any]]:
+        """List the albums, all or those of an artist or genre (listMusicAlbums)."""
+        return await self._newer_list("/music/albums", **only)
+
+    async def genres(self) -> list[dict[str, Any]]:
+        """List the genres, the largest first (listMusicGenres)."""
+        return (await self._newer("/music/genres"))["genres"]
+
+    async def songs(self, selection: dict[str, Any]) -> list[dict[str, Any]]:
+        """List the songs of a selection in the order they play (listMusicSongs)."""
+        return await self._newer_list("/music/songs", **selection)
+
+    async def search(self, words: str) -> dict[str, Any]:
+        """Search songs, albums, artists and playlists (searchMusic)."""
+        return await self._newer("/music/search", {"q": words[:100]})
+
     async def library_cover(self, library_id: str, item_id: str) -> tuple[bytes, str]:
         """Read a small cover (getLibraryCover)."""
         return await self._image(
@@ -344,7 +407,7 @@ class MotifClient:
         )
 
     async def session_cover(self, session_id: str, cover_id: str) -> tuple[bytes, str]:
-        """Read the cover of a phone's song (getSessionCover)."""
+        """Read the cover of a song from a phone or Spotify (getSessionCover)."""
         return await self._image(f"/playback/sessions/{session_id}/covers/{cover_id}")
 
     async def _image(self, path: str, params: Any = None) -> tuple[bytes, str]:
@@ -377,25 +440,8 @@ class MotifClient:
 
     # ---- Playback ----------------------------------------------------------------
 
-    async def start(
-        self,
-        room_id: str,
-        library_id: str,
-        item_id: str | None,
-        *,
-        continue_folder: bool,
-    ) -> dict[str, Any]:
-        """Play a file, a folder or a whole library in a room (startPlayback).
-
-        With continue_folder the songs after a file in its folder follow it.
-        """
-        source: dict[str, Any] = {
-            "kind": "file",
-            "libraryId": library_id,
-            "continueFolder": continue_folder,
-        }
-        if item_id:
-            source["itemId"] = item_id
+    async def start(self, room_id: str, source: dict[str, Any]) -> dict[str, Any]:
+        """Play a source of StartPlaybackRequest in a room (startPlayback)."""
         return await self._request(
             "POST", "/playback/sessions", {"target": _room(room_id), "source": source}
         )
@@ -421,6 +467,14 @@ class MotifClient:
             "PUT",
             f"/playback/sessions/{session['id']}/repeat",
             {"incarnation": session["incarnation"], "mode": mode},
+        )
+
+    async def set_sleep_timer(
+        self, session: dict[str, Any], minutes: int | None
+    ) -> dict[str, Any]:
+        """End a playback after some minutes, None: not at all (setSleepTimer)."""
+        return await self._request(
+            "PUT", f"/playback/sessions/{session['id']}/sleep", {"minutes": minutes}
         )
 
     async def set_master_volume(

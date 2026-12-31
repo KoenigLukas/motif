@@ -165,6 +165,39 @@ describe('A request on Playing that fails', { timeout: 30_000 }, () => {
     expect(await within(dialog).findByText('Added 2 songs to the end of the queue. Only the first 5,000 songs are in the queue.', {}, WAIT)).toBeInTheDocument();
   });
 
+  // Verifies: FR-AUDIO-013, FR-AUDIO-014
+  it('shows the playlists before the folders in Add songs, and adds a song of one or all of it', async () => {
+    const user = setupUser();
+    const made = (name: string, songs: number) => ({ id: name, name, own: true, shared: false, songs, durationMs: 0, covers: [] });
+    const [first, second] = ['Highway Song', 'Stadium Lights'].map((title, index) => ({
+      libraryId: MOCK_IDS.kitchenSession, itemId: `song-${index}`, title, artist: 'Band', artistId: 'band', album: 'Rock', albumId: 'rock', addedAt: '2026-01-01T00:00:00Z', favourite: false,
+    }));
+    const edits: unknown[] = [];
+    server.use(
+      http.get('*/music/playlists', () => HttpResponse.json({ items: [made('Evening', 2), made('Empty', 0)] })),
+      http.get('*/music/songs', () => HttpResponse.json({ items: [first, second], total: 2, durationMs: 0 })),
+      http.post(`*/playback/sessions/${PATIO}/queue`, async ({ request }) => {
+        edits.push(((await request.json()) as { edit: unknown }).edit);
+        return HttpResponse.json({ error: { code: 'library_unavailable', message: 'x', details: {} } }, { status: 409 });
+      }),
+    );
+    renderMotifApp('/playback', { scenario: 'queue' });
+    await turnTo(user, 'Patio');
+    await user.click(await within(main()).findByRole('button', { name: 'Add songs to the queue' }, WAIT));
+    const dialog = await screen.findByRole('dialog', { name: 'Add songs to the queue in Patio' }, WAIT);
+    const playlists = await within(dialog).findByRole('group', { name: 'Playlists' }, WAIT);
+    expect(within(playlists).getAllByRole('button')).toHaveLength(1);
+    expect(playlists.compareDocumentPosition(within(dialog).getByRole('button', { name: 'Music' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await user.click(within(playlists).getByRole('button', { name: /Evening/ }));
+    await user.click(await within(dialog).findByText('Stadium Lights', undefined, WAIT));
+    await user.click(within(dialog).getByRole('button', { name: 'Add song' }));
+    await waitFor(() => expect(edits).toEqual([expect.objectContaining({ op: 'add', selection: { view: 'songs', songs: [{ libraryId: MOCK_IDS.kitchenSession, itemId: 'song-1' }] } })]), WAIT);
+    await user.click(await within(dialog).findByRole('button', { name: 'Add all songs in Evening' }, WAIT));
+    await waitFor(() => expect(edits[1]).toMatchObject({ op: 'add', selection: { view: 'playlist', key: 'Evening' } }), WAIT);
+    await user.click(within(dialog).getByRole('button', { name: /Playlists and folders/ }));
+    expect(await within(dialog).findByRole('button', { name: 'Music' }, WAIT)).toBeInTheDocument();
+  });
+
   /** Opens Add songs of Patio at the folder Rock of Music. */
   async function openAddFilesAtRock(user: User) {
     await user.click(await within(main()).findByRole('button', { name: 'Add songs to the queue' }, WAIT));

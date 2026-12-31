@@ -1,14 +1,27 @@
-"""Rooms of a motif server as media players."""
+"""Rooms of a motif server in Home Assistant."""
 
 from homeassistant.const import CONF_PASSWORD, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .api import MotifAuthError, MotifCertificateError, MotifError
 from .config_flow import async_give_back, async_sign_in, create_client
+from .const import DOMAIN
 from .coordinator import MotifConfigEntry, MotifCoordinator
+from .house import async_setup_card
+from .services import async_setup_services
 
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.MEDIA_PLAYER, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Offer the actions and the card of motif."""
+    async_setup_services(hass)
+    await async_setup_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MotifConfigEntry) -> bool:
@@ -35,9 +48,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: MotifConfigEntry) -> boo
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MotifConfigEntry) -> bool:
-    """Remove the players; the entry then cancels the stream."""
+    """Remove the entities; the entry then cancels the stream."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    entry.runtime_data.house.async_end()
     signed_in = entry.runtime_data.signed_in
     if signed_in[CONF_TOKEN] != entry.data[CONF_TOKEN]:
         # A new sign-in took its place while the old one was in use.

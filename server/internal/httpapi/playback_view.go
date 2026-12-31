@@ -80,6 +80,10 @@ func (s *appServer) buildSession(ctx context.Context, q *db.Queries, id pgtype.U
 		d := p.SourceDeadlineAt.UTC()
 		out.SourceDeadlineAt = &d
 	}
+	if at, ok := s.sessions.Sleep(store.UUIDOf(id)); ok {
+		at = at.UTC()
+		out.SleepAt = &at
+	}
 	if p.StartedBy.Valid && r.StartedByUsername != nil {
 		out.StartedBy = &appapi.UserRef{Id: openapi_types.UUID(p.StartedBy.Bytes), Username: *r.StartedByUsername}
 	}

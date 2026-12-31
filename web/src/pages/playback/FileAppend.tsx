@@ -1,12 +1,12 @@
 import { joinClasses } from '../../components/classNames';
 import { useFocusHelpers } from '../../hooks/useFocusHelpers';
 import { useLatest } from '../../hooks/useTimers';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { Heading } from 'react-aria-components';
-import type { LibrarySort } from '../../api';
+import type { LibrarySort, Playlist } from '../../api';
 import { useSession } from '../../session/SessionContext';
-import { Alert, Button, DialogSurface, IconButton, Switch } from '../../components';
+import { Alert, Button, DialogSurface, IconButton, SkeletonList, Switch } from '../../components';
 import { CloseIcon } from '../../icons';
 import { filesText, limitedText, noSongsAlert } from './playFilesText';
 import { originNameOf } from './originNames';
@@ -16,6 +16,8 @@ import { useLateNotice } from '../shared/useLateNotice';
 import { isUsableLibrary, LibraryBrowserPane, useUsableLibraries, type LibraryChoice, type PaneInitialFolder } from '../libraries';
 import { AddFilesAvailabilityContext } from './FileAppendAvailability';
 import { appendToQueue } from './FileAppendQueue';
+import { AppendPlaylist, type PlaylistChoice, PlaylistTiles } from './AppendPlaylist';
+import { usePlaylists } from '../music/usePlaylists';
 import styles from './FileAppend.module.css';
 import {
   addedFileText,
@@ -33,6 +35,8 @@ interface AppendNotice {
   /** E15: "Back to libraries" returns the pane to its library list. */
   readonly back?: boolean;
 }
+
+type AppendChoice = LibraryChoice | PlaylistChoice;
 
 export interface FileAppendProps {
   readonly context: FileQueueSlotContext;
@@ -53,7 +57,7 @@ export function FileAppend({ context }: FileAppendProps) {
   const libsLatest = useLatest(libs);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pendingRef = useRef(false);
-  const lastChoice = useRef<LibraryChoice | null>(null);
+  const lastChoice = useRef<AppendChoice | null>(null);
 
   /** Counts openings and closings: an answer that meets a different count is no longer the dialog's (D-2). */
   const generation = useRef(0);
@@ -69,6 +73,9 @@ export function FileAppend({ context }: FileAppendProps) {
   const [notice, setNotice] = useState<AppendNotice | null>(null);
   const [marked, setMarked] = useState<readonly { libraryId: string; itemId: string }[]>([]);
   const [initialFolder, setInitialFolder] = useState<PaneInitialFolder | undefined>(undefined);
+  /** The open playlist, in place of the libraries, and the song picked in it. */
+  const [playlist, setPlaylist] = useState<Playlist | null>(null);
+  const [pickedSong, setPickedSong] = useState<string | null>(null);
   /** The pane is mounted again after an add: the selection clears, the folder stays (QU-11). */
   const [paneKey, setPaneKey] = useState(0);
   /** The sort chosen in the dialog, kept across the remount after an add; Default when the dialog closes (BL-6a). */
@@ -106,6 +113,8 @@ export function FileAppend({ context }: FileAppendProps) {
     setStatus('');
     setMarked([]);
     setInitialFolder(undefined);
+    setPlaylist(null);
+    setPickedSong(null);
     setSort('default');
     setShuffle(false);
     focusSoon(() => buttonRef.current);
@@ -113,7 +122,10 @@ export function FileAppend({ context }: FileAppendProps) {
 
   const backToLibraries = () => {
     setNotice(null);
+    setStatus('');
     setInitialFolder(undefined);
+    setPlaylist(null);
+    setPickedSong(null);
     setPaneKey((key) => key + 1);
   };
 
@@ -122,7 +134,7 @@ export function FileAppend({ context }: FileAppendProps) {
    * What came of an append, in the dialog. Once the dialog is closed or the user has turned to another
    * playback, a failure is a toast that names the place and what was not added.
    */
-  const say = (next: AppendNotice, choice: LibraryChoice, current: () => boolean, isUnclear = false) => {
+  const say = (next: AppendNotice, choice: AppendChoice, current: () => boolean, isUnclear = false) => {
     if (current()) {
       setNotice(next);
       return;
@@ -149,7 +161,7 @@ export function FileAppend({ context }: FileAppendProps) {
     latest.current.refresh();
   };
 
-  const fail = async (error: NormalizedApiError, choice: LibraryChoice, current: () => boolean) => {
+  const fail = async (error: NormalizedApiError, choice: AppendChoice, current: () => boolean) => {
     const ctx = latest.current;
     switch (error.code) {
       case 'forbidden':
@@ -163,7 +175,7 @@ export function FileAppend({ context }: FileAppendProps) {
         }
         return;
       case 'item_unsupported':
-        if (current() && choice.kind === 'file') {
+        if (current() && choice.kind === 'file' && !('music' in choice)) {
           setMarked((list) => [...list, { libraryId: choice.libraryId, itemId: choice.itemId }]);
         }
         // A folder is refused so only without a song in it or below it (D-251).
@@ -213,7 +225,7 @@ export function FileAppend({ context }: FileAppendProps) {
   };
 
   /** QU-11, QU-12: one append; a stale conflict is re-read and retried once, silently. */
-  const send = async (choice: LibraryChoice) => {
+  const send = async (choice: AppendChoice) => {
     if (!api || pendingRef.current) {
       return;
     }
@@ -226,7 +238,7 @@ export function FileAppend({ context }: FileAppendProps) {
     setNotice(null);
     setStatus(T.ADDING_TEXT);
     try {
-      const item = { ...choice, shuffle: shuffleRef.current };
+      const item = 'music' in choice ? choice.music : { ...choice, shuffle: shuffleRef.current };
       const result = await latest.current.takeTurn(() =>
         appendToQueue({
           api,
@@ -242,9 +254,13 @@ export function FileAppend({ context }: FileAppendProps) {
           if (current()) {
             const added = choice.kind === 'file' ? addedFileText(intl, choice.name) : addedFolderText(intl, result.added, result.skipped);
             setStatus(result.queue.limited ? `${added} ${limitedText(intl)}` : added);
-            setInitialFolder({ libraryId: choice.libraryId, path: choice.folderPath });
-            setSort(choice.sort);
-            setPaneKey((key) => key + 1);
+            if ('music' in choice) {
+              setPickedSong(null);
+            } else {
+              setInitialFolder({ libraryId: choice.libraryId, path: choice.folderPath });
+              setSort(choice.sort);
+              setPaneKey((key) => key + 1);
+            }
           } else if (result.queue.limited) {
             // Nothing else says that files were left out once the dialog is not this addition's any more.
             late.tell({ variant: 'info', title: `${originNameOf(intl, latest.current.session)}: ${limitedText(intl)}` });
@@ -331,26 +347,71 @@ export function FileAppend({ context }: FileAppendProps) {
                   onDismiss={notice.retry || notice.back ? undefined : () => setNotice(null)}
                 />
               ) : null}
-              <LibraryBrowserPane
-                key={paneKey}
-                mode="append"
-                onChoose={(choice) => void send(choice)}
-                onRightsLost={rightsLost}
-                onDone={close}
-                isChoosePending={pending}
-                statusMessage={status}
-                initialFolder={initialFolder}
-                initialSort={sort}
-                markedUnsupported={marked}
-                onSelectionChange={selectionChanged}
-                folderOption={
-                  <Switch label={filesText(intl).SHUFFLE_LABEL} isSelected={shuffle} isDisabled={pending} onChange={setShuffle} />
-                }
-              />
+              {playlist ? (
+                <AppendPlaylist
+                  key={playlist.id}
+                  playlist={playlist}
+                  picked={pickedSong}
+                  isPending={pending}
+                  statusMessage={status}
+                  onPick={(id) => {
+                    setPickedSong(id);
+                    setStatus('');
+                    selectionChanged(id);
+                  }}
+                  onAdd={(choice) => void send(choice)}
+                  onBack={backToLibraries}
+                  onDone={close}
+                />
+              ) : (
+                <WithPlaylists>
+                  {(playlists) => (
+                    <LibraryBrowserPane
+                      key={paneKey}
+                      mode="append"
+                      onChoose={(choice) => void send(choice)}
+                      onRightsLost={rightsLost}
+                      onDone={close}
+                      isChoosePending={pending}
+                      statusMessage={status}
+                      initialFolder={initialFolder}
+                      initialSort={sort}
+                      markedUnsupported={marked}
+                      onSelectionChange={selectionChanged}
+                      folderOption={
+                        <Switch label={filesText(intl).SHUFFLE_LABEL} isSelected={shuffle} isDisabled={pending} onChange={setShuffle} />
+                      }
+                      {...(playlists.length > 0
+                        ? {
+                            backLabel: intl.formatMessage({ id: 'playback.append.start' }),
+                            above: (
+                              <PlaylistTiles
+                                playlists={playlists}
+                                onOpen={(next) => {
+                                  setNotice(null);
+                                  setStatus('');
+                                  setPlaylist(next);
+                                }}
+                              />
+                            ),
+                          }
+                        : {})}
+                    />
+                  )}
+                </WithPlaylists>
+              )}
             </>
           )}
         </DialogSurface>
       ) : null}
     </>
   );
+}
+
+/** Asks for the playlists while the dialog is open. Without an answer the folders are there alone. */
+function WithPlaylists({ children }: { readonly children: (playlists: readonly Playlist[]) => ReactNode }) {
+  const intl = useIntl();
+  const { state } = usePlaylists();
+  if (state.status === 'loading') return <SkeletonList rows={3} statusText={intl.formatMessage({ id: 'music.loading' })} />;
+  return children(state.status === 'ready' ? state.data.items.filter(({ songs }) => songs > 0) : []);
 }

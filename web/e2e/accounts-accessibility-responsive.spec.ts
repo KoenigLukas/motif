@@ -7,6 +7,7 @@ import { expect, test } from './driver/fixtures';
 test('signs in with the keyboard alone', async ({ page, driver }) => {
   const user = await driver.createUser();
   await gotoSignedOut(page, driver, '/signin');
+  await expect(page.getByLabel(/^Username/)).toBeVisible(); // The page is a file of its own (ADR 0184).
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   await page.keyboard.press('Tab');

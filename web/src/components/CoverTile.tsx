@@ -25,12 +25,25 @@ export interface PlayAction {
   readonly describedBy?: string;
 }
 
+/** A press on what an action belongs to, for example the whole row of a song. */
+export function pressPlay(action: PlayAction | undefined): void {
+  if (action && !action.isDisabled && !action.isPending) action.onPress();
+}
+
 export interface CoverTileProps {
   readonly libraryId: string;
   /** The name of the folder, shown in full. */
   readonly name: string;
   /** The announced cover (FR-AUDIO-021); absent: the folder symbol on its own colour, no request. */
   readonly coverItemId?: string | undefined;
+  /** A second line below the name, for example the artist of an album. */
+  readonly second?: string | undefined;
+  /** In place of the one cover: a picture made of several. */
+  readonly art?: ReactNode;
+  /** Drawn without a cover, in place of the folder symbol. */
+  readonly symbol?: ReactNode;
+  /** A person, not a record: the cover is a circle. */
+  readonly isRound?: boolean;
   readonly onOpen: () => void;
   readonly play?: PlayAction | undefined;
   /** A menu button beside the name, at most 44 px wide. */
@@ -51,6 +64,10 @@ export function CoverTile({
   libraryId,
   name,
   coverItemId,
+  second,
+  art,
+  symbol,
+  isRound = false,
   onOpen,
   play,
   menu,
@@ -70,23 +87,25 @@ export function CoverTile({
       {...hueProps(hueOf(name))}
       data-selected={isSelected || undefined}
       data-current={isCurrent || undefined}
+      data-round={isRound || undefined}
     >
       <RacButton
         className={styles.open}
-        aria-label={intl.formatMessage({ id: 'libraryPlay.tile.open' }, { name, state })}
+        aria-label={intl.formatMessage({ id: 'libraryPlay.tile.open' }, { name: second ? `${name}, ${second}` : name, state })}
         excludeFromTabOrder={isInGrid}
         onPress={onOpen}
       >
-        <CoverImage
+        {art ? <span className={styles.cover}>{art}</span> : <CoverImage
           libraryId={libraryId}
           itemId={coverItemId}
           size="large"
           className={styles.cover}
-          fallback={<EntityIcon kind="folder" className={styles.symbol} />}
-        />
+          fallback={<span className={styles.symbol}>{symbol ?? <EntityIcon kind="folder" />}</span>}
+        />}
         <span className={styles.name}>
           {isCurrent && sounds ? <LevelMeter className={styles.mark} /> : isSelected && !isCurrent ? <CheckIcon size="sm" className={styles.mark} /> : null}
           {name}
+          {second ? <span className={styles.second}>{second}</span> : null}
         </span>
       </RacButton>
       {play ? <PlayDisc action={play} className={styles.play} /> : null}

@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import MotifAuthError, MotifCertificateError, MotifClient, MotifError
 from .const import DOMAIN
+from .house import MotifHouse
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,6 +61,7 @@ class MotifCoordinator(DataUpdateCoordinator[MotifState]):
             ),
         )
         self.client = client
+        self.house = MotifHouse(hass, entry, client)
         # What the entry held when this sign-in began to be used.
         self.signed_in: Mapping[str, Any] = {}
         self._changes = 0
@@ -114,6 +116,7 @@ class MotifCoordinator(DataUpdateCoordinator[MotifState]):
             try:
                 async for event in self.client.events():
                     delay = _RECONNECT_FIRST
+                    await self.house.async_note_event(event)
                     if (
                         event.get("resourceType") in _RELEVANT
                         or event.get("type", "resync") == "resync"

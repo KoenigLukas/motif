@@ -54,8 +54,8 @@ describe('Nav', () => {
   // Verifies: FR-APP-002, LF-1, FR-PERM-006
   it.each([
     ['a standard user', ANNA_USER, false, ['/rooms', '/playback', '/speakers', '/profile']],
-    ['a library manager', ANNA_USER, true, ['/rooms', '/playback', '/libraries', '/speakers', '/profile']],
-    ['an administrator', LENA_ADMIN, true, ['/rooms', '/playback', '/libraries', '/speakers', '/admin', '/profile']],
+    ['a library manager', ANNA_USER, true, ['/rooms', '/playback', '/music', '/speakers', '/profile']],
+    ['an administrator', LENA_ADMIN, true, ['/rooms', '/playback', '/music', '/speakers', '/admin', '/profile']],
   ])('offers %s these entries, with Sign out beside the profile', async (_who, me, showLibraries, expected) => {
     const onSignOut = vi.fn();
     renderNav({ me, showLibraries, onSignOut });
@@ -81,7 +81,8 @@ describe('Nav', () => {
     ['/rooms/r1', '/rooms'],
     ['/speaker-groups/g1', '/rooms'],
     ['/playback/s1', '/playback'],
-    ['/libraries/l1', '/libraries'],
+    ['/libraries/l1', '/music'],
+    ['/music/albums', '/music'],
     ['/speakers/s1/logs', '/speakers'],
     ['/admin/users/u1', '/admin'],
     ['/profile/sessions', '/profile'],
@@ -105,7 +106,7 @@ describe('Nav', () => {
     const user = userEvent.setup();
     const onSignOut = vi.fn();
     renderNav({ me: LENA_ADMIN, showLibraries: true, pendingCount: 2, currentPath: '/speakers/s1', onSignOut });
-    expect(links()).toEqual(['/rooms', '/playback', '/libraries']);
+    expect(links()).toEqual(['/rooms', '/playback', '/music']);
     const more = within(nav()).getByRole('button', { name: /^More/ });
     expect(more).toHaveAttribute('aria-current', 'true');
     expect(more).toHaveTextContent('2 new speakers');

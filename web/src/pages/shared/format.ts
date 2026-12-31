@@ -17,3 +17,21 @@ export function formatIsoDateTime(intl: IntlShape, iso: string): string {
 export function joinNames(intl: IntlShape, names: readonly string[]): string {
   return intl.formatList(names, { type: 'conjunction' });
 }
+
+/** Local time with seconds; a line that is not from today shows its date first (SK-25). */
+export function formatLineTime(intl: IntlShape, iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toDateString() === now.toDateString()
+    ? intl.formatTime(date, { timeStyle: 'medium' })
+    : intl.formatDate(date, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+}

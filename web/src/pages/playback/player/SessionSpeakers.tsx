@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
-import type { MemberStopResult, SessionMember } from '../../../api';
+import type { SessionMember } from '../../../api';
 import { ConfirmDialog, ErrorAlert, Message, SkeletonList, useToast } from '../../../components';
 import { OfflineIcon } from '../../../icons';
 import { joinNames } from '../../shared/format';
+import { unreleasedToast } from '../../shared/placeTargets';
 import { originNameOf } from '../originNames';
 import type { SessionSlotContext } from '../PlaybackSessionSlots';
 import { memberCountLine, skippedLines } from '../sessionText';
@@ -97,17 +98,7 @@ export function SessionSpeakers({
       addToast({ variant: 'info', title: intl.formatMessage({ id: 'playback.places.handedOver' }, { name }) });
       context.markGone();
     },
-    onUnreleased: (members: readonly MemberStopResult[]) => {
-      const names = members.map(
-        ({ speakerId }) =>
-          session.members.find(({ speaker }) => speaker.id === speakerId)?.speaker.name ??
-          intl.formatMessage({ id: 'playback.file.aSpeaker' }),
-      );
-      addToast({
-        variant: 'warning',
-        title: intl.formatMessage({ id: 'shell.stop.unconfirmed' }, { names: joinNames(intl, names), count: names.length }),
-      });
-    },
+    onUnreleased: (members) => addToast(unreleasedToast(intl, session, members)),
   });
   const { rows, errors, pending, question } = places;
   const [openRooms, setOpenRooms] = useState<ReadonlySet<string>>(new Set());

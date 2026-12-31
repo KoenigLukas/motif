@@ -50,6 +50,8 @@ type fileItem struct {
 	probed, covered bool
 	// original is the item's place in the order without shuffle.
 	original int32
+	// library is the item's own library in a queue of the music index.
+	library pgtype.UUID
 }
 
 // complete reports whether nothing is left to look for.
@@ -72,6 +74,10 @@ type fileQueue struct {
 	// only the answer to the start says so.
 	limited bool
 	caller  Caller
+	// music marks a queue of the music index: every item names its library,
+	// one of libraries as they were checked.
+	music     bool
+	libraries map[pgtype.UUID]db.AudioLibrary
 	// ahead is the first file being opened, nil when it was not begun.
 	ahead *aheadItem
 }
@@ -614,22 +620,18 @@ func lastItemErrorCode(res library.ProbeResult, err error) (appapi.PlaybackSessi
 // administrator, 409 library_unavailable; the caller then compensates the
 // prepared nodes.
 func (s *appServer) activateFileQueue(ctx context.Context, q *db.Queries, session pgtype.UUID, fq *fileQueue) (startAnswer, error) {
-	l, err := q.ShareLibrary(ctx, fq.library.ID)
-	if err == nil {
-		var usable bool
-		if usable, err = stillUsable(ctx, q, fq.caller, l.ID, l.Enabled); err == nil && !usable {
-			return errLibraryNotFound, nil
+	if fq.music {
+		if refusal, err := shareLibraries(ctx, q, fq.caller, fq.items, fq.libraries); err != nil || refusal.refused() {
+			return refusedStart(refusal), err
 		}
-	}
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return errLibraryNotFound, nil
-	case err != nil:
+		if err := writeQueueRows(ctx, q, session, 0, musicRows(fq.items, -1)); err != nil {
+			return nil, err
+		}
+		_, err := q.StartFileSessionQueue(ctx, db.StartFileSessionQueueParams{ID: session, MediaDurationMs: fq.durationMs, Shuffle: fq.shuffle})
 		return nil, err
-	case unpublishedForAdmin(fq.caller, l.Published):
-		return errLibraryUnpublished, nil
-	case l.Kind != fq.library.Kind || l.RootPath != fq.library.RootPath || !equalStrings(l.ExpectedMountSource, fq.library.ExpectedMountSource):
-		return errLibraryUnavailable, nil
+	}
+	if refusal, err := shareLibrary(ctx, q, fq.caller, fq.library); err != nil || refusal.refused() {
+		return refusedStart(refusal), err
 	}
 	refs := make([]string, len(fq.items))
 	names := make([]string, len(fq.items))
@@ -642,7 +644,7 @@ func (s *appServer) activateFileQueue(ctx context.Context, q *db.Queries, sessio
 		titles[i], artists[i] = it.tags.Title, it.tags.Artist
 	}
 	if _, err := q.InsertQueueItems(ctx, db.InsertQueueItemsParams{
-		SessionID: session, LibraryID: l.ID, ItemRefs: refs, FileNames: names, Titles: titles, Artists: artists,
+		SessionID: session, LibraryID: fq.library.ID, ItemRefs: refs, FileNames: names, Titles: titles, Artists: artists,
 		CoverRefs: covers, OriginalPositions: originals,
 	}); err != nil {
 		return nil, err
@@ -651,6 +653,14 @@ func (s *appServer) activateFileQueue(ctx context.Context, q *db.Queries, sessio
 		return nil, err
 	}
 	return nil, nil
+}
+
+// refusedStart is a refusal as the answer of a start; nil for none.
+func refusedStart(e apiError) startAnswer {
+	if e.refused() {
+		return e
+	}
+	return nil
 }
 
 // fileSessionView is the `file` part of a PlaybackSession for a file

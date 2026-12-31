@@ -4,8 +4,10 @@ import { common } from './common';
 import { components } from './components';
 import { errors } from './errors';
 import { home } from './home';
+import { house } from './house';
 import { libraries } from './libraries';
 import { libraryPlay } from './libraryPlay';
+import { music } from './music';
 import { playback } from './playback';
 import { player } from './player';
 import { profile } from './profile';
@@ -22,8 +24,10 @@ export const enAreas = {
   components,
   errors,
   home,
+  house,
   libraries,
   libraryPlay,
+  music,
   playback,
   player,
   profile,
@@ -40,8 +44,10 @@ export const en = {
   ...components,
   ...errors,
   ...home,
+  ...house,
   ...libraries,
   ...libraryPlay,
+  ...music,
   ...playback,
   ...player,
   ...profile,

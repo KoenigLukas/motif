@@ -120,6 +120,20 @@ func serveOn(ctx context.Context, s *Service, root string) error {
 	return s.Serve(ctx, ln)
 }
 
+// awaitSocket waits until the service takes connections. Its socket's file is
+// there a moment earlier, and a connection is refused until then.
+func awaitSocket(t *testing.T, root string) {
+	t.Helper()
+	eventually(t, "service on the socket", func() bool {
+		c, err := net.Dial("unix", filepath.Join(root, "run", spotify.SocketName))
+		if err != nil {
+			return false
+		}
+		_ = c.Close()
+		return true
+	})
+}
+
 // newWorld starts a service. At the end every process must be gone, and the
 // key nowhere to be seen.
 func newWorld(t *testing.T, root string, change func(*Config)) *world {
@@ -137,7 +151,7 @@ func newWorld(t *testing.T, root string, change func(*Config)) *world {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- serveOn(ctx, s, root) }()
-	eventually(t, "the socket", func() bool { return exists(filepath.Join(root, "run", spotify.SocketName)) })
+	awaitSocket(t, root)
 	w.end = sync.OnceFunc(func() {
 		cancel()
 		select {
@@ -1043,7 +1057,7 @@ func TestNoProcessOutlivesKilledService(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
-	eventually(t, "socket", func() bool { return exists(filepath.Join(root, "run", spotify.SocketName)) })
+	awaitSocket(t, root)
 	w := &world{t: t, root: root, client: spotify.ClientFor(filepath.Join(root, "run", spotify.SocketName))}
 	kitchen := wanted("Kitchen")
 	w.must(w.client.PutKey(t.Context(), testKey))

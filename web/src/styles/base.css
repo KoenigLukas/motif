@@ -115,6 +115,14 @@ a {
   box-shadow: none;
 }
 
+/* A cover that grows into the page it opens (openAlbum.ts): short, and the page around it only fades. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.28s;
+  animation-timing-function: var(--motif-easing-standard);
+}
+
 /* Reduced motion: the tokens collapse durations; this also switches animations and
  * transitions off for components that do not use the duration tokens. A transition gets no time at all,
  * not a very short one: every element would start one for each colour it inherits, one frame per level,

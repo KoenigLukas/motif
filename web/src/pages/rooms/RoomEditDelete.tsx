@@ -8,6 +8,8 @@ interface PlaceDraft {
   readonly name: string;
   readonly description: string;
   readonly symbol?: EntitySymbol | null;
+  /** Of a room. */
+  readonly floorId?: string | null;
 }
 
 export interface DeleteInEditOptions {
@@ -44,7 +46,8 @@ export function useDeleteInEdit({ isOpen, label, initial, draft, isHidden, onDel
   const isDirty =
     draft.name.trim() !== opened.name ||
     draft.description.trim() !== opened.description ||
-    (draft.symbol ?? null) !== (opened.symbol ?? null);
+    (draft.symbol ?? null) !== (opened.symbol ?? null) ||
+    (draft.floorId ?? null) !== (opened.floorId ?? null);
   return {
     leading: isHidden ? null : (
       <Button type="button" variant="destructiveQuiet" onPress={() => (isDirty ? setIsAsking(true) : onDelete())}>

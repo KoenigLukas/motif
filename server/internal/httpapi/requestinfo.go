@@ -17,6 +17,9 @@ type requestInfo struct {
 	userAgent string
 	// ifNoneMatch is the If-None-Match header, for getLibraryCover.
 	ifNoneMatch string
+	// origin is the Origin header, for the links that an answer carries; the
+	// request rules have checked it on every state-changing operation.
+	origin string
 }
 
 type requestInfoKey struct{}
@@ -25,7 +28,7 @@ type requestInfoKey struct{}
 // handlers through the context.
 func withRequestInfo(next appapi.StrictHandlerFunc, _ string) appapi.StrictHandlerFunc {
 	return func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		info := requestInfo{userAgent: r.UserAgent(), ifNoneMatch: r.Header.Get("If-None-Match")}
+		info := requestInfo{userAgent: r.UserAgent(), ifNoneMatch: r.Header.Get("If-None-Match"), origin: r.Header.Get("Origin")}
 		return next(context.WithValue(ctx, requestInfoKey{}, info), w, r, request)
 	}
 }

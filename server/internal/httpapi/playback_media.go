@@ -297,6 +297,9 @@ func (s *appServer) playItem(ctx context.Context, op string, sid uuid.UUID, inca
 			slog.String("session_id", sid.String()), slog.String("error", err.Error()))
 		return errMediaNotTaken
 	}
+	if startMs == 0 { // else a resume or a move within the song
+		s.metrics.SongStarted()
+	}
 	s.tokens.set(sid, token)
 	return nil
 }
@@ -313,6 +316,7 @@ func (s *appServer) adoptItem(ctx context.Context, op string, sid uuid.UUID, inc
 	}
 	s.log.LogAttrs(ctx, slog.LevelInfo, "prepared item taken", slog.String("operation", op), slog.String("session_id", sid.String()),
 		slog.Bool("without_silence", true))
+	s.metrics.SongStarted()
 	s.tokens.set(sid, token)
 	return nil
 }
@@ -609,6 +613,7 @@ func (s *appServer) startMedia(ctx context.Context, a *admitted, incarnation int
 	// The engine owns the stream from here, also on an error.
 	token, err := s.media.Play(sid, incarnation, a.first.take(), 0)
 	if err == nil {
+		s.metrics.SongStarted()
 		s.tokens.set(sid, token)
 	}
 	return err

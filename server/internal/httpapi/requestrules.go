@@ -76,6 +76,7 @@ const (
 // body is read only for an admitted caller.
 type requestRules struct {
 	origin  string // as configured; compared in normalized form
+	other   string // of the public name (ADR 0191), normalized; or ""
 	maxBody int64
 	// anonymous is the bucket of the state-changing public and refresh
 	// operations; the other buckets are made with its rate and clock.
@@ -150,7 +151,7 @@ func (rr *requestRules) beforeAuth(w http.ResponseWriter, r *http.Request, kind 
 	safe := r.Method == http.MethodGet || r.Method == http.MethodHead
 	if !safe {
 		want := rr.expectedOrigin()
-		if origins := r.Header.Values("Origin"); want == "" || len(origins) != 1 || origins[0] != want {
+		if origins := r.Header.Values("Origin"); want == "" || len(origins) != 1 || (origins[0] != want && (rr.other == "" || origins[0] != rr.other)) {
 			WriteError(w, errcode.OriginRejected, "The request does not come from the motif web interface.")
 			return false
 		}
@@ -644,12 +645,13 @@ var timeType = reflect.TypeFor[time.Time]()
 // LinkRecoveryRequest) are generated with optional pointers only and are
 // not in it, so their handlers report each missing member.
 var minPropertiesBodies = map[reflect.Type]bool{
-	reflect.TypeFor[appapi.MeUpdate]():           true,
-	reflect.TypeFor[appapi.SpeakerUpdate]():      true,
-	reflect.TypeFor[appapi.RoomUpdate]():         true,
-	reflect.TypeFor[appapi.MembershipChange]():   true,
-	reflect.TypeFor[appapi.SpeakerGroupUpdate](): true,
-	reflect.TypeFor[appapi.LibraryUpdate]():      true,
+	reflect.TypeFor[appapi.MeUpdate]():            true,
+	reflect.TypeFor[appapi.SpeakerUpdate]():       true,
+	reflect.TypeFor[appapi.RoomUpdate]():          true,
+	reflect.TypeFor[appapi.MembershipChange]():    true,
+	reflect.TypeFor[appapi.SpeakerGroupUpdate]():  true,
+	reflect.TypeFor[appapi.LibraryUpdate]():       true,
+	reflect.TypeFor[appapi.MusicSettingsChange](): true,
 }
 
 // jsonMember is one JSON member of a struct type.

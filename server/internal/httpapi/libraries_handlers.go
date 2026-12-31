@@ -448,6 +448,7 @@ func (s *appServer) CreateLibrary(ctx context.Context, req appapi.CreateLibraryR
 	}
 	kept = true
 	s.publishLibraryEvent(dctx, "createLibrary", l.ID, l.Published, l.Enabled)
+	s.music.ask([]db.AudioLibrary{l}, false)
 	return createdLibrary{lib: s.adminLibraryView(l)}, nil
 }
 

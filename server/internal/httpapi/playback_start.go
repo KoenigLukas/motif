@@ -103,6 +103,8 @@ func checkStartRequest(body *appapi.StartPlaybackRequest) (appapi.Target, appapi
 	}
 	const enabled = " Enabled sources: bluetooth, file."
 	switch kind := appapi.SourceKind(parseStartSource(body.Source)); kind {
+	case sourceMusic:
+		return t, appapi.SourceKindFile, nil
 	case appapi.SourceKindBluetooth:
 		return t, kind, nil
 	case appapi.SourceKindFile:
@@ -168,7 +170,11 @@ func (s *appServer) StartPlayback(ctx context.Context, req appapi.StartPlaybackR
 		return answer, nil
 	}
 	if source == appapi.SourceKindFile {
-		if fq, answer = s.resolveFileStart(ctx, c, target, req.Body.Source); answer != nil {
+		resolve := s.resolveFileStart
+		if parseStartSource(req.Body.Source) == sourceMusic {
+			resolve = s.resolveMusicStart
+		}
+		if fq, answer = resolve(ctx, c, target, req.Body.Source); answer != nil {
 			return answer, nil
 		}
 		if first.s, answer = s.openFirstItem(ctx, fq); answer != nil {

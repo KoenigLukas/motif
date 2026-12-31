@@ -6,7 +6,11 @@
 
 - **Rooms as players:** title, artist, cover and position; play, pause, next, previous, seek, stop, shuffle, repeat.
 - **Volume per room**, also while rooms play together.
-- **Libraries** in the media browser, with covers: play a song and what follows on its album, a folder or a library, or put songs and folders in the queue.
+- **Music** in the media browser, with covers: playlists, favourites, artists, albums, genres and the folders of your libraries. Play any of them or put them in the queue.
+- **Search** over songs, albums, artists and playlists.
+- **Floor plan:** a dashboard card with one floor at a time and what plays in each room.
+- **Sleep timer:** set and clear it from an automation, and see when the music ends.
+- **Speakers:** each room says when one of its speakers is offline.
 - **Finds motif by itself** when both are on the same network.
 - **Rooms together:** join rooms and take them out again.
 - **Live:** changes made in motif show within a second.
@@ -14,9 +18,15 @@
 ## What it does not do
 
 - **Announcements** and music from other addresses: motif plays only its own libraries.
-- **Start Bluetooth:** a phone that plays in motif shows up, but is started in motif.
+- **Start Bluetooth or Spotify:** what plays from there shows up with its song, but is started on the phone or in motif.
 
 New music replaces what the room plays before it starts. When it cannot start, the room is silent.
+
+The playlists and favourites are those of the motif user that Home Assistant is signed in with. Everybody who uses this Home Assistant sees them.
+
+## The floor plan
+
+Edit a dashboard, choose "Add card" and "motif house". Right after the installation, reload the page in the browser first. The rooms stand where you placed them in the house in motif; rooms without a place stand below them. A tap on a room opens its player.
 
 ## Install
 
@@ -25,7 +35,7 @@ New music replaces what the room plays before it starts. When it cannot start, t
 3. Sign in with your motif user. Home Assistant can then control the rooms that this user can. To give it fewer rooms, create a user of its own in motif.
 4. Home Assistant shows a fingerprint. Compare it with the one your server printed ([installation guide](../INSTALL.md#3-open-motif)), then confirm.
 
-**Your password is not kept.** Home Assistant swaps it for an access of its own, which opens rooms, playback and libraries only. That access is stored unencrypted in Home Assistant and in its backups, as with every integration. To take it back, remove "Home Assistant" under "Connected programs" in your motif profile. A new motif password does not end it.
+**Your password is not kept.** Home Assistant swaps it for an access of its own, which controls the music and reads rooms, floors and libraries, nothing else. That access is stored unencrypted in Home Assistant and in its backups, as with every integration. To take it back, remove "Home Assistant" under "Connected programs" in your motif profile. A new motif password does not end it.
 
 When the access was removed or the confirmed certificate changes, Home Assistant asks for the sign-in again.
 
@@ -33,7 +43,7 @@ Finding motif does not work across guest networks, or when Home Assistant runs i
 
 ## Update
 
-Replace the folder `custom_components/motif` with the new one and restart Home Assistant. You stay signed in.
+Replace the folder `custom_components/motif` with the new one and restart Home Assistant. You stay signed in. Update motif first: the music, the search and the floor plan need motif 0.4.0.
 
 ## Develop
 

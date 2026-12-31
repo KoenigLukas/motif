@@ -38,3 +38,33 @@
     padding: var(--motif-space-6);
   }
 }
+
+/* A playlist scrolls between the head and the foot as a folder does. */
+.pane {
+  composes: pane fill from '../libraries/LibraryBrowserPane.module.css';
+}
+
+.scroll {
+  composes: scroll from '../libraries/LibraryBrowserPane.module.css';
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motif-space-2);
+}
+
+.part {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--motif-font-display);
+  font-size: var(--motif-font-size-lg);
+  line-height: var(--motif-line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+/* The measures of the libraries below. */
+.tiles {
+  composes: libraries from '../libraries/LibraryBrowserPane.module.css';
+}

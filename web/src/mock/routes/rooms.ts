@@ -1,7 +1,8 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import type { ErrorResponse, PlaybackSummary, RemovalResult, Room } from '../../api';
+import type { ErrorResponse, PlaybackSummary, RemovalResult, Room, Schemas } from '../../api';
 import { newId } from '../ids';
 import type { MockRoom } from '../permissions';
+import { PLAN_LIMIT } from '../roomPlans';
 import {
   abortedAfterDelay,
   byName,
@@ -9,6 +10,7 @@ import {
   createErrorResponse,
   type ContractFieldProblem,
   guard,
+  isPlainRecord,
   isUuid,
   nameDescriptionProblems,
   nameDescriptionShapeProblems,
@@ -48,6 +50,8 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
       name: room.name,
       description: room.description,
       symbol: room.symbol ?? null,
+      floorId: room.floorId ?? null,
+      place: room.place ?? null,
       members,
       hasPlan: store.hasRoomPlan(room.id),
       playback: playbackOf(caller, room),
@@ -96,9 +100,45 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
   /** Type problems of name and description members (the generated types cannot tell omitted from null). */
   function shapeProblems(body: Record<string, unknown>): ContractFieldProblem[] {
     return [
-      ...unknownFieldProblems(body, ['name', 'description', 'symbol']),
+      ...unknownFieldProblems(body, ['name', 'description', 'symbol', 'floorId']),
       ...nameDescriptionShapeProblems(body),
+      ...('floorId' in body && body.floorId !== null ? idProblems(body.floorId, '/floorId') : []),
     ];
+  }
+
+  function idProblems(value: unknown, field: string): ContractFieldProblem[] {
+    if (typeof value !== 'string') {
+      return [{ field, problem: value === undefined || value === null ? 'required' : 'invalid_type' }];
+    }
+    return isUuid(value) ? [] : [{ field, problem: 'invalid_format' }];
+  }
+
+  const isUnknownFloor = (floorId: string | null | undefined) =>
+    typeof floorId === 'string' && !store.floors.some((floor) => floor.id === floorId);
+
+  function placeProblems(value: unknown, field: string): ContractFieldProblem[] {
+    if (value === null) {
+      return [];
+    }
+    if (!isPlainRecord(value)) {
+      return [{ field, problem: value === undefined ? 'required' : 'invalid_type' }];
+    }
+    return (['x', 'z'] as const).flatMap((key) => {
+      const at = value[key];
+      const problem = at === undefined ? 'required' : !Number.isInteger(at) ? 'invalid_type' : Math.abs(at as number) > 10_000 ? 'out_of_range' : null;
+      return problem === null ? [] : [{ field: `${field}/${key}`, problem }];
+    });
+  }
+
+  function sizeProblems(value: unknown, field: string): ContractFieldProblem[] {
+    if (!isPlainRecord(value)) {
+      return [{ field, problem: 'invalid_type' }];
+    }
+    return (['width', 'height'] as const).flatMap((key) => {
+      const side = value[key];
+      const problem = side === undefined ? 'required' : !Number.isInteger(side) ? 'invalid_type' : (side as number) < 1 || (side as number) > PLAN_LIMIT ? 'out_of_range' : null;
+      return problem === null ? [] : [{ field: `${field}/${key}`, problem }];
+    });
   }
 
   function roomChanged(id: string) {
@@ -110,6 +150,78 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
   }
 
   return [
+    http.patch<never, never, { items: Room[] } | ErrorResponse>(endpoint('/house/places'), async ({ request }) => {
+      const guarded = guard(ctx, request, { admin: true });
+      if ('response' in guarded) {
+        return guarded.response;
+      }
+      const parsed = await readJsonObject(request);
+      if ('response' in parsed) {
+        return parsed.response;
+      }
+      const { body } = parsed;
+      const shape = unknownFieldProblems(body, ['floorId', 'places']);
+      if (body.floorId !== null) {
+        shape.push(...idProblems(body.floorId, '/floorId'));
+      }
+      const places = Array.isArray(body.places) ? (body.places as unknown[]) : [];
+      if (places.length === 0 || places.length > 1000) {
+        shape.push({ field: '/places', problem: body.places === undefined ? 'required' : places.length === 0 ? 'too_short' : 'too_long' });
+      }
+      const seen = new Set<unknown>();
+      places.forEach((entry, index) => {
+        const at = `/places/${index}`;
+        if (!isPlainRecord(entry)) {
+          shape.push({ field: at, problem: 'invalid_type' });
+          return;
+        }
+        shape.push(...idProblems(entry.roomId, `${at}/roomId`), ...placeProblems(entry.place, `${at}/place`), ...('size' in entry ? sizeProblems(entry.size, `${at}/size`) : []));
+        if (seen.has(entry.roomId)) {
+          shape.push({ field: `${at}/roomId`, problem: 'duplicate' });
+        }
+        seen.add(entry.roomId);
+      });
+      if (shape.length > 0) {
+        return validationFailed(shape);
+      }
+      if (await abortedAfterDelay(store, request)) {
+        return HttpResponse.error();
+      }
+      const { floorId } = body as { floorId: string | null };
+      const changes = (places as Schemas['RoomPlacesChange']['places']).map((change) => ({
+        ...change,
+        room: store.permissions.findRoom(change.roomId),
+      }));
+      const unknown: ContractFieldProblem[] = changes.flatMap(({ room }, index) =>
+        room ? [] : [{ field: `/places/${index}/roomId`, problem: 'unknown_room' }],
+      );
+      if (isUnknownFloor(floorId)) {
+        unknown.push({ field: '/floorId', problem: 'unknown_item' });
+      }
+      if (unknown.length > 0) {
+        return validationFailed(unknown);
+      }
+      // A room that left the floor meanwhile is skipped.
+      const resized: string[] = [];
+      for (const { room, place, size } of changes) {
+        if ((room!.floorId ?? null) !== floorId) continue;
+        if (size && store.resizeRoomPlan(room!.id, size, room!.place ?? null, place)) resized.push(room!.id);
+        store.mutateAndEmit(
+          () => {
+            room!.place = place;
+          },
+          roomChanged(room!.id),
+          { audience: store.roomAudience(room!.id) },
+        );
+      }
+      store.emitRoomPlansChanged(resized);
+      const items = store.rooms
+        .filter((room) => (room.floorId ?? null) === floorId)
+        .sort(byName)
+        .map((room) => viewOf(guarded.caller, room));
+      return HttpResponse.json({ items }, { status: 200 });
+    }),
+
     http.get<never, never, { items: Room[] } | ErrorResponse>(endpoint('/rooms'), async ({ request }) => {
       const guarded = guard(ctx, request);
       if ('response' in guarded) {
@@ -156,6 +268,10 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
       if (await abortedAfterDelay(store, request)) {
         return HttpResponse.error();
       }
+      const floorId = (body.floorId ?? null) as string | null;
+      if (isUnknownFloor(floorId)) {
+        return validationFailed([{ field: '/floorId', problem: 'unknown_item' }]);
+      }
       if (nameTaken(name!)) {
         return createErrorResponse('name_taken', `A room called "${name!}" already exists.`);
       }
@@ -164,6 +280,8 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
         name: name!,
         description: description ?? null,
         symbol: chosen.symbol ?? null,
+        floorId,
+        place: null,
       };
       store.mutateAndEmit(
         () => {
@@ -235,6 +353,10 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
         if (problems.length + chosen.problems.length > 0) {
           return validationFailed([...problems, ...chosen.problems]);
         }
+        const floorId = body.floorId as string | null | undefined;
+        if (isUnknownFloor(floorId)) {
+          return validationFailed([{ field: '/floorId', problem: 'unknown_item' }]);
+        }
         if (name !== undefined && nameTaken(name, room.id)) {
           return createErrorResponse('name_taken', `A room called "${name}" already exists.`);
         }
@@ -250,6 +372,11 @@ export function createRoomRoutes(ctx: RouteContext): HttpHandler[] {
             // Omitted keeps the stored symbol; null clears it (D-236).
             if (chosen.symbol !== undefined) {
               room.symbol = chosen.symbol;
+            }
+            // Another floor takes the place with it (FR-ROOM-012).
+            if (floorId !== undefined && floorId !== (room.floorId ?? null)) {
+              room.floorId = floorId;
+              room.place = null;
             }
           },
           roomChanged(room.id),

@@ -16,19 +16,21 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
     RepeatMode,
+    SearchMedia,
+    SearchMediaQuery,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .api import MotifApiError, MotifAuthError, MotifCertificateError, MotifError
 from .const import DOMAIN
 from .coordinator import MotifConfigEntry, MotifCoordinator
-from .media_browser import MediaId, async_browse
+from .entity import MotifRoomEntity, async_follow_rooms
+from .media_browser import async_browse, async_search
+from .media_ids import MediaId, MusicId, parse_media
 
 # The server orders the changes of one playback itself (its incarnation).
 PARALLEL_UPDATES = 0
@@ -38,6 +40,7 @@ _ALWAYS = (
     | MediaPlayerEntityFeature.BROWSE_MEDIA
     | MediaPlayerEntityFeature.MEDIA_ENQUEUE
     | MediaPlayerEntityFeature.GROUPING
+    | MediaPlayerEntityFeature.SEARCH_MEDIA
 )
 _CONTROLS = {
     "pause": MediaPlayerEntityFeature.PAUSE,
@@ -66,19 +69,8 @@ async def async_setup_entry(
     entry: MotifConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add a player for every room, also for rooms that come later."""
-    coordinator = entry.runtime_data
-    known: set[str] = set()
-
-    @callback
-    def follow_rooms() -> None:
-        rooms = set(coordinator.data.rooms)
-        async_add_entities(MotifRoom(coordinator, room) for room in rooms - known)
-        known.clear()
-        known.update(rooms)
-
-    entry.async_on_unload(coordinator.async_add_listener(follow_rooms))
-    follow_rooms()
+    """Add a player for every room."""
+    async_follow_rooms(entry, async_add_entities, MotifRoom)
 
 
 def _action[**P, R](
@@ -109,54 +101,25 @@ def _refused(key: str) -> ServiceValidationError:
     return ServiceValidationError(translation_domain=DOMAIN, translation_key=key)
 
 
-class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
+class MotifRoom(MotifRoomEntity, MediaPlayerEntity):
     """A room, and the playback it takes part in."""
 
-    _attr_has_entity_name = True
     _attr_name = None
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
     _attr_media_content_type = MediaType.MUSIC
 
     def __init__(self, coordinator: MotifCoordinator, room_id: str) -> None:
-        """Describe the room as a device.
-
-        No area is suggested: with one of the same name Home Assistant builds
-        entity IDs such as media_player.kitchen_kitchen.
-        """
-        super().__init__(coordinator)
-        self._room_id = room_id
+        """Belong to a room, whose name is the player's."""
+        super().__init__(coordinator, room_id)
         self._cover: tuple[str, str] | None = None
         self._attr_unique_id = room_id
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, room_id)},
-            name=self._room["name"],
-            manufacturer="motif",
-            model="Room",
-            configuration_url=coordinator.client.base_url,
-        )
         self._update()
 
     # ---- State ---------------------------------------------------------------
 
-    @property
-    def _room(self) -> dict[str, Any]:
-        return self.coordinator.data.rooms[self._room_id]
-
-    @property
-    def _session(self) -> dict[str, Any] | None:
-        """The playback the room is in, when the user may control it."""
-        session_id = self._room["playback"].get("sessionId")
-        return self.coordinator.data.sessions.get(session_id)
-
-    @property
-    def available(self) -> bool:
-        """A room that was deleted meanwhile is no longer there."""
-        return super().available and self._room_id in self.coordinator.data.rooms
-
     @callback
     def _handle_coordinator_update(self) -> None:
         if self._room_id in self.coordinator.data.rooms:
-            self._update()
             device = self.device_entry
             if device and device.name != self._room["name"]:
                 dr.async_get(self.hass).async_update_device(
@@ -168,7 +131,8 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         """Take over what the last read says."""
         session = self._session
         file = (session or {}).get("file") or {}
-        track = (session or {}).get("bluetoothTrack") or {}
+        spotify = (session or {}).get("spotifyTrack") or {}
+        track = (session or {}).get("bluetoothTrack") or spotify
 
         self._attr_state = self._state_of(session)
         self._attr_supported_features = self._features_of(session)
@@ -179,6 +143,13 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
             or track.get("title")
         )
         self._attr_media_artist = file.get("currentArtist") or track.get("artist")
+        self._attr_media_album_name = track.get("album")
+        # Spotify asks for its sign and a link beside its songs (D-279, D-294).
+        is_spotify = session is not None and session["source"]["kind"] == "spotify"
+        self._attr_icon = "mdi:spotify" if is_spotify else None
+        self._attr_extra_state_attributes = (
+            {"spotify_url": spotify["url"]} if "url" in spotify else {}
+        )
         self._attr_media_playlist = session["source"]["displayName"] if file else None
         self._attr_shuffle = file.get("shuffle")
         self._attr_repeat = RepeatMode(file["repeatMode"]) if file else None
@@ -313,12 +284,10 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         """Read a cover for the media browser."""
         if media_image_id is None:
             return None, None
+        library_id, _, item_id = media_image_id.partition("/")
         try:
-            library_id = MediaId.parse(media_content_id).library_id
-            return await self.coordinator.client.library_cover(
-                library_id, media_image_id
-            )
-        except ValueError, MotifError:
+            return await self.coordinator.client.library_cover(library_id, item_id)
+        except MotifError:
             return None, None
 
     # ---- Controls ----------------------------------------------------------------
@@ -484,6 +453,19 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
                     )
             raise
 
+    @_action
+    async def async_set_sleep_timer(self, minutes: int) -> None:
+        """End the playback by itself, in every room that plays along."""
+        self._show(
+            await self.coordinator.client.set_sleep_timer(self._playing(), minutes)
+        )
+
+    @_action
+    async def async_clear_sleep_timer(self) -> None:
+        """Let the playback go on; without one there is nothing to do."""
+        if session := self._session:
+            self._show(await self.coordinator.client.set_sleep_timer(session, None))
+
     # ---- Queue and libraries -----------------------------------------------------
 
     async def _edit_queue(self, edit: dict[str, Any]) -> dict[str, Any]:
@@ -510,8 +492,12 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         media_content_type: MediaType | str | None = None,
         media_content_id: str | None = None,
     ) -> BrowseMedia:
-        """Show the libraries."""
+        """Show the music and the libraries."""
         return await async_browse(self.coordinator.client, self, media_content_id)
+
+    async def async_search_media(self, query: SearchMediaQuery) -> SearchMedia:
+        """Search songs, albums, artists and playlists."""
+        return await async_search(self.coordinator.client, self, query)
 
     @_action
     async def async_play_media(
@@ -522,9 +508,9 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         announce: bool | None = None,
         **kwargs: Any,
     ) -> None:
-        """Play a file, a folder or a library of motif in this room."""
+        """Play something from motif's media browser in this room."""
         try:
-            media = MediaId.parse(media_id)
+            media = parse_media(media_id)
         except ValueError:
             raise _refused("media_not_supported") from None
         if announce:
@@ -540,23 +526,32 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
         await self._leave()
         await self.coordinator.client.start(
             self._room_id,
-            media.library_id,
-            media.item_id,
             # As in motif, a song goes on with its album. "Replace" names the whole
             # queue, and "add" and "next" add one song, also to an empty queue.
-            continue_folder=enqueue in (None, MediaPlayerEnqueue.PLAY),
+            media.source(go_on=enqueue in (None, MediaPlayerEnqueue.PLAY)),
         )
         # The next step of an automation may already set the volume.
         await self.coordinator.async_refresh()
 
-    async def _enqueue(self, media: MediaId, enqueue: MediaPlayerEnqueue) -> None:
-        if media.item_id is None:
+    async def _enqueue(
+        self, media: MediaId | MusicId, enqueue: MediaPlayerEnqueue
+    ) -> None:
+        is_next = enqueue is MediaPlayerEnqueue.NEXT
+        if isinstance(media, MusicId):
+            edit = {"op": "add", "selection": media.selection(), "next": is_next}
+            # Such an edit puts the songs next by itself.
+            is_next = False
+        elif media.item_id is None:
             # editQueue appends a file or a folder, never a whole library.
             raise _refused("library_not_queueable")
+        else:
+            edit = {
+                "op": "append",
+                "libraryId": media.library_id,
+                "itemId": media.item_id,
+            }
         client = self.coordinator.client
-        queue = await self._edit_queue(
-            {"op": "append", "libraryId": media.library_id, "itemId": media.item_id}
-        )
+        queue = await self._edit_queue(edit)
         added = queue["added"]
         first = len(queue["items"]) - added
         if enqueue is MediaPlayerEnqueue.PLAY:
@@ -570,7 +565,7 @@ class MotifRoom(CoordinatorEntity[MotifCoordinator], MediaPlayerEntity):
                 # is still refused by its revision.
                 session = await client.session(queue["sessionId"])
                 await client.control(session, "play-item", **jump)
-        elif enqueue is MediaPlayerEnqueue.NEXT:
+        elif is_next:
             following = queue["currentPosition"] + 1
             if first == following:
                 return
@@ -678,5 +673,5 @@ def _song(session: dict[str, Any]) -> Any:
     """Tell one song of a playback from another."""
     if file := session.get("file"):
         return file["currentPosition"], file["currentFileName"]
-    track = session.get("bluetoothTrack") or {}
+    track = session.get("bluetoothTrack") or session.get("spotifyTrack") or {}
     return track.get("title"), track.get("artist")

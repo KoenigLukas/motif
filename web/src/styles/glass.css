@@ -114,6 +114,20 @@
   /* The hills in the picture of a place (ADR 0144). */
   --motif-hill-l: 0.47;
   --motif-hill-c: 0.095;
+
+  /* The logo and its ball (ADR 0192): dark rooms by day, lit ones at night. For nothing else. */
+  --motif-logo-front: #2f86b4;
+  --motif-logo-side: #1b5878;
+  --motif-logo-roof: #8ccbea;
+  --motif-logo-roof-low: #4fa3cc;
+  --motif-logo-wall: #123f57;
+  --motif-logo-jamb: #1b5878;
+  --motif-logo-floor: #23688c;
+  --motif-logo-ink: #123a50;
+  --motif-ball: #f5ab1e;
+  --motif-ball-light: #ffc551;
+  --motif-ball-shade: #e8930f;
+  --motif-ball-shadow: #0b2c3e;
 }
 
 /* What plays: its light falls in from the corner (lamp), through pane to deep; then the bars. */
@@ -170,6 +184,18 @@
     --motif-symbol-c: 0.05;
     --motif-hill-l: 0.7;
     --motif-hill-c: 0.085;
+    --motif-logo-front: #3f8db5;
+    --motif-logo-side: #2b6d90;
+    --motif-logo-roof: #8ccbea;
+    --motif-logo-roof-low: #5fa9cd;
+    --motif-logo-wall: #fff0cf;
+    --motif-logo-jamb: #e9b765;
+    --motif-logo-floor: #f7d698;
+    --motif-logo-ink: #e6f3fa;
+    --motif-ball: #f39a12;
+    --motif-ball-light: #ffb63d;
+    --motif-ball-shade: #dd7f05;
+    --motif-ball-shadow: #e0a44c;
   }
 
   :root:not([data-theme='light']) [data-lit] {
@@ -225,6 +251,18 @@
   --motif-symbol-c: 0.05;
   --motif-hill-l: 0.7;
   --motif-hill-c: 0.085;
+  --motif-logo-front: #3f8db5;
+  --motif-logo-side: #2b6d90;
+  --motif-logo-roof: #8ccbea;
+  --motif-logo-roof-low: #5fa9cd;
+  --motif-logo-wall: #fff0cf;
+  --motif-logo-jamb: #e9b765;
+  --motif-logo-floor: #f7d698;
+  --motif-logo-ink: #e6f3fa;
+  --motif-ball: #f39a12;
+  --motif-ball-light: #ffb63d;
+  --motif-ball-shade: #dd7f05;
+  --motif-ball-shadow: #e0a44c;
 }
 
 :root[data-theme='dark'] [data-lit] {

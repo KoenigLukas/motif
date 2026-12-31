@@ -116,6 +116,21 @@ var RuleSpeakerLogLinesLinesItemLevelEnum = []string{"debug", "info", "warning",
 // RuleSpeakerLogLinesLinesItemText...: /components/schemas/SpeakerLogLines/properties/lines/items/properties/text
 const RuleSpeakerLogLinesLinesItemTextMaxLength = 4096
 
+// RuleRoomPlaceX...: /components/schemas/RoomPlace/properties/x
+const RuleRoomPlaceXMinimum = -10000
+const RuleRoomPlaceXMaximum = 10000
+
+// RuleRoomPlaceZ...: /components/schemas/RoomPlace/properties/z
+const RuleRoomPlaceZMinimum = -10000
+const RuleRoomPlaceZMaximum = 10000
+
+// RuleFloorOrderFloorIds...: /components/schemas/FloorOrder/properties/floorIds
+const RuleFloorOrderFloorIdsMaxItems = 1000
+
+// RuleRoomPlacesChangePlaces...: /components/schemas/RoomPlacesChange/properties/places
+const RuleRoomPlacesChangePlacesMinItems = 1
+const RuleRoomPlacesChangePlacesMaxItems = 1000
+
 // RuleRoomPlanSizeWidth...: /components/schemas/RoomPlanSize/properties/width
 const RuleRoomPlanSizeWidthMinimum = 1
 const RuleRoomPlanSizeWidthMaximum = 10000
@@ -268,6 +283,129 @@ var RuleSpotifyKeyRequestKey = regexp.MustCompile(`^[!-~]+$`)
 const RuleSpotifyKeyRequestKeyMinLength = 1
 const RuleSpotifyKeyRequestKeyMaxLength = 4096
 
+// RuleMonitoringRange...: /components/schemas/MonitoringRange
+var RuleMonitoringRangeEnum = []string{"hour", "day", "week"}
+
+// RuleMonitoringServerMemoryBytes...: /components/schemas/Monitoring/properties/server/properties/memoryBytes
+const RuleMonitoringServerMemoryBytesMinimum = 0
+
+// RuleMonitoringServerCpuPercent...: /components/schemas/Monitoring/properties/server/properties/cpuPercent
+const RuleMonitoringServerCpuPercentMinimum = 0
+
+// RuleMonitoringServerOpenPages...: /components/schemas/Monitoring/properties/server/properties/openPages
+const RuleMonitoringServerOpenPagesMinimum = 0
+
+// RuleMonitoringRequestsCount...: /components/schemas/Monitoring/properties/requests/properties/count
+const RuleMonitoringRequestsCountMinimum = 0
+
+// RuleMonitoringRequestsFailed...: /components/schemas/Monitoring/properties/requests/properties/failed
+const RuleMonitoringRequestsFailedMinimum = 0
+
+// RuleMonitoringRequestsMedianMs...: /components/schemas/Monitoring/properties/requests/properties/medianMs
+const RuleMonitoringRequestsMedianMsMinimum = 0
+
+// RuleMonitoringRequestsP95Ms...: /components/schemas/Monitoring/properties/requests/properties/p95Ms
+const RuleMonitoringRequestsP95MsMinimum = 0
+
+// RuleMonitoringDatabaseAnswerMs...: /components/schemas/Monitoring/properties/database/properties/answerMs
+const RuleMonitoringDatabaseAnswerMsMinimum = 0
+
+// RuleMonitoringDatabaseSizeBytes...: /components/schemas/Monitoring/properties/database/properties/sizeBytes
+const RuleMonitoringDatabaseSizeBytesMinimum = 0
+
+// RuleMonitoringDatabaseConnectionsInUse...: /components/schemas/Monitoring/properties/database/properties/connectionsInUse
+const RuleMonitoringDatabaseConnectionsInUseMinimum = 0
+
+// RuleMonitoringDatabaseConnectionsMax...: /components/schemas/Monitoring/properties/database/properties/connectionsMax
+const RuleMonitoringDatabaseConnectionsMaxMinimum = 0
+
+// RuleMonitoringPlaybackSessions...: /components/schemas/Monitoring/properties/playback/properties/sessions
+const RuleMonitoringPlaybackSessionsMinimum = 0
+
+// RuleMonitoringPlaybackPlaying...: /components/schemas/Monitoring/properties/playback/properties/playing
+const RuleMonitoringPlaybackPlayingMinimum = 0
+
+// RuleMonitoringPlaybackBySourceItemSource...: /components/schemas/Monitoring/properties/playback/properties/bySource/items/properties/source
+var RuleMonitoringPlaybackBySourceItemSourceEnum = []string{"bluetooth", "file", "spotify"}
+
+// RuleMonitoringPlaybackBySourceItemSessions...: /components/schemas/Monitoring/properties/playback/properties/bySource/items/properties/sessions
+const RuleMonitoringPlaybackBySourceItemSessionsMinimum = 1
+
+// RuleMonitoringPlaybackSongsStarted...: /components/schemas/Monitoring/properties/playback/properties/songsStarted
+const RuleMonitoringPlaybackSongsStartedMinimum = 0
+
+// RuleMonitoringPlaybackSongsFailed...: /components/schemas/Monitoring/properties/playback/properties/songsFailed
+const RuleMonitoringPlaybackSongsFailedMinimum = 0
+
+// RuleMonitoringSpeakersTotal...: /components/schemas/Monitoring/properties/speakers/properties/total
+const RuleMonitoringSpeakersTotalMinimum = 0
+
+// RuleMonitoringSpeakersOnline...: /components/schemas/Monitoring/properties/speakers/properties/online
+const RuleMonitoringSpeakersOnlineMinimum = 0
+
+// RuleMonitoringHostCpuPercent...: /components/schemas/Monitoring/properties/host/properties/cpuPercent
+const RuleMonitoringHostCpuPercentMinimum = 0
+const RuleMonitoringHostCpuPercentMaximum = 100
+
+// RuleMonitoringHostCores...: /components/schemas/Monitoring/properties/host/properties/cores
+const RuleMonitoringHostCoresMinimum = 1
+
+// RuleMonitoringHostMemoryUsedBytes...: /components/schemas/Monitoring/properties/host/properties/memoryUsedBytes
+const RuleMonitoringHostMemoryUsedBytesMinimum = 0
+
+// RuleMonitoringHostMemoryTotalBytes...: /components/schemas/Monitoring/properties/host/properties/memoryTotalBytes
+const RuleMonitoringHostMemoryTotalBytesMinimum = 0
+
+// RuleMonitoringHostDiskUsedBytes...: /components/schemas/Monitoring/properties/host/properties/diskUsedBytes
+const RuleMonitoringHostDiskUsedBytesMinimum = 0
+
+// RuleMonitoringHostDiskTotalBytes...: /components/schemas/Monitoring/properties/host/properties/diskTotalBytes
+const RuleMonitoringHostDiskTotalBytesMinimum = 0
+
+// RuleMonitoringLibrariesTotal...: /components/schemas/Monitoring/properties/libraries/properties/total
+const RuleMonitoringLibrariesTotalMinimum = 0
+
+// RuleMonitoringLibrariesUnavailable...: /components/schemas/Monitoring/properties/libraries/properties/unavailable
+const RuleMonitoringLibrariesUnavailableMinimum = 0
+
+// RuleMonitoringSeriesName...: /components/schemas/MonitoringSeries/properties/name
+var RuleMonitoringSeriesNameEnum = []string{"memoryBytes", "cpuPercent", "answerMedianMs", "answerP95Ms", "playing", "speakersOnline", "hostCpuPercent", "hostMemoryPercent", "hostTemperature"}
+
+// RuleMonitoringSeriesStepSeconds...: /components/schemas/MonitoringSeries/properties/stepSeconds
+const RuleMonitoringSeriesStepSecondsMinimum = 1
+
+// RuleMonitoringSeriesValues...: /components/schemas/MonitoringSeries/properties/values
+const RuleMonitoringSeriesValuesMaxItems = 500
+
+// RuleSpeakerCourseValues...: /components/schemas/SpeakerCourse/properties/values
+const RuleSpeakerCourseValuesMaxItems = 500
+
+// RuleLogSource...: /components/schemas/LogSource
+var RuleLogSourceEnum = []string{"server", "database", "audio", "spotify", "monitoring", "speaker"}
+
+// RuleLogLevel...: /components/schemas/LogLevel
+var RuleLogLevelEnum = []string{"debug", "info", "warning", "error"}
+
+// RuleLogCursor...: /components/schemas/LogCursor
+var RuleLogCursor = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$`)
+
+const RuleLogCursorMaxLength = 30
+
+// RuleLogCountsStepSeconds...: /components/schemas/LogCounts/properties/stepSeconds
+const RuleLogCountsStepSecondsMinimum = 1
+
+// RuleLogCountWarnings...: /components/schemas/LogCount/properties/warnings
+const RuleLogCountWarningsMaxItems = 500
+
+// RuleLogCountWarningsItem...: /components/schemas/LogCount/properties/warnings/items
+const RuleLogCountWarningsItemMinimum = 0
+
+// RuleLogCountErrors...: /components/schemas/LogCount/properties/errors
+const RuleLogCountErrorsMaxItems = 500
+
+// RuleLogCountErrorsItem...: /components/schemas/LogCount/properties/errors/items
+const RuleLogCountErrorsItemMinimum = 0
+
 // RuleBluetoothTrackTitle...: /components/schemas/BluetoothTrack/properties/title
 const RuleBluetoothTrackTitleMinLength = 1
 const RuleBluetoothTrackTitleMaxLength = 200
@@ -311,6 +449,138 @@ const RuleQueueEditIncarnationMinimum = 0
 
 // RuleQueueEditQueueRevision...: /components/schemas/QueueEdit/properties/queueRevision
 const RuleQueueEditQueueRevisionMinimum = 0
+
+// RuleMusicView...: /components/schemas/MusicView
+var RuleMusicViewEnum = []string{"allSongs", "songs", "album", "artist", "genre", "decade", "playlist", "favourites", "recentlyAdded", "recentlyPlayed", "mostPlayed", "neverPlayed", "forgotten"}
+
+// RuleMusicSort...: /components/schemas/MusicSort
+var RuleMusicSortEnum = []string{"title", "artist", "album", "added", "year", "duration", "plays"}
+
+// RuleMusicLyricsLines...: /components/schemas/MusicLyrics/properties/lines
+const RuleMusicLyricsLinesMaxItems = 2000
+
+// RuleMusicLyricsSource...: /components/schemas/MusicLyrics/properties/source
+var RuleMusicLyricsSourceEnum = []string{"lrclib"}
+
+// RuleMusicLyricsLineAtMs...: /components/schemas/MusicLyricsLine/properties/atMs
+const RuleMusicLyricsLineAtMsMinimum = 0
+
+// RuleMusicLyricsLineText...: /components/schemas/MusicLyricsLine/properties/text
+const RuleMusicLyricsLineTextMaxLength = 200
+
+// RuleMusicSelectionKey...: /components/schemas/MusicSelection/properties/key
+const RuleMusicSelectionKeyMaxLength = 200
+
+// RuleMusicSelectionSearch...: /components/schemas/MusicSelection/properties/search
+const RuleMusicSelectionSearchMaxLength = 100
+
+// RuleMusicSelectionSongs...: /components/schemas/MusicSelection/properties/songs
+const RuleMusicSelectionSongsMaxItems = 500
+
+// RuleMusicPeriod...: /components/schemas/MusicPeriod
+var RuleMusicPeriodEnum = []string{"last30Days", "last12Months"}
+
+// RuleMusicListeningHours...: /components/schemas/MusicListening/properties/hours
+const RuleMusicListeningHoursMinItems = 24
+const RuleMusicListeningHoursMaxItems = 24
+
+// RuleMusicFavouriteChangeSongs...: /components/schemas/MusicFavouriteChange/properties/songs
+const RuleMusicFavouriteChangeSongsMinItems = 1
+const RuleMusicFavouriteChangeSongsMaxItems = 500
+
+// RuleMusicTagChangeSongs...: /components/schemas/MusicTagChange/properties/songs
+const RuleMusicTagChangeSongsMinItems = 1
+const RuleMusicTagChangeSongsMaxItems = 500
+
+// RuleMusicTagChangeTitle...: /components/schemas/MusicTagChange/properties/title
+const RuleMusicTagChangeTitleMaxLength = 200
+
+// RuleMusicTagChangeArtist...: /components/schemas/MusicTagChange/properties/artist
+const RuleMusicTagChangeArtistMaxLength = 200
+
+// RuleMusicTagChangeAlbum...: /components/schemas/MusicTagChange/properties/album
+const RuleMusicTagChangeAlbumMaxLength = 200
+
+// RuleMusicTagChangeAlbumArtist...: /components/schemas/MusicTagChange/properties/albumArtist
+const RuleMusicTagChangeAlbumArtistMaxLength = 200
+
+// RuleMusicTagChangeGenre...: /components/schemas/MusicTagChange/properties/genre
+const RuleMusicTagChangeGenreMaxLength = 100
+
+// RuleMusicTagChangeYear...: /components/schemas/MusicTagChange/properties/year
+const RuleMusicTagChangeYearMinimum = 0
+const RuleMusicTagChangeYearMaximum = 2100
+
+// RuleMusicTagChangeTrackNumber...: /components/schemas/MusicTagChange/properties/trackNumber
+const RuleMusicTagChangeTrackNumberMinimum = 0
+const RuleMusicTagChangeTrackNumberMaximum = 999
+
+// RulePlaylistRulesWords...: /components/schemas/PlaylistRules/properties/words
+const RulePlaylistRulesWordsMaxLength = 100
+
+// RulePlaylistRulesGenres...: /components/schemas/PlaylistRules/properties/genres
+const RulePlaylistRulesGenresMaxItems = 20
+
+// RulePlaylistRulesGenresItem...: /components/schemas/PlaylistRules/properties/genres/items
+const RulePlaylistRulesGenresItemMinLength = 1
+const RulePlaylistRulesGenresItemMaxLength = 100
+
+// RulePlaylistRulesYearFrom...: /components/schemas/PlaylistRules/properties/yearFrom
+const RulePlaylistRulesYearFromMinimum = 1
+const RulePlaylistRulesYearFromMaximum = 2100
+
+// RulePlaylistRulesYearTo...: /components/schemas/PlaylistRules/properties/yearTo
+const RulePlaylistRulesYearToMinimum = 1
+const RulePlaylistRulesYearToMaximum = 2100
+
+// RulePlaylistRulesAddedDays...: /components/schemas/PlaylistRules/properties/addedDays
+const RulePlaylistRulesAddedDaysMinimum = 1
+const RulePlaylistRulesAddedDaysMaximum = 3650
+
+// RulePlaylistRulesUnheardDays...: /components/schemas/PlaylistRules/properties/unheardDays
+const RulePlaylistRulesUnheardDaysMinimum = 1
+const RulePlaylistRulesUnheardDaysMaximum = 3650
+
+// RulePlaylistRulesPlays...: /components/schemas/PlaylistRules/properties/plays
+const RulePlaylistRulesPlaysMinimum = 1
+const RulePlaylistRulesPlaysMaximum = 1000
+
+// RulePlaylistRulesMost...: /components/schemas/PlaylistRules/properties/most
+const RulePlaylistRulesMostMinimum = 1
+const RulePlaylistRulesMostMaximum = 500
+
+// RulePlaylistRulesOrder...: /components/schemas/PlaylistRulesOrder
+var RulePlaylistRulesOrderEnum = []string{"mixed", "added", "mostPlayed", "longestUnheard", "artist"}
+
+// RulePlaylistCreateName...: /components/schemas/PlaylistCreate/properties/name
+const RulePlaylistCreateNameMinLength = 1
+const RulePlaylistCreateNameMaxLength = 100
+
+// RulePlaylistUpdateName...: /components/schemas/PlaylistUpdate/properties/name
+const RulePlaylistUpdateNameMinLength = 1
+const RulePlaylistUpdateNameMaxLength = 100
+
+// RulePlaylistOrderOrder...: /components/schemas/PlaylistOrder/properties/order
+const RulePlaylistOrderOrderMaxItems = 5000
+
+// RulePlaylistOrderOrderItem...: /components/schemas/PlaylistOrder/properties/order/items
+const RulePlaylistOrderOrderItemMinimum = 0
+
+// RulePlaylistFileName...: /components/schemas/PlaylistFile/properties/name
+const RulePlaylistFileNameMinLength = 1
+const RulePlaylistFileNameMaxLength = 100
+
+// RulePlaylistFileText...: /components/schemas/PlaylistFile/properties/text
+const RulePlaylistFileTextMaxLength = 900000
+
+// RulePlaylistImportMissing...: /components/schemas/PlaylistImport/properties/missing
+const RulePlaylistImportMissingMaxItems = 100
+
+// RulePlaylistImportMissingTotal...: /components/schemas/PlaylistImport/properties/missingTotal
+const RulePlaylistImportMissingTotalMinimum = 0
+
+// RuleMusicNameKind...: /components/schemas/MusicNameKind
+var RuleMusicNameKindEnum = []string{"artist", "genre"}
 
 // RuleItemId...: /components/schemas/ItemId
 var RuleItemId = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -381,7 +651,7 @@ var RuleLibraryFolderCoverKindEnum = []string{"image", "embedded"}
 var RuleChangeEventTypeEnum = []string{"resource_changed", "resource_deleted", "resync", "signed_out"}
 
 // RuleChangeEventResourceType...: /components/schemas/ChangeEvent/properties/resourceType
-var RuleChangeEventResourceTypeEnum = []string{"speaker", "pendingSpeaker", "room", "roomPlan", "speakerGroup", "playbackSession", "queue", "user", "userGroup", "invitation", "library", "rights"}
+var RuleChangeEventResourceTypeEnum = []string{"speaker", "pendingSpeaker", "room", "roomPlan", "floor", "speakerGroup", "playbackSession", "queue", "user", "userGroup", "invitation", "library", "rights"}
 
 // RuleReadinessDatabase...: /components/schemas/Readiness/properties/database
 var RuleReadinessDatabaseEnum = []string{"reachable", "unreachable"}

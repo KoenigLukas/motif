@@ -175,6 +175,8 @@ export interface PlaceHeroProps {
   /** The pencil at the end of the name; left out, there is none. */
   readonly onEdit?: (() => void) | undefined;
   readonly editRef?: Ref<HTMLButtonElement>;
+  /** 2 where the page has a heading of its own, as in the house. */
+  readonly level?: 1 | 2;
   /** More about the place at the end of the pane. */
   readonly children?: ReactNode;
 }
@@ -182,9 +184,10 @@ export interface PlaceHeroProps {
 /**
  * The head of a place's own page (FEAT-163, style lab "glass"): its cover, song and controls while it plays
  * its own music, where its music comes from while it is a guest, else its hills and Play. The name, with the
- * symbol of the place beside it, is the `h1` of the page and stays the same element in every state.
+ * symbol of the place beside it, is the heading (`level`) and stays the same element in every state.
  */
-export function PlaceHero({ place, art, lastPlayed, onPlay, onEdit, editRef, children }: PlaceHeroProps) {
+export function PlaceHero({ place, art, lastPlayed, onPlay, onEdit, editRef, level = 1, children }: PlaceHeroProps) {
+  const Name = `h${level}` as const;
   const intl = useIntl();
   const headingId = useId();
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -225,11 +228,11 @@ export function PlaceHero({ place, art, lastPlayed, onPlay, onEdit, editRef, chi
         )}
       </Passing>
       <div className={styles.words}>
-        <h1 ref={nameRef} id={headingId} tabIndex={-1} className={styles.name}>
+        <Name ref={nameRef} id={headingId} tabIndex={-1} className={styles.name}>
           {/* A place with art of its own has no second drawing here. */}
           {art ? null : <span className={styles.symbol} aria-hidden="true">{symbol}</span>}
           <span>{name}</span>
-        </h1>
+        </Name>
         {music && words ? (
           <Passing key={music.id} onLost={onLost}>
             <p className={styles.song}>

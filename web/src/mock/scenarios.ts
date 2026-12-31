@@ -4,6 +4,7 @@ import type {
   Me,
   PendingSpeaker,
   PlaybackSession,
+  Schemas,
 } from '../api';
 import type { StreamOpenFault } from './events';
 import type { MockQueueSeed } from './fileSessions';
@@ -56,6 +57,8 @@ export const MOCK_SCENARIO_NAMES = [
   'rooms-manage',
   'rooms-admin',
   'rooms-admin-empty',
+  // Floors of the house (documented above the 'floors' preset)
+  'floors',
   // Spotify experiment scenarios (documented above SPOTIFY_SEED)
   'spotify',
   'spotify-key',
@@ -124,6 +127,8 @@ export interface MockScenarioConfig {
   readonly speakers?: readonly MockSpeakerSeed[];
   /** Pairing codes the nodes of pending speakers show, by speaker ID (C3.2); none when omitted. */
   readonly pairingCodes?: Readonly<Record<string, string>>;
+  /** The floors of the house, the lowest first (D-288); none when omitted. */
+  readonly floors?: readonly Schemas['Floor'][];
   /** Room plans with their placed speakers (C4.12); none when omitted. */
   readonly roomPlans?: readonly MockRoomPlanSeed[];
   /** Audio libraries with their file trees (C6.1); none when omitted. */
@@ -385,7 +390,7 @@ type LibraryScenarioName =
   | 'libraries-rights'
   | 'libraries-grant-use';
 
-type QueueScenarioName = 'queue' | 'queue-paused' | 'queue-last-item' | 'queue-origin-only' | 'queue-covers';
+type QueueScenarioName = 'floors' | 'queue' | 'queue-paused' | 'queue-last-item' | 'queue-origin-only' | 'queue-covers';
 
 const BASE_PRESETS: Record<
   Exclude<
@@ -1927,7 +1932,37 @@ const queuePreset = (
     ...overrides,
   });
 
+/** The floors of `floors`, the lowest first. */
+export const MOCK_FLOORS = {
+  basement: { id: '0193a5f2-7c1e-7000-8000-000000000601', name: 'Basement' },
+  ground: { id: '0193a5f2-7c1e-7000-8000-000000000602', name: 'Ground floor' },
+  upstairs: { id: '0193a5f2-7c1e-7000-8000-000000000603', name: 'Upstairs' },
+} as const;
+
+const FLOOR_OF_ROOM: Readonly<Record<string, string>> = {
+  [MOCK_IDS.kitchenRoom]: MOCK_FLOORS.ground.id,
+  [MOCK_IDS.livingRoom]: MOCK_FLOORS.ground.id,
+  [MOCK_IDS.patioRoom]: MOCK_FLOORS.ground.id,
+  [MOCK_IDS.studyRoom]: MOCK_FLOORS.upstairs.id,
+};
+
+/**
+ * `floors`: the household of `rooms-admin` in a house with three floors, the basement empty and the Attic room on
+ * none of them. The queue of `queue` plays in the Patio, so there is music to move.
+ */
+const floorsPreset = (): ScenarioPreset =>
+  derive('admin', {
+    playbackSessions: [PATIO_FILE_SESSION],
+    pendingSpeakers: [],
+    speakers: ROOM_SPEAKER_SEEDS,
+    libraries: LIBRARY_SEEDS,
+    fileQueues: [PATIO_QUEUE],
+    floors: Object.values(MOCK_FLOORS),
+    world: buildWorld({ strict: true, rooms: ROOM_SEEDS.map((room) => ({ ...room, floorId: FLOOR_OF_ROOM[room.id] ?? null })) }),
+  });
+
 const QUEUE_PRESETS: Record<QueueScenarioName, ScenarioPreset> = {
+  floors: floorsPreset(),
   queue: queuePreset(PATIO_FILE_SESSION, PATIO_QUEUE),
   'queue-paused': queuePreset(
     { ...PATIO_FILE_SESSION, sourceStatus: 'paused' },

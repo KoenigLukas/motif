@@ -8,7 +8,7 @@ import { createStreamEmitter } from '../shared/liveStreamTesting';
 import { mockServerLifecycle, renderPage, WAIT } from '../../test/mockApp';
 import type { PlaybackSession } from '../../api';
 import { useSession, useWishedPlayback } from '../../session/SessionContext';
-import { FileSession } from './FileSession';
+import { FileSession, SKIPPED_SHOWN_MS } from './FileSession';
 import { PlaybackSessionPage } from './PlaybackSessionPage';
 
 /** Unsubscribes the request listeners of `recordNextBodies`, run after each test. */
@@ -435,6 +435,20 @@ describe('C6.9 file session controls (CD6 queue QU-1 to QU-6, QU-13, QU-14, E1 t
     });
     expect(within(skipped).getByText('Skipped: it could not be read')).toBeInTheDocument();
     expect(within(skipped).getByText('Music / Rock')).toBeInTheDocument();
+  });
+
+  // Verifies: FR-AUDIO-014 (Later item fails)
+  it('QU-13 the notice of a skipped song goes by itself, its row stays', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await openPatio();
+      await screen.findByText('Skipped Night Drive.ogg: it could not be read.', undefined, WAIT);
+      await act(() => vi.advanceTimersByTimeAsync(SKIPPED_SHOWN_MS));
+      expect(screen.queryByText('Skipped Night Drive.ogg: it could not be read.')).toBeNull();
+      expect(within(main()).getByText('Skipped: it could not be read')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   /** A song's row by its place: the list draws one unnamed placeholder row for a moment before its rows. */

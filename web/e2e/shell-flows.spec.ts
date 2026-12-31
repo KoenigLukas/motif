@@ -109,6 +109,9 @@ test.describe('Shell, routing, session lifecycle, and global UI states', () => {
     await gotoMocked(page, '/rooms?mockScenario=queue');
     const entry = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library', exact: true });
     await entry.click();
+    await expect(page).toHaveURL(/\/music$/);
+    await expect(entry).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('navigation', { name: 'Views of the library' }).getByRole('link', { name: 'Folders' }).click();
     await expect(page).toHaveURL(/\/libraries\/[0-9a-f-]{36}/);
     await expect(entry).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1, name: /^Library/ })).toBeVisible();
@@ -483,4 +486,30 @@ test('messages on top of each other line up', async ({ page, driver }) => {
     expect(first!.left, `${width} px`).toBeGreaterThanOrEqual(0);
     expect(first!.right, `${width} px`).toBeLessThanOrEqual(width);
   }
+});
+
+// Verifies: FR-OPS-015 (after an update an open tab still opens a page it had not loaded yet)
+test('opens a page whose file went away with an update by loading the address anew', async ({
+  context,
+  driver,
+  page,
+}) => {
+  // The update: the file of the page is gone and the server's page names another build, for a tab that is still open.
+  let pageLoads = 0;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) pageLoads += 1;
+  });
+  await context.route(/\/assets\/profile-[^/]+\.js$/, (route) => (pageLoads > 1 ? route.continue() : route.fulfill({ status: 404 })));
+  await context.route((url) => url.pathname === '/', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replaceAll('/assets/index-', '/assets/index-next-') });
+  });
+  await gotoSignedIn(page, driver, await driver.createUser(), '/rooms');
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  expect(pageLoads).toBe(1);
+
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Profile' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+  await expect(page).toHaveURL(/\/profile/);
+  expect(pageLoads).toBe(2);
 });

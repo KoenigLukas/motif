@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { searchText } from '../../api';
 import { useSession } from '../../session/SessionContext';
 import { Button, EmptyState, EntityIcon, ErrorAlert, Link, Message, PageHeader, Pane, SearchField, SkeletonBlock, SkeletonList, useKeptQuery } from '../../components';
+import { ModelIcon } from '../../icons';
 import { usePlaySheet } from '../playback/PlaySheet';
 import { NowPane } from '../shared/NowPane';
 import { PlaceCard, type HomePlace } from '../shared/PlaceCard';
@@ -29,7 +30,7 @@ function SkeletonCards({ count }: { readonly count: number }) {
   return Array.from({ length: count }, (_, index) => (
     <li key={`skeleton-${index}`} aria-hidden="true">
       <Pane className={styles.skeleton}>
-        <SkeletonBlock className={styles.skeletonCover} />
+        <SkeletonBlock ball={{ at: index, of: count }} className={styles.skeletonCover} />
         <span>
           <SkeletonBlock width="medium" />
           <SkeletonBlock width="long" />
@@ -140,6 +141,12 @@ export function RoomsPage() {
                 statusDelay={500}
               />
             </>
+          ) : null}
+          {total > 0 ? (
+            <Link variant="nav" href="/house" className={styles.house}>
+              <ModelIcon size="sm" />
+              {intl.formatMessage({ id: 'house.title' })}
+            </Link>
           ) : null}
           <HomeCreate speakers={speakers} />
           {/* FEAT-088: speakers waiting for approval, beside the navigation badge, for administrators. */}

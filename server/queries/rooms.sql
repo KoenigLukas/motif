@@ -4,7 +4,7 @@
 -- name: ListRoomsByID :many
 -- The rooms among the given IDs with whether they have a plan, ordered by
 -- name (case-insensitive), then ID.
-SELECT r.id, r.name, r.description, r.symbol,
+SELECT r.id, r.name, r.description, r.symbol, r.floor_id, r.place_x, r.place_z,
        EXISTS (SELECT 1 FROM room_plans p WHERE p.room_id = r.id)::boolean AS has_plan
 FROM rooms r
 WHERE r.id = ANY(sqlc.arg(ids)::uuid[])
@@ -12,7 +12,7 @@ ORDER BY lower(r.name), r.id;
 
 -- name: GetRoom :one
 -- One room with whether it has a plan; no row when none has the ID.
-SELECT r.id, r.name, r.description, r.symbol,
+SELECT r.id, r.name, r.description, r.symbol, r.floor_id, r.place_x, r.place_z,
        EXISTS (SELECT 1 FROM room_plans p WHERE p.room_id = r.id)::boolean AS has_plan
 FROM rooms r
 WHERE r.id = sqlc.arg(id);
@@ -46,16 +46,18 @@ ORDER BY s.room_id, lower(s.name), s.id;
 -- name: InsertRoom :exec
 -- A name held by another room raises the unique violation of
 -- rooms_name_lower_key.
-INSERT INTO rooms (id, name, description, symbol, created_at, updated_at)
-VALUES (sqlc.arg(id), sqlc.arg(name), sqlc.narg(description), sqlc.narg(symbol), sqlc.arg(now), sqlc.arg(now));
+INSERT INTO rooms (id, name, description, symbol, floor_id, created_at, updated_at)
+VALUES (sqlc.arg(id), sqlc.arg(name), sqlc.narg(description), sqlc.narg(symbol), sqlc.narg(floor_id), sqlc.arg(now), sqlc.arg(now));
 
 -- name: UpdateRoom :execrows
 -- Applies the members the request carried: a set_* flag true writes that
--- column (description and symbol may be NULL), false keeps it.
+-- column (all but the name may be NULL), false keeps it. A trigger clears the
+-- place of a room whose floor changes (FR-ROOM-012).
 UPDATE rooms
 SET name = CASE WHEN sqlc.arg(set_name)::boolean THEN sqlc.arg(name)::text ELSE name END,
     description = CASE WHEN sqlc.arg(set_description)::boolean THEN sqlc.narg(description)::text ELSE description END,
     symbol = CASE WHEN sqlc.arg(set_symbol)::boolean THEN sqlc.narg(symbol)::text ELSE symbol END,
+    floor_id = CASE WHEN sqlc.arg(set_floor)::boolean THEN sqlc.narg(floor_id)::uuid ELSE floor_id END,
     updated_at = sqlc.arg(now)::timestamptz
 WHERE id = sqlc.arg(id);
 

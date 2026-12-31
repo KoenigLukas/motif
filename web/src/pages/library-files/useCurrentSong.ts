@@ -4,8 +4,11 @@ import { useHeldAnswer } from '../../hooks/useHeldAnswer';
 import { useSession } from '../../session/SessionContext';
 import { sessionWave } from '../playback/playbackPresentation';
 
-/** The song of a playback with the place it has in its library; null while it is silent, unknown or has no queue. */
-export function useCurrentSong(session: PlaybackSession | undefined): QueueItem | null {
+/**
+ * The song of a playback with the place it has in its library; null while it is silent (unless `alsoSilent`),
+ * unknown or has no queue.
+ */
+export function useCurrentSong(session: PlaybackSession | undefined, alsoSilent = false): QueueItem | null {
   const { api, held } = useSession();
   const sessionId = session?.id;
   const revision = session?.file?.queueRevision;
@@ -32,6 +35,6 @@ export function useCurrentSong(session: PlaybackSession | undefined): QueueItem 
     });
     return () => abort.abort();
   }, [api, ask, sessionId, revision, isMissing]);
-  if (!session || sessionWave(session) !== 'moving' || queue === null) return null;
+  if (!session || (!alsoSilent && sessionWave(session) !== 'moving') || queue === null) return null;
   return queue.items.find((item) => item.position === position) ?? null;
 }

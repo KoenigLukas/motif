@@ -1,0 +1,266 @@
+# The tests of vector.yaml (task test:collector): one line of each kind.
+tests:
+  - name: a line of the server
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields:
+          message: '{"time":"2026-12-30T08:52:00.12Z","level":"WARN","msg":"node call failed","component":"nodes","speaker_id":"abc","took":"3 s"}'
+          label."com.docker.compose.service": server
+    outputs:
+      - extract_from: container_lines
+        conditions:
+          - type: vrl
+            source: 'assert_eq!([.source, .level, .component, .text, .details], ["server", "warning", "nodes", "node call failed", "speaker_id=abc took=\"3 s\""])'
+  - name: an answered request is a detail
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '{"level":"INFO","msg":"request","status":200}', label."com.docker.compose.service": server}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: a failed request is an error
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '{"level":"INFO","msg":"request","operationId":"getMe","status":503}', label."com.docker.compose.service": server}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .text], ["error", "request getMe answered 503"])'}]
+  - name: a line of PostgreSQL
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 08:49:48.243 UTC [73] ERROR:  relation "x" does not exist', label."com.docker.compose.service": db}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.source, .level, .text], ["database", "error", "relation \"x\" does not exist"])'}]
+  - name: a statement of PostgreSQL over several lines is one entry
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] ERROR:  relation "x" does not exist at character 15', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] HINT:  Look again.', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] STATEMENT:  SELECT s.id,', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\t  EXISTS (", container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\t\tSELECT 1", container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\tFROM x", container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] LOG:  checkpoint starting: time', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+    outputs:
+      - extract_from: container_lines
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!([.level, .text], ["error", "relation \"x\" does not exist at character 15"])
+              assert_eq!(.details, "hint=\"Look again.\" statement=\"SELECT s.id, EXISTS ( SELECT 1 FROM x\"")
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .text, .details], ["info", "checkpoint starting: time", null])'}]
+  - name: a message of PostgreSQL over several lines
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] WARNING:  one', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\ttwo", container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .text], ["warning", "one\ntwo"])'}]
+  - name: a statement the server cancelled is a detail
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] ERROR:  canceling statement due to user request', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] STATEMENT:  SELECT 1', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .details], ["debug", "statement=\"SELECT 1\""])'}]
+  - name: a statement that took too long stays an error
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '2026-12-30 17:10:41.448 UTC [85] ERROR:  canceling statement due to statement timeout', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "error")'}]
+  - name: a program that breaks off is one entry with its stack
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: 'panic: runtime error: index out of range [3] with length 1', container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '', container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: 'goroutine 1 [running]:', container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: 'main.(*app).run(0xc000012345, {0x1, 0x2})', container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\t/src/main.go:12 +0x1d", container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: 'created by main.main in goroutine 7', container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\t/src/main.go:8 +0x2f", container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+    outputs:
+      - extract_from: container_lines
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!([.level, .text], ["error", "panic: runtime error: index out of range [3] with length 1"])
+              assert_eq!(.details, "stack=goroutine 1 [running]:\nmain.(*app).run(0xc000012345, {0x1, 0x2})\n\t/src/main.go:12 +0x1d\ncreated by main.main in goroutine 7\n\t/src/main.go:8 +0x2f")
+  - name: an empty line is no entry
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: '', container_id: c1, stream: stderr, label."com.docker.compose.service": db}
+    no_outputs_from: [container_lines]
+  - name: the last line of a stack that Docker gives twice is no entry
+    inputs:
+      - insert_at: container_messages
+        type: log
+        log_fields: {message: "\t/src/main.go:8 +0x2f", container_id: c1, stream: stderr, label."com.docker.compose.service": server}
+    no_outputs_from: [container_lines]
+  - name: a request whose browser left is a detail
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '{"level":"INFO","msg":"request","operationId":"getRoomPlan","status":499}', label."com.docker.compose.service": server}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .text], ["debug", "request getRoomPlan answered 499"])'}]
+  - name: a line of Snapcast
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 08-51-58.175 [Notice] (ControlServer) Something', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.source, .level, .component, .text], ["audio", "debug", "ControlServer", "Something"])'}]
+  - name: the end of a song in the audio engine
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.189 [Error] (AsioStream) Error reading message: End of file, length: 0, ec: asio.misc:2', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: a playback that was stopped
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.189 [Error] (AsioStream) Error reading message: Bad file descriptor, length: 0, ec: system:9', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: a wait that a stop ended
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.189 [Error] (AsioStream) Error during async wait: Operation canceled', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: the pipe of a playback that ended
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.289 [Error] (PipeStream) failed to open fifo "/run/motif-audio/session-01a2": 2', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: a client that had left by itself
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.165 [Error] (Server) Server::onMessageReceived JsonRequestException: {"error":{"code":-32603,"data":"Client not found"},"id":1}, message: {"id":1,"method":"Server.DeleteClient","params":{"id":"9f"}}', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "debug")'}]
+  - name: a pipe that breaks
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.189 [Error] (AsioStream) Error reading message: Input/output error, length: 0, ec: system:5', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "error")'}]
+  - name: a missing pipe of the engine itself
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.289 [Error] (PipeStream) failed to open fifo "/run/motif-audio/lobby": 2', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "error")'}]
+  - name: another refused request
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 10-46-18.165 [Error] (Server) Server::onMessageReceived JsonRequestException: {"error":{"code":-32603,"data":"Client not found"},"id":1}, message: {"id":1,"method":"Client.SetVolume","params":{"id":"9f"}}', label."com.docker.compose.service": audio}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!(.level, "error")'}]
+  - name: a line in no known form
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: 'panic: something', label."com.docker.compose.service": server}
+    outputs:
+      - extract_from: container_lines
+        conditions: [{type: vrl, source: 'assert_eq!([.level, .text], ["error", "panic: something"])'}]
+  - name: a line of a speaker
+    inputs:
+      - insert_at: speaker_lines
+        type: log
+        log_fields:
+          message: '{"receivedAt":"2026-12-30T08:52:00.5Z","level":"error","text":"no sound card"}'
+          file: /speaker-logs/01a2c626-04d8-7dcc-ad53-52bac1922ed3-2026-12-30T08-00-00.000.log
+          offset: 42
+    outputs:
+      - extract_from: speaker_lines
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!([.source, .speaker, .level, .text], ["speaker", "01a2c626-04d8-7dcc-ad53-52bac1922ed3", "error", "no sound card"])
+              assert_eq!(to_string(timestamp!(.at)), "2026-12-30T08:52:00.500000042Z")
+  - name: the pairing codes of the simulated speakers stay out
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: 'level=INFO msg="pairing code"', label."com.docker.compose.service": node-sim}
+    no_outputs_from: [container_lines]
+  - name: the requests of the page that shows the logs stay out
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '{"level":"INFO","msg":"request","operationId":"getLogs","status":200}', label."com.docker.compose.service": server}
+    no_outputs_from: [container_lines]
+  - name: the connections of the health check stay out
+    inputs:
+      - insert_at: container_lines
+        type: log
+        log_fields: {message: '2026-12-30 08-51-58.175 [Debug] (ControlSessionHTTP) Failed to shudown socket: system:107', label."com.docker.compose.service": audio}
+    no_outputs_from: [container_lines]

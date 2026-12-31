@@ -110,7 +110,23 @@ audio:
   fifo_dir: /run/motif-audio # absolute; per-session pipe sources shared with the audio container
   decoder_socket: /run/motif-audio/decoder.sock # absolute; the confined decoder's socket
   stream_buffer_ms: 1000 # 100 to 10000; must match the [stream] buffer of snapserver
+# A public name whose certificate every device trusts without a setup, beside
+# public_origin (ADR 0191): a free name at DuckDNS or an own domain that refers
+# to one. The server gets the certificate from Let's Encrypt and renews it,
+# which needs the internet. The installer sets it (--duckdns).
+public_certificate:
+  duckdns_name: "" # without .duckdns.org; empty = no public name
+  duckdns_token_file: /run/secrets/duckdns-token
+  own_domain: "" # for example music.example.org, with a CNAME record from _acme-challenge.music.example.org to the DuckDNS name
+  address: "" # the server's IPv4 address in the home, set at DuckDNS
+  directory: /var/lib/motif/public-certificate # certificate, its key and the account; nothing to back up
 # The optional Spotify Connect experiment (FR-AUDIO-004, ADR 0168).
 spotify:
   socket: "" # empty = off; else the absolute path of the Spotify service's socket
   pause_limit: 10m # a session paused for longer ends (D-279), 1s to 1h
+# Monitoring (ADR 0183). The listener answers GET /metrics without a sign-in, for a
+# store on the same internal network: never publish its port.
+monitoring:
+  listen: "" # empty = off; host:port, for example ":9464"
+  logs_url: "" # empty = no logs; else the http(s) address of a VictoriaLogs store (ADR 0187)
+  store_url: "" # empty = no charts; else the http(s) address of a store with the Prometheus query API

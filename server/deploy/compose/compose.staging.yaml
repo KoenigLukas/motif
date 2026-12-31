@@ -1,5 +1,5 @@
-# Local staging override (ADR 0025). Use it together with compose.yaml; the
-# `staging:*` tasks do, with project name motif-staging.
+# Local staging override (ADR 0025). Use it together with compose.yaml and
+# compose.monitoring.yaml; the `staging:*` tasks do, with project name motif-staging.
 #
 # A permanently running stack in release mode (no development mode, no
 # development secrets) built from the working tree by `task staging:up`. Its
@@ -71,6 +71,10 @@ services:
       - "${MOTIF_STAGING_BIND:-127.0.0.1}:28080:8080"
       - "${MOTIF_STAGING_BIND:-127.0.0.1}:29443:9443"
 
+  # The filter in front of the Docker socket is the server's own image.
+  docker-logs:
+    image: motif-server:staging
+
   # The audio pipeline (ADR 0069, ADR 0073), image motif-audio:local from
   # `task image:audio`. The media port is published like the other staging
   # ports, so a lab Pi reaches it through the relay; 1780 is never published.
@@ -120,6 +124,12 @@ networks:
       config:
         - subnet: 10.250.29.0/24
           gateway: 10.250.29.1
+  # Of compose.monitoring.yaml, whose pages staging has like an installation.
+  monitoring:
+    ipam:
+      config:
+        - subnet: 10.250.30.0/24
+          gateway: 10.250.30.1
 
 volumes:
   node-sim-state:

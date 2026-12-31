@@ -5,9 +5,11 @@ import { useLiveRead } from '../../hooks/useLiveRead';
 import { useSession } from '../../session/SessionContext';
 import { LibraryLinks } from '../libraries';
 import { canPlayFrom, readLastLibrary } from '../libraries/play';
+import { LibraryTabs } from '../music/LibraryTabs';
 import { NotFoundPage } from '../NotFoundPage';
 import { NowPane } from '../shared/NowPane';
 import { FolderHeader } from './FolderHeader';
+import { FolderPageSearch } from './LibrarySearch';
 import styles from './LibraryFiles.module.css';
 import { LoadingTiles } from './LoadingTiles';
 import { allLibrariesHref } from './Segments';
@@ -64,7 +66,8 @@ export function LibrariesListPage() {
   return (
     <div className={styles.layout}>
       <div className={styles.page}>
-        <FolderHeader title={intl.formatMessage({ id: 'shell.nav.library' })} />
+        <FolderHeader title={intl.formatMessage({ id: 'shell.nav.library' })} search={<FolderPageSearch />} />
+        <LibraryTabs current="folders" canTidy={usable.some(({ rights }) => rights.manage)} />
         {ruler}
         {body}
       </div>

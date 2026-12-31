@@ -27,7 +27,7 @@ func (q *Queries) DeleteRoom(ctx context.Context, id pgtype.UUID) (int64, error)
 }
 
 const getRoom = `-- name: GetRoom :one
-SELECT r.id, r.name, r.description, r.symbol,
+SELECT r.id, r.name, r.description, r.symbol, r.floor_id, r.place_x, r.place_z,
        EXISTS (SELECT 1 FROM room_plans p WHERE p.room_id = r.id)::boolean AS has_plan
 FROM rooms r
 WHERE r.id = $1
@@ -38,6 +38,9 @@ type GetRoomRow struct {
 	Name        string
 	Description *string
 	Symbol      *string
+	FloorID     pgtype.UUID
+	PlaceX      *int32
+	PlaceZ      *int32
 	HasPlan     bool
 }
 
@@ -50,14 +53,17 @@ func (q *Queries) GetRoom(ctx context.Context, id pgtype.UUID) (GetRoomRow, erro
 		&i.Name,
 		&i.Description,
 		&i.Symbol,
+		&i.FloorID,
+		&i.PlaceX,
+		&i.PlaceZ,
 		&i.HasPlan,
 	)
 	return i, err
 }
 
 const insertRoom = `-- name: InsertRoom :exec
-INSERT INTO rooms (id, name, description, symbol, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $5)
+INSERT INTO rooms (id, name, description, symbol, floor_id, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $6)
 `
 
 type InsertRoomParams struct {
@@ -65,6 +71,7 @@ type InsertRoomParams struct {
 	Name        string
 	Description *string
 	Symbol      *string
+	FloorID     pgtype.UUID
 	Now         time.Time
 }
 
@@ -76,6 +83,7 @@ func (q *Queries) InsertRoom(ctx context.Context, arg InsertRoomParams) error {
 		arg.Name,
 		arg.Description,
 		arg.Symbol,
+		arg.FloorID,
 		arg.Now,
 	)
 	return err
@@ -112,7 +120,7 @@ func (q *Queries) KeyShareRoom(ctx context.Context, id pgtype.UUID) ([]pgtype.UU
 
 const listRoomsByID = `-- name: ListRoomsByID :many
 
-SELECT r.id, r.name, r.description, r.symbol,
+SELECT r.id, r.name, r.description, r.symbol, r.floor_id, r.place_x, r.place_z,
        EXISTS (SELECT 1 FROM room_plans p WHERE p.room_id = r.id)::boolean AS has_plan
 FROM rooms r
 WHERE r.id = ANY($1::uuid[])
@@ -124,6 +132,9 @@ type ListRoomsByIDRow struct {
 	Name        string
 	Description *string
 	Symbol      *string
+	FloorID     pgtype.UUID
+	PlaceX      *int32
+	PlaceZ      *int32
 	HasPlan     bool
 }
 
@@ -145,6 +156,9 @@ func (q *Queries) ListRoomsByID(ctx context.Context, ids []pgtype.UUID) ([]ListR
 			&i.Name,
 			&i.Description,
 			&i.Symbol,
+			&i.FloorID,
+			&i.PlaceX,
+			&i.PlaceZ,
 			&i.HasPlan,
 		); err != nil {
 			return nil, err
@@ -357,8 +371,9 @@ UPDATE rooms
 SET name = CASE WHEN $1::boolean THEN $2::text ELSE name END,
     description = CASE WHEN $3::boolean THEN $4::text ELSE description END,
     symbol = CASE WHEN $5::boolean THEN $6::text ELSE symbol END,
-    updated_at = $7::timestamptz
-WHERE id = $8
+    floor_id = CASE WHEN $7::boolean THEN $8::uuid ELSE floor_id END,
+    updated_at = $9::timestamptz
+WHERE id = $10
 `
 
 type UpdateRoomParams struct {
@@ -368,12 +383,15 @@ type UpdateRoomParams struct {
 	Description    *string
 	SetSymbol      bool
 	Symbol         *string
+	SetFloor       bool
+	FloorID        pgtype.UUID
 	Now            time.Time
 	ID             pgtype.UUID
 }
 
 // Applies the members the request carried: a set_* flag true writes that
-// column (description and symbol may be NULL), false keeps it.
+// column (all but the name may be NULL), false keeps it. A trigger clears the
+// place of a room whose floor changes (FR-ROOM-012).
 func (q *Queries) UpdateRoom(ctx context.Context, arg UpdateRoomParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateRoom,
 		arg.SetName,
@@ -382,6 +400,8 @@ func (q *Queries) UpdateRoom(ctx context.Context, arg UpdateRoomParams) (int64, 
 		arg.Description,
 		arg.SetSymbol,
 		arg.Symbol,
+		arg.SetFloor,
+		arg.FloorID,
 		arg.Now,
 		arg.ID,
 	)

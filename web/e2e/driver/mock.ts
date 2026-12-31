@@ -14,6 +14,7 @@ import type {
   PlaybackSessionView,
   QueueView,
   StackControls,
+  TestFloor,
   TestGroup,
   TestLibrary,
   TestPhone,
@@ -32,7 +33,7 @@ import type {
  *   createInvitation             -> window.__MOTIF_MOCK__.mintSignupLink() in a loaded page (pass `page`).
  *   issueRecoveryLink            -> window.__MOTIF_MOCK__.mintRecoveryLink(username) in a loaded page (pass `page`).
  *   setTrack, disconnectSource   -> the controls of the loaded page, on the seeded session named by `phone`.
- *   openSessions, createRoom, createUserGroup,
+ *   openSessions, createFloor, createRoom, createUserGroup,
  *   addMembers, grant            -> not supported: the mock cannot create data. Use the scenario that
  *                                   seeds it (`two-admins`, `two-sessions`, `invitations`, `profile-rights`,
  *                                   the C2 and C3 speaker scenarios) and keep the test mock-only.
@@ -118,6 +119,10 @@ export class MockDriver implements Driver {
 
   openSessions(): Promise<TestSession[]> {
     return unsupported('openSessions');
+  }
+
+  createFloor(): Promise<TestFloor> {
+    return unsupported('createFloor');
   }
 
   createRoom(): Promise<TestRoom> {

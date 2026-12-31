@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Alarm struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	SpeakerID pgtype.UUID
+	RoomID    pgtype.UUID
+	GroupID   pgtype.UUID
+	AtTime    string
+	TimeZone  string
+	Days      int16
+	Volume    int16
+	Selection []byte
+	Shuffle   bool
+	MusicName string
+	NextAt    *time.Time
+	Problem   string
+}
+
 type AudioLibrary struct {
 	ID                    pgtype.UUID
 	Name                  string
@@ -55,6 +72,14 @@ type EffectiveSpeakerUse struct {
 	SpeakerID pgtype.UUID
 }
 
+type Floor struct {
+	ID        pgtype.UUID
+	Name      string
+	Position  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Invitation struct {
 	ID             pgtype.UUID
 	TokenHmac      []byte
@@ -78,6 +103,82 @@ type LibraryGrant struct {
 	PermissionSetID pgtype.UUID
 	LibraryID       pgtype.UUID
 	CanManage       bool
+}
+
+type MusicEdit struct {
+	LibraryID   pgtype.UUID
+	ItemID      string
+	Title       *string
+	Artist      *string
+	Album       *string
+	AlbumArtist *string
+	Genre       *string
+	Year        *int32
+	TrackNumber *int32
+	EditedAt    time.Time
+}
+
+type MusicFavourite struct {
+	UserID    pgtype.UUID
+	LibraryID pgtype.UUID
+	ItemID    string
+	CreatedAt time.Time
+}
+
+type MusicPlay struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	LibraryID pgtype.UUID
+	ItemID    string
+	PlayedAt  time.Time
+}
+
+type MusicSetting struct {
+	OnlyRow      bool
+	EvenLoudness bool
+	OnlineLyrics bool
+}
+
+type MusicTrack struct {
+	LibraryID     pgtype.UUID
+	ItemID        string
+	Folder        string
+	FileName      string
+	Title         string
+	Tagged        bool
+	Artist        string
+	ArtistName    string
+	ArtistID      string
+	Album         string
+	AlbumArtist   string
+	AlbumArtistID string
+	AlbumID       string
+	Genre         string
+	Year          int32
+	TrackNumber   int32
+	DiscNumber    int32
+	DurationMs    int64
+	SizeBytes     int64
+	ModifiedAt    time.Time
+	AddedAt       time.Time
+	CoverItemID   string
+	Playable      bool
+	ArtistKey     string
+	SortTitle     string
+	SortArtist    string
+	SortAlbum     string
+	Search        string
+	Loudness      *float32
+	Peak          *float32
+	GoneAt        *time.Time
+	CopyOf        *string
+}
+
+type MusicUndo struct {
+	UserID pgtype.UUID
+	MadeAt time.Time
+	Songs  []byte
+	Rules  []byte
 }
 
 type PermissionSet struct {
@@ -111,6 +212,23 @@ type PlaybackSession struct {
 	RepeatMode           *string
 	Shuffle              *bool
 	EndReason            *string
+}
+
+type Playlist struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Name      string
+	Shared    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Rules     []byte
+}
+
+type PlaylistItem struct {
+	PlaylistID pgtype.UUID
+	Position   int32
+	LibraryID  pgtype.UUID
+	ItemID     string
 }
 
 type QueueItem struct {
@@ -154,6 +272,9 @@ type Room struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	Symbol      *string
+	FloorID     pgtype.UUID
+	PlaceX      *int32
+	PlaceZ      *int32
 }
 
 type RoomGrant struct {

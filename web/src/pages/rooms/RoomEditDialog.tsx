@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { callApi, codePointLength, type components, type Room } from '../../api';
 import { useSession } from '../../session/SessionContext';
@@ -7,6 +8,8 @@ import { DESCRIPTION_MAX } from '../shared/limits';
 import { useNameDescriptionDialog } from '../shared/useNameDescriptionDialog';
 import fieldStyles from '../shared/DialogFields.module.css';
 import { SymbolPicker } from '../shared/SymbolPicker';
+import { FloorSelect } from '../shared/FloorSelect';
+import { isFloorRefusal } from '../shared/floorRefusal';
 import { ROOM_LIMITS, ROOM_MESSAGES } from './RoomCreateDialog';
 import { useDeleteInEdit } from './RoomEditDelete';
 
@@ -43,6 +46,8 @@ export function RoomEditDialog({
   const { api } = useSession();
   const intl = useIntl();
   const initial = { name: room.name, description: room.description ?? '', symbol: room.symbol ?? null };
+  // As the form does: the floor counts as changed against the one the dialog opened with.
+  const [floor, setFloor] = useState(() => ({ opened: room.floorId ?? null, chosen: room.floorId ?? null }));
   const { nameRef, descriptionRef, ...form } = useNameDescriptionDialog<Room, components['schemas']['RoomUpdate']>({
     isOpen,
     initial,
@@ -62,14 +67,21 @@ export function RoomEditDialog({
     onGone,
     // The right is gone: the page re-reads the room (E4, FR-ROOM-005).
     onForbidden: onReload,
+    onOpen: () => setFloor({ opened: room.floorId ?? null, chosen: room.floorId ?? null }),
+    more: () => (floor.chosen === floor.opened ? {} : { floorId: floor.chosen }),
+    onFailure: (error) => {
+      if (!isFloorRefusal(error)) return false;
+      form.setFormError({ message: intl.formatMessage({ id: 'rooms.form.floorGone' }) });
+      return true;
+    },
   });
   // Rights lost while the dialog is open: the save is replaced by the alert (FR-ROOM-005).
   const blockedAlert = blockedAlertFor(intl, { isGone, canManage: room.rights.manage });
   const removal = useDeleteInEdit({
     isOpen,
     label: intl.formatMessage({ id: 'rooms.delete.action' }),
-    initial,
-    draft: form,
+    initial: { ...initial, floorId: room.floorId ?? null },
+    draft: { name: form.name, description: form.description, symbol: form.symbol, floorId: floor.chosen },
     isHidden: form.isSaving || blockedAlert !== null,
     onDelete,
   });
@@ -113,6 +125,7 @@ export function RoomEditDialog({
           )}
           rows={3}
         />
+        <FloorSelect value={floor.chosen} onChange={(chosen) => setFloor((before) => ({ ...before, chosen }))} isDisabled={form.isSaving} />
         <SymbolPicker kind="room" name={form.name} value={form.symbol} onChange={form.setSymbol} isDisabled={form.isSaving} error={form.fieldErrors.symbol} />
       </div>
       {removal.question}

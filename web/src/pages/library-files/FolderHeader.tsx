@@ -24,8 +24,14 @@ export interface FolderHeaderProps {
   readonly above?: readonly UpperLevel[];
   /** The folder's own cover, when it has one. */
   readonly cover?: { readonly libraryId: string; readonly itemId: string } | null;
+  /** In place of the cover: covers of several albums. */
+  readonly art?: ReactNode;
+  /** One line below the name: who, when, how long. */
+  readonly line?: ReactNode;
   /** A state of the library, drawn after the title. */
   readonly mark?: ReactNode;
+  /** Looks through the whole Library; at its top only. */
+  readonly search?: ReactNode;
   /** What those who manage the library can do here. */
   readonly tools?: ReactNode;
   /** Play and "Add to queue". */
@@ -36,7 +42,7 @@ export interface FolderHeaderProps {
  * The head of the Library: the way back up, the name of the open folder as the `h1`, and its Play. The
  * heading stays in the page from folder to folder, so it can hold the focus while the next one loads.
  */
-export function FolderHeader({ title, spoken, headingRef, above = [], cover = null, mark, tools, actions }: FolderHeaderProps) {
+export function FolderHeader({ title, spoken, headingRef, above = [], cover = null, art, line, mark, search, tools, actions }: FolderHeaderProps) {
   const intl = useIntl();
   const parent = above[above.length - 1];
   return (
@@ -48,13 +54,14 @@ export function FolderHeader({ title, spoken, headingRef, above = [], cover = nu
         </Link>
       ) : null}
       <div className={styles.row}>
-        {cover ? <CoverImage libraryId={cover.libraryId} itemId={cover.itemId} size="large" className={styles.cover} /> : null}
+        {cover ? <CoverImage libraryId={cover.libraryId} itemId={cover.itemId} size="large" className={styles.cover} /> : art ? <span className={styles.cover}>{art}</span> : null}
         <div className={styles.words}>
           <Heading ref={headingRef} level={1} tabIndex={-1} className={styles.title}>
             {title}
             {spoken ? <span className={vhStyles.visuallyHidden}>: {spoken}</span> : null}
             {mark}
           </Heading>
+          {line ? <p className={styles.line}>{line}</p> : null}
           {/* One level down the way back already says where this is. */}
           {above.length > 1 ? (
             <nav className={styles.path} aria-label={intl.formatMessage({ id: 'components.library.path' })}>
@@ -69,6 +76,7 @@ export function FolderHeader({ title, spoken, headingRef, above = [], cover = nu
             </nav>
           ) : null}
         </div>
+        {search ? <div className={styles.search}>{search}</div> : null}
         {tools ? <div className={styles.tools}>{tools}</div> : null}
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>

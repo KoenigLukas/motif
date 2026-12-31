@@ -1,0 +1,207 @@
+/* /admin/monitoring/logs: the filters, and one list of lines by time. */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--motif-space-3);
+}
+
+.search {
+  grid-column: 1 / -1;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-2) var(--motif-space-4);
+  min-height: 44px;
+}
+
+/* On a phone the words stand below the switch. Their line is always there, so the list doesn't move when they come. */
+@media (max-width: 767px) {
+  .state:has(> .waits) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .waits {
+    min-height: 1lh;
+  }
+}
+
+.live {
+  flex: 1;
+}
+
+.note {
+  margin: 0;
+  color: var(--motif-soft);
+}
+
+.waits {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: var(--motif-font-size-sm);
+}
+
+.frame {
+  position: relative;
+}
+
+/* On the lines, so it is seen by whoever reads them. */
+.newer {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--motif-space-3);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  box-shadow: var(--motif-shadow-2);
+}
+
+/* The lines scroll in their own groove, so the filters and the pages stay in reach. */
+.box {
+  max-block-size: clamp(20rem, 60dvh, 44rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* At the top the newest line stays in view. */
+  overflow-anchor: none;
+  padding: 0 var(--motif-space-3);
+  border-radius: var(--motif-radius-lg);
+  background: var(--motif-well);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  font-family: var(--motif-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.box:focus-visible {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A line shows where it is, and takes its place at once: new ones come every few seconds. */
+.lines > li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.lines[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.lines > li + li {
+  border-block-start: 1px solid var(--motif-line);
+}
+
+.lines time {
+  color: var(--motif-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.source {
+  color: var(--motif-soft);
+  text-align: end;
+}
+
+.text {
+  grid-column: 1 / -1;
+  white-space: pre-wrap;
+}
+
+.text mark {
+  border-radius: 3px;
+  background: var(--motif-fill-3);
+  color: inherit;
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.count {
+  margin-inline-start: 8px;
+  color: var(--motif-soft);
+  white-space: nowrap;
+}
+
+.more {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.75rem;
+}
+
+/* Beside the button that leads back, long words break and the button stays in its place. */
+.state .note {
+  flex: 1;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--motif-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motif-space-2);
+}
+
+.chip {
+  min-height: var(--motif-touch-target-min);
+  padding: var(--motif-space-1) var(--motif-space-4);
+  border: 0;
+  border-radius: var(--motif-radius-full);
+  background: var(--motif-fill);
+  box-shadow: inset 0 0 0 1px var(--motif-line);
+  color: var(--motif-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip[data-hovered] {
+  background: var(--motif-fill-2);
+}
+
+.chip[data-selected] {
+  background: var(--motif-gem);
+  color: var(--motif-on-accent);
+}
+
+.chip[data-focus-visible] {
+  outline: var(--motif-focus-ring-width) solid var(--motif-color-focus-ring);
+  outline-offset: var(--motif-focus-ring-offset);
+}
+
+@media (min-width: 768px) {
+  .filters {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .search {
+    grid-column: auto;
+  }
+
+  .lines > li {
+    grid-template-columns: 7.5rem 5rem 8.5rem minmax(0, 1fr);
+  }
+
+  .source {
+    text-align: start;
+  }
+
+  .text {
+    grid-column: auto;
+  }
+}

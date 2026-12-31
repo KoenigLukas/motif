@@ -92,7 +92,7 @@ const (
 	ProblemUnknownUser = "unknown_user"
 	// ProblemUnknownItem: no item of the path's kind has the ID
 	// (replaceUserGrants, replaceUserGroupGrants; for speakers: no adopted
-	// speaker).
+	// speaker), or no floor has it.
 	ProblemUnknownItem = "unknown_item"
 	// ProblemDuplicate: the value repeats an earlier item of a unique array.
 	ProblemDuplicate = "duplicate"

@@ -1,0 +1,29 @@
+# Added by server/install.sh when a public name is set up (--duckdns, ADR 0191):
+# the server gets a certificate for it from Let's Encrypt and renews it.
+#
+# Variables, which install.sh writes to /etc/motif/env:
+#   MOTIF_DUCKDNS_NAME       the name at DuckDNS without .duckdns.org.
+#   MOTIF_OWN_DOMAIN         the person's own domain that refers to it, or empty.
+#   MOTIF_DUCKDNS_TOKEN_SUM  checksum of the token's file; as with browser.crt, the
+#                           changed label makes Compose recreate the container.
+services:
+  server:
+    labels:
+      io.motif.duckdns: ${MOTIF_DUCKDNS_TOKEN_SUM:-}
+    environment:
+      MOTIF_PUBLIC_CERTIFICATE_DUCKDNS_NAME: ${MOTIF_DUCKDNS_NAME:?set by server/install.sh}
+      MOTIF_PUBLIC_CERTIFICATE_OWN_DOMAIN: ${MOTIF_OWN_DOMAIN:-}
+      MOTIF_PUBLIC_CERTIFICATE_ADDRESS: ${MOTIF_LAN_ADDRESS:?set by server/install.sh}
+    volumes:
+      # The certificate, its key and the account at Let's Encrypt. The server gets
+      # new ones when they are lost, so no backup holds them.
+      - public-certificate:/var/lib/motif/public-certificate
+    secrets:
+      - {source: duckdns_token, target: duckdns-token}
+
+volumes:
+  public-certificate:
+
+secrets:
+  duckdns_token:
+    file: ${MOTIF_SECRETS_DIR:?set by server/install.sh}/duckdns-token

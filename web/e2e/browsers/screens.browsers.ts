@@ -6,8 +6,7 @@ import type { Driver } from '../driver/types';
 import { expectNoHorizontalOverflow, gotoMocked, openMintedLink, submitSignIn } from '../helpers';
 import { callMock } from '../live';
 import { masterSlider } from '../playbackHelpers';
-import { atticPlan, dragToPlan, parsePosition, planMarker, planPath, planStatus } from '../roomPlanHelpers';
-import { GROUP_IDS, ROOM_IDS } from '../roomHelpers';
+import { ATTIC_SPEAKER_IDS, GROUP_IDS, ROOM_IDS } from '../roomHelpers';
 import { SPEAKER_IDS } from '../speakerHelpers';
 
 // Screens and journeys in WebKit and Firefox (ADR 0128), on the mock only. See ../README.md.
@@ -49,7 +48,7 @@ const SCREENS: readonly ScreenCase[] = [
   { name: 'home', open: at('/rooms', 'queue-covers'), action: button(/^(Pause|Resume|Play here:?) /), light: true },
   { name: 'room', open: at(`/rooms/${ROOM_IDS.attic}`, 'rooms-manage'), action: button(/^Play here/) },
   { name: 'play-sheet', open: at(`/rooms/${ROOM_IDS.patio}/play`, 'rooms-manage'), heading: (page) => page.getByRole('dialog').getByRole('heading').first(), action: (page) => page.getByRole('dialog').getByRole('button', { name: /^Start playback/ }) },
-  { name: 'room-plan', open: at(planPath(ROOM_IDS.attic), 'room-plan'), action: button('Change size') },
+  { name: 'house-room', open: (page) => gotoMocked(page, `/house?room=${ROOM_IDS.attic}&mockScenario=room-plan`), action: button('Move speakers') },
   { name: 'speaker-group', open: at(`/speaker-groups/${GROUP_IDS.party}`, 'speaker-groups-admin'), action: button(/^Add/) },
   { name: 'speakers', open: at('/speakers', 'speakers-admin'), action: button(/^Play on /), light: true },
   { name: 'speaker', open: at(`/speakers/${SPEAKER_IDS.kitchen}`, 'speakers-admin'), action: button('Check') },
@@ -267,24 +266,59 @@ async function playAndChangeVolume(page: Page): Promise<void> {
     .toBeGreaterThan(0);
 }
 
-/** A drag on the floor plan: the marker follows the pointer and the position is saved on release. */
-async function moveSpeakerOnPlan(page: Page, driver: Driver): Promise<void> {
-  const { room, lamp, user } = await atticPlan(driver);
-  await gotoMocked(page, `${planPath(room.id)}?mockScenario=${user.role === 'admin' ? 'admin' : 'room-plan'}`);
-  await dragToPlan(page, planMarker(page, lamp.name), 150, 100);
-  await expect(planStatus(page)).toContainText(lamp.name);
-  const saved = parsePosition((await planStatus(page).textContent()) ?? '');
-  expect(Math.abs(saved.left - 1.5)).toBeLessThanOrEqual(0.05);
-  expect(Math.abs(saved.bottom - 1)).toBeLessThanOrEqual(0.05);
+/** A speaker moved in its room by numbers: the way that also works where the house is not drawn. */
+async function moveSpeakerInHouse(page: Page): Promise<void> {
+  await gotoMocked(page, `/house?room=${ROOM_IDS.attic}&mockScenario=room-plan`);
+  await page.getByRole('button', { name: 'Move speakers' }).click();
+  await page.getByRole('list', { name: 'Speakers to move in Attic' }).getByRole('button', { name: 'Attic lamp' }).click();
+  await page.getByRole('button', { name: 'Exact position' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Position of Attic lamp' });
+  await dialog.getByRole('textbox', { name: 'From the left, in metres' }).fill('1,5');
+  await dialog.getByRole('textbox', { name: 'From the front, in metres' }).fill('1');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Attic lamp: 1.5 m from the left, 1 m from the front.', { exact: true }).first()).toBeAttached();
   const log = await callMock<{ operationId: string }[]>(page, 'getRequestLog');
   expect(log.filter((entry) => entry.operationId === 'setRoomSpeakerPosition')).toHaveLength(1);
+}
+
+/** A speaker dragged in the picture: the engine's own pointer events, and the picture it has to draw for them. */
+async function dragSpeakerInHouse(page: Page): Promise<void> {
+  await gotoMocked(page, `/house?room=${ROOM_IDS.attic}&mockScenario=room-plan`);
+  await page.getByRole('button', { name: 'Move speakers' }).click();
+  // Headless Firefox has no WebGL2: there is no picture to drag in. WebKit has one, and must draw it.
+  const isFirefox = page.context().browser()?.browserType().name() === 'firefox';
+  const noPicture = page.getByText('The house cannot be drawn on this device.', { exact: false });
+  await expect(noPicture.or(page.locator('[data-house-picture] canvas')).first()).toBeAttached();
+  test.skip(isFirefox && (await noPicture.isVisible()), 'no WebGL2 in this Firefox');
+  const grip = page.locator(`[data-house-picture] [data-speaker-grip="${ATTIC_SPEAKER_IDS.lamp}"]`);
+  // The camera flies to the room first.
+  let last = '';
+  let from = { x: 0, y: 0 };
+  await expect
+    .poll(async () => {
+      const box = await grip.boundingBox();
+      const now = JSON.stringify(box);
+      const isStill = box !== null && now === last;
+      last = now;
+      if (box) from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      return isStill;
+    }, { intervals: [200] })
+    .toBe(true);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 50, from.y - 30, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await callMock<{ operationId: string }[]>(page, 'getRequestLog')).filter((entry) => entry.operationId === 'setRoomSpeakerPosition').length)
+    .toBe(1);
 }
 
 test.describe('journeys', () => {
   for (const [name, journey] of [
     ['sign in', signIn],
     ['play and change a volume', playAndChangeVolume],
-    ['move a speaker on the floor plan', moveSpeakerOnPlan],
+    ['move a speaker in the house', moveSpeakerInHouse],
+    ['drag a speaker in the house', dragSpeakerInHouse],
   ] as const) {
     // Verifies: FR-APP-001
     test(`journey: ${name}`, async ({ page, driver }, info) => {

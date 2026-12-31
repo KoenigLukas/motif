@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { callApi, noClient, type MemberStopResult, type PlaybackSession, type TargetKind } from '../../../api';
+import { callApi, noClient, type MemberStopResult, type PlaybackSession } from '../../../api';
 import { apiErrorTexts, type ErrorTexts, type NormalizedApiError } from '../../../errors';
 import { useLiveRead } from '../../../hooks/useLiveRead';
 import { useResource } from '../../../hooks/useResource';
 import { useSession } from '../../../session/SessionContext';
 import { readPlaces, type PlacesAndSpeakersRead } from '../../libraries/play';
+import { addPlace, busyWith, type PlaceTarget, removePlace, unreleasedOf } from '../../shared/placeTargets';
 import { useLateNotice } from '../../shared/useLateNotice';
 import { playbackPlaces, takenPlaybacks, type PlaceRow, type TakenPlayback } from './playbackPlaces';
 
@@ -78,7 +79,7 @@ function current(failures: ReadonlyMap<string, PlaceFailure>, rows: readonly Pla
 
 interface Request {
   readonly key: string;
-  readonly target: { readonly kind: TargetKind; readonly id: string };
+  readonly target: PlaceTarget;
 }
 
 const NO_ROWS: readonly PlaceRow[] = [];
@@ -172,12 +173,7 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
   const add = ({ key, target }: Request, confirmed: readonly string[] | null) =>
     run(key, async () => {
       if (!api) return;
-      const result = await callApi(() =>
-        api.client.POST('/playback/sessions/{sessionId}/targets', {
-          params: { path: { sessionId: session.id } },
-          body: confirmed ? { target, takeOver: true, takeOverSessionIds: [...confirmed] } : { target, takeOver: false },
-        }),
-      );
+      const result = await addPlace(api, session.id, target, confirmed);
       if (!late.isSameUser()) return;
       if (result.ok) {
         // A change succeeded: what an earlier one said about another row is over.
@@ -186,11 +182,11 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
         return;
       }
       const { error } = result;
-      if (error.kind === 'catalogue' && error.code === 'speaker_busy') {
+      const sessionIds = busyWith(error);
+      if (sessionIds !== null) {
         // The lists behind the question or the note may be older than the answer.
         void refresh();
         void refreshSessions();
-        const sessionIds = error.details.sessionIds ?? [];
         if (sessionIds.length === 0) show(key, error, { kind: 'inUse' });
         // Nobody is left to ask once the view has gone: the refusal is told instead.
         else if (late.isHere()) setAsked({ key, sessionIds });
@@ -204,19 +200,14 @@ export function usePlaybackPlaces(options: PlaybackPlacesOptions): PlaybackPlace
   const takeOut = ({ key, target }: Request) =>
     run(key, async () => {
       if (!api) return;
-      const result = await callApi(() =>
-        api.client.POST('/playback/sessions/{sessionId}/targets/remove', {
-          params: { path: { sessionId: session.id } },
-          body: { target },
-        }),
-      );
+      const result = await removePlace(api, session.id, target);
       if (!late.isSameUser()) return;
       if (!result.ok) {
         if (result.error.kind === 'catalogue' && result.error.code === 'not_found') await findGone(key, result.error);
         else show(key, result.error);
         return;
       }
-      const unreleased = result.data.members.filter((member) => member.result !== 'confirmed');
+      const unreleased = unreleasedOf(result.data.members);
       if (unreleased.length > 0) onUnreleased(unreleased);
       setFailures(new Map());
       if (!result.data.session) {

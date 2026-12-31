@@ -33,6 +33,52 @@ export function SpeakerGroupIcon(props: NamedIconProps) {
   );
 }
 
+/** Lucide: layers-2 */
+export function WholeFloorIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="whole-floor" {...props}>
+      <path d="M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z" />
+      <path d="m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" />
+    </Icon>
+  );
+}
+
+/** Lucide: arrow-right */
+export function MoveOutIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="move-out" {...props}>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </Icon>
+  );
+}
+
+/** Lucide: move */
+export function ArrangeIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="arrange" {...props}>
+      <path d="M12 2v20" />
+      <path d="m15 19-3 3-3-3" />
+      <path d="m19 9 3 3-3 3" />
+      <path d="M2 12h20" />
+      <path d="m5 9-3 3 3 3" />
+      <path d="m9 5 3-3 3 3" />
+    </Icon>
+  );
+}
+
+/** Lucide: scaling */
+export function RoomSizeIcon(props: NamedIconProps) {
+  return (
+    <Icon data-icon="room-size" {...props}>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M14 15H9v-5" />
+      <path d="M16 3h5v5" />
+      <path d="M21 3 9 15" />
+    </Icon>
+  );
+}
+
 /** Lucide: user */
 export function ProfileIcon(props: NamedIconProps) {
   return (

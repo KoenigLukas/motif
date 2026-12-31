@@ -13,7 +13,7 @@ vars:
   # Compose files (ADR 0009, ADR 0021, ADR 0025). Project names come from the files.
   COMPOSE_BASE: -f deploy/compose/compose.yaml
   DEV_COMPOSE: docker compose {{.COMPOSE_BASE}} -f deploy/compose/compose.dev.yaml
-  STAGING_COMPOSE: docker compose --env-file .staging/env -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.staging.yaml
+  STAGING_COMPOSE: docker compose --env-file .staging/env -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.monitoring.yaml -f deploy/compose/compose.staging.yaml
   # Shell function: `staging_setting NAME` prints a staging setting as Compose
   # resolves it, the environment before the last NAME= line of .staging/env (an
   # optional leading `export `, blanks around `=` and the value, no CR, no
@@ -284,6 +284,14 @@ tasks:
     cmds:
       - docker buildx build --platform linux/{{ARCH}} -f deploy/audio.Dockerfile --build-arg VERSION={{.VERSION}} --build-arg REVISION={{.BUILD_REVISION}} --load -t {{.AUDIO_IMAGE}} .
 
+  image:monitoring:
+    desc: Get the images of the charts and logs (compose.monitoring.yaml) that are missing, since a start never pulls
+    cmds:
+      - |
+        for image in $(sed -n 's/^ *image: *\([^$ ]*@sha256:[^ ]*\) *$/\1/p' deploy/compose/compose.monitoring.yaml); do
+          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+        done
+
   image:receiver:
     desc: Build the software receiver image (snapclient 0.31.0, test infrastructure, never shipped; ADR 0073 point 8) for the host architecture and load it as motif-receiver:local
     cmds:
@@ -466,7 +474,7 @@ tasks:
       - go run ./deploy/stackinit -dir .staging -kind staging {{.CLI_ARGS}}
 
   staging:up:
-    desc: Build the server image from this working tree (uncommitted changes included) with the real web bundle embedded (built in the web container, or WEB_DIST=<folder>) and the node-sim image, start or update the local staging stack with its `sim` profile (three pending simulated nodes, control interface on 127.0.0.1:29090), create the staging administrator once (local login admin / adminadmin, ADR 0059, or admin with MOTIF_STAGING_ADMIN_PASSWORD of .staging/env; also in .staging/admin-username and admin-password), seed test data once (ADR 0060; rooms with plans, speakers, speaker groups, users anna, ben, clara, david, emma (administrator) and guest with password `password`, or with MOTIF_STAGING_ADMIN_PASSWORD when MOTIF_STAGING_BIND is not 127.0.0.1 or localhost, user groups, libraries Music (published), Album and Old collection (disabled) on the fixture folder, four pending speakers; .staging/seeded says whether the seeded users have the fixed or an own password; delete it to seed again on a loopback bind, while on a LAN bind only task staging:reset seeds again, since existing users keep their passwords). With MOTIF_STAGING_BIND other than 127.0.0.1 or localhost it refuses (ADR 0111) unless MOTIF_STAGING_ADMIN_PASSWORD is set and neither the stored administrator nor the seeded users have a fixed password and print the branch and commit now on staging (ADR 0025)
+    desc: Build the server image from this working tree (uncommitted changes included) with the real web bundle embedded (built in the web container, or WEB_DIST=<folder>) and the node-sim image, start or update the local staging stack with its `sim` profile (three pending simulated nodes, control interface on 127.0.0.1:29090), create the staging administrator once (local login admin / adminadmin, ADR 0059, or admin with MOTIF_STAGING_ADMIN_PASSWORD of .staging/env; also in .staging/admin-username and admin-password), seed test data once (ADR 0060; rooms with plans, speakers, speaker groups, users anna, ben, clara, david, emma (administrator) and guest with password `password`, or with MOTIF_STAGING_ADMIN_PASSWORD when MOTIF_STAGING_BIND is not 127.0.0.1 or localhost, user groups, libraries with made sample music, playlists, listening and alarms (ADR 0190), one speaker that stays offline, four pending speakers; .staging/seeded says whether the seeded users have the fixed or an own password; task staging:refill empties staging and seeds it again). With MOTIF_STAGING_BIND other than 127.0.0.1 or localhost it refuses (ADR 0111) unless MOTIF_STAGING_ADMIN_PASSWORD is set and neither the stored administrator nor the seeded users have a fixed password and print the branch and commit now on staging (ADR 0025)
     preconditions:
       - sh: test -f .staging/db-password
         msg: No staging secrets yet; run `go tool task staging:init` first.
@@ -477,6 +485,9 @@ tasks:
       BUILD_REVISION: "{{.BUILD_REVISION}}"
       BUILD_DIRTY: "{{.BUILD_DIRTY}}"
       BUILD_CREATED: "{{.BUILD_CREATED}}"
+      # The collector and the store start again when their settings changed.
+      MOTIF_MONITORING_SUM:
+        sh: cat deploy/monitoring/vector.yaml deploy/monitoring/scrape.yml | sha256sum | cut -d ' ' -f 1
     cmds:
       # No fixed password on a bind beyond this machine (ADR 0111, audit
       # 2026-12-13 F-07): not the administrator's admin / adminadmin (ADR 0059)
@@ -504,18 +515,47 @@ tasks:
       - task: build:bundled
       - task: image:node-sim
       - task: image:audio
+      - task: image:monitoring
       - defer: go run ./deploy/stackstatus motif-staging
-      - "{{.STAGING_COMPOSE}} up -d --build --remove-orphans --wait --wait-timeout 180"
+      # .staging/compose.music.yaml, when there, mounts a music folder of this machine (tooling.md).
+      - "{{.STAGING_COMPOSE}} $(test ! -f .staging/compose.music.yaml || echo -f .staging/compose.music.yaml) up -d --build --remove-orphans --wait --wait-timeout 180"
+      - task: staging:fill
+      - echo "Staging now runs branch {{.BUILD_BRANCH}}, commit {{.BUILD_REVISION}} (tree dirty {{.BUILD_DIRTY}}) at https://localhost:28443"
+
+  staging:fill:
+    internal: true
+    env:
+      MOTIF_SECRETS_DIR: ../../.staging
+    cmds:
       # FR-AUTH-001: setup-admin on a pseudo-terminal is the only way; a rerun
       # finds the credential files (or the refusal) and creates nothing. The
       # login is admin / adminadmin (ADR 0059), or admin with
       # MOTIF_STAGING_ADMIN_PASSWORD (required off loopback, checked above).
       - '{{.STAGING_SETTING}}; password=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD); go run ./deploy/stackadmin -dir .staging -username admin -password "${password:-adminadmin}" -- {{.STAGING_COMPOSE}} exec server /motif-server setup-admin'
+      # The sample music (deploy/samplemusic) is made in the audio image, by a program built here.
+      - CGO_ENABLED=0 GOOS=linux GOARCH={{ARCH}} go build -trimpath -o dist/samplemusic/samplemusic ./deploy/samplemusic
       # ADR 0060: test data through the App API, once per database (.staging/seeded).
       # Seeding connects to localhost; the Origin header follows MOTIF_PUBLIC_ORIGIN of .staging/env when set (LAN use, FEAT-031).
       # Off loopback every seeded user gets MOTIF_STAGING_ADMIN_PASSWORD instead of `password` (ADR 0111).
-      - '{{.STAGING_SETTING}}; origin=$(staging_setting MOTIF_PUBLIC_ORIGIN); seedpw=; case "$(staging_setting MOTIF_STAGING_BIND)" in ""|127.0.0.1|localhost) ;; *) seedpw=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD) ;; esac; go run ./deploy/stackseed -dir .staging -server https://localhost:28443 -origin "${origin:-https://localhost:28443}" -sim http://127.0.0.1:29090 -password "$seedpw"'
-      - echo "Staging now runs branch {{.BUILD_BRANCH}}, commit {{.BUILD_REVISION}} (tree dirty {{.BUILD_DIRTY}}) at https://localhost:28443"
+      - '{{.STAGING_SETTING}}; origin=$(staging_setting MOTIF_PUBLIC_ORIGIN); seedpw=; case "$(staging_setting MOTIF_STAGING_BIND)" in ""|127.0.0.1|localhost) ;; *) seedpw=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD) ;; esac; go run ./deploy/stackseed -dir .staging -server https://localhost:28443 -origin "${origin:-https://localhost:28443}" -sim http://127.0.0.1:29090 -project motif-staging -password "$seedpw"'
+
+  staging:refill:
+    desc: Empty staging and fill it again with the test data of deploy/stackseed, the same every time (asks first; `task --yes staging:refill` does not). The build on staging, its settings, its certificate and its mounted music folders stay; everything made or uploaded on staging is lost
+    prompt: This deletes everything on staging (users, rooms, speakers, libraries, uploaded songs, playlists) and fills it with the test data. Continue?
+    preconditions:
+      - sh: test -f .staging/db-password
+        msg: No staging secrets here; run this in the checkout that staging was started from.
+    cmds:
+      # As in staging:up: no fixed password beyond this machine (ADR 0111). Asked before anything is deleted.
+      - cmd: |
+          {{.STAGING_SETTING}}
+          case "$(staging_setting MOTIF_STAGING_BIND)" in ""|127.0.0.1|localhost) exit 0 ;; esac
+          password=$(staging_setting MOTIF_STAGING_ADMIN_PASSWORD)
+          [ "${password:-adminadmin}" != adminadmin ] || { echo "staging:refill refused: MOTIF_STAGING_BIND publishes staging beyond this machine. Set MOTIF_STAGING_ADMIN_PASSWORD (at least 8 characters, no spaces) in .staging/env, or bind to 127.0.0.1." >&2; exit 1; }
+        silent: true
+      - go run ./deploy/stackempty -project motif-staging -dir .staging
+      - task: staging:fill
+      - go run ./deploy/stackstatus motif-staging
 
   staging:status:
     desc: Show the branch and commit on staging and the health of every service; names the newer-migration refusal
@@ -547,7 +587,7 @@ tasks:
       # Without --env-file: .staging/env may be gone already, and the volume of
       # the project must still go, or a new staging:init's database password
       # would not match the old database.
-      - docker compose -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.staging.yaml down --volumes --remove-orphans
+      - docker compose -p motif-staging --profile sim {{.COMPOSE_BASE}} -f deploy/compose/compose.monitoring.yaml -f deploy/compose/compose.staging.yaml down --volumes --remove-orphans
       - go run ./deploy/stackinit -dir .staging -remove
 
   integration:up:
@@ -587,6 +627,12 @@ tasks:
       - "{{.INTEGRATION_COMPOSE}} down --volumes --remove-orphans"
       - go run ./deploy/stackinit -dir .integration/secrets -remove
       - rm -rf .integration
+
+  test:collector:
+    desc: The tests of the log collector's settings (ADR 0187), one line of each kind (needs Docker)
+    cmds:
+      - |
+        docker run --rm -v "{{.TASKFILE_DIR}}/deploy/monitoring:/etc/vector:ro" "$(sed -n 's/^    image: \(timberio.*\)/\1/p' deploy/compose/compose.monitoring.yaml)" test /etc/vector/vector.yaml /etc/vector/vector.test.yaml
 
   test:e2e:
     desc: End-to-end tests through Compose - the development stack with the app profile, the production shape with the release image, and the speaker flows against node-sim (sim profile) (needs Docker). RUN='<regexp>' runs only the matching tests (go test -run); PARALLEL is the number of tests, each with its own stack, that run at once (default half of the processors). COUNT, TIMEOUT and TEST_FLAGS (-race -json) are for scripts/gate.sh flake= (FEAT-131). RACE=1 runs them against images:race, and a data race one of those programs reports fails the test that ran it (FEAT-139)

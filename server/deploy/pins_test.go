@@ -703,3 +703,58 @@ func TestMusicMountIsReadOnly(t *testing.T) {
 		t.Errorf("compose.music.yaml: %+v", c)
 	}
 }
+
+// Verifies: NFR-SEC-005, CON-OPS-001 (the services of the charts and logs have pinned images, bounded logs
+// and memory, no port and no way out; only the filter has the Docker socket, and it has no network)
+func TestMonitoringIsConfined(t *testing.T) {
+	type service struct {
+		installService `yaml:",inline"`
+		Networks       []string `yaml:"networks"`
+		MemLimit       string   `yaml:"mem_limit"`
+	}
+	var c struct {
+		Services map[string]service `yaml:"services"`
+		Networks map[string]struct {
+			Internal bool `yaml:"internal"`
+		} `yaml:"networks"`
+	}
+	if err := yaml.Unmarshal([]byte(readFile(t, "compose/compose.monitoring.yaml")), &c); err != nil {
+		t.Fatal(err)
+	}
+	if !c.Networks["monitoring"].Internal || len(c.Services) != 5 {
+		t.Errorf("network %+v, %d services", c.Networks["monitoring"], len(c.Services))
+	}
+	pinned := regexp.MustCompile(`^[a-z/-]+:[a-z0-9.-]+@sha256:[0-9a-f]{64}$`)
+	for name, s := range c.Services {
+		if s.Ports.Kind != 0 {
+			t.Errorf("%s publishes a port", name)
+		}
+		if name == "server" {
+			continue
+		}
+		if !s.ReadOnly || s.Privileged || s.PullPolicy != "never" || s.MemLimit == "" || !slices.Equal(s.CapDrop, []string{"ALL"}) || len(s.CapAdd) > 0 ||
+			!slices.Equal(s.SecurityOpt, []string{"no-new-privileges:true"}) || s.Logging.Options["max-size"] != "10m" || s.Logging.Options["max-file"] != "3" {
+			t.Errorf("%s is not confined: %+v", name, s)
+		}
+		volumes := ""
+		for _, v := range s.Volumes {
+			volumes += v.Value + "\n"
+		}
+		if name == "docker-logs" {
+			if s.NetworkMode != "none" || s.Image != "${MOTIF_SERVER_IMAGE:-motif-server:unreleased}" || !strings.Contains(volumes, "/var/run/docker.sock:") {
+				t.Errorf("the filter: network %q, image %q, volumes\n%s", s.NetworkMode, s.Image, volumes)
+			}
+			continue
+		}
+		if s.User != "65532:65532" || !slices.Equal(s.Networks, []string{"monitoring"}) || !pinned.MatchString(s.Image) || strings.Contains(volumes, "docker.sock") {
+			t.Errorf("%s: user %q, networks %q, image %q, volumes\n%s", name, s.User, s.Networks, s.Image, volumes)
+		}
+	}
+	// Staging builds the server's image under a name of its own.
+	if err := yaml.Unmarshal([]byte(strings.ReplaceAll(readFile(t, "compose/compose.staging.yaml"), "!override", "")), &c); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := c.Services["docker-logs"].Image, c.Services["server"].Image; got != want {
+		t.Errorf("staging runs the filter from %q, not from %q", got, want)
+	}
+}

@@ -2,15 +2,15 @@
 // staging:up`, after stackadmin): rooms (some with a plan and placed
 // speakers), adopted speakers, speaker groups, users, an extra administrator,
 // user groups with members and grants, audio libraries on the fixture folder
-// (published, unpublished and disabled), and a few pending speakers left to
-// adopt by hand. Everything goes through the App API as the staging
+// (published, unpublished and disabled), playlists and favourites when the
+// build has them, and a few pending speakers left to adopt by hand. Everything goes through the App API as the staging
 // administrator, and through the node-sim control interface for the nodes,
 // so the data is what a person clicking through the web interface would make.
 //
 //	stackseed -dir .staging -server https://localhost:28443 -sim http://127.0.0.1:29090
 //
 // It runs once per staging database: after a complete run it writes the
-// marker file seeded into -dir (removed by `task staging:reset`), and a rerun
+// marker file seeded into -dir (removed by `task staging:reset` and `task staging:refill`), and a rerun
 // does nothing, so later changes by hand are never overwritten. Within a run
 // every item is looked up by name first and only created when it is missing,
 // so a run that failed half-way can simply be repeated (with -password only
@@ -39,6 +39,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -66,6 +67,8 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	server := flags.String("server", "", "URL of the staging browser listener (required)")
 	sim := flags.String("sim", "", "URL of the node-sim control interface (required)")
 	origin := flags.String("origin", "", "Origin header of state-changing calls (default: -server)")
+	program := flags.String("samples", "dist/samplemusic/samplemusic", "the program deploy/samplemusic, built for the containers")
+	project := flags.String("project", "", "Compose project of the stack; a music folder of this machine that its server mounts becomes the library My music")
 	own := flags.String("password", "", "password of every seeded user (default: the fixed seedPassword)")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -98,24 +101,23 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	s := &seeder{
-		out:      stdout,
-		password: seedPW,
-		sim:      simclient.New(strings.TrimRight(*sim, "/"), &http.Client{Timeout: 6 * time.Minute}),
+		out:       stdout,
+		password:  seedPW,
+		project:   *project,
+		program:   *program,
+		origin:    *origin,
+		clients:   map[string]*appapi.ClientWithResponses{},
+		adminName: username, adminPassword: password,
+		sim: simclient.New(strings.TrimRight(*sim, "/"), &http.Client{Timeout: 6 * time.Minute}),
 	}
+	s.newClient = func() (*appapi.ClientWithResponses, error) { return appclient.New(*server, *origin, httpClient, true) }
 	// Two clients: the administrator's keeps its session cookie in a jar; the
 	// sign-up one has none, so a signup never replaces that session.
-	if s.admin, err = appclient.New(*server, *origin, httpClient, true); err != nil {
-		return err
-	}
 	if s.anon, err = appclient.New(*server, *origin, httpClient, false); err != nil {
 		return err
 	}
-	login, err := s.admin.LoginWithResponse(ctx, appapi.LoginJSONRequestBody{Username: username, Password: &password})
-	if err != nil {
-		return fmt.Errorf("sign in as %q: %w", username, err)
-	}
-	if login.StatusCode() != http.StatusOK {
-		return fmt.Errorf("sign in as %q: %s", username, failure(login.HTTPResponse, login.Body))
+	if s.admin, err = s.signIn(ctx, username, password); err != nil {
+		return err
 	}
 	defer func() { _, _ = s.admin.LogoutWithResponse(context.WithoutCancel(ctx)) }()
 
@@ -136,7 +138,7 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 	// The marker follows the users step, so it is written only once every
 	// seeded user exists.
-	for _, step := range []func(context.Context) error{s.rooms, s.speakers, s.plans, s.speakerGroups, s.users, s.userGroups, s.libraries} {
+	for _, step := range []func(context.Context) error{s.rooms, s.speakers, s.plans, s.floors, s.speakerGroups, s.users, s.libraries, s.userGroups, s.userGrants, s.account, s.music, s.ownMusic, s.online, s.offline} {
 		if err := step(ctx); err != nil {
 			return err
 		}
@@ -154,14 +156,35 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 
 // seeder holds the clients and the IDs found or created so far, by name.
 type seeder struct {
-	out         io.Writer
-	password    string // of every seeded user (seedPasswordFor)
-	admin, anon *appapi.ClientWithResponses
-	sim         *simclient.Client
-	roomIDs     map[string]common.Id
-	speakerIDs  map[string]common.Id
-	groupIDs    map[string]common.Id
-	userIDs     map[string]common.Id
+	out                      io.Writer
+	password                 string // of every seeded user (seedPasswordFor)
+	adminName, adminPassword string
+	clients                  map[string]*appapi.ClientWithResponses // of the seeded users
+	project                  string                                 // of Compose
+	program                  string                                 // deploy/samplemusic
+	origin                   string
+	newClient                func() (*appapi.ClientWithResponses, error)
+	admin, anon              *appapi.ClientWithResponses
+	sim                      *simclient.Client
+	roomIDs                  map[string]common.Id
+	speakerIDs               map[string]common.Id
+	groupIDs                 map[string]common.Id
+	userIDs                  map[string]common.Id
+	libraryIDs               map[string]common.Id
+	samples                  string // the folder of the library with the sample music, when this run made it
+}
+
+// signIn returns a client with a session of its own.
+func (s *seeder) signIn(ctx context.Context, username, password string) (*appapi.ClientWithResponses, error) {
+	client, err := s.newClient()
+	if err != nil {
+		return nil, err
+	}
+	login, err := client.LoginWithResponse(ctx, appapi.LoginJSONRequestBody{Username: username, Password: &password})
+	if err := expect(login, err, http.StatusOK, fmt.Sprintf("sign in as %q", username)); err != nil {
+		return nil, err
+	}
+	return client, nil
 }
 
 func (s *seeder) rooms(ctx context.Context) error {
@@ -274,6 +297,71 @@ func (s *seeder) speakers(ctx context.Context) error {
 	return nil
 }
 
+// online waits until the seeded speakers have reported to the server, so staging
+// is ready to play when the seed ends.
+func (s *seeder) online(ctx context.Context) error {
+	for end := time.Now().Add(time.Minute); ; {
+		list, err := s.admin.ListSpeakersWithResponse(ctx)
+		if err := expect(list, err, http.StatusOK, "list speakers"); err != nil {
+			return err
+		}
+		online := map[string]bool{}
+		for _, sp := range list.JSON200.Items {
+			online[strings.ToLower(sp.Name)] = sp.Online
+		}
+		missing := slices.DeleteFunc(slices.Clone(seedSpeakers), func(sp seedSpeaker) bool { return sp.Gone || online[strings.ToLower(sp.Name)] })
+		if len(missing) == 0 {
+			fmt.Fprintln(s.out, "the speakers are online")
+			return nil
+		}
+		if time.Now().After(end) {
+			return fmt.Errorf("%d speakers are not online, %q among them", len(missing), missing[0].Name)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// offline writes the lines of seedLogs and then removes the simulated nodes of
+// the speakers that are to be offline.
+func (s *seeder) offline(ctx context.Context) error {
+	list, err := s.admin.ListSpeakersWithResponse(ctx)
+	if err := expect(list, err, http.StatusOK, "list speakers"); err != nil {
+		return err
+	}
+	nodes, err := s.sim.List(ctx)
+	if err != nil {
+		return err
+	}
+	simIDs := map[string]string{}
+	for _, sp := range list.JSON200.Items {
+		for _, n := range nodes {
+			if n.SpeakerID == sp.Id.String() {
+				simIDs[strings.ToLower(sp.Name)] = n.SimID
+			}
+		}
+	}
+	for _, l := range seedLogs {
+		if id := simIDs[strings.ToLower(l.Speaker)]; id != "" {
+			if err := s.sim.SubmitLog(ctx, id, simclient.LogRequest{Level: l.Level, Text: l.Text}); err != nil {
+				return err
+			}
+		}
+	}
+	for _, sp := range seedSpeakers {
+		if id := simIDs[strings.ToLower(sp.Name)]; sp.Gone && id != "" {
+			if err := s.sim.Delete(ctx, id); err != nil {
+				return err
+			}
+			fmt.Fprintf(s.out, "removed the simulated node of %q\n", sp.Name)
+		}
+	}
+	return nil
+}
+
 // plans puts each room plan and places the speakers given a position. It
 // repeats safely: putRoomPlan with the same size keeps the positions.
 func (s *seeder) plans(ctx context.Context) error {
@@ -297,6 +385,61 @@ func (s *seeder) plans(ctx context.Context) error {
 		}
 	}
 	fmt.Fprintln(s.out, "room plans set")
+	return nil
+}
+
+// floors makes the floors that are missing and puts the rooms that are on none
+// in their places. A room that has a floor stays where it is.
+func (s *seeder) floors(ctx context.Context) error {
+	return s.skipped(s.houseFloors(ctx), "floors")
+}
+
+func (s *seeder) houseFloors(ctx context.Context) error {
+	type floor struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	var have struct {
+		Items []floor `json:"items"`
+	}
+	if err := s.call(ctx, s.admin, http.MethodGet, "/floors", nil, http.StatusOK, &have); err != nil {
+		return err
+	}
+	ids := map[string]string{}
+	for _, f := range have.Items {
+		ids[strings.ToLower(f.Name)] = f.ID
+	}
+	for _, name := range seedFloors {
+		if ids[strings.ToLower(name)] != "" {
+			continue
+		}
+		var made floor
+		if err := s.call(ctx, s.admin, http.MethodPost, "/floors", map[string]any{"name": name}, http.StatusCreated, &made); err != nil {
+			return fmt.Errorf("floor %s: %w", name, err)
+		}
+		ids[strings.ToLower(name)] = made.ID
+		fmt.Fprintf(s.out, "created floor %q\n", name)
+	}
+	for _, r := range seedRooms {
+		id, floorID := s.roomIDs[strings.ToLower(r.Name)].String(), ids[strings.ToLower(r.Floor)]
+		var room struct {
+			FloorID *string `json:"floorId"`
+		}
+		if err := s.call(ctx, s.admin, http.MethodGet, "/rooms/"+id, nil, http.StatusOK, &room); err != nil {
+			return fmt.Errorf("room %s: %w", r.Name, err)
+		}
+		if room.FloorID != nil {
+			continue
+		}
+		if err := s.call(ctx, s.admin, http.MethodPatch, "/rooms/"+id, map[string]any{"floorId": floorID}, http.StatusOK, nil); err != nil {
+			return fmt.Errorf("floor of %s: %w", r.Name, err)
+		}
+		place := map[string]any{"floorId": floorID, "places": []any{map[string]any{"roomId": id, "place": r.Place}}}
+		if err := s.call(ctx, s.admin, http.MethodPatch, "/house/places", place, http.StatusOK, nil); err != nil {
+			return fmt.Errorf("place of %s: %w", r.Name, err)
+		}
+	}
+	fmt.Fprintln(s.out, "rooms put on their floors")
 	return nil
 }
 
@@ -411,12 +554,9 @@ func (s *seeder) userGroups(ctx context.Context) error {
 			{appapi.Rooms, g.Rooms, s.roomIDs},
 			{appapi.Speakers, g.Speakers, s.speakerIDs},
 			{appapi.SpeakerGroups, g.SpeakerGroups, s.groupIDs},
+			{appapi.Libraries, g.Libraries, s.libraryIDs},
 		} {
-			set := appapi.ReplaceUserGroupGrantsJSONRequestBody{Grants: []appapi.Grant{}}
-			for _, gr := range k.grants {
-				set.Grants = append(set.Grants, appapi.Grant{ItemId: k.ids[strings.ToLower(gr.Item)], Manage: gr.Manage})
-			}
-			resp, err := s.admin.ReplaceUserGroupGrantsWithResponse(ctx, id, k.kind, set)
+			resp, err := s.admin.ReplaceUserGroupGrantsWithResponse(ctx, id, k.kind, grantSet(k.grants, k.ids))
 			if err := expect(resp, err, http.StatusOK, fmt.Sprintf("set the %s grants of %s", k.kind, g.Name)); err != nil {
 				return err
 			}
@@ -426,19 +566,102 @@ func (s *seeder) userGroups(ctx context.Context) error {
 	return nil
 }
 
+func grantSet(grants []seedGrant, ids map[string]common.Id) appapi.GrantSet {
+	set := appapi.GrantSet{Grants: []appapi.Grant{}}
+	for _, g := range grants {
+		set.Grants = append(set.Grants, appapi.Grant{ItemId: ids[strings.ToLower(g.Item)], Manage: g.Manage})
+	}
+	return set
+}
+
+func (s *seeder) userGrants(ctx context.Context) error {
+	for _, u := range seedGrantsOfUsers {
+		id := s.userIDs[strings.ToLower(u.User)]
+		sp, err := s.admin.ReplaceUserGrantsWithResponse(ctx, id, appapi.Speakers, grantSet(u.Speakers, s.speakerIDs))
+		if err := expect(sp, err, http.StatusOK, "set the speakers of "+u.User); err != nil {
+			return err
+		}
+		lib, err := s.admin.ReplaceUserGrantsWithResponse(ctx, id, appapi.Libraries, grantSet(u.Libraries, s.libraryIDs))
+		if err := expect(lib, err, http.StatusOK, "set the libraries of "+u.User); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// account gives the users their pictures and the administrator an open
+// invitation and a program that is signed in.
+func (s *seeder) account(ctx context.Context) error {
+	avatars, err := s.admin.ListAvatarsWithResponse(ctx)
+	if err := expect(avatars, err, http.StatusOK, "list avatars"); err != nil {
+		return err
+	}
+	for i, u := range seedUsers {
+		client, err := s.userClient(ctx, u.Username)
+		if err != nil {
+			return err
+		}
+		avatar := avatars.JSON200.Items[i%len(avatars.JSON200.Items)].Key
+		me, err := client.UpdateMeWithResponse(ctx, appapi.MeUpdate{Avatar: &avatar})
+		if err := expect(me, err, http.StatusOK, "set the picture of "+u.Username); err != nil {
+			return err
+		}
+	}
+	invitations, err := s.admin.ListInvitationsWithResponse(ctx)
+	if err := expect(invitations, err, http.StatusOK, "list invitations"); err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(invitations.JSON200.Items, func(i appapi.Invitation) bool { return i.Note != nil && *i.Note == seedInvitation }) {
+		note := seedInvitation
+		inv, err := s.admin.CreateInvitationWithResponse(ctx, appapi.CreateInvitationJSONRequestBody{Note: &note})
+		if err := expect(inv, err, http.StatusCreated, "create the open invitation"); err != nil {
+			return err
+		}
+	}
+	tokens, err := s.admin.ListMyDeviceTokensWithResponse(ctx)
+	if err := expect(tokens, err, http.StatusOK, "list device tokens"); err != nil {
+		return err
+	}
+	if len(tokens.JSON200.Items) == 0 {
+		token, err := s.anon.CreateDeviceTokenWithResponse(ctx, appapi.DeviceTokenRequest{Name: seedToken, Username: s.adminName, Password: &s.adminPassword})
+		if err := expect(token, err, http.StatusCreated, "sign a program in"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// userClient returns the client of a seeded user, or of the administrator for
+// adminUser. Each signs in once.
+func (s *seeder) userClient(ctx context.Context, username string) (*appapi.ClientWithResponses, error) {
+	if username == adminUser {
+		return s.admin, nil
+	}
+	if c, ok := s.clients[username]; ok {
+		return c, nil
+	}
+	c, err := s.signIn(ctx, username, s.password)
+	if err == nil {
+		s.clients[username] = c
+	}
+	return c, err
+}
+
 // libraries configures the missing libraries and publishes those marked so.
 // Existing ones are left as they are.
-func (s *seeder) libraries(ctx context.Context) error {
+func (s *seeder) libraries(ctx context.Context) error { return s.createLibraries(ctx, seedLibraries) }
+
+func (s *seeder) createLibraries(ctx context.Context, libraries []seedLibrary) error {
 	list, err := s.admin.ListLibrariesWithResponse(ctx)
 	if err := expect(list, err, http.StatusOK, "list libraries"); err != nil {
 		return err
 	}
-	have := map[string]bool{}
+	s.libraryIDs = map[string]common.Id{}
 	for _, l := range list.JSON200.Items {
-		have[strings.ToLower(l.Name)] = true
+		s.libraryIDs[strings.ToLower(l.Name)] = l.Id
 	}
-	for _, l := range seedLibraries {
-		if have[strings.ToLower(l.Name)] {
+	for _, l := range libraries {
+		if _, ok := s.libraryIDs[strings.ToLower(l.Name)]; ok {
 			continue
 		}
 		body := appapi.CreateLibraryJSONRequestBody{Name: l.Name, Kind: l.Kind}
@@ -456,7 +679,13 @@ func (s *seeder) libraries(ctx context.Context) error {
 		if err := expect(resp, err, http.StatusCreated, "create library "+l.Name); err != nil {
 			return err
 		}
+		s.libraryIDs[strings.ToLower(l.Name)] = resp.JSON201.Id
 		fmt.Fprintf(s.out, "created library %q\n", l.Name)
+		if l.Samples {
+			if err := s.makeSamples(ctx, *resp.JSON201.RootPath); err != nil {
+				return err
+			}
+		}
 		if l.Publish {
 			pub, err := s.admin.PublishLibraryWithResponse(ctx, resp.JSON201.Id, appapi.PublishLibraryJSONRequestBody{AudienceAcknowledged: true})
 			if err := expect(pub, err, http.StatusOK, "publish library "+l.Name); err != nil {

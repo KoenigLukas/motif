@@ -11,15 +11,17 @@ import {
   EntityIcon,
   IconButton,
   Link,
+  LogoMark,
   Wordmark,
 } from '../components';
 import overlay from '../components/Overlay.module.css';
 import vhStyles from '../components/visuallyHidden.module.css';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { AdminIcon, ChevronRightIcon, CloseIcon, EllipsisIcon, SignOutIcon } from '../icons';
+import { AdminIcon, ChevronRightIcon, CloseIcon, EllipsisIcon, SearchIcon, SignOutIcon } from '../icons';
 import { joinClasses } from '../components/classNames';
 import { isWithin } from '../components/paths';
 import styles from './Nav.module.css';
+import { isApple } from './useSearchKey';
 
 /** Below this the navigation is the bottom row with "More"; the same breakpoint as the shell's. */
 export const PHONE_NAV_QUERY = '(max-width: 767.98px)';
@@ -34,6 +36,8 @@ export interface NavProps {
   readonly showLibraries?: boolean;
   readonly isSigningOut: boolean;
   readonly onSignOut: () => void;
+  /** Opens the search over everything. */
+  readonly onSearch?: () => void;
 }
 
 interface EntryProps {
@@ -75,6 +79,7 @@ export function Nav({
   showLibraries = false,
   isSigningOut,
   onSignOut,
+  onSearch,
 }: NavProps) {
   const intl = useIntl();
   const isPhone = useMediaQuery(PHONE_NAV_QUERY);
@@ -169,16 +174,29 @@ export function Nav({
     <nav className={styles.nav} aria-label={intl.formatMessage({ id: 'shell.nav.label' })}>
       {isPhone ? null : (
         <span className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true" />
+          <LogoMark className={styles.brandMark} />
           <Wordmark className={styles.wordmark} />
         </span>
       )}
       <ul className={styles.navList}>
+        {onSearch && !isPhone ? (
+          <li className={styles.navItem}>
+            <AriaButton className={styles.navLink} aria-keyshortcuts={isApple ? 'Meta+K' : 'Control+K'} onPress={onSearch}>
+              <span className={styles.navIconWrap} aria-hidden="true">
+                <SearchIcon className={styles.navIcon} />
+              </span>
+              {label(intl.formatMessage({ id: 'shell.nav.search' }))}
+              <kbd className={styles.searchKey} aria-hidden="true">
+                {intl.formatMessage({ id: 'shell.nav.searchKey' }, { isApple })}
+              </kbd>
+            </AriaButton>
+          </li>
+        ) : null}
         <li className={styles.navItem}>
           <EntryLink
             to="/rooms"
             icon={<EntityIcon kind="room" className={styles.navIcon} />}
-            isCurrent={isWithin(currentPath, '/rooms', '/speaker-groups')}
+            isCurrent={isWithin(currentPath, '/rooms', '/speaker-groups', '/house')}
           >
             {label(intl.formatMessage({ id: 'shell.nav.rooms' }))}
           </EntryLink>
@@ -187,9 +205,9 @@ export function Nav({
         {showLibraries ? (
           <li className={styles.navItem}>
             <EntryLink
-              to="/libraries"
+              to="/music"
               icon={<EntityIcon kind="library" className={styles.navIcon} />}
-              isCurrent={isWithin(currentPath, '/libraries')}
+              isCurrent={isWithin(currentPath, '/music', '/libraries')}
             >
               {label(intl.formatMessage({ id: 'shell.nav.library' }))}
             </EntryLink>

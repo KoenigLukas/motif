@@ -15,13 +15,16 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	externalRef0 "github.com/KoenigLukas/motif/server/internal/contract/common"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for ChangeEventResourceType.
 const (
+	ChangeEventResourceTypeFloor           ChangeEventResourceType = "floor"
 	ChangeEventResourceTypeInvitation      ChangeEventResourceType = "invitation"
 	ChangeEventResourceTypeLibrary         ChangeEventResourceType = "library"
 	ChangeEventResourceTypePendingSpeaker  ChangeEventResourceType = "pendingSpeaker"
@@ -39,6 +42,8 @@ const (
 // Valid indicates whether the value is a known member of the ChangeEventResourceType enum.
 func (e ChangeEventResourceType) Valid() bool {
 	switch e {
+	case ChangeEventResourceTypeFloor:
+		return true
 	case ChangeEventResourceTypeInvitation:
 		return true
 	case ChangeEventResourceTypeLibrary:
@@ -136,82 +141,82 @@ func (e EffectiveRightViaSource) Valid() bool {
 
 // Defines values for EntitySymbol.
 const (
-	Bath           EntitySymbol = "bath"
-	Bed            EntitySymbol = "bed"
-	Book           EntitySymbol = "book"
-	Car            EntitySymbol = "car"
-	Coffee         EntitySymbol = "coffee"
-	CookingPot     EntitySymbol = "cooking_pot"
-	Desk           EntitySymbol = "desk"
-	Dining         EntitySymbol = "dining"
-	Door           EntitySymbol = "door"
-	Dumbbell       EntitySymbol = "dumbbell"
-	Flame          EntitySymbol = "flame"
-	Gamepad        EntitySymbol = "gamepad"
-	House          EntitySymbol = "house"
-	Music          EntitySymbol = "music"
-	Plant          EntitySymbol = "plant"
-	Sofa           EntitySymbol = "sofa"
-	StairsDown     EntitySymbol = "stairs_down"
-	StairsUp       EntitySymbol = "stairs_up"
-	Sun            EntitySymbol = "sun"
-	Tools          EntitySymbol = "tools"
-	ToyBrick       EntitySymbol = "toy_brick"
-	Tv             EntitySymbol = "tv"
-	WashingMachine EntitySymbol = "washing_machine"
-	Waves          EntitySymbol = "waves"
+	EntitySymbolBath           EntitySymbol = "bath"
+	EntitySymbolBed            EntitySymbol = "bed"
+	EntitySymbolBook           EntitySymbol = "book"
+	EntitySymbolCar            EntitySymbol = "car"
+	EntitySymbolCoffee         EntitySymbol = "coffee"
+	EntitySymbolCookingPot     EntitySymbol = "cooking_pot"
+	EntitySymbolDesk           EntitySymbol = "desk"
+	EntitySymbolDining         EntitySymbol = "dining"
+	EntitySymbolDoor           EntitySymbol = "door"
+	EntitySymbolDumbbell       EntitySymbol = "dumbbell"
+	EntitySymbolFlame          EntitySymbol = "flame"
+	EntitySymbolGamepad        EntitySymbol = "gamepad"
+	EntitySymbolHouse          EntitySymbol = "house"
+	EntitySymbolMusic          EntitySymbol = "music"
+	EntitySymbolPlant          EntitySymbol = "plant"
+	EntitySymbolSofa           EntitySymbol = "sofa"
+	EntitySymbolStairsDown     EntitySymbol = "stairs_down"
+	EntitySymbolStairsUp       EntitySymbol = "stairs_up"
+	EntitySymbolSun            EntitySymbol = "sun"
+	EntitySymbolTools          EntitySymbol = "tools"
+	EntitySymbolToyBrick       EntitySymbol = "toy_brick"
+	EntitySymbolTv             EntitySymbol = "tv"
+	EntitySymbolWashingMachine EntitySymbol = "washing_machine"
+	EntitySymbolWaves          EntitySymbol = "waves"
 )
 
 // Valid indicates whether the value is a known member of the EntitySymbol enum.
 func (e EntitySymbol) Valid() bool {
 	switch e {
-	case Bath:
+	case EntitySymbolBath:
 		return true
-	case Bed:
+	case EntitySymbolBed:
 		return true
-	case Book:
+	case EntitySymbolBook:
 		return true
-	case Car:
+	case EntitySymbolCar:
 		return true
-	case Coffee:
+	case EntitySymbolCoffee:
 		return true
-	case CookingPot:
+	case EntitySymbolCookingPot:
 		return true
-	case Desk:
+	case EntitySymbolDesk:
 		return true
-	case Dining:
+	case EntitySymbolDining:
 		return true
-	case Door:
+	case EntitySymbolDoor:
 		return true
-	case Dumbbell:
+	case EntitySymbolDumbbell:
 		return true
-	case Flame:
+	case EntitySymbolFlame:
 		return true
-	case Gamepad:
+	case EntitySymbolGamepad:
 		return true
-	case House:
+	case EntitySymbolHouse:
 		return true
-	case Music:
+	case EntitySymbolMusic:
 		return true
-	case Plant:
+	case EntitySymbolPlant:
 		return true
-	case Sofa:
+	case EntitySymbolSofa:
 		return true
-	case StairsDown:
+	case EntitySymbolStairsDown:
 		return true
-	case StairsUp:
+	case EntitySymbolStairsUp:
 		return true
-	case Sun:
+	case EntitySymbolSun:
 		return true
-	case Tools:
+	case EntitySymbolTools:
 		return true
-	case ToyBrick:
+	case EntitySymbolToyBrick:
 		return true
-	case Tv:
+	case EntitySymbolTv:
 		return true
-	case WashingMachine:
+	case EntitySymbolWashingMachine:
 		return true
-	case Waves:
+	case EntitySymbolWaves:
 		return true
 	default:
 		return false
@@ -391,16 +396,70 @@ func (e LibraryUpdatePublished) Valid() bool {
 
 // Defines values for LibraryUploadRole.
 const (
-	Audio LibraryUploadRole = "audio"
-	Cover LibraryUploadRole = "cover"
+	LibraryUploadRoleAudio LibraryUploadRole = "audio"
+	LibraryUploadRoleCover LibraryUploadRole = "cover"
 )
 
 // Valid indicates whether the value is a known member of the LibraryUploadRole enum.
 func (e LibraryUploadRole) Valid() bool {
 	switch e {
-	case Audio:
+	case LibraryUploadRoleAudio:
 		return true
-	case Cover:
+	case LibraryUploadRoleCover:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogLevel.
+const (
+	LogLevelDebug   LogLevel = "debug"
+	LogLevelError   LogLevel = "error"
+	LogLevelInfo    LogLevel = "info"
+	LogLevelWarning LogLevel = "warning"
+)
+
+// Valid indicates whether the value is a known member of the LogLevel enum.
+func (e LogLevel) Valid() bool {
+	switch e {
+	case LogLevelDebug:
+		return true
+	case LogLevelError:
+		return true
+	case LogLevelInfo:
+		return true
+	case LogLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogSource.
+const (
+	LogSourceAudio      LogSource = "audio"
+	LogSourceDatabase   LogSource = "database"
+	LogSourceMonitoring LogSource = "monitoring"
+	LogSourceServer     LogSource = "server"
+	LogSourceSpeaker    LogSource = "speaker"
+	LogSourceSpotify    LogSource = "spotify"
+)
+
+// Valid indicates whether the value is a known member of the LogSource enum.
+func (e LogSource) Valid() bool {
+	switch e {
+	case LogSourceAudio:
+		return true
+	case LogSourceDatabase:
+		return true
+	case LogSourceMonitoring:
+		return true
+	case LogSourceServer:
+		return true
+	case LogSourceSpeaker:
+		return true
+	case LogSourceSpotify:
 		return true
 	default:
 		return false
@@ -518,6 +577,222 @@ func (e MemberStopResultResult) Valid() bool {
 	case Refused:
 		return true
 	case Unconfirmed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringPlaybackBySourceSource.
+const (
+	MonitoringPlaybackBySourceSourceBluetooth MonitoringPlaybackBySourceSource = "bluetooth"
+	MonitoringPlaybackBySourceSourceFile      MonitoringPlaybackBySourceSource = "file"
+	MonitoringPlaybackBySourceSourceSpotify   MonitoringPlaybackBySourceSource = "spotify"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringPlaybackBySourceSource enum.
+func (e MonitoringPlaybackBySourceSource) Valid() bool {
+	switch e {
+	case MonitoringPlaybackBySourceSourceBluetooth:
+		return true
+	case MonitoringPlaybackBySourceSourceFile:
+		return true
+	case MonitoringPlaybackBySourceSourceSpotify:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringRange.
+const (
+	Day  MonitoringRange = "day"
+	Hour MonitoringRange = "hour"
+	Week MonitoringRange = "week"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringRange enum.
+func (e MonitoringRange) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Week:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringSeriesName.
+const (
+	MonitoringSeriesNameAnswerMedianMs    MonitoringSeriesName = "answerMedianMs"
+	MonitoringSeriesNameAnswerP95Ms       MonitoringSeriesName = "answerP95Ms"
+	MonitoringSeriesNameCpuPercent        MonitoringSeriesName = "cpuPercent"
+	MonitoringSeriesNameHostCpuPercent    MonitoringSeriesName = "hostCpuPercent"
+	MonitoringSeriesNameHostMemoryPercent MonitoringSeriesName = "hostMemoryPercent"
+	MonitoringSeriesNameHostTemperature   MonitoringSeriesName = "hostTemperature"
+	MonitoringSeriesNameMemoryBytes       MonitoringSeriesName = "memoryBytes"
+	MonitoringSeriesNamePlaying           MonitoringSeriesName = "playing"
+	MonitoringSeriesNameSpeakersOnline    MonitoringSeriesName = "speakersOnline"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringSeriesName enum.
+func (e MonitoringSeriesName) Valid() bool {
+	switch e {
+	case MonitoringSeriesNameAnswerMedianMs:
+		return true
+	case MonitoringSeriesNameAnswerP95Ms:
+		return true
+	case MonitoringSeriesNameCpuPercent:
+		return true
+	case MonitoringSeriesNameHostCpuPercent:
+		return true
+	case MonitoringSeriesNameHostMemoryPercent:
+		return true
+	case MonitoringSeriesNameHostTemperature:
+		return true
+	case MonitoringSeriesNameMemoryBytes:
+		return true
+	case MonitoringSeriesNamePlaying:
+		return true
+	case MonitoringSeriesNameSpeakersOnline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MusicLyricsSource.
+const (
+	Lrclib MusicLyricsSource = "lrclib"
+)
+
+// Valid indicates whether the value is a known member of the MusicLyricsSource enum.
+func (e MusicLyricsSource) Valid() bool {
+	switch e {
+	case Lrclib:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MusicNameKind.
+const (
+	MusicNameKindArtist MusicNameKind = "artist"
+	MusicNameKindGenre  MusicNameKind = "genre"
+)
+
+// Valid indicates whether the value is a known member of the MusicNameKind enum.
+func (e MusicNameKind) Valid() bool {
+	switch e {
+	case MusicNameKindArtist:
+		return true
+	case MusicNameKindGenre:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MusicPeriod.
+const (
+	Last12Months MusicPeriod = "last12Months"
+	Last30Days   MusicPeriod = "last30Days"
+)
+
+// Valid indicates whether the value is a known member of the MusicPeriod enum.
+func (e MusicPeriod) Valid() bool {
+	switch e {
+	case Last12Months:
+		return true
+	case Last30Days:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MusicSort.
+const (
+	MusicSortAdded    MusicSort = "added"
+	MusicSortAlbum    MusicSort = "album"
+	MusicSortArtist   MusicSort = "artist"
+	MusicSortDuration MusicSort = "duration"
+	MusicSortPlays    MusicSort = "plays"
+	MusicSortTitle    MusicSort = "title"
+	MusicSortYear     MusicSort = "year"
+)
+
+// Valid indicates whether the value is a known member of the MusicSort enum.
+func (e MusicSort) Valid() bool {
+	switch e {
+	case MusicSortAdded:
+		return true
+	case MusicSortAlbum:
+		return true
+	case MusicSortArtist:
+		return true
+	case MusicSortDuration:
+		return true
+	case MusicSortPlays:
+		return true
+	case MusicSortTitle:
+		return true
+	case MusicSortYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MusicView.
+const (
+	MusicViewAlbum          MusicView = "album"
+	MusicViewAllSongs       MusicView = "allSongs"
+	MusicViewArtist         MusicView = "artist"
+	MusicViewDecade         MusicView = "decade"
+	MusicViewFavourites     MusicView = "favourites"
+	MusicViewForgotten      MusicView = "forgotten"
+	MusicViewGenre          MusicView = "genre"
+	MusicViewMostPlayed     MusicView = "mostPlayed"
+	MusicViewNeverPlayed    MusicView = "neverPlayed"
+	MusicViewPlaylist       MusicView = "playlist"
+	MusicViewRecentlyAdded  MusicView = "recentlyAdded"
+	MusicViewRecentlyPlayed MusicView = "recentlyPlayed"
+	MusicViewSongs          MusicView = "songs"
+)
+
+// Valid indicates whether the value is a known member of the MusicView enum.
+func (e MusicView) Valid() bool {
+	switch e {
+	case MusicViewAlbum:
+		return true
+	case MusicViewAllSongs:
+		return true
+	case MusicViewArtist:
+		return true
+	case MusicViewDecade:
+		return true
+	case MusicViewFavourites:
+		return true
+	case MusicViewForgotten:
+		return true
+	case MusicViewGenre:
+		return true
+	case MusicViewMostPlayed:
+		return true
+	case MusicViewNeverPlayed:
+		return true
+	case MusicViewPlaylist:
+		return true
+	case MusicViewRecentlyAdded:
+		return true
+	case MusicViewRecentlyPlayed:
+		return true
+	case MusicViewSongs:
 		return true
 	default:
 		return false
@@ -692,6 +967,33 @@ func (e PlaybackSummaryState) Valid() bool {
 	}
 }
 
+// Defines values for PlaylistRulesOrder.
+const (
+	PlaylistRulesOrderAdded          PlaylistRulesOrder = "added"
+	PlaylistRulesOrderArtist         PlaylistRulesOrder = "artist"
+	PlaylistRulesOrderLongestUnheard PlaylistRulesOrder = "longestUnheard"
+	PlaylistRulesOrderMixed          PlaylistRulesOrder = "mixed"
+	PlaylistRulesOrderMostPlayed     PlaylistRulesOrder = "mostPlayed"
+)
+
+// Valid indicates whether the value is a known member of the PlaylistRulesOrder enum.
+func (e PlaylistRulesOrder) Valid() bool {
+	switch e {
+	case PlaylistRulesOrderAdded:
+		return true
+	case PlaylistRulesOrderArtist:
+		return true
+	case PlaylistRulesOrderLongestUnheard:
+		return true
+	case PlaylistRulesOrderMixed:
+		return true
+	case PlaylistRulesOrderMostPlayed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QueueEditEdit0Op.
 const (
 	Append QueueEditEdit0Op = "append"
@@ -746,6 +1048,21 @@ const (
 func (e QueueEditEdit3Op) Valid() bool {
 	switch e {
 	case Shuffle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QueueEditEdit4Op.
+const (
+	Add QueueEditEdit4Op = "add"
+)
+
+// Valid indicates whether the value is a known member of the QueueEditEdit4Op enum.
+func (e QueueEditEdit4Op) Valid() bool {
+	switch e {
+	case Add:
 		return true
 	default:
 		return false
@@ -1052,6 +1369,21 @@ func (e StartPlaybackRequestSource2Kind) Valid() bool {
 	}
 }
 
+// Defines values for StartPlaybackRequestSource3Kind.
+const (
+	StartPlaybackRequestSource3KindMusic StartPlaybackRequestSource3Kind = "music"
+)
+
+// Valid indicates whether the value is a known member of the StartPlaybackRequestSource3Kind enum.
+func (e StartPlaybackRequestSource3Kind) Valid() bool {
+	switch e {
+	case StartPlaybackRequestSource3KindMusic:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TargetKind.
 const (
 	TargetKindRoom         TargetKind = "room"
@@ -1130,6 +1462,72 @@ const (
 func (e PublishLibraryJSONBodyAudienceAcknowledged) Valid() bool {
 	switch e {
 	case PublishLibraryJSONBodyAudienceAcknowledgedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListMusicAlbumsParamsSort.
+const (
+	ListMusicAlbumsParamsSortAdded  ListMusicAlbumsParamsSort = "added"
+	ListMusicAlbumsParamsSortArtist ListMusicAlbumsParamsSort = "artist"
+	ListMusicAlbumsParamsSortTitle  ListMusicAlbumsParamsSort = "title"
+	ListMusicAlbumsParamsSortYear   ListMusicAlbumsParamsSort = "year"
+)
+
+// Valid indicates whether the value is a known member of the ListMusicAlbumsParamsSort enum.
+func (e ListMusicAlbumsParamsSort) Valid() bool {
+	switch e {
+	case ListMusicAlbumsParamsSortAdded:
+		return true
+	case ListMusicAlbumsParamsSortArtist:
+		return true
+	case ListMusicAlbumsParamsSortTitle:
+		return true
+	case ListMusicAlbumsParamsSortYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMusicLettersParamsList.
+const (
+	GetMusicLettersParamsListAlbums  GetMusicLettersParamsList = "albums"
+	GetMusicLettersParamsListArtists GetMusicLettersParamsList = "artists"
+	GetMusicLettersParamsListSongs   GetMusicLettersParamsList = "songs"
+)
+
+// Valid indicates whether the value is a known member of the GetMusicLettersParamsList enum.
+func (e GetMusicLettersParamsList) Valid() bool {
+	switch e {
+	case GetMusicLettersParamsListAlbums:
+		return true
+	case GetMusicLettersParamsListArtists:
+		return true
+	case GetMusicLettersParamsListSongs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMusicLettersParamsSort.
+const (
+	GetMusicLettersParamsSortAlbum  GetMusicLettersParamsSort = "album"
+	GetMusicLettersParamsSortArtist GetMusicLettersParamsSort = "artist"
+	GetMusicLettersParamsSortTitle  GetMusicLettersParamsSort = "title"
+)
+
+// Valid indicates whether the value is a known member of the GetMusicLettersParamsSort enum.
+func (e GetMusicLettersParamsSort) Valid() bool {
+	switch e {
+	case GetMusicLettersParamsSortAlbum:
+		return true
+	case GetMusicLettersParamsSortArtist:
+		return true
+	case GetMusicLettersParamsSortTitle:
 		return true
 	default:
 		return false
@@ -1302,6 +1700,40 @@ type EffectiveRightViaSource string
 // object; the web interface owns the drawing.
 type EntitySymbol string
 
+// Floor defines model for Floor.
+type Floor struct {
+	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	Id externalRef0.Id `json:"id"`
+
+	// Name Display name. The server trims surrounding whitespace before
+	// validation and storage; uniqueness is case-insensitive and the stored
+	// value keeps its capitalization (DR-ROOM-001, DR-SPKR-001, DR-GRP-001,
+	// DR-PERM-003).
+	Name externalRef0.Name `json:"name"`
+}
+
+// FloorList defines model for FloorList.
+type FloorList struct {
+	// Items The lowest first.
+	Items []Floor `json:"items"`
+}
+
+// FloorName defines model for FloorName.
+type FloorName struct {
+	// Name Display name. The server trims surrounding whitespace before
+	// validation and storage; uniqueness is case-insensitive and the stored
+	// value keeps its capitalization (DR-ROOM-001, DR-SPKR-001, DR-GRP-001,
+	// DR-PERM-003).
+	Name externalRef0.Name `json:"name"`
+}
+
+// FloorOrder defines model for FloorOrder.
+type FloorOrder struct {
+	FloorIds []externalRef0.Id `json:"floorIds"`
+}
+
 // Grant Use on the item; `manage` adds Manage (D-014).
 type Grant struct {
 	// ItemId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
@@ -1387,7 +1819,7 @@ type IssuedLink struct {
 	// ExpiresAt RFC 3339 timestamp in UTC.
 	ExpiresAt externalRef0.Timestamp `json:"expiresAt"`
 
-	// Link The full single-use link with its secret token. Returned only once, in this response.
+	// Link The full single-use link with its secret token, at the address the request came from (its `Origin`). Returned only once, in this response.
 	Link string `json:"link"`
 }
 
@@ -1622,6 +2054,71 @@ type LinkRecoveryRequest struct {
 // LinkToken The secret token from a signup or recovery link. The web interface removes it from the address bar after reading it (FR-APP-010).
 type LinkToken = string
 
+// LogCount The warnings and errors of a part or a speaker; `warnings[i]` belongs to `from` plus `i` times `stepSeconds`.
+type LogCount struct {
+	Errors []int `json:"errors"`
+
+	// Source A part of motif: `audio` is the media server and the decoder, `monitoring` the stores and the collector.
+	Source LogSource `json:"source"`
+
+	// SpeakerId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	SpeakerId *externalRef0.Id `json:"speakerId,omitempty"`
+	Warnings  []int            `json:"warnings"`
+}
+
+// LogCounts defines model for LogCounts.
+type LogCounts struct {
+	Available   bool       `json:"available"`
+	From        time.Time  `json:"from"`
+	Items       []LogCount `json:"items"`
+	StepSeconds int        `json:"stepSeconds"`
+}
+
+// LogCursor The place of a line, for `before` and `after`.
+type LogCursor = string
+
+// LogEntry defines model for LogEntry.
+type LogEntry struct {
+	// At When it was written; for a speaker, when the server received it.
+	At time.Time `json:"at"`
+
+	// Component The part of the program that wrote it.
+	Component *string `json:"component,omitempty"`
+
+	// Cursor The place of a line, for `before` and `after`.
+	Cursor LogCursor `json:"cursor"`
+
+	// Details More about it, as `key=value`.
+	Details *string  `json:"details,omitempty"`
+	Level   LogLevel `json:"level"`
+
+	// Source A part of motif: `audio` is the media server and the decoder, `monitoring` the stores and the collector.
+	Source LogSource `json:"source"`
+
+	// SpeakerId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	SpeakerId *externalRef0.Id `json:"speakerId,omitempty"`
+	Text      string           `json:"text"`
+}
+
+// LogLevel defines model for LogLevel.
+type LogLevel string
+
+// LogPage defines model for LogPage.
+type LogPage struct {
+	Available bool       `json:"available"`
+	Items     []LogEntry `json:"items"`
+
+	// More Whether further lines match that did not fit.
+	More bool `json:"more"`
+}
+
+// LogSource A part of motif: `audio` is the media server and the decoder, `monitoring` the stores and the collector.
+type LogSource string
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Password *Password `json:"password,omitempty"`
@@ -1718,6 +2215,490 @@ type MembershipChange struct {
 	AddSpeakerIds    *[]externalRef0.Id `json:"addSpeakerIds,omitempty"`
 	RemoveSpeakerIds *[]externalRef0.Id `json:"removeSpeakerIds,omitempty"`
 }
+
+// Monitoring The state of the server, as an administrator sees it (2.5.0, ADR 0183).
+type Monitoring struct {
+	// At When the state was read.
+	At       time.Time `json:"at"`
+	Database struct {
+		// AnswerMs How long it took to answer a ping.
+		AnswerMs         *float32 `json:"answerMs,omitempty"`
+		ConnectionsInUse int      `json:"connectionsInUse"`
+		ConnectionsMax   int      `json:"connectionsMax"`
+		Reachable        bool     `json:"reachable"`
+		SizeBytes        *int64   `json:"sizeBytes,omitempty"`
+	} `json:"database"`
+
+	// History Whether the store answered.
+	History bool `json:"history"`
+
+	// Host The machine the server runs on, as far as it can see it. With Docker Desktop that is the virtual machine of Docker.
+	Host struct {
+		Cores *int `json:"cores,omitempty"`
+
+		// CpuPercent How busy all its cores are together. Absent until there are two reads.
+		CpuPercent     *float32 `json:"cpuPercent,omitempty"`
+		DiskTotalBytes *int64   `json:"diskTotalBytes,omitempty"`
+
+		// DiskUsedBytes Of the disk with motif's data.
+		DiskUsedBytes    *int64 `json:"diskUsedBytes,omitempty"`
+		MemoryTotalBytes *int64 `json:"memoryTotalBytes,omitempty"`
+
+		// MemoryUsedBytes What programs hold. The cache of files does not count.
+		MemoryUsedBytes *int64     `json:"memoryUsedBytes,omitempty"`
+		StartedAt       *time.Time `json:"startedAt,omitempty"`
+
+		// TemperatureCelsius The warmest sensor of the processor. Absent on a machine that shows none.
+		TemperatureCelsius *float32 `json:"temperatureCelsius,omitempty"`
+	} `json:"host"`
+	Libraries struct {
+		// Total Enabled libraries.
+		Total int `json:"total"`
+
+		// Unavailable Those whose folder could not be read at the last check.
+		Unavailable int `json:"unavailable"`
+	} `json:"libraries"`
+
+	// Logs Whether the log store answers. Absent when none is set.
+	Logs     *bool `json:"logs,omitempty"`
+	Playback struct {
+		// BySource The sessions of each source that has one.
+		BySource []struct {
+			Sessions int                              `json:"sessions"`
+			Source   MonitoringPlaybackBySourceSource `json:"source"`
+		} `json:"bySource"`
+
+		// EngineReady Whether files can be played (the audio engine answers).
+		EngineReady bool `json:"engineReady"`
+		Playing     int  `json:"playing"`
+		Sessions    int  `json:"sessions"`
+
+		// SongsFailed Files skipped because they could not be played, since the server started.
+		SongsFailed int64 `json:"songsFailed"`
+
+		// SongsStarted Files begun since the server started.
+		SongsStarted int64 `json:"songsStarted"`
+	} `json:"playback"`
+	Range MonitoringRange `json:"range"`
+
+	// Requests The App API requests of the last five minutes, without streams and uploads.
+	Requests struct {
+		Count int `json:"count"`
+
+		// Failed Answers with a 5xx status.
+		Failed int `json:"failed"`
+
+		// MedianMs Absent without a request.
+		MedianMs *float32 `json:"medianMs,omitempty"`
+
+		// P95Ms 95 of 100 answers took at most this long. Absent without a request.
+		P95Ms *float32 `json:"p95Ms,omitempty"`
+	} `json:"requests"`
+	Series []MonitoringSeries `json:"series"`
+	Server struct {
+		// CpuPercent Its use of the processor since the read before, where 100 is one core. Absent until there are two reads.
+		CpuPercent *float32 `json:"cpuPercent,omitempty"`
+
+		// MemoryBytes The memory the server process holds.
+		MemoryBytes int64 `json:"memoryBytes"`
+
+		// OpenPages Open live-update streams.
+		OpenPages int       `json:"openPages"`
+		StartedAt time.Time `json:"startedAt"`
+		Version   string    `json:"version"`
+	} `json:"server"`
+	Speakers struct {
+		// Course The speakers that are adopted now, each with its course over the range. Absent without a store.
+		Course *[]SpeakerCourse `json:"course,omitempty"`
+		Online int              `json:"online"`
+
+		// Total Adopted speakers.
+		Total int `json:"total"`
+	} `json:"speakers"`
+}
+
+// MonitoringPlaybackBySourceSource defines model for Monitoring.Playback.BySource.Source.
+type MonitoringPlaybackBySourceSource string
+
+// MonitoringRange defines model for MonitoringRange.
+type MonitoringRange string
+
+// MonitoringSeries One value over the range: `values[i]` belongs to `from` plus `i` times `stepSeconds`, and is null where nothing
+// was measured. `speakersOnline` is the lowest and `playing` the highest number within each step.
+type MonitoringSeries struct {
+	From        time.Time            `json:"from"`
+	Name        MonitoringSeriesName `json:"name"`
+	StepSeconds int                  `json:"stepSeconds"`
+	Values      []*float32           `json:"values"`
+}
+
+// MonitoringSeriesName defines model for MonitoringSeries.Name.
+type MonitoringSeriesName string
+
+// MusicAlbum defines model for MusicAlbum.
+type MusicAlbum struct {
+	// Artist Empty for an album of several artists.
+	Artist   string `json:"artist"`
+	ArtistId string `json:"artistId"`
+
+	// CoverItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+	CoverItemId *ItemId `json:"coverItemId,omitempty"`
+	DurationMs  int     `json:"durationMs"`
+
+	// FolderId In `getMusicTidy`, of an album without a cover: the folder that holds all its songs and no other album. A picture
+	// uploaded there as `cover.jpg` becomes its cover. Left out where there is no such folder.
+	FolderId *ItemId `json:"folderId,omitempty"`
+	Genre    *string `json:"genre,omitempty"`
+	Id       string  `json:"id"`
+
+	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	LibraryId externalRef0.Id `json:"libraryId"`
+	Songs     int             `json:"songs"`
+	Title     string          `json:"title"`
+	Year      *int            `json:"year,omitempty"`
+}
+
+// MusicAlbumGap defines model for MusicAlbumGap.
+type MusicAlbumGap struct {
+	Album MusicAlbum     `json:"album"`
+	Discs []MusicDiscGap `json:"discs"`
+}
+
+// MusicAlbumPage defines model for MusicAlbumPage.
+type MusicAlbumPage struct {
+	Items []MusicAlbum `json:"items"`
+	Total int          `json:"total"`
+}
+
+// MusicArtist defines model for MusicArtist.
+type MusicArtist struct {
+	Albums int          `json:"albums"`
+	Covers []MusicCover `json:"covers"`
+	Id     string       `json:"id"`
+	Name   string       `json:"name"`
+	Songs  int          `json:"songs"`
+}
+
+// MusicArtistPage defines model for MusicArtistPage.
+type MusicArtistPage struct {
+	Items []MusicArtist `json:"items"`
+	Total int           `json:"total"`
+}
+
+// MusicCover defines model for MusicCover.
+type MusicCover struct {
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+	ItemId ItemId `json:"itemId"`
+
+	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	LibraryId externalRef0.Id `json:"libraryId"`
+}
+
+// MusicDiscGap defines model for MusicDiscGap.
+type MusicDiscGap struct {
+	// Disc Absent when the album has one disc.
+	Disc *int `json:"disc,omitempty"`
+
+	// TrackNumbers The numbers without a song, up to the last song that is there.
+	TrackNumbers []int `json:"trackNumbers"`
+}
+
+// MusicFavouriteChange defines model for MusicFavouriteChange.
+type MusicFavouriteChange struct {
+	Favourite bool           `json:"favourite"`
+	Songs     []MusicSongRef `json:"songs"`
+}
+
+// MusicGenre defines model for MusicGenre.
+type MusicGenre struct {
+	Albums int          `json:"albums"`
+	Covers []MusicCover `json:"covers"`
+	Name   string       `json:"name"`
+	Songs  int          `json:"songs"`
+}
+
+// MusicGenres defines model for MusicGenres.
+type MusicGenres struct {
+	// Decades `name` is the first year.
+	Decades []MusicGenre `json:"decades"`
+	Genres  []MusicGenre `json:"genres"`
+}
+
+// MusicLetters defines model for MusicLetters.
+type MusicLetters struct {
+	Items []struct {
+		// At How many entries come before the first with this letter.
+		At int `json:"at"`
+
+		// Letter A to Z, `#` for what comes before them and `…` for what comes after.
+		Letter string `json:"letter"`
+	} `json:"items"`
+}
+
+// MusicListening defines model for MusicListening.
+type MusicListening struct {
+	// Albums The most heard ones. `songs` and `durationMs` of an album count what was heard.
+	Albums []struct {
+		Album MusicAlbum `json:"album"`
+		Plays int        `json:"plays"`
+	} `json:"albums"`
+
+	// Artists The most heard ones. `albums` and `songs` of an artist count what was heard.
+	Artists []struct {
+		Artist MusicArtist `json:"artist"`
+		Plays  int         `json:"plays"`
+	} `json:"artists"`
+	DurationMs int `json:"durationMs"`
+
+	// Hours The milliseconds heard in each hour of the day.
+	Hours []int `json:"hours"`
+
+	// Plays How many songs were heard.
+	Plays int `json:"plays"`
+
+	// Songs The most heard ones; `plays` counts this time only.
+	Songs []MusicSong `json:"songs"`
+
+	// Steps The time heard per day (`last30Days`) or month (`last12Months`), the oldest first, without gaps.
+	Steps []MusicListeningStep `json:"steps"`
+}
+
+// MusicListeningStep defines model for MusicListeningStep.
+type MusicListeningStep struct {
+	// Day Its first day.
+	Day        openapi_types.Date `json:"day"`
+	DurationMs int                `json:"durationMs"`
+}
+
+// MusicLyrics defines model for MusicLyrics.
+type MusicLyrics struct {
+	Lines []MusicLyricsLine `json:"lines"`
+
+	// Source The service on the internet the words come from. Absent for words from the song's own files.
+	Source *MusicLyricsSource `json:"source,omitempty"`
+
+	// Timed Every line has the time it is sung at.
+	Timed bool `json:"timed"`
+}
+
+// MusicLyricsSource The service on the internet the words come from. Absent for words from the song's own files.
+type MusicLyricsSource string
+
+// MusicLyricsLine defines model for MusicLyricsLine.
+type MusicLyricsLine struct {
+	// AtMs When the line is sung, from the start of the song. Only when `timed`; the lines are in this order.
+	AtMs *int `json:"atMs,omitempty"`
+
+	// Text Empty for a pause.
+	Text string `json:"text"`
+}
+
+// MusicMix defines model for MusicMix.
+type MusicMix struct {
+	Covers []MusicCover `json:"covers"`
+	Key    *string      `json:"key,omitempty"`
+	Songs  int          `json:"songs"`
+
+	// View Which songs. `forgotten` were heard before, but not in the last 60 days.
+	View MusicView `json:"view"`
+}
+
+// MusicNameKind defines model for MusicNameKind.
+type MusicNameKind string
+
+// MusicOverview defines model for MusicOverview.
+type MusicOverview struct {
+	Albums       int          `json:"albums"`
+	Artists      int          `json:"artists"`
+	Genres       int          `json:"genres"`
+	LastAlbums   []MusicAlbum `json:"lastAlbums"`
+	Mixes        []MusicMix   `json:"mixes"`
+	NewestAlbums []MusicAlbum `json:"newestAlbums"`
+	Playlists    int          `json:"playlists"`
+
+	// Read Songs looked at so far, while `reading`.
+	Read *int `json:"read,omitempty"`
+
+	// Reading The index is being brought up to date now.
+	Reading bool `json:"reading"`
+	Songs   int  `json:"songs"`
+}
+
+// MusicPeriod Songs heard more than a year ago are forgotten.
+type MusicPeriod string
+
+// MusicProposal What the names of the file and its folders say about a song that lacks details; in `getMusicTidy` only, and
+// only what the song lacks. Absent when they say nothing. The caller decides; nothing is stored by itself.
+type MusicProposal struct {
+	Album       *string `json:"album,omitempty"`
+	Artist      *string `json:"artist,omitempty"`
+	Title       *string `json:"title,omitempty"`
+	TrackNumber *int    `json:"trackNumber,omitempty"`
+	Year        *int    `json:"year,omitempty"`
+}
+
+// MusicSearch defines model for MusicSearch.
+type MusicSearch struct {
+	Albums    []MusicAlbum  `json:"albums"`
+	Artists   []MusicArtist `json:"artists"`
+	Playlists []Playlist    `json:"playlists"`
+
+	// Searched What was searched instead of the words typed, which nothing holds.
+	Searched *string     `json:"searched,omitempty"`
+	Songs    []MusicSong `json:"songs"`
+}
+
+// MusicSelection Songs named by what a list shows, so what is seen is what plays.
+type MusicSelection struct {
+	// Key The album, artist or playlist ID, the genre, or the first year of the decade, for the view that needs one.
+	Key    *string `json:"key,omitempty"`
+	Search *string `json:"search,omitempty"`
+
+	// Songs For `view` `songs`, exactly these, in this order.
+	Songs *[]MusicSongRef `json:"songs,omitempty"`
+	Sort  *MusicSort      `json:"sort,omitempty"`
+
+	// View Which songs. `forgotten` were heard before, but not in the last 60 days.
+	View MusicView `json:"view"`
+}
+
+// MusicSettings defines model for MusicSettings.
+type MusicSettings struct {
+	// OnlineLyrics The server asks LRCLIB (lrclib.net) for the words of a song that has none in its files, and sends it the title, the
+	// artist and the length of the song (ADR 0188). Off until an administrator switches it on.
+	OnlineLyrics bool `json:"onlineLyrics"`
+}
+
+// MusicSettingsChange defines model for MusicSettingsChange.
+type MusicSettingsChange struct {
+	OnlineLyrics *bool `json:"onlineLyrics,omitempty"`
+}
+
+// MusicSong defines model for MusicSong.
+type MusicSong struct {
+	AddedAt time.Time `json:"addedAt"`
+
+	// Album Empty when the file names none.
+	Album string `json:"album"`
+
+	// AlbumId Empty without an album.
+	AlbumId string `json:"albumId"`
+
+	// Artist Empty when the file names none.
+	Artist   string `json:"artist"`
+	ArtistId string `json:"artistId"`
+
+	// CoverItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+	CoverItemId *ItemId `json:"coverItemId,omitempty"`
+	DiscNumber  *int    `json:"discNumber,omitempty"`
+	DurationMs  *int    `json:"durationMs,omitempty"`
+	Favourite   bool    `json:"favourite"`
+
+	// FolderNames Where the file is; in the answers of `getMusicSong` and `getMusicTidy` only.
+	FolderNames *[]string `json:"folderNames,omitempty"`
+	Genre       *string   `json:"genre,omitempty"`
+
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+	ItemId ItemId `json:"itemId"`
+
+	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	LibraryId externalRef0.Id `json:"libraryId"`
+
+	// Plays How often the caller heard it.
+	Plays int `json:"plays"`
+
+	// Proposal What the names of the file and its folders say about a song that lacks details; in `getMusicTidy` only, and
+	// only what the song lacks. Absent when they say nothing. The caller decides; nothing is stored by itself.
+	Proposal *MusicProposal `json:"proposal,omitempty"`
+
+	// SizeBytes How large the file is; in the answers of `getMusicSong` and `getMusicTidy` only.
+	SizeBytes *int `json:"sizeBytes,omitempty"`
+
+	// Title The title, or the file name without one.
+	Title       string `json:"title"`
+	TrackNumber *int   `json:"trackNumber,omitempty"`
+	Year        *int   `json:"year,omitempty"`
+}
+
+// MusicSongPage defines model for MusicSongPage.
+type MusicSongPage struct {
+	// DurationMs Of all songs of the selection.
+	DurationMs int         `json:"durationMs"`
+	Items      []MusicSong `json:"items"`
+	Total      int         `json:"total"`
+}
+
+// MusicSongRef defines model for MusicSongRef.
+type MusicSongRef struct {
+	// ItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+	ItemId ItemId `json:"itemId"`
+
+	// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	LibraryId externalRef0.Id `json:"libraryId"`
+}
+
+// MusicSort defines model for MusicSort.
+type MusicSort string
+
+// MusicSpelling One artist or genre whose name is written in several ways ("The Beatles", "Beatles, The").
+type MusicSpelling struct {
+	Kind MusicNameKind `json:"kind"`
+
+	// Names The most common first.
+	Names []struct {
+		Name  string `json:"name"`
+		Songs int    `json:"songs"`
+	} `json:"names"`
+}
+
+// MusicTagChange defines model for MusicTagChange.
+type MusicTagChange struct {
+	Album       *string        `json:"album,omitempty"`
+	AlbumArtist *string        `json:"albumArtist,omitempty"`
+	Artist      *string        `json:"artist,omitempty"`
+	Genre       *string        `json:"genre,omitempty"`
+	Reset       *bool          `json:"reset,omitempty"`
+	Songs       []MusicSongRef `json:"songs"`
+	Title       *string        `json:"title,omitempty"`
+	TrackNumber *int           `json:"trackNumber,omitempty"`
+	Year        *int           `json:"year,omitempty"`
+}
+
+// MusicTidy defines model for MusicTidy.
+type MusicTidy struct {
+	// Copies Songs hidden behind another copy (`hideMusicCopies`).
+	Copies          []MusicSong   `json:"copies"`
+	CopiesTotal     int           `json:"copiesTotal"`
+	Coverless       []MusicAlbum  `json:"coverless"`
+	CoverlessTotal  int           `json:"coverlessTotal"`
+	Duplicates      [][]MusicSong `json:"duplicates"`
+	DuplicatesTotal int           `json:"duplicatesTotal"`
+
+	// Gaps Albums that lack songs, by the numbers of those that are there.
+	Gaps      []MusicAlbumGap `json:"gaps"`
+	GapsTotal int             `json:"gapsTotal"`
+
+	// Missing Songs whose files were not there at the last look, the newest loss first. No other list shows them until the files are back.
+	Missing         []MusicSong     `json:"missing"`
+	MissingTotal    int             `json:"missingTotal"`
+	Spellings       []MusicSpelling `json:"spellings"`
+	SpellingsTotal  int             `json:"spellingsTotal"`
+	Unplayable      []MusicSong     `json:"unplayable"`
+	UnplayableTotal int             `json:"unplayableTotal"`
+	Untagged        []MusicSong     `json:"untagged"`
+	UntaggedTotal   int             `json:"untaggedTotal"`
+}
+
+// MusicView Which songs. `forgotten` were heard before, but not in the last 60 days.
+type MusicView string
 
 // NewPassword At least eight characters, no space U+0020 (FR-AUTH-010). The upper bound limits hashing cost.
 type NewPassword = string
@@ -1931,7 +2912,10 @@ type PlaybackSession struct {
 
 	// SkippedSpeakerIds Speakers that were offline when their place started or was added and were not admitted; they never auto-join (FR-PLAY-006, FR-PLAY-012).
 	SkippedSpeakerIds []externalRef0.Id `json:"skippedSpeakerIds"`
-	Source            struct {
+
+	// SleepAt When the playback ends by itself (2.5.0, `setSleepTimer`). Absent without a sleep timer.
+	SleepAt *externalRef0.Timestamp `json:"sleepAt,omitempty"`
+	Source  struct {
 		DisplayName string `json:"displayName"`
 
 		// Kind `spotify` is reserved for the optional experiment (D-023) and currently answers `400 source_unsupported`.
@@ -2036,6 +3020,116 @@ type PlaybackSummary struct {
 // PlaybackSummaryState defines model for PlaybackSummary.State.
 type PlaybackSummaryState string
 
+// Playlist defines model for Playlist.
+type Playlist struct {
+	Covers     []MusicCover `json:"covers"`
+	DurationMs int          `json:"durationMs"`
+
+	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	Id   externalRef0.Id `json:"id"`
+	Name string          `json:"name"`
+	Own  bool            `json:"own"`
+
+	// OwnerName Of a playlist that is not the caller's own.
+	OwnerName *string `json:"ownerName,omitempty"`
+
+	// Rules Which songs a playlist that fills itself has. A song has to meet every rule that is there. What was heard and the
+	// favourites are those of the caller, so a shared playlist differs from reader to reader.
+	Rules *PlaylistRules `json:"rules,omitempty"`
+
+	// Shared Everyone can see and play it; songs of libraries they cannot use are left out.
+	Shared bool `json:"shared"`
+	Songs  int  `json:"songs"`
+}
+
+// PlaylistAddition defines model for PlaylistAddition.
+type PlaylistAddition struct {
+	// Selection Songs named by what a list shows, so what is seen is what plays.
+	Selection MusicSelection `json:"selection"`
+}
+
+// PlaylistCreate defines model for PlaylistCreate.
+type PlaylistCreate struct {
+	Name string `json:"name"`
+
+	// Rules Which songs a playlist that fills itself has. A song has to meet every rule that is there. What was heard and the
+	// favourites are those of the caller, so a shared playlist differs from reader to reader.
+	Rules *PlaylistRules `json:"rules,omitempty"`
+
+	// Selection Songs named by what a list shows, so what is seen is what plays.
+	Selection *MusicSelection `json:"selection,omitempty"`
+	Shared    *bool           `json:"shared,omitempty"`
+}
+
+// PlaylistFile defines model for PlaylistFile.
+type PlaylistFile struct {
+	Name string `json:"name"`
+
+	// Text The lines of the file.
+	Text string `json:"text"`
+}
+
+// PlaylistImport defines model for PlaylistImport.
+type PlaylistImport struct {
+	// Missing The first songs that were not found, as the file names them.
+	Missing      []string  `json:"missing"`
+	MissingTotal int       `json:"missingTotal"`
+	Playlist     *Playlist `json:"playlist,omitempty"`
+}
+
+// PlaylistOrder defines model for PlaylistOrder.
+type PlaylistOrder struct {
+	Order []int `json:"order"`
+}
+
+// PlaylistRules Which songs a playlist that fills itself has. A song has to meet every rule that is there. What was heard and the
+// favourites are those of the caller, so a shared playlist differs from reader to reader.
+type PlaylistRules struct {
+	// AddedDays Added in the last so many days.
+	AddedDays *int `json:"addedDays,omitempty"`
+
+	// ExceptGenres None of `genres` instead; songs without a genre stay.
+	ExceptGenres *bool `json:"exceptGenres,omitempty"`
+
+	// Favourites Only favourites.
+	Favourites *bool `json:"favourites,omitempty"`
+
+	// Genres One of these.
+	Genres *[]string `json:"genres,omitempty"`
+
+	// Most So many songs at most, the first in this order.
+	Most int `json:"most"`
+
+	// Order `mixed` is another mix every day.
+	Order PlaylistRulesOrder `json:"order"`
+
+	// Plays Heard at least so often.
+	Plays *int `json:"plays,omitempty"`
+
+	// UnheardDays Not heard in the last so many days.
+	UnheardDays *int `json:"unheardDays,omitempty"`
+
+	// Words Words of the title, artist or album.
+	Words    *string `json:"words,omitempty"`
+	YearFrom *int    `json:"yearFrom,omitempty"`
+	YearTo   *int    `json:"yearTo,omitempty"`
+}
+
+// PlaylistRulesOrder `mixed` is another mix every day.
+type PlaylistRulesOrder string
+
+// PlaylistUpdate defines model for PlaylistUpdate.
+type PlaylistUpdate struct {
+	Name string `json:"name"`
+
+	// Rules Which songs a playlist that fills itself has. A song has to meet every rule that is there. What was heard and the
+	// favourites are those of the caller, so a shared playlist differs from reader to reader.
+	Rules  *PlaylistRules `json:"rules,omitempty"`
+	Shared bool           `json:"shared"`
+}
+
 // Queue defines model for Queue.
 type Queue struct {
 	// Added Only in the answer to an `append` edit (1.8.0, D-207). The number of items the edit appended.
@@ -2123,6 +3217,22 @@ type QueueEditEdit3 struct {
 
 // QueueEditEdit3Op defines model for QueueEdit.Edit.3.Op.
 type QueueEditEdit3Op string
+
+// QueueEditEdit4 Add the songs of a selection (2.5.0), up to 5000.
+type QueueEditEdit4 struct {
+	// Next `true` puts them right after the current item, absent or false at the end.
+	Next *bool            `json:"next,omitempty"`
+	Op   QueueEditEdit4Op `json:"op"`
+
+	// Selection Songs named by what a list shows, so what is seen is what plays.
+	Selection MusicSelection `json:"selection"`
+
+	// Shuffle `true` adds them in a random order.
+	Shuffle *bool `json:"shuffle,omitempty"`
+}
+
+// QueueEditEdit4Op defines model for QueueEdit.Edit.4.Op.
+type QueueEditEdit4Op string
 
 // QueueEdit_Edit defines model for QueueEdit.Edit.
 type QueueEdit_Edit struct {
@@ -2251,7 +3361,10 @@ type ResetCodeRecoveryRequest struct {
 type Room struct {
 	// Description Optional free-text description. `null` or an empty string clears it in an update.
 	Description *externalRef0.Description `json:"description"`
-	HasPlan     bool                      `json:"hasPlan"`
+
+	// FloorId The floor it stands on; `null` for none, absent means the same (2.8.0, D-288).
+	FloorId *externalRef0.Id `json:"floorId,omitempty"`
+	HasPlan bool             `json:"hasPlan"`
 
 	// Id Opaque server-generated identifier (UUIDv7). Clients must not parse it.
 	//
@@ -2266,6 +3379,9 @@ type Room struct {
 	// value keeps its capitalization (DR-ROOM-001, DR-SPKR-001, DR-GRP-001,
 	// DR-PERM-003).
 	Name externalRef0.Name `json:"name"`
+
+	// Place Where an administrator put it on its floor; `null` while nobody did, absent means the same (2.8.0, D-288).
+	Place *RoomPlace `json:"place,omitempty"`
 
 	// Playback Playback state of a speaker, room or group for a caller with Use
 	// (FR-PLAY-007). `playing` means an active reservation, not confirmed
@@ -2320,6 +3436,9 @@ type RoomCreate struct {
 	// Description Optional free-text description. `null` or an empty string clears it in an update.
 	Description *externalRef0.Description `json:"description,omitempty"`
 
+	// FloorId Omitted or `null`: none. An unknown floor answers `400 validation_failed` (2.8.0, D-288).
+	FloorId *externalRef0.Id `json:"floorId,omitempty"`
+
 	// Name Display name. The server trims surrounding whitespace before
 	// validation and storage; uniqueness is case-insensitive and the stored
 	// value keeps its capitalization (DR-ROOM-001, DR-SPKR-001, DR-GRP-001,
@@ -2328,6 +3447,33 @@ type RoomCreate struct {
 
 	// Symbol Omitted or `null`: none chosen (1.14.0, D-236).
 	Symbol *EntitySymbol `json:"symbol,omitempty"`
+}
+
+// RoomPlace The middle of the room in centimetres from the axis that all floors share, seen from the front of the house:
+// `x` runs to the right and `z` to the front. It stays the same when the size of the room changes (ADR 0189).
+type RoomPlace struct {
+	X int `json:"x"`
+	Z int `json:"z"`
+}
+
+// RoomPlacesChange defines model for RoomPlacesChange.
+type RoomPlacesChange struct {
+	// FloorId `null`: the rooms without a floor.
+	FloorId *externalRef0.Id `json:"floorId"`
+
+	// Places A room may appear once.
+	Places []struct {
+		// Place `null` gives the room back to the automatic arrangement.
+		Place *RoomPlace `json:"place"`
+
+		// RoomId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+		//
+		// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+		RoomId externalRef0.Id `json:"roomId"`
+
+		// Size Plain rectangle in centimetres (D-105).
+		Size *RoomPlanSize `json:"size,omitempty"`
+	} `json:"places"`
 }
 
 // RoomPlan The room's plan rectangle and its placed speakers (D-105). Spelled
@@ -2377,6 +3523,9 @@ type RoomRef struct {
 type RoomUpdate struct {
 	// Description Optional free-text description. `null` or an empty string clears it in an update.
 	Description *externalRef0.Description `json:"description,omitempty"`
+
+	// FloorId `null` takes it off its floor. An unknown floor answers `400 validation_failed` (2.8.0, D-288).
+	FloorId *externalRef0.Id `json:"floorId,omitempty"`
 
 	// Name Display name. The server trims surrounding whitespace before
 	// validation and storage; uniqueness is case-insensitive and the stored
@@ -2434,6 +3583,12 @@ type SignupRequest struct {
 	Username Username `json:"username"`
 }
 
+// SleepTimer defines model for SleepTimer.
+type SleepTimer struct {
+	// Minutes From now on. Null for no timer.
+	Minutes *int `json:"minutes"`
+}
+
 // SourceKind `spotify` is reserved for the optional experiment (D-023) and currently answers `400 source_unsupported`.
 type SourceKind string
 
@@ -2488,6 +3643,15 @@ type Speaker struct {
 
 	// SavedVolume Integer percentage (volumes, DR-AUDIO-001).
 	SavedVolume externalRef0.Percent `json:"savedVolume"`
+}
+
+// SpeakerCourse The share of each step in which a speaker was online, 0 to 1, on the steps of `series`; null where nothing was measured.
+type SpeakerCourse struct {
+	// SpeakerId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+	//
+	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+	SpeakerId externalRef0.Id `json:"speakerId"`
+	Values    []*float32      `json:"values"`
 }
 
 // SpeakerGroup One response shape for every group operation (IR-GRP-001).
@@ -2761,6 +3925,24 @@ type StartPlaybackRequestSource2 struct {
 // StartPlaybackRequestSource2Kind defines model for StartPlaybackRequest.Source.2.Kind.
 type StartPlaybackRequestSource2Kind string
 
+// StartPlaybackRequestSource3 The songs of a selection (2.5.0), at most 5000, as a `file` session; its queue may hold
+// songs of several libraries. A selection without a playable song is `400 item_unsupported`.
+type StartPlaybackRequestSource3 struct {
+	Kind StartPlaybackRequestSource3Kind `json:"kind"`
+
+	// Selection Songs named by what a list shows, so what is seen is what plays.
+	Selection MusicSelection `json:"selection"`
+
+	// Shuffle `true` plays the songs in a random order, `startAt` first, and starts with shuffle on.
+	Shuffle *bool `json:"shuffle,omitempty"`
+
+	// StartAt The song to begin with; the ones after it follow. Absent or not in the selection means the first.
+	StartAt *MusicSongRef `json:"startAt,omitempty"`
+}
+
+// StartPlaybackRequestSource3Kind defines model for StartPlaybackRequest.Source.3.Kind.
+type StartPlaybackRequestSource3Kind string
+
 // StartPlaybackRequest_Source defines model for StartPlaybackRequest.Source.
 type StartPlaybackRequest_Source struct {
 	union json.RawMessage
@@ -2919,6 +4101,11 @@ type AuthSessionId = externalRef0.Id
 // Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 type DeviceTokenId = externalRef0.Id
 
+// FloorId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+//
+// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+type FloorId = externalRef0.Id
+
 // ItemKind defines model for ItemKind.
 type ItemKind string
 
@@ -2929,6 +4116,11 @@ type LibraryId = externalRef0.Id
 
 // LibraryItemId Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
 type LibraryItemId = ItemId
+
+// PlaylistId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+//
+// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+type PlaylistId = externalRef0.Id
 
 // RememberedPhoneId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
 //
@@ -2967,6 +4159,40 @@ type UserId = externalRef0.Id
 
 // SessionControlAccepted defines model for SessionControlAccepted.
 type SessionControlAccepted = PlaybackSession
+
+// GetLogsParams defines parameters for GetLogs.
+type GetLogsParams struct {
+	// Range How far back.
+	Range *MonitoringRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// Source Only lines of this part.
+	Source *LogSource `form:"source,omitempty" json:"source,omitempty"`
+
+	// SpeakerId Only lines of this speaker.
+	SpeakerId *externalRef0.Id `form:"speakerId,omitempty" json:"speakerId,omitempty"`
+
+	// Level Lines of this level and the more serious ones.
+	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
+
+	// Search Words that the text, the component or the details hold, in any order and case.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Before The `cursor` of a line: only older ones.
+	Before *LogCursor `form:"before,omitempty" json:"before,omitempty"`
+	Limit  *int       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetLogCountsParams defines parameters for GetLogCounts.
+type GetLogCountsParams struct {
+	// Range How far back.
+	Range *MonitoringRange `form:"range,omitempty" json:"range,omitempty"`
+}
+
+// GetMonitoringParams defines parameters for GetMonitoring.
+type GetMonitoringParams struct {
+	// Range How far back `series` goes.
+	Range *MonitoringRange `form:"range,omitempty" json:"range,omitempty"`
+}
 
 // StreamEventsParams defines parameters for StreamEvents.
 type StreamEventsParams struct {
@@ -3013,6 +4239,133 @@ type PublishLibraryJSONBody struct {
 
 // PublishLibraryJSONBodyAudienceAcknowledged defines parameters for PublishLibrary.
 type PublishLibraryJSONBodyAudienceAcknowledged bool
+
+// ListMusicAlbumsParams defines parameters for ListMusicAlbums.
+type ListMusicAlbumsParams struct {
+	// Search Only entries that hold every word, whatever the case and the accents.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Artist Only albums with a song of this artist.
+	Artist *string `form:"artist,omitempty" json:"artist,omitempty"`
+
+	// Genre Only albums with a song of this genre.
+	Genre *string `form:"genre,omitempty" json:"genre,omitempty"`
+
+	// Sort Default `artist`; `year` and `added` newest first.
+	Sort *ListMusicAlbumsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Limit The most entries to answer. Default 100.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset The entries to leave out before the first. Default 0.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListMusicAlbumsParamsSort defines parameters for ListMusicAlbums.
+type ListMusicAlbumsParamsSort string
+
+// ListMusicArtistsParams defines parameters for ListMusicArtists.
+type ListMusicArtistsParams struct {
+	// Search Only entries that hold every word, whatever the case and the accents.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Limit The most entries to answer. Default 100.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset The entries to leave out before the first. Default 0.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// HideMusicCopiesJSONBody defines parameters for HideMusicCopies.
+type HideMusicCopiesJSONBody struct {
+	Groups []struct {
+		Copies []ItemId `json:"copies"`
+
+		// Keep Opaque library item reference. Never a host path (FR-AUDIO-013). At most 256 characters before 2.2.0 (D-281, ADR 0180).
+		Keep ItemId `json:"keep"`
+
+		// LibraryId Opaque server-generated identifier (UUIDv7). Clients must not parse it.
+		//
+		// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
+		LibraryId externalRef0.Id `json:"libraryId"`
+	} `json:"groups"`
+}
+
+// GetMusicLettersParams defines parameters for GetMusicLetters.
+type GetMusicLettersParams struct {
+	List GetMusicLettersParamsList `form:"list" json:"list"`
+
+	// Sort What the list is sorted by. Default `artist` for albums and artists, `title` for songs.
+	Sort *GetMusicLettersParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+}
+
+// GetMusicLettersParamsList defines parameters for GetMusicLetters.
+type GetMusicLettersParamsList string
+
+// GetMusicLettersParamsSort defines parameters for GetMusicLetters.
+type GetMusicLettersParamsSort string
+
+// GetMusicListeningParams defines parameters for GetMusicListening.
+type GetMusicListeningParams struct {
+	// Period The last 30 days or the last twelve months.
+	Period MusicPeriod `form:"period" json:"period"`
+
+	// Zone The time zone of the reader, such as `Europe/Berlin`. An unknown one is read as UTC.
+	Zone string `form:"zone" json:"zone"`
+}
+
+// GetMusicLyricsParams defines parameters for GetMusicLyrics.
+type GetMusicLyricsParams struct {
+	LibraryId externalRef0.Id `form:"libraryId" json:"libraryId"`
+	ItemId    ItemId          `form:"itemId" json:"itemId"`
+}
+
+// RenameMusicJSONBody defines parameters for RenameMusic.
+type RenameMusicJSONBody struct {
+	Kind MusicNameKind `json:"kind"`
+	Name string        `json:"name"`
+
+	// Names The names to replace.
+	Names []string `json:"names"`
+}
+
+// SearchMusicParams defines parameters for SearchMusic.
+type SearchMusicParams struct {
+	// Q The words typed.
+	Q string `form:"q" json:"q"`
+}
+
+// GetMusicSongParams defines parameters for GetMusicSong.
+type GetMusicSongParams struct {
+	LibraryId externalRef0.Id `form:"libraryId" json:"libraryId"`
+	ItemId    ItemId          `form:"itemId" json:"itemId"`
+}
+
+// ListMusicSongsParams defines parameters for ListMusicSongs.
+type ListMusicSongsParams struct {
+	// View Default `allSongs`.
+	View *MusicView `form:"view,omitempty" json:"view,omitempty"`
+
+	// Key What `view` needs, see `MusicSelection.key`.
+	Key *string `form:"key,omitempty" json:"key,omitempty"`
+
+	// Search Only entries that hold every word, whatever the case and the accents.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Sort Without it, the order of the view.
+	Sort *MusicSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Limit The most entries to answer. Default 100.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset The entries to leave out before the first. Default 0.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// SetMusicTagsEachJSONBody defines parameters for SetMusicTagsEach.
+type SetMusicTagsEachJSONBody struct {
+	Changes []MusicTagChange `json:"changes"`
+}
 
 // AnswerBluetoothPairingJSONBody defines parameters for AnswerBluetoothPairing.
 type AnswerBluetoothPairingJSONBody struct {
@@ -3062,6 +4415,18 @@ type RecoverWithResetCodeJSONRequestBody = ResetCodeRecoveryRequest
 // SignupJSONRequestBody defines body for Signup for application/json ContentType.
 type SignupJSONRequestBody = SignupRequest
 
+// CreateFloorJSONRequestBody defines body for CreateFloor for application/json ContentType.
+type CreateFloorJSONRequestBody = FloorName
+
+// SetFloorOrderJSONRequestBody defines body for SetFloorOrder for application/json ContentType.
+type SetFloorOrderJSONRequestBody = FloorOrder
+
+// UpdateFloorJSONRequestBody defines body for UpdateFloor for application/json ContentType.
+type UpdateFloorJSONRequestBody = FloorName
+
+// SetRoomPlacesJSONRequestBody defines body for SetRoomPlaces for application/json ContentType.
+type SetRoomPlacesJSONRequestBody = RoomPlacesChange
+
 // CreateInvitationJSONRequestBody defines body for CreateInvitation for application/json ContentType.
 type CreateInvitationJSONRequestBody = InvitationCreate
 
@@ -3088,6 +4453,42 @@ type DeleteMyAccountJSONRequestBody = PasswordConfirmation
 
 // ChangeMyPasswordJSONRequestBody defines body for ChangeMyPassword for application/json ContentType.
 type ChangeMyPasswordJSONRequestBody = PasswordChangeRequest
+
+// HideMusicCopiesJSONRequestBody defines body for HideMusicCopies for application/json ContentType.
+type HideMusicCopiesJSONRequestBody HideMusicCopiesJSONBody
+
+// SetMusicFavouritesJSONRequestBody defines body for SetMusicFavourites for application/json ContentType.
+type SetMusicFavouritesJSONRequestBody = MusicFavouriteChange
+
+// RenameMusicJSONRequestBody defines body for RenameMusic for application/json ContentType.
+type RenameMusicJSONRequestBody RenameMusicJSONBody
+
+// CreatePlaylistJSONRequestBody defines body for CreatePlaylist for application/json ContentType.
+type CreatePlaylistJSONRequestBody = PlaylistCreate
+
+// ImportPlaylistJSONRequestBody defines body for ImportPlaylist for application/json ContentType.
+type ImportPlaylistJSONRequestBody = PlaylistFile
+
+// PreviewPlaylistRulesJSONRequestBody defines body for PreviewPlaylistRules for application/json ContentType.
+type PreviewPlaylistRulesJSONRequestBody = PlaylistRules
+
+// UpdatePlaylistJSONRequestBody defines body for UpdatePlaylist for application/json ContentType.
+type UpdatePlaylistJSONRequestBody = PlaylistUpdate
+
+// AddPlaylistSongsJSONRequestBody defines body for AddPlaylistSongs for application/json ContentType.
+type AddPlaylistSongsJSONRequestBody = PlaylistAddition
+
+// SetPlaylistOrderJSONRequestBody defines body for SetPlaylistOrder for application/json ContentType.
+type SetPlaylistOrderJSONRequestBody = PlaylistOrder
+
+// SetMusicSettingsJSONRequestBody defines body for SetMusicSettings for application/json ContentType.
+type SetMusicSettingsJSONRequestBody = MusicSettingsChange
+
+// SetMusicTagsJSONRequestBody defines body for SetMusicTags for application/json ContentType.
+type SetMusicTagsJSONRequestBody = MusicTagChange
+
+// SetMusicTagsEachJSONRequestBody defines body for SetMusicTagsEach for application/json ContentType.
+type SetMusicTagsEachJSONRequestBody SetMusicTagsEachJSONBody
 
 // AdoptSpeakerJSONRequestBody defines body for AdoptSpeaker for application/json ContentType.
 type AdoptSpeakerJSONRequestBody = AdoptRequest
@@ -3124,6 +4525,9 @@ type ResumePlaybackJSONRequestBody = IncarnationBinding
 
 // SeekPlaybackJSONRequestBody defines body for SeekPlayback for application/json ContentType.
 type SeekPlaybackJSONRequestBody = SeekRequest
+
+// SetSleepTimerJSONRequestBody defines body for SetSleepTimer for application/json ContentType.
+type SetSleepTimerJSONRequestBody = SleepTimer
 
 // StopPlaybackJSONRequestBody defines body for StopPlayback for application/json ContentType.
 type StopPlaybackJSONRequestBody = IncarnationBinding
@@ -3285,6 +4689,32 @@ func (t *QueueEdit_Edit) FromQueueEditEdit3(v QueueEditEdit3) error {
 
 // MergeQueueEditEdit3 performs a merge with any union data inside the QueueEdit_Edit, using the provided QueueEditEdit3
 func (t *QueueEdit_Edit) MergeQueueEditEdit3(v QueueEditEdit3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsQueueEditEdit4 returns the union data inside the QueueEdit_Edit as a QueueEditEdit4
+func (t QueueEdit_Edit) AsQueueEditEdit4() (QueueEditEdit4, error) {
+	var body QueueEditEdit4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromQueueEditEdit4 overwrites any union data inside the QueueEdit_Edit as the provided QueueEditEdit4
+func (t *QueueEdit_Edit) FromQueueEditEdit4(v QueueEditEdit4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeQueueEditEdit4 performs a merge with any union data inside the QueueEdit_Edit, using the provided QueueEditEdit4
+func (t *QueueEdit_Edit) MergeQueueEditEdit4(v QueueEditEdit4) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -3471,6 +4901,32 @@ func (t *StartPlaybackRequest_Source) MergeStartPlaybackRequestSource2(v StartPl
 	return err
 }
 
+// AsStartPlaybackRequestSource3 returns the union data inside the StartPlaybackRequest_Source as a StartPlaybackRequestSource3
+func (t StartPlaybackRequest_Source) AsStartPlaybackRequestSource3() (StartPlaybackRequestSource3, error) {
+	var body StartPlaybackRequestSource3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStartPlaybackRequestSource3 overwrites any union data inside the StartPlaybackRequest_Source as the provided StartPlaybackRequestSource3
+func (t *StartPlaybackRequest_Source) FromStartPlaybackRequestSource3(v StartPlaybackRequestSource3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStartPlaybackRequestSource3 performs a merge with any union data inside the StartPlaybackRequest_Source, using the provided StartPlaybackRequestSource3
+func (t *StartPlaybackRequest_Source) MergeStartPlaybackRequestSource3(v StartPlaybackRequestSource3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t StartPlaybackRequest_Source) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -3554,6 +5010,33 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// GetLogs Read the logs of all parts and speakers in one list
+	//
+	// The newest lines that fit, newest first, from the optional log store beside the server (2.5.0, ADR 0187). Without
+	// one, or while it does not answer, `available` is false and `items` is empty. Text is plain text to be rendered as
+	// text; values shaped like a secret are replaced.
+	//
+	// Corresponds with GET /admin/logs (the `GetLogs` operationId).
+	GetLogs(ctx context.Context, params *GetLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLogCounts Count the warnings and errors in the logs over time
+	//
+	// How many warnings and errors there were in each step of the range, for each part and speaker that had one (2.5.0,
+	// ADR 0187). Without the log store, or while it does not answer, `available` is false and `items` is empty.
+	//
+	// Corresponds with GET /admin/logs/counts (the `GetLogCounts` operationId).
+	GetLogCounts(ctx context.Context, params *GetLogCountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMonitoring Read how the server, database, playback and speakers are doing
+	//
+	// The current state as the server itself knows it, and the course of a few values over the chosen range (2.5.0,
+	// ADR 0183). The course comes from an optional store beside the server; without one, or while it does not answer,
+	// `history` is false and `series` is empty, and the current state is complete all the same. The answer names no
+	// user or song, and speakers only by their ID.
+	//
+	// Corresponds with GET /admin/monitoring (the `GetMonitoring` operationId).
+	GetMonitoring(ctx context.Context, params *GetMonitoringParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateDeviceTokenWithBody Sign a program in and give it a token of its own
 	//
@@ -3748,12 +5231,110 @@ type ClientInterface interface {
 	// Corresponds with GET /events (the `StreamEvents` operationId).
 	StreamEvents(ctx context.Context, params *StreamEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListFloors List the floors of the house
+	//
+	// Corresponds with GET /floors (the `ListFloors` operationId).
+	ListFloors(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateFloorWithBody Add a floor on top of the others
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /floors (the `CreateFloor` operationId).
+	CreateFloorWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateFloor Add a floor on top of the others
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /floors (the `CreateFloor` operationId).
+	CreateFloor(ctx context.Context, body CreateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetFloorOrderWithBody Put the floors in another order
+	//
+	// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+	// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+	SetFloorOrderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetFloorOrder Put the floors in another order
+	//
+	// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+	// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+	SetFloorOrder(ctx context.Context, body SetFloorOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteFloor Delete a floor
+	//
+	// Its rooms stay, without a floor and without a place (FR-ROOM-011).
+	//
+	// Corresponds with DELETE /floors/{floorId} (the `DeleteFloor` operationId).
+	DeleteFloor(ctx context.Context, floorId FloorId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateFloorWithBody Rename a floor
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+	UpdateFloorWithBody(ctx context.Context, floorId FloorId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateFloor Rename a floor
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+	UpdateFloor(ctx context.Context, floorId FloorId, body UpdateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetReadiness Report whether the server can serve requests
 	//
 	// Unauthenticated (FR-OPS-008). Reveals no configuration, version numbers or addresses.
 	//
 	// Corresponds with GET /health/ready (the `GetReadiness` operationId).
 	GetReadiness(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRoomPlacesWithBody Arrange rooms on their floor and change their size
+	//
+	// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+	// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+	// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+	//
+	// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+	// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+	// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+	SetRoomPlacesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetRoomPlaces Arrange rooms on their floor and change their size
+	//
+	// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+	// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+	// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+	//
+	// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+	// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+	// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+	SetRoomPlaces(ctx context.Context, body SetRoomPlacesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListInvitations List outstanding and recent invitations
 	//
@@ -4233,6 +5814,381 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /me/sessions/{authSessionId}/end (the `EndMySession` operationId).
 	EndMySession(ctx context.Context, authSessionId AuthSessionId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicOverview Read the start page of the music
+	//
+	// What the index of the songs holds, for the libraries the caller can play from now:
+	// the counts, how far the index is, and the newest and last heard albums. The files stay the
+	// truth; the index follows them in the background.
+	//
+	// Corresponds with GET /music (the `GetMusicOverview` operationId).
+	GetMusicOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMusicAlbums List albums
+	//
+	// Albums by name, one per library. `artist` is an artist ID, `genre` a name.
+	//
+	// Corresponds with GET /music/albums (the `ListMusicAlbums` operationId).
+	ListMusicAlbums(ctx context.Context, params *ListMusicAlbumsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMusicArtists List artists
+	//
+	// Artists by name.
+	//
+	// Corresponds with GET /music/artists (the `ListMusicArtists` operationId).
+	ListMusicArtists(ctx context.Context, params *ListMusicArtistsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ShowMusicCopies Bring hidden copies back into the lists
+	//
+	// For the libraries the caller manages. Favourites, playlist entries and plays stay with the song that was kept.
+	//
+	// Corresponds with DELETE /music/copies (the `ShowMusicCopies` operationId).
+	ShowMusicCopies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// HideMusicCopiesWithBody Keep one of several copies of a song in the lists
+	//
+	// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+	// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+	HideMusicCopiesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// HideMusicCopies Keep one of several copies of a song in the lists
+	//
+	// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+	// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+	HideMusicCopies(ctx context.Context, body HideMusicCopiesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicFavouritesWithBody Mark songs as favourites or take the mark away
+	//
+	// Favourites belong to the caller. Songs the index does not hold are left out.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+	SetMusicFavouritesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicFavourites Mark songs as favourites or take the mark away
+	//
+	// Favourites belong to the caller. Songs the index does not hold are left out.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+	SetMusicFavourites(ctx context.Context, body SetMusicFavouritesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMusicGenres List genres and decades
+	//
+	// Genres by the number of their songs, and the decades of the songs with a year.
+	//
+	// Corresponds with GET /music/genres (the `ListMusicGenres` operationId).
+	ListMusicGenres(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicLetters Read where each letter begins in a list
+	//
+	// Of `listMusicAlbums`, `listMusicArtists` or the view `allSongs` of `listMusicSongs` in the order `sort`, to jump
+	// to a letter in a long list.
+	//
+	// Corresponds with GET /music/letters (the `GetMusicLetters` operationId).
+	GetMusicLetters(ctx context.Context, params *GetMusicLettersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicListening Get what the caller listened to
+	//
+	// The caller's own songs heard in a time, counted by day or month, by the hour of the day, and by song, album and
+	// artist. A song counts with its whole length once it was heard, so times are close, not exact.
+	//
+	// Corresponds with GET /music/listening (the `GetMusicListening` operationId).
+	GetMusicListening(ctx context.Context, params *GetMusicListeningParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicLyrics Get the words of a song
+	//
+	// The words from the file of the same name that ends in `.lrc`, else from the tags of the song.
+	// For a song without either, the server asks LRCLIB when an administrator switched that on (`onlineLyrics`, ADR 0188).
+	// A song without words, or whose words could not be asked for, answers no lines.
+	//
+	// Corresponds with GET /music/lyrics (the `GetMusicLyrics` operationId).
+	GetMusicLyrics(ctx context.Context, params *GetMusicLyricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ForgetMissingMusic Forget the songs whose files are away
+	//
+	// For the libraries the caller manages. The songs `getMusicTidy` lists as missing leave the index with their favourites,
+	// playlist entries, plays and corrections; without this they wait 90 days for their files. A file that comes back later is a new song.
+	//
+	// Corresponds with DELETE /music/missing (the `ForgetMissingMusic` operationId).
+	ForgetMissingMusic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenameMusicWithBody Give an artist or a genre another name in all songs
+	//
+	// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+	// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+	// finds in several spellings. 404 says that no song has one of the names.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+	RenameMusicWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenameMusic Give an artist or a genre another name in all songs
+	//
+	// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+	// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+	// finds in several spellings. 404 says that no song has one of the names.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+	RenameMusic(ctx context.Context, body RenameMusicJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPlaylists List the caller's playlists and the shared ones
+	//
+	// The caller's own playlists first, each group by name.
+	//
+	// Corresponds with GET /music/playlists (the `ListPlaylists` operationId).
+	ListPlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlaylistWithBody Create a playlist
+	//
+	// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+	CreatePlaylistWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePlaylist Create a playlist
+	//
+	// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+	CreatePlaylist(ctx context.Context, body CreatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportPlaylistWithBody Make a playlist from a playlist file
+	//
+	// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+	// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+	// named. When none is found, no playlist is made.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+	ImportPlaylistWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ImportPlaylist Make a playlist from a playlist file
+	//
+	// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+	// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+	// named. When none is found, no playlist is made.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+	ImportPlaylist(ctx context.Context, body ImportPlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewPlaylistRulesWithBody See which songs rules find
+	//
+	// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+	PreviewPlaylistRulesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewPlaylistRules See which songs rules find
+	//
+	// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+	PreviewPlaylistRules(ctx context.Context, body PreviewPlaylistRulesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePlaylist Delete a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. No song is deleted.
+	//
+	// Corresponds with DELETE /music/playlists/{playlistId} (the `DeletePlaylist` operationId).
+	DeletePlaylist(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlaylistWithBody Rename or share a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+	UpdatePlaylistWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePlaylist Rename or share a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+	UpdatePlaylist(ctx context.Context, playlistId PlaylistId, body UpdatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportPlaylist Read a playlist as a playlist file
+	//
+	// The songs as the text of an `.m3u8` file, with their paths from the folder of the library. In that folder, other players find the songs by it.
+	//
+	// Corresponds with GET /music/playlists/{playlistId}/file (the `ExportPlaylist` operationId).
+	ExportPlaylist(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddPlaylistSongsWithBody Add songs to a playlist
+	//
+	// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+	AddPlaylistSongsWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddPlaylistSongs Add songs to a playlist
+	//
+	// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+	AddPlaylistSongs(ctx context.Context, playlistId PlaylistId, body AddPlaylistSongsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPlaylistOrderWithBody Put a playlist in another order or take songs out
+	//
+	// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+	SetPlaylistOrderWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetPlaylistOrder Put a playlist in another order or take songs out
+	//
+	// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+	SetPlaylistOrder(ctx context.Context, playlistId PlaylistId, body SetPlaylistOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RescanMusic Read all libraries again now
+	//
+	// For the libraries the caller manages; it runs in the background.
+	//
+	// Corresponds with POST /music/rescan (the `RescanMusic` operationId).
+	RescanMusic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchMusic Search songs, albums, artists and playlists
+	//
+	// The best few of each kind for what was typed so far. When nothing holds the words, the closest words the music knows
+	// are searched instead, and `searched` says which.
+	//
+	// Corresponds with GET /music/search (the `SearchMusic` operationId).
+	SearchMusic(ctx context.Context, params *SearchMusicParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicSettings Read the settings for the music of the whole house
+	//
+	// Corresponds with GET /music/settings (the `GetMusicSettings` operationId).
+	GetMusicSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicSettingsWithBody Change the settings for the music of the whole house
+	//
+	// What is left out stays as it is.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+	SetMusicSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicSettings Change the settings for the music of the whole house
+	//
+	// What is left out stays as it is.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+	SetMusicSettings(ctx context.Context, body SetMusicSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicSong Get one song of the index
+	//
+	// What the lists say about it, for a place that knows only the file, such as the playing song, and where the file is. A file that the index does
+	// not have yet is not found.
+	//
+	// Corresponds with GET /music/song (the `GetMusicSong` operationId).
+	GetMusicSong(ctx context.Context, params *GetMusicSongParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMusicSongs List the songs of a selection
+	//
+	// The same songs in the same order that a playback of this selection plays.
+	//
+	// Corresponds with GET /music/songs (the `ListMusicSongs` operationId).
+	ListMusicSongs(ctx context.Context, params *ListMusicSongsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicTagsWithBody Correct what the lists show for songs
+	//
+	// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+	// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+	// libraries the caller manages; the others are left out, and
+	// 404 says that none is left.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+	SetMusicTagsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicTags Correct what the lists show for songs
+	//
+	// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+	// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+	// libraries the caller manages; the others are left out, and
+	// 404 says that none is left.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+	SetMusicTags(ctx context.Context, body SetMusicTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicTagsEachWithBody Correct several songs, each in its own way
+	//
+	// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+	// It takes over what `getMusicTidy` proposes.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+	SetMusicTagsEachWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMusicTagsEach Correct several songs, each in its own way
+	//
+	// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+	// It takes over what `getMusicTidy` proposes.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+	SetMusicTagsEach(ctx context.Context, body SetMusicTagsEachJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UndoMusicTags Take the last correction back
+	//
+	// The last `setMusicTags`, `setMusicTagsEach` or `renameMusic` of the caller within the last hour, for the libraries the caller manages.
+	// The songs and automatic playlists are as before it. 404 says that there is nothing to take back.
+	//
+	// Corresponds with POST /music/tags/undo (the `UndoMusicTags` operationId).
+	UndoMusicTags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMusicTidy Read what could be tidied in the libraries
+	//
+	// Songs without title, artist or album, albums without a cover or with songs missing between those that are there, songs that seem to be there twice and files that cannot be played, of the libraries the caller manages.
+	//
+	// Corresponds with GET /music/tidy (the `GetMusicTidy` operationId).
+	GetMusicTidy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPendingSpeakers List speaker nodes waiting for adoption
 	//
@@ -4847,6 +6803,30 @@ type ClientInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/seek (the `SeekPlayback` operationId).
 	SeekPlayback(ctx context.Context, sessionId SessionId, body SeekPlaybackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SetSleepTimerWithBody End a playback by itself after some time
+	//
+	// The playback of any source gets quieter in the last 20 seconds and is
+	// then stopped, as `stopPlayback` does. A new time replaces the one
+	// before; null takes it away. The levels shown stay, and so does the
+	// incarnation. The timer is not kept over a restart of the server.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+	SetSleepTimerWithBody(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSleepTimer End a playback by itself after some time
+	//
+	// The playback of any source gets quieter in the last 20 seconds and is
+	// then stopped, as `stopPlayback` does. A new time replaces the one
+	// before; null takes it away. The levels shown stay, and so does the
+	// incarnation. The timer is not kept over a restart of the server.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+	SetSleepTimer(ctx context.Context, sessionId SessionId, body SetSleepTimerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// StopPlaybackWithBody Stop a session
 	//
 	// Any administrator or user with Use on the session's origin
@@ -5039,18 +7019,18 @@ type ClientInterface interface {
 	// Corresponds with GET /rooms/{roomId} (the `GetRoom` operationId).
 	GetRoom(ctx context.Context, roomId RoomId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateRoomWithBody Change a room's name, description or symbol
+	// UpdateRoomWithBody Change a room's name, description, symbol or floor
 	//
-	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PATCH /rooms/{roomId} (the `UpdateRoom` operationId).
 	UpdateRoomWithBody(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpdateRoom Change a room's name, description or symbol
+	// UpdateRoom Change a room's name, description, symbol or floor
 	//
-	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5682,6 +7662,63 @@ type ClientInterface interface {
 	EndUserSessions(ctx context.Context, userId UserId, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
+// GetLogs Read the logs of all parts and speakers in one list
+//
+// The newest lines that fit, newest first, from the optional log store beside the server (2.5.0, ADR 0187). Without
+// one, or while it does not answer, `available` is false and `items` is empty. Text is plain text to be rendered as
+// text; values shaped like a secret are replaced.
+//
+// Corresponds with GET /admin/logs (the `GetLogs` operationId).
+func (c *Client) GetLogs(ctx context.Context, params *GetLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLogsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLogCounts Count the warnings and errors in the logs over time
+//
+// How many warnings and errors there were in each step of the range, for each part and speaker that had one (2.5.0,
+// ADR 0187). Without the log store, or while it does not answer, `available` is false and `items` is empty.
+//
+// Corresponds with GET /admin/logs/counts (the `GetLogCounts` operationId).
+func (c *Client) GetLogCounts(ctx context.Context, params *GetLogCountsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLogCountsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMonitoring Read how the server, database, playback and speakers are doing
+//
+// The current state as the server itself knows it, and the course of a few values over the chosen range (2.5.0,
+// ADR 0183). The course comes from an optional store beside the server; without one, or while it does not answer,
+// `history` is false and `series` is empty, and the current state is complete all the same. The answer names no
+// user or song, and speakers only by their ID.
+//
+// Corresponds with GET /admin/monitoring (the `GetMonitoring` operationId).
+func (c *Client) GetMonitoring(ctx context.Context, params *GetMonitoringParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMonitoringRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CreateDeviceTokenWithBody Sign a program in and give it a token of its own
 //
 // Checks the username and the password as `login` does, with the same
@@ -6025,6 +8062,154 @@ func (c *Client) StreamEvents(ctx context.Context, params *StreamEventsParams, r
 	return c.Client.Do(req)
 }
 
+// ListFloors List the floors of the house
+//
+// Corresponds with GET /floors (the `ListFloors` operationId).
+func (c *Client) ListFloors(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListFloorsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateFloorWithBody Add a floor on top of the others
+//
+// Errors include `409 name_taken`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /floors (the `CreateFloor` operationId).
+func (c *Client) CreateFloorWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateFloorRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateFloor Add a floor on top of the others
+//
+// Errors include `409 name_taken`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /floors (the `CreateFloor` operationId).
+func (c *Client) CreateFloor(ctx context.Context, body CreateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateFloorRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetFloorOrderWithBody Put the floors in another order
+//
+// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+func (c *Client) SetFloorOrderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetFloorOrderRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetFloorOrder Put the floors in another order
+//
+// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+func (c *Client) SetFloorOrder(ctx context.Context, body SetFloorOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetFloorOrderRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteFloor Delete a floor
+//
+// Its rooms stay, without a floor and without a place (FR-ROOM-011).
+//
+// Corresponds with DELETE /floors/{floorId} (the `DeleteFloor` operationId).
+func (c *Client) DeleteFloor(ctx context.Context, floorId FloorId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteFloorRequest(c.Server, floorId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateFloorWithBody Rename a floor
+//
+// Errors include `409 name_taken`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+func (c *Client) UpdateFloorWithBody(ctx context.Context, floorId FloorId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateFloorRequestWithBody(c.Server, floorId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateFloor Rename a floor
+//
+// Errors include `409 name_taken`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+func (c *Client) UpdateFloor(ctx context.Context, floorId FloorId, body UpdateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateFloorRequest(c.Server, floorId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetReadiness Report whether the server can serve requests
 //
 // Unauthenticated (FR-OPS-008). Reveals no configuration, version numbers or addresses.
@@ -6032,6 +8217,56 @@ func (c *Client) StreamEvents(ctx context.Context, params *StreamEventsParams, r
 // Corresponds with GET /health/ready (the `GetReadiness` operationId).
 func (c *Client) GetReadiness(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetReadinessRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRoomPlacesWithBody Arrange rooms on their floor and change their size
+//
+// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+//
+// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+func (c *Client) SetRoomPlacesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRoomPlacesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetRoomPlaces Arrange rooms on their floor and change their size
+//
+// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+//
+// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+func (c *Client) SetRoomPlaces(ctx context.Context, body SetRoomPlacesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetRoomPlacesRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6851,6 +9086,811 @@ func (c *Client) EndMyOtherSessions(ctx context.Context, reqEditors ...RequestEd
 // Corresponds with POST /me/sessions/{authSessionId}/end (the `EndMySession` operationId).
 func (c *Client) EndMySession(ctx context.Context, authSessionId AuthSessionId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEndMySessionRequest(c.Server, authSessionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicOverview Read the start page of the music
+//
+// What the index of the songs holds, for the libraries the caller can play from now:
+// the counts, how far the index is, and the newest and last heard albums. The files stay the
+// truth; the index follows them in the background.
+//
+// Corresponds with GET /music (the `GetMusicOverview` operationId).
+func (c *Client) GetMusicOverview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicOverviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMusicAlbums List albums
+//
+// Albums by name, one per library. `artist` is an artist ID, `genre` a name.
+//
+// Corresponds with GET /music/albums (the `ListMusicAlbums` operationId).
+func (c *Client) ListMusicAlbums(ctx context.Context, params *ListMusicAlbumsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMusicAlbumsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMusicArtists List artists
+//
+// Artists by name.
+//
+// Corresponds with GET /music/artists (the `ListMusicArtists` operationId).
+func (c *Client) ListMusicArtists(ctx context.Context, params *ListMusicArtistsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMusicArtistsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ShowMusicCopies Bring hidden copies back into the lists
+//
+// For the libraries the caller manages. Favourites, playlist entries and plays stay with the song that was kept.
+//
+// Corresponds with DELETE /music/copies (the `ShowMusicCopies` operationId).
+func (c *Client) ShowMusicCopies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewShowMusicCopiesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// HideMusicCopiesWithBody Keep one of several copies of a song in the lists
+//
+// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+func (c *Client) HideMusicCopiesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHideMusicCopiesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// HideMusicCopies Keep one of several copies of a song in the lists
+//
+// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+func (c *Client) HideMusicCopies(ctx context.Context, body HideMusicCopiesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHideMusicCopiesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicFavouritesWithBody Mark songs as favourites or take the mark away
+//
+// Favourites belong to the caller. Songs the index does not hold are left out.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+func (c *Client) SetMusicFavouritesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicFavouritesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicFavourites Mark songs as favourites or take the mark away
+//
+// Favourites belong to the caller. Songs the index does not hold are left out.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+func (c *Client) SetMusicFavourites(ctx context.Context, body SetMusicFavouritesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicFavouritesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMusicGenres List genres and decades
+//
+// Genres by the number of their songs, and the decades of the songs with a year.
+//
+// Corresponds with GET /music/genres (the `ListMusicGenres` operationId).
+func (c *Client) ListMusicGenres(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMusicGenresRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicLetters Read where each letter begins in a list
+//
+// Of `listMusicAlbums`, `listMusicArtists` or the view `allSongs` of `listMusicSongs` in the order `sort`, to jump
+// to a letter in a long list.
+//
+// Corresponds with GET /music/letters (the `GetMusicLetters` operationId).
+func (c *Client) GetMusicLetters(ctx context.Context, params *GetMusicLettersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicLettersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicListening Get what the caller listened to
+//
+// The caller's own songs heard in a time, counted by day or month, by the hour of the day, and by song, album and
+// artist. A song counts with its whole length once it was heard, so times are close, not exact.
+//
+// Corresponds with GET /music/listening (the `GetMusicListening` operationId).
+func (c *Client) GetMusicListening(ctx context.Context, params *GetMusicListeningParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicListeningRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicLyrics Get the words of a song
+//
+// The words from the file of the same name that ends in `.lrc`, else from the tags of the song.
+// For a song without either, the server asks LRCLIB when an administrator switched that on (`onlineLyrics`, ADR 0188).
+// A song without words, or whose words could not be asked for, answers no lines.
+//
+// Corresponds with GET /music/lyrics (the `GetMusicLyrics` operationId).
+func (c *Client) GetMusicLyrics(ctx context.Context, params *GetMusicLyricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicLyricsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ForgetMissingMusic Forget the songs whose files are away
+//
+// For the libraries the caller manages. The songs `getMusicTidy` lists as missing leave the index with their favourites,
+// playlist entries, plays and corrections; without this they wait 90 days for their files. A file that comes back later is a new song.
+//
+// Corresponds with DELETE /music/missing (the `ForgetMissingMusic` operationId).
+func (c *Client) ForgetMissingMusic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewForgetMissingMusicRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenameMusicWithBody Give an artist or a genre another name in all songs
+//
+// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+// finds in several spellings. 404 says that no song has one of the names.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+func (c *Client) RenameMusicWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameMusicRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenameMusic Give an artist or a genre another name in all songs
+//
+// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+// finds in several spellings. 404 says that no song has one of the names.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+func (c *Client) RenameMusic(ctx context.Context, body RenameMusicJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameMusicRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPlaylists List the caller's playlists and the shared ones
+//
+// The caller's own playlists first, each group by name.
+//
+// Corresponds with GET /music/playlists (the `ListPlaylists` operationId).
+func (c *Client) ListPlaylists(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPlaylistsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlaylistWithBody Create a playlist
+//
+// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+func (c *Client) CreatePlaylistWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlaylistRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePlaylist Create a playlist
+//
+// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+func (c *Client) CreatePlaylist(ctx context.Context, body CreatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePlaylistRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportPlaylistWithBody Make a playlist from a playlist file
+//
+// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+// named. When none is found, no playlist is made.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+func (c *Client) ImportPlaylistWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportPlaylistRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ImportPlaylist Make a playlist from a playlist file
+//
+// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+// named. When none is found, no playlist is made.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+func (c *Client) ImportPlaylist(ctx context.Context, body ImportPlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewImportPlaylistRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewPlaylistRulesWithBody See which songs rules find
+//
+// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+func (c *Client) PreviewPlaylistRulesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewPlaylistRulesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewPlaylistRules See which songs rules find
+//
+// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+func (c *Client) PreviewPlaylistRules(ctx context.Context, body PreviewPlaylistRulesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewPlaylistRulesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePlaylist Delete a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. No song is deleted.
+//
+// Corresponds with DELETE /music/playlists/{playlistId} (the `DeletePlaylist` operationId).
+func (c *Client) DeletePlaylist(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePlaylistRequest(c.Server, playlistId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlaylistWithBody Rename or share a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+func (c *Client) UpdatePlaylistWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlaylistRequestWithBody(c.Server, playlistId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePlaylist Rename or share a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+func (c *Client) UpdatePlaylist(ctx context.Context, playlistId PlaylistId, body UpdatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePlaylistRequest(c.Server, playlistId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportPlaylist Read a playlist as a playlist file
+//
+// The songs as the text of an `.m3u8` file, with their paths from the folder of the library. In that folder, other players find the songs by it.
+//
+// Corresponds with GET /music/playlists/{playlistId}/file (the `ExportPlaylist` operationId).
+func (c *Client) ExportPlaylist(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportPlaylistRequest(c.Server, playlistId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddPlaylistSongsWithBody Add songs to a playlist
+//
+// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+func (c *Client) AddPlaylistSongsWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddPlaylistSongsRequestWithBody(c.Server, playlistId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddPlaylistSongs Add songs to a playlist
+//
+// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+func (c *Client) AddPlaylistSongs(ctx context.Context, playlistId PlaylistId, body AddPlaylistSongsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddPlaylistSongsRequest(c.Server, playlistId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPlaylistOrderWithBody Put a playlist in another order or take songs out
+//
+// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+func (c *Client) SetPlaylistOrderWithBody(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPlaylistOrderRequestWithBody(c.Server, playlistId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetPlaylistOrder Put a playlist in another order or take songs out
+//
+// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+func (c *Client) SetPlaylistOrder(ctx context.Context, playlistId PlaylistId, body SetPlaylistOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetPlaylistOrderRequest(c.Server, playlistId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RescanMusic Read all libraries again now
+//
+// For the libraries the caller manages; it runs in the background.
+//
+// Corresponds with POST /music/rescan (the `RescanMusic` operationId).
+func (c *Client) RescanMusic(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRescanMusicRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchMusic Search songs, albums, artists and playlists
+//
+// The best few of each kind for what was typed so far. When nothing holds the words, the closest words the music knows
+// are searched instead, and `searched` says which.
+//
+// Corresponds with GET /music/search (the `SearchMusic` operationId).
+func (c *Client) SearchMusic(ctx context.Context, params *SearchMusicParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchMusicRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicSettings Read the settings for the music of the whole house
+//
+// Corresponds with GET /music/settings (the `GetMusicSettings` operationId).
+func (c *Client) GetMusicSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicSettingsWithBody Change the settings for the music of the whole house
+//
+// What is left out stays as it is.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+func (c *Client) SetMusicSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicSettings Change the settings for the music of the whole house
+//
+// What is left out stays as it is.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+func (c *Client) SetMusicSettings(ctx context.Context, body SetMusicSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicSong Get one song of the index
+//
+// What the lists say about it, for a place that knows only the file, such as the playing song, and where the file is. A file that the index does
+// not have yet is not found.
+//
+// Corresponds with GET /music/song (the `GetMusicSong` operationId).
+func (c *Client) GetMusicSong(ctx context.Context, params *GetMusicSongParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicSongRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMusicSongs List the songs of a selection
+//
+// The same songs in the same order that a playback of this selection plays.
+//
+// Corresponds with GET /music/songs (the `ListMusicSongs` operationId).
+func (c *Client) ListMusicSongs(ctx context.Context, params *ListMusicSongsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMusicSongsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicTagsWithBody Correct what the lists show for songs
+//
+// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+// libraries the caller manages; the others are left out, and
+// 404 says that none is left.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+func (c *Client) SetMusicTagsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicTagsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicTags Correct what the lists show for songs
+//
+// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+// libraries the caller manages; the others are left out, and
+// 404 says that none is left.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+func (c *Client) SetMusicTags(ctx context.Context, body SetMusicTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicTagsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicTagsEachWithBody Correct several songs, each in its own way
+//
+// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+// It takes over what `getMusicTidy` proposes.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+func (c *Client) SetMusicTagsEachWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicTagsEachRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetMusicTagsEach Correct several songs, each in its own way
+//
+// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+// It takes over what `getMusicTidy` proposes.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+func (c *Client) SetMusicTagsEach(ctx context.Context, body SetMusicTagsEachJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMusicTagsEachRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UndoMusicTags Take the last correction back
+//
+// The last `setMusicTags`, `setMusicTagsEach` or `renameMusic` of the caller within the last hour, for the libraries the caller manages.
+// The songs and automatic playlists are as before it. 404 says that there is nothing to take back.
+//
+// Corresponds with POST /music/tags/undo (the `UndoMusicTags` operationId).
+func (c *Client) UndoMusicTags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUndoMusicTagsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMusicTidy Read what could be tidied in the libraries
+//
+// Songs without title, artist or album, albums without a cover or with songs missing between those that are there, songs that seem to be there twice and files that cannot be played, of the libraries the caller manages.
+//
+// Corresponds with GET /music/tidy (the `GetMusicTidy` operationId).
+func (c *Client) GetMusicTidy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMusicTidyRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -7774,6 +10814,50 @@ func (c *Client) SeekPlayback(ctx context.Context, sessionId SessionId, body See
 	return c.Client.Do(req)
 }
 
+// SetSleepTimerWithBody End a playback by itself after some time
+//
+// The playback of any source gets quieter in the last 20 seconds and is
+// then stopped, as `stopPlayback` does. A new time replaces the one
+// before; null takes it away. The levels shown stay, and so does the
+// incarnation. The timer is not kept over a restart of the server.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+func (c *Client) SetSleepTimerWithBody(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSleepTimerRequestWithBody(c.Server, sessionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSleepTimer End a playback by itself after some time
+//
+// The playback of any source gets quieter in the last 20 seconds and is
+// then stopped, as `stopPlayback` does. A new time replaces the one
+// before; null takes it away. The levels shown stay, and so does the
+// incarnation. The timer is not kept over a restart of the server.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+func (c *Client) SetSleepTimer(ctx context.Context, sessionId SessionId, body SetSleepTimerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSleepTimerRequest(c.Server, sessionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // StopPlaybackWithBody Stop a session
 //
 // Any administrator or user with Use on the session's origin
@@ -8076,9 +11160,9 @@ func (c *Client) GetRoom(ctx context.Context, roomId RoomId, reqEditors ...Reque
 	return c.Client.Do(req)
 }
 
-// UpdateRoomWithBody Change a room's name, description or symbol
+// UpdateRoomWithBody Change a room's name, description, symbol or floor
 //
-// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 //
 // Takes any type of body and a specified content type.
 //
@@ -8095,9 +11179,9 @@ func (c *Client) UpdateRoomWithBody(ctx context.Context, roomId RoomId, contentT
 	return c.Client.Do(req)
 }
 
-// UpdateRoom Change a room's name, description or symbol
+// UpdateRoom Change a room's name, description, symbol or floor
 //
-// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -9308,6 +12392,240 @@ func (c *Client) EndUserSessions(ctx context.Context, userId UserId, reqEditors 
 	return c.Client.Do(req)
 }
 
+// NewGetLogsRequest constructs an http.Request for the GetLogs method
+func NewGetLogsRequest(server string, params *GetLogsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Range != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Source != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SpeakerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "speakerId", *params.SpeakerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Level != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "level", *params.Level, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Before != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "before", *params.Before, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetLogCountsRequest constructs an http.Request for the GetLogCounts method
+func NewGetLogCountsRequest(server string, params *GetLogCountsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/logs/counts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Range != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMonitoringRequest constructs an http.Request for the GetMonitoring method
+func NewGetMonitoringRequest(server string, params *GetMonitoringParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/monitoring")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Range != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCreateDeviceTokenRequest calls the generic CreateDeviceToken builder with application/json body
 func NewCreateDeviceTokenRequest(server string, body CreateDeviceTokenJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -9658,6 +12976,194 @@ func NewStreamEventsRequest(server string, params *StreamEventsParams) (*http.Re
 	return req, nil
 }
 
+// NewListFloorsRequest constructs an http.Request for the ListFloors method
+func NewListFloorsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/floors")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateFloorRequest calls the generic CreateFloor builder with application/json body
+func NewCreateFloorRequest(server string, body CreateFloorJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateFloorRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateFloorRequestWithBody constructs an http.Request for the CreateFloor method, with any body, and a specified content type
+func NewCreateFloorRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/floors")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetFloorOrderRequest calls the generic SetFloorOrder builder with application/json body
+func NewSetFloorOrderRequest(server string, body SetFloorOrderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetFloorOrderRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetFloorOrderRequestWithBody constructs an http.Request for the SetFloorOrder method, with any body, and a specified content type
+func NewSetFloorOrderRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/floors")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteFloorRequest constructs an http.Request for the DeleteFloor method
+func NewDeleteFloorRequest(server string, floorId FloorId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "floorId", floorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/floors/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateFloorRequest calls the generic UpdateFloor builder with application/json body
+func NewUpdateFloorRequest(server string, floorId FloorId, body UpdateFloorJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateFloorRequestWithBody(server, floorId, "application/json", bodyReader)
+}
+
+// NewUpdateFloorRequestWithBody constructs an http.Request for the UpdateFloor method, with any body, and a specified content type
+func NewUpdateFloorRequestWithBody(server string, floorId FloorId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "floorId", floorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/floors/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetReadinessRequest constructs an http.Request for the GetReadiness method
 func NewGetReadinessRequest(server string) (*http.Request, error) {
 	var err error
@@ -9681,6 +13187,46 @@ func NewGetReadinessRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSetRoomPlacesRequest calls the generic SetRoomPlaces builder with application/json body
+func NewSetRoomPlacesRequest(server string, body SetRoomPlacesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetRoomPlacesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetRoomPlacesRequestWithBody constructs an http.Request for the SetRoomPlaces method, with any body, and a specified content type
+func NewSetRoomPlacesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/house/places")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -10712,6 +14258,1410 @@ func NewEndMySessionRequest(server string, authSessionId AuthSessionId) (*http.R
 	return req, nil
 }
 
+// NewGetMusicOverviewRequest constructs an http.Request for the GetMusicOverview method
+func NewGetMusicOverviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMusicAlbumsRequest constructs an http.Request for the ListMusicAlbums method
+func NewListMusicAlbumsRequest(server string, params *ListMusicAlbumsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/albums")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Artist != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "artist", *params.Artist, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Genre != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "genre", *params.Genre, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMusicArtistsRequest constructs an http.Request for the ListMusicArtists method
+func NewListMusicArtistsRequest(server string, params *ListMusicArtistsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/artists")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewShowMusicCopiesRequest constructs an http.Request for the ShowMusicCopies method
+func NewShowMusicCopiesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/copies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewHideMusicCopiesRequest calls the generic HideMusicCopies builder with application/json body
+func NewHideMusicCopiesRequest(server string, body HideMusicCopiesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewHideMusicCopiesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewHideMusicCopiesRequestWithBody constructs an http.Request for the HideMusicCopies method, with any body, and a specified content type
+func NewHideMusicCopiesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/copies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetMusicFavouritesRequest calls the generic SetMusicFavourites builder with application/json body
+func NewSetMusicFavouritesRequest(server string, body SetMusicFavouritesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMusicFavouritesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetMusicFavouritesRequestWithBody constructs an http.Request for the SetMusicFavourites method, with any body, and a specified content type
+func NewSetMusicFavouritesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/favourites")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListMusicGenresRequest constructs an http.Request for the ListMusicGenres method
+func NewListMusicGenresRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/genres")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMusicLettersRequest constructs an http.Request for the GetMusicLetters method
+func NewGetMusicLettersRequest(server string, params *GetMusicLettersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/letters")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "list", params.List, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMusicListeningRequest constructs an http.Request for the GetMusicListening method
+func NewGetMusicListeningRequest(server string, params *GetMusicListeningParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/listening")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "period", params.Period, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "zone", params.Zone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMusicLyricsRequest constructs an http.Request for the GetMusicLyrics method
+func NewGetMusicLyricsRequest(server string, params *GetMusicLyricsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/lyrics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "libraryId", params.LibraryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "itemId", params.ItemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewForgetMissingMusicRequest constructs an http.Request for the ForgetMissingMusic method
+func NewForgetMissingMusicRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/missing")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRenameMusicRequest calls the generic RenameMusic builder with application/json body
+func NewRenameMusicRequest(server string, body RenameMusicJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRenameMusicRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRenameMusicRequestWithBody constructs an http.Request for the RenameMusic method, with any body, and a specified content type
+func NewRenameMusicRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/names")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListPlaylistsRequest constructs an http.Request for the ListPlaylists method
+func NewListPlaylistsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePlaylistRequest calls the generic CreatePlaylist builder with application/json body
+func NewCreatePlaylistRequest(server string, body CreatePlaylistJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePlaylistRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreatePlaylistRequestWithBody constructs an http.Request for the CreatePlaylist method, with any body, and a specified content type
+func NewCreatePlaylistRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewImportPlaylistRequest calls the generic ImportPlaylist builder with application/json body
+func NewImportPlaylistRequest(server string, body ImportPlaylistJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewImportPlaylistRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewImportPlaylistRequestWithBody constructs an http.Request for the ImportPlaylist method, with any body, and a specified content type
+func NewImportPlaylistRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/file")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewPlaylistRulesRequest calls the generic PreviewPlaylistRules builder with application/json body
+func NewPreviewPlaylistRulesRequest(server string, body PreviewPlaylistRulesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPreviewPlaylistRulesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPreviewPlaylistRulesRequestWithBody constructs an http.Request for the PreviewPlaylistRules method, with any body, and a specified content type
+func NewPreviewPlaylistRulesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeletePlaylistRequest constructs an http.Request for the DeletePlaylist method
+func NewDeletePlaylistRequest(server string, playlistId PlaylistId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playlistId", playlistId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePlaylistRequest calls the generic UpdatePlaylist builder with application/json body
+func NewUpdatePlaylistRequest(server string, playlistId PlaylistId, body UpdatePlaylistJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePlaylistRequestWithBody(server, playlistId, "application/json", bodyReader)
+}
+
+// NewUpdatePlaylistRequestWithBody constructs an http.Request for the UpdatePlaylist method, with any body, and a specified content type
+func NewUpdatePlaylistRequestWithBody(server string, playlistId PlaylistId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playlistId", playlistId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewExportPlaylistRequest constructs an http.Request for the ExportPlaylist method
+func NewExportPlaylistRequest(server string, playlistId PlaylistId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playlistId", playlistId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/%s/file", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAddPlaylistSongsRequest calls the generic AddPlaylistSongs builder with application/json body
+func NewAddPlaylistSongsRequest(server string, playlistId PlaylistId, body AddPlaylistSongsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddPlaylistSongsRequestWithBody(server, playlistId, "application/json", bodyReader)
+}
+
+// NewAddPlaylistSongsRequestWithBody constructs an http.Request for the AddPlaylistSongs method, with any body, and a specified content type
+func NewAddPlaylistSongsRequestWithBody(server string, playlistId PlaylistId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playlistId", playlistId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/%s/songs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetPlaylistOrderRequest calls the generic SetPlaylistOrder builder with application/json body
+func NewSetPlaylistOrderRequest(server string, playlistId PlaylistId, body SetPlaylistOrderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetPlaylistOrderRequestWithBody(server, playlistId, "application/json", bodyReader)
+}
+
+// NewSetPlaylistOrderRequestWithBody constructs an http.Request for the SetPlaylistOrder method, with any body, and a specified content type
+func NewSetPlaylistOrderRequestWithBody(server string, playlistId PlaylistId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playlistId", playlistId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/playlists/%s/songs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRescanMusicRequest constructs an http.Request for the RescanMusic method
+func NewRescanMusicRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/rescan")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSearchMusicRequest constructs an http.Request for the SearchMusic method
+func NewSearchMusicRequest(server string, params *SearchMusicParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/search")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMusicSettingsRequest constructs an http.Request for the GetMusicSettings method
+func NewGetMusicSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetMusicSettingsRequest calls the generic SetMusicSettings builder with application/json body
+func NewSetMusicSettingsRequest(server string, body SetMusicSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMusicSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetMusicSettingsRequestWithBody constructs an http.Request for the SetMusicSettings method, with any body, and a specified content type
+func NewSetMusicSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetMusicSongRequest constructs an http.Request for the GetMusicSong method
+func NewGetMusicSongRequest(server string, params *GetMusicSongParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/song")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "libraryId", params.LibraryId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "itemId", params.ItemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMusicSongsRequest constructs an http.Request for the ListMusicSongs method
+func NewListMusicSongsRequest(server string, params *ListMusicSongsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/songs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.View != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "view", *params.View, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Key != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "key", *params.Key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetMusicTagsRequest calls the generic SetMusicTags builder with application/json body
+func NewSetMusicTagsRequest(server string, body SetMusicTagsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMusicTagsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetMusicTagsRequestWithBody constructs an http.Request for the SetMusicTags method, with any body, and a specified content type
+func NewSetMusicTagsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/tags")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetMusicTagsEachRequest calls the generic SetMusicTagsEach builder with application/json body
+func NewSetMusicTagsEachRequest(server string, body SetMusicTagsEachJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMusicTagsEachRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetMusicTagsEachRequestWithBody constructs an http.Request for the SetMusicTagsEach method, with any body, and a specified content type
+func NewSetMusicTagsEachRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/tags/each")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUndoMusicTagsRequest constructs an http.Request for the UndoMusicTags method
+func NewUndoMusicTagsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/tags/undo")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMusicTidyRequest constructs an http.Request for the GetMusicTidy method
+func NewGetMusicTidyRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/music/tidy")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListPendingSpeakersRequest constructs an http.Request for the ListPendingSpeakers method
 func NewListPendingSpeakersRequest(server string) (*http.Request, error) {
 	var err error
@@ -11464,6 +16414,53 @@ func NewSeekPlaybackRequestWithBody(server string, sessionId SessionId, contentT
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetSleepTimerRequest calls the generic SetSleepTimer builder with application/json body
+func NewSetSleepTimerRequest(server string, sessionId SessionId, body SetSleepTimerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetSleepTimerRequestWithBody(server, sessionId, "application/json", bodyReader)
+}
+
+// NewSetSleepTimerRequestWithBody constructs an http.Request for the SetSleepTimer method, with any body, and a specified content type
+func NewSetSleepTimerRequestWithBody(server string, sessionId SessionId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionId", sessionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/playback/sessions/%s/sleep", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -13413,6 +18410,39 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// GetLogsWithResponse Read the logs of all parts and speakers in one list
+	//
+	// The newest lines that fit, newest first, from the optional log store beside the server (2.5.0, ADR 0187). Without
+	// one, or while it does not answer, `available` is false and `items` is empty. Text is plain text to be rendered as
+	// text; values shaped like a secret are replaced.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/logs (the `GetLogs` operationId).
+	GetLogsWithResponse(ctx context.Context, params *GetLogsParams, reqEditors ...RequestEditorFn) (*GetLogsResponse, error)
+
+	// GetLogCountsWithResponse Count the warnings and errors in the logs over time
+	//
+	// How many warnings and errors there were in each step of the range, for each part and speaker that had one (2.5.0,
+	// ADR 0187). Without the log store, or while it does not answer, `available` is false and `items` is empty.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/logs/counts (the `GetLogCounts` operationId).
+	GetLogCountsWithResponse(ctx context.Context, params *GetLogCountsParams, reqEditors ...RequestEditorFn) (*GetLogCountsResponse, error)
+
+	// GetMonitoringWithResponse Read how the server, database, playback and speakers are doing
+	//
+	// The current state as the server itself knows it, and the course of a few values over the chosen range (2.5.0,
+	// ADR 0183). The course comes from an optional store beside the server; without one, or while it does not answer,
+	// `history` is false and `series` is empty, and the current state is complete all the same. The answer names no
+	// user or song, and speakers only by their ID.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/monitoring (the `GetMonitoring` operationId).
+	GetMonitoringWithResponse(ctx context.Context, params *GetMonitoringParams, reqEditors ...RequestEditorFn) (*GetMonitoringResponse, error)
+
 	// CreateDeviceTokenWithBodyWithResponse Sign a program in and give it a token of its own
 	//
 	// Checks the username and the password as `login` does, with the same
@@ -13616,6 +18646,78 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /events (the `StreamEvents` operationId).
 	StreamEventsWithResponse(ctx context.Context, params *StreamEventsParams, reqEditors ...RequestEditorFn) (*StreamEventsResponse, error)
 
+	// ListFloorsWithResponse List the floors of the house
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /floors (the `ListFloors` operationId).
+	ListFloorsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFloorsResponse, error)
+
+	// CreateFloorWithBodyWithResponse Add a floor on top of the others
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /floors (the `CreateFloor` operationId).
+	CreateFloorWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateFloorResponse, error)
+
+	// CreateFloorWithResponse Add a floor on top of the others
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /floors (the `CreateFloor` operationId).
+	CreateFloorWithResponse(ctx context.Context, body CreateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFloorResponse, error)
+
+	// SetFloorOrderWithBodyWithResponse Put the floors in another order
+	//
+	// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+	// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+	SetFloorOrderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetFloorOrderResponse, error)
+
+	// SetFloorOrderWithResponse Put the floors in another order
+	//
+	// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+	// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+	SetFloorOrderWithResponse(ctx context.Context, body SetFloorOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetFloorOrderResponse, error)
+
+	// DeleteFloorWithResponse Delete a floor
+	//
+	// Its rooms stay, without a floor and without a place (FR-ROOM-011).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /floors/{floorId} (the `DeleteFloor` operationId).
+	DeleteFloorWithResponse(ctx context.Context, floorId FloorId, reqEditors ...RequestEditorFn) (*DeleteFloorResponse, error)
+
+	// UpdateFloorWithBodyWithResponse Rename a floor
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+	UpdateFloorWithBodyWithResponse(ctx context.Context, floorId FloorId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFloorResponse, error)
+
+	// UpdateFloorWithResponse Rename a floor
+	//
+	// Errors include `409 name_taken`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+	UpdateFloorWithResponse(ctx context.Context, floorId FloorId, body UpdateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFloorResponse, error)
+
 	// GetReadinessWithResponse Report whether the server can serve requests
 	//
 	// Unauthenticated (FR-OPS-008). Reveals no configuration, version numbers or addresses.
@@ -13624,6 +18726,36 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /health/ready (the `GetReadiness` operationId).
 	GetReadinessWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetReadinessResponse, error)
+
+	// SetRoomPlacesWithBodyWithResponse Arrange rooms on their floor and change their size
+	//
+	// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+	// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+	// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+	//
+	// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+	// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+	// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+	SetRoomPlacesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRoomPlacesResponse, error)
+
+	// SetRoomPlacesWithResponse Arrange rooms on their floor and change their size
+	//
+	// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+	// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+	// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+	//
+	// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+	// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+	// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+	SetRoomPlacesWithResponse(ctx context.Context, body SetRoomPlacesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRoomPlacesResponse, error)
 
 	// ListInvitationsWithResponse List outstanding and recent invitations
 	//
@@ -14133,6 +19265,419 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /me/sessions/{authSessionId}/end (the `EndMySession` operationId).
 	EndMySessionWithResponse(ctx context.Context, authSessionId AuthSessionId, reqEditors ...RequestEditorFn) (*EndMySessionResponse, error)
+
+	// GetMusicOverviewWithResponse Read the start page of the music
+	//
+	// What the index of the songs holds, for the libraries the caller can play from now:
+	// the counts, how far the index is, and the newest and last heard albums. The files stay the
+	// truth; the index follows them in the background.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music (the `GetMusicOverview` operationId).
+	GetMusicOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicOverviewResponse, error)
+
+	// ListMusicAlbumsWithResponse List albums
+	//
+	// Albums by name, one per library. `artist` is an artist ID, `genre` a name.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/albums (the `ListMusicAlbums` operationId).
+	ListMusicAlbumsWithResponse(ctx context.Context, params *ListMusicAlbumsParams, reqEditors ...RequestEditorFn) (*ListMusicAlbumsResponse, error)
+
+	// ListMusicArtistsWithResponse List artists
+	//
+	// Artists by name.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/artists (the `ListMusicArtists` operationId).
+	ListMusicArtistsWithResponse(ctx context.Context, params *ListMusicArtistsParams, reqEditors ...RequestEditorFn) (*ListMusicArtistsResponse, error)
+
+	// ShowMusicCopiesWithResponse Bring hidden copies back into the lists
+	//
+	// For the libraries the caller manages. Favourites, playlist entries and plays stay with the song that was kept.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /music/copies (the `ShowMusicCopies` operationId).
+	ShowMusicCopiesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ShowMusicCopiesResponse, error)
+
+	// HideMusicCopiesWithBodyWithResponse Keep one of several copies of a song in the lists
+	//
+	// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+	// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+	HideMusicCopiesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*HideMusicCopiesResponse, error)
+
+	// HideMusicCopiesWithResponse Keep one of several copies of a song in the lists
+	//
+	// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+	// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+	HideMusicCopiesWithResponse(ctx context.Context, body HideMusicCopiesJSONRequestBody, reqEditors ...RequestEditorFn) (*HideMusicCopiesResponse, error)
+
+	// SetMusicFavouritesWithBodyWithResponse Mark songs as favourites or take the mark away
+	//
+	// Favourites belong to the caller. Songs the index does not hold are left out.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+	SetMusicFavouritesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicFavouritesResponse, error)
+
+	// SetMusicFavouritesWithResponse Mark songs as favourites or take the mark away
+	//
+	// Favourites belong to the caller. Songs the index does not hold are left out.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+	SetMusicFavouritesWithResponse(ctx context.Context, body SetMusicFavouritesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicFavouritesResponse, error)
+
+	// ListMusicGenresWithResponse List genres and decades
+	//
+	// Genres by the number of their songs, and the decades of the songs with a year.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/genres (the `ListMusicGenres` operationId).
+	ListMusicGenresWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMusicGenresResponse, error)
+
+	// GetMusicLettersWithResponse Read where each letter begins in a list
+	//
+	// Of `listMusicAlbums`, `listMusicArtists` or the view `allSongs` of `listMusicSongs` in the order `sort`, to jump
+	// to a letter in a long list.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/letters (the `GetMusicLetters` operationId).
+	GetMusicLettersWithResponse(ctx context.Context, params *GetMusicLettersParams, reqEditors ...RequestEditorFn) (*GetMusicLettersResponse, error)
+
+	// GetMusicListeningWithResponse Get what the caller listened to
+	//
+	// The caller's own songs heard in a time, counted by day or month, by the hour of the day, and by song, album and
+	// artist. A song counts with its whole length once it was heard, so times are close, not exact.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/listening (the `GetMusicListening` operationId).
+	GetMusicListeningWithResponse(ctx context.Context, params *GetMusicListeningParams, reqEditors ...RequestEditorFn) (*GetMusicListeningResponse, error)
+
+	// GetMusicLyricsWithResponse Get the words of a song
+	//
+	// The words from the file of the same name that ends in `.lrc`, else from the tags of the song.
+	// For a song without either, the server asks LRCLIB when an administrator switched that on (`onlineLyrics`, ADR 0188).
+	// A song without words, or whose words could not be asked for, answers no lines.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/lyrics (the `GetMusicLyrics` operationId).
+	GetMusicLyricsWithResponse(ctx context.Context, params *GetMusicLyricsParams, reqEditors ...RequestEditorFn) (*GetMusicLyricsResponse, error)
+
+	// ForgetMissingMusicWithResponse Forget the songs whose files are away
+	//
+	// For the libraries the caller manages. The songs `getMusicTidy` lists as missing leave the index with their favourites,
+	// playlist entries, plays and corrections; without this they wait 90 days for their files. A file that comes back later is a new song.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /music/missing (the `ForgetMissingMusic` operationId).
+	ForgetMissingMusicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ForgetMissingMusicResponse, error)
+
+	// RenameMusicWithBodyWithResponse Give an artist or a genre another name in all songs
+	//
+	// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+	// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+	// finds in several spellings. 404 says that no song has one of the names.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+	RenameMusicWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameMusicResponse, error)
+
+	// RenameMusicWithResponse Give an artist or a genre another name in all songs
+	//
+	// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+	// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+	// finds in several spellings. 404 says that no song has one of the names.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+	RenameMusicWithResponse(ctx context.Context, body RenameMusicJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameMusicResponse, error)
+
+	// ListPlaylistsWithResponse List the caller's playlists and the shared ones
+	//
+	// The caller's own playlists first, each group by name.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/playlists (the `ListPlaylists` operationId).
+	ListPlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlaylistsResponse, error)
+
+	// CreatePlaylistWithBodyWithResponse Create a playlist
+	//
+	// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+	CreatePlaylistWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlaylistResponse, error)
+
+	// CreatePlaylistWithResponse Create a playlist
+	//
+	// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+	CreatePlaylistWithResponse(ctx context.Context, body CreatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlaylistResponse, error)
+
+	// ImportPlaylistWithBodyWithResponse Make a playlist from a playlist file
+	//
+	// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+	// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+	// named. When none is found, no playlist is made.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+	ImportPlaylistWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportPlaylistResponse, error)
+
+	// ImportPlaylistWithResponse Make a playlist from a playlist file
+	//
+	// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+	// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+	// named. When none is found, no playlist is made.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+	ImportPlaylistWithResponse(ctx context.Context, body ImportPlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportPlaylistResponse, error)
+
+	// PreviewPlaylistRulesWithBodyWithResponse See which songs rules find
+	//
+	// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+	PreviewPlaylistRulesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewPlaylistRulesResponse, error)
+
+	// PreviewPlaylistRulesWithResponse See which songs rules find
+	//
+	// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+	PreviewPlaylistRulesWithResponse(ctx context.Context, body PreviewPlaylistRulesJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewPlaylistRulesResponse, error)
+
+	// DeletePlaylistWithResponse Delete a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. No song is deleted.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /music/playlists/{playlistId} (the `DeletePlaylist` operationId).
+	DeletePlaylistWithResponse(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*DeletePlaylistResponse, error)
+
+	// UpdatePlaylistWithBodyWithResponse Rename or share a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+	UpdatePlaylistWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlaylistResponse, error)
+
+	// UpdatePlaylistWithResponse Rename or share a playlist
+	//
+	// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+	UpdatePlaylistWithResponse(ctx context.Context, playlistId PlaylistId, body UpdatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlaylistResponse, error)
+
+	// ExportPlaylistWithResponse Read a playlist as a playlist file
+	//
+	// The songs as the text of an `.m3u8` file, with their paths from the folder of the library. In that folder, other players find the songs by it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/playlists/{playlistId}/file (the `ExportPlaylist` operationId).
+	ExportPlaylistWithResponse(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*ExportPlaylistResponse, error)
+
+	// AddPlaylistSongsWithBodyWithResponse Add songs to a playlist
+	//
+	// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+	AddPlaylistSongsWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddPlaylistSongsResponse, error)
+
+	// AddPlaylistSongsWithResponse Add songs to a playlist
+	//
+	// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+	AddPlaylistSongsWithResponse(ctx context.Context, playlistId PlaylistId, body AddPlaylistSongsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddPlaylistSongsResponse, error)
+
+	// SetPlaylistOrderWithBodyWithResponse Put a playlist in another order or take songs out
+	//
+	// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+	SetPlaylistOrderWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistOrderResponse, error)
+
+	// SetPlaylistOrderWithResponse Put a playlist in another order or take songs out
+	//
+	// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+	SetPlaylistOrderWithResponse(ctx context.Context, playlistId PlaylistId, body SetPlaylistOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistOrderResponse, error)
+
+	// RescanMusicWithResponse Read all libraries again now
+	//
+	// For the libraries the caller manages; it runs in the background.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/rescan (the `RescanMusic` operationId).
+	RescanMusicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RescanMusicResponse, error)
+
+	// SearchMusicWithResponse Search songs, albums, artists and playlists
+	//
+	// The best few of each kind for what was typed so far. When nothing holds the words, the closest words the music knows
+	// are searched instead, and `searched` says which.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/search (the `SearchMusic` operationId).
+	SearchMusicWithResponse(ctx context.Context, params *SearchMusicParams, reqEditors ...RequestEditorFn) (*SearchMusicResponse, error)
+
+	// GetMusicSettingsWithResponse Read the settings for the music of the whole house
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/settings (the `GetMusicSettings` operationId).
+	GetMusicSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicSettingsResponse, error)
+
+	// SetMusicSettingsWithBodyWithResponse Change the settings for the music of the whole house
+	//
+	// What is left out stays as it is.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+	SetMusicSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicSettingsResponse, error)
+
+	// SetMusicSettingsWithResponse Change the settings for the music of the whole house
+	//
+	// What is left out stays as it is.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+	SetMusicSettingsWithResponse(ctx context.Context, body SetMusicSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicSettingsResponse, error)
+
+	// GetMusicSongWithResponse Get one song of the index
+	//
+	// What the lists say about it, for a place that knows only the file, such as the playing song, and where the file is. A file that the index does
+	// not have yet is not found.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/song (the `GetMusicSong` operationId).
+	GetMusicSongWithResponse(ctx context.Context, params *GetMusicSongParams, reqEditors ...RequestEditorFn) (*GetMusicSongResponse, error)
+
+	// ListMusicSongsWithResponse List the songs of a selection
+	//
+	// The same songs in the same order that a playback of this selection plays.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/songs (the `ListMusicSongs` operationId).
+	ListMusicSongsWithResponse(ctx context.Context, params *ListMusicSongsParams, reqEditors ...RequestEditorFn) (*ListMusicSongsResponse, error)
+
+	// SetMusicTagsWithBodyWithResponse Correct what the lists show for songs
+	//
+	// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+	// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+	// libraries the caller manages; the others are left out, and
+	// 404 says that none is left.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+	SetMusicTagsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicTagsResponse, error)
+
+	// SetMusicTagsWithResponse Correct what the lists show for songs
+	//
+	// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+	// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+	// libraries the caller manages; the others are left out, and
+	// 404 says that none is left.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+	SetMusicTagsWithResponse(ctx context.Context, body SetMusicTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicTagsResponse, error)
+
+	// SetMusicTagsEachWithBodyWithResponse Correct several songs, each in its own way
+	//
+	// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+	// It takes over what `getMusicTidy` proposes.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+	SetMusicTagsEachWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicTagsEachResponse, error)
+
+	// SetMusicTagsEachWithResponse Correct several songs, each in its own way
+	//
+	// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+	// It takes over what `getMusicTidy` proposes.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+	SetMusicTagsEachWithResponse(ctx context.Context, body SetMusicTagsEachJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicTagsEachResponse, error)
+
+	// UndoMusicTagsWithResponse Take the last correction back
+	//
+	// The last `setMusicTags`, `setMusicTagsEach` or `renameMusic` of the caller within the last hour, for the libraries the caller manages.
+	// The songs and automatic playlists are as before it. 404 says that there is nothing to take back.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /music/tags/undo (the `UndoMusicTags` operationId).
+	UndoMusicTagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UndoMusicTagsResponse, error)
+
+	// GetMusicTidyWithResponse Read what could be tidied in the libraries
+	//
+	// Songs without title, artist or album, albums without a cover or with songs missing between those that are there, songs that seem to be there twice and files that cannot be played, of the libraries the caller manages.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /music/tidy (the `GetMusicTidy` operationId).
+	GetMusicTidyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicTidyResponse, error)
 
 	// ListPendingSpeakersWithResponse List speaker nodes waiting for adoption
 	//
@@ -14759,6 +20304,30 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /playback/sessions/{sessionId}/seek (the `SeekPlayback` operationId).
 	SeekPlaybackWithResponse(ctx context.Context, sessionId SessionId, body SeekPlaybackJSONRequestBody, reqEditors ...RequestEditorFn) (*SeekPlaybackResponse, error)
 
+	// SetSleepTimerWithBodyWithResponse End a playback by itself after some time
+	//
+	// The playback of any source gets quieter in the last 20 seconds and is
+	// then stopped, as `stopPlayback` does. A new time replaces the one
+	// before; null takes it away. The levels shown stay, and so does the
+	// incarnation. The timer is not kept over a restart of the server.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+	SetSleepTimerWithBodyWithResponse(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSleepTimerResponse, error)
+
+	// SetSleepTimerWithResponse End a playback by itself after some time
+	//
+	// The playback of any source gets quieter in the last 20 seconds and is
+	// then stopped, as `stopPlayback` does. A new time replaces the one
+	// before; null takes it away. The levels shown stay, and so does the
+	// incarnation. The timer is not kept over a restart of the server.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+	SetSleepTimerWithResponse(ctx context.Context, sessionId SessionId, body SetSleepTimerJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSleepTimerResponse, error)
+
 	// StopPlaybackWithBodyWithResponse Stop a session
 	//
 	// Any administrator or user with Use on the session's origin
@@ -14957,18 +20526,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /rooms/{roomId} (the `GetRoom` operationId).
 	GetRoomWithResponse(ctx context.Context, roomId RoomId, reqEditors ...RequestEditorFn) (*GetRoomResponse, error)
 
-	// UpdateRoomWithBodyWithResponse Change a room's name, description or symbol
+	// UpdateRoomWithBodyWithResponse Change a room's name, description, symbol or floor
 	//
-	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PATCH /rooms/{roomId} (the `UpdateRoom` operationId).
 	UpdateRoomWithBodyWithResponse(ctx context.Context, roomId RoomId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateRoomResponse, error)
 
-	// UpdateRoomWithResponse Change a room's name, description or symbol
+	// UpdateRoomWithResponse Change a room's name, description, symbol or floor
 	//
-	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+	// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -15646,6 +21215,192 @@ type ClientWithResponsesInterface interface {
 	EndUserSessionsWithResponse(ctx context.Context, userId UserId, reqEditors ...RequestEditorFn) (*EndUserSessionsResponse, error)
 }
 
+type GetLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLogsResponse) GetJSON200() *LogPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetLogsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetLogsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLogsResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetLogCountsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogCounts
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLogCountsResponse) GetJSON200() *LogCounts {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetLogCountsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetLogCountsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetLogCountsResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLogCountsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLogCountsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLogCountsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLogCountsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMonitoringResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Monitoring
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMonitoringResponse) GetJSON200() *Monitoring {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMonitoringResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMonitoringResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetMonitoringResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMonitoringResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMonitoringResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMonitoringResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMonitoringResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CreateDeviceTokenResponse429Headers the declared response headers of an HTTP 429 response for CreateDeviceToken
 type CreateDeviceTokenResponse429Headers struct {
 	RetryAfter *int
@@ -16287,6 +22042,330 @@ func (r StreamEventsResponse) ContentType() string {
 	return ""
 }
 
+type ListFloorsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FloorList
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListFloorsResponse) GetJSON200() *FloorList {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListFloorsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListFloorsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListFloorsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListFloorsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListFloorsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateFloorResponse201Headers the declared response headers of an HTTP 201 response for CreateFloor
+type CreateFloorResponse201Headers struct {
+	Location *string
+}
+
+type CreateFloorResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Floor
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Conflict
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateFloorResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateFloorResponse) GetJSON201() *Floor {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateFloorResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateFloorResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateFloorResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateFloorResponse) GetJSON409() *externalRef0.Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateFloorResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateFloorResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateFloorResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateFloorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetFloorOrderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FloorList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetFloorOrderResponse) GetJSON200() *FloorList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetFloorOrderResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetFloorOrderResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetFloorOrderResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r SetFloorOrderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetFloorOrderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetFloorOrderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetFloorOrderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteFloorResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteFloorResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteFloorResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteFloorResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteFloorResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteFloorResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteFloorResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteFloorResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteFloorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateFloorResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Floor
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateFloorResponse) GetJSON200() *Floor {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdateFloorResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateFloorResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateFloorResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateFloorResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateFloorResponse) GetJSON409() *externalRef0.Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateFloorResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateFloorResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateFloorResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateFloorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetReadinessResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -16329,6 +22408,72 @@ func (r GetReadinessResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetReadinessResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetRoomPlacesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []Room `json:"items"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetRoomPlacesResponse) GetJSON200() *struct {
+	Items []Room `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetRoomPlacesResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetRoomPlacesResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetRoomPlacesResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r SetRoomPlacesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetRoomPlacesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetRoomPlacesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetRoomPlacesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -16413,7 +22558,7 @@ type CreateInvitationResponse struct {
 		// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 		Id externalRef0.Id `json:"id"`
 
-		// Link The full single-use link with its secret token. Returned only once, in this response.
+		// Link The full single-use link with its secret token, at the address the request came from (its `Origin`). Returned only once, in this response.
 		Link string `json:"link"`
 
 		// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
@@ -16445,7 +22590,7 @@ func (r CreateInvitationResponse) GetJSON201() *struct {
 	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 	Id externalRef0.Id `json:"id"`
 
-	// Link The full single-use link with its secret token. Returned only once, in this response.
+	// Link The full single-use link with its secret token, at the address the request came from (its `Origin`). Returned only once, in this response.
 	Link string `json:"link"`
 
 	// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
@@ -18034,6 +24179,1737 @@ func (r EndMySessionResponse) ContentType() string {
 	return ""
 }
 
+type GetMusicOverviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicOverview
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicOverviewResponse) GetJSON200() *MusicOverview {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicOverviewResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicOverviewResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicOverviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicOverviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicOverviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicOverviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMusicAlbumsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicAlbumPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMusicAlbumsResponse) GetJSON200() *MusicAlbumPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListMusicAlbumsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMusicAlbumsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMusicAlbumsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMusicAlbumsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMusicAlbumsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMusicAlbumsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMusicArtistsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicArtistPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMusicArtistsResponse) GetJSON200() *MusicArtistPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListMusicArtistsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMusicArtistsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMusicArtistsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMusicArtistsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMusicArtistsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMusicArtistsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ShowMusicCopiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ShowMusicCopiesResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ShowMusicCopiesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ShowMusicCopiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ShowMusicCopiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ShowMusicCopiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type HideMusicCopiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r HideMusicCopiesResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r HideMusicCopiesResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r HideMusicCopiesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HideMusicCopiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HideMusicCopiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HideMusicCopiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetMusicFavouritesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetMusicFavouritesResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetMusicFavouritesResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r SetMusicFavouritesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMusicFavouritesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMusicFavouritesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetMusicFavouritesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMusicGenresResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicGenres
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMusicGenresResponse) GetJSON200() *MusicGenres {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListMusicGenresResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMusicGenresResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMusicGenresResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMusicGenresResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMusicGenresResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMusicGenresResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicLettersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicLetters
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicLettersResponse) GetJSON200() *MusicLetters {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicLettersResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicLettersResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicLettersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicLettersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicLettersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicLettersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicListeningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicListening
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicListeningResponse) GetJSON200() *MusicListening {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicListeningResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicListeningResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicListeningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicListeningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicListeningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicListeningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicLyricsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicLyrics
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicLyricsResponse) GetJSON200() *MusicLyrics {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicLyricsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicLyricsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetMusicLyricsResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetMusicLyricsResponse) GetJSON409() *externalRef0.Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicLyricsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicLyricsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicLyricsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicLyricsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ForgetMissingMusicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ForgetMissingMusicResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ForgetMissingMusicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ForgetMissingMusicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ForgetMissingMusicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ForgetMissingMusicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RenameMusicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Key What `listMusicSongs` calls the artist or the genre now.
+		Key   string `json:"key"`
+		Songs int    `json:"songs"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RenameMusicResponse) GetJSON200() *struct {
+	// Key What `listMusicSongs` calls the artist or the genre now.
+	Key   string `json:"key"`
+	Songs int    `json:"songs"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RenameMusicResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RenameMusicResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RenameMusicResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RenameMusicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RenameMusicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RenameMusicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RenameMusicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPlaylistsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []Playlist `json:"items"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPlaylistsResponse) GetJSON200() *struct {
+	Items []Playlist `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListPlaylistsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListPlaylistsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPlaylistsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPlaylistsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPlaylistsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPlaylistsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePlaylistResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Playlist
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePlaylistResponse) GetJSON201() *Playlist {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreatePlaylistResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreatePlaylistResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePlaylistResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePlaylistResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePlaylistResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ImportPlaylistResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PlaylistImport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ImportPlaylistResponse) GetJSON200() *PlaylistImport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ImportPlaylistResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ImportPlaylistResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ImportPlaylistResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ImportPlaylistResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ImportPlaylistResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ImportPlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewPlaylistRulesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicSongPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewPlaylistRulesResponse) GetJSON200() *MusicSongPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PreviewPlaylistRulesResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PreviewPlaylistRulesResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewPlaylistRulesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewPlaylistRulesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewPlaylistRulesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewPlaylistRulesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePlaylistResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeletePlaylistResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeletePlaylistResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeletePlaylistResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePlaylistResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePlaylistResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePlaylistResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePlaylistResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Playlist
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePlaylistResponse) GetJSON200() *Playlist {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdatePlaylistResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdatePlaylistResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdatePlaylistResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePlaylistResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePlaylistResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePlaylistResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportPlaylistResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PlaylistFile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ExportPlaylistResponse) GetJSON200() *PlaylistFile {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportPlaylistResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportPlaylistResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExportPlaylistResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportPlaylistResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportPlaylistResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportPlaylistResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportPlaylistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddPlaylistSongsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Playlist
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AddPlaylistSongsResponse) GetJSON200() *Playlist {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AddPlaylistSongsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AddPlaylistSongsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AddPlaylistSongsResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r AddPlaylistSongsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddPlaylistSongsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddPlaylistSongsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddPlaylistSongsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetPlaylistOrderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Playlist
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetPlaylistOrderResponse) GetJSON200() *Playlist {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetPlaylistOrderResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetPlaylistOrderResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetPlaylistOrderResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SetPlaylistOrderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetPlaylistOrderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetPlaylistOrderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetPlaylistOrderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RescanMusicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RescanMusicResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RescanMusicResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r RescanMusicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RescanMusicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RescanMusicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RescanMusicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SearchMusicResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicSearch
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SearchMusicResponse) GetJSON200() *MusicSearch {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SearchMusicResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SearchMusicResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r SearchMusicResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchMusicResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchMusicResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SearchMusicResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicSettingsResponse) GetJSON200() *MusicSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicSettingsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicSettingsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetMusicSettingsResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetMusicSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetMusicSettingsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetMusicSettingsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetMusicSettingsResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r SetMusicSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMusicSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMusicSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetMusicSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicSongResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicSong
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicSongResponse) GetJSON200() *MusicSong {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicSongResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicSongResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetMusicSongResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicSongResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicSongResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicSongResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicSongResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMusicSongsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicSongPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMusicSongsResponse) GetJSON200() *MusicSongPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListMusicSongsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListMusicSongsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListMusicSongsResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMusicSongsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMusicSongsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMusicSongsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMusicSongsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetMusicTagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetMusicTagsResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetMusicTagsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetMusicTagsResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SetMusicTagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMusicTagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMusicTagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetMusicTagsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetMusicTagsEachResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetMusicTagsEachResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetMusicTagsEachResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetMusicTagsEachResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SetMusicTagsEachResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMusicTagsEachResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMusicTagsEachResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetMusicTagsEachResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UndoMusicTagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UndoMusicTagsResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UndoMusicTagsResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UndoMusicTagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UndoMusicTagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UndoMusicTagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UndoMusicTagsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMusicTidyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MusicTidy
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMusicTidyResponse) GetJSON200() *MusicTidy {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMusicTidyResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMusicTidyResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMusicTidyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMusicTidyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMusicTidyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMusicTidyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListPendingSpeakersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -19555,6 +27431,82 @@ func (r SeekPlaybackResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SeekPlaybackResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetSleepTimerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SessionControlAccepted
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *externalRef0.BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *externalRef0.Unauthenticated
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *externalRef0.Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetSleepTimerResponse) GetJSON200() *SessionControlAccepted {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetSleepTimerResponse) GetJSON400() *externalRef0.BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetSleepTimerResponse) GetJSON401() *externalRef0.Unauthenticated {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetSleepTimerResponse) GetJSON403() *externalRef0.Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetSleepTimerResponse) GetJSON404() *externalRef0.NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetSleepTimerResponse) GetJSON409() *externalRef0.Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r SetSleepTimerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetSleepTimerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetSleepTimerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetSleepTimerResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -22949,6 +30901,57 @@ func (r EndUserSessionsResponse) ContentType() string {
 	return ""
 }
 
+// GetLogsWithResponse Read the logs of all parts and speakers in one list
+//
+// The newest lines that fit, newest first, from the optional log store beside the server (2.5.0, ADR 0187). Without
+// one, or while it does not answer, `available` is false and `items` is empty. Text is plain text to be rendered as
+// text; values shaped like a secret are replaced.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/logs (the `GetLogs` operationId).
+func (c *ClientWithResponses) GetLogsWithResponse(ctx context.Context, params *GetLogsParams, reqEditors ...RequestEditorFn) (*GetLogsResponse, error) {
+	rsp, err := c.GetLogs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLogsResponse(rsp)
+}
+
+// GetLogCountsWithResponse Count the warnings and errors in the logs over time
+//
+// How many warnings and errors there were in each step of the range, for each part and speaker that had one (2.5.0,
+// ADR 0187). Without the log store, or while it does not answer, `available` is false and `items` is empty.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/logs/counts (the `GetLogCounts` operationId).
+func (c *ClientWithResponses) GetLogCountsWithResponse(ctx context.Context, params *GetLogCountsParams, reqEditors ...RequestEditorFn) (*GetLogCountsResponse, error) {
+	rsp, err := c.GetLogCounts(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLogCountsResponse(rsp)
+}
+
+// GetMonitoringWithResponse Read how the server, database, playback and speakers are doing
+//
+// The current state as the server itself knows it, and the course of a few values over the chosen range (2.5.0,
+// ADR 0183). The course comes from an optional store beside the server; without one, or while it does not answer,
+// `history` is false and `series` is empty, and the current state is complete all the same. The answer names no
+// user or song, and speakers only by their ID.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/monitoring (the `GetMonitoring` operationId).
+func (c *ClientWithResponses) GetMonitoringWithResponse(ctx context.Context, params *GetMonitoringParams, reqEditors ...RequestEditorFn) (*GetMonitoringResponse, error) {
+	rsp, err := c.GetMonitoring(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMonitoringResponse(rsp)
+}
+
 // CreateDeviceTokenWithBodyWithResponse Sign a program in and give it a token of its own
 //
 // Checks the username and the password as `login` does, with the same
@@ -23242,6 +31245,126 @@ func (c *ClientWithResponses) StreamEventsWithResponse(ctx context.Context, para
 	return ParseStreamEventsResponse(rsp)
 }
 
+// ListFloorsWithResponse List the floors of the house
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /floors (the `ListFloors` operationId).
+func (c *ClientWithResponses) ListFloorsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFloorsResponse, error) {
+	rsp, err := c.ListFloors(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListFloorsResponse(rsp)
+}
+
+// CreateFloorWithBodyWithResponse Add a floor on top of the others
+//
+// Errors include `409 name_taken`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /floors (the `CreateFloor` operationId).
+func (c *ClientWithResponses) CreateFloorWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateFloorResponse, error) {
+	rsp, err := c.CreateFloorWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateFloorResponse(rsp)
+}
+
+// CreateFloorWithResponse Add a floor on top of the others
+//
+// Errors include `409 name_taken`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /floors (the `CreateFloor` operationId).
+func (c *ClientWithResponses) CreateFloorWithResponse(ctx context.Context, body CreateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFloorResponse, error) {
+	rsp, err := c.CreateFloor(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateFloorResponse(rsp)
+}
+
+// SetFloorOrderWithBodyWithResponse Put the floors in another order
+//
+// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+func (c *ClientWithResponses) SetFloorOrderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetFloorOrderResponse, error) {
+	rsp, err := c.SetFloorOrderWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetFloorOrderResponse(rsp)
+}
+
+// SetFloorOrderWithResponse Put the floors in another order
+//
+// `floorIds` names every floor exactly once, the lowest first. A list that no longer fits, for example because
+// another administrator added a floor, answers `400 validation_failed` and changes nothing.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /floors (the `SetFloorOrder` operationId).
+func (c *ClientWithResponses) SetFloorOrderWithResponse(ctx context.Context, body SetFloorOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetFloorOrderResponse, error) {
+	rsp, err := c.SetFloorOrder(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetFloorOrderResponse(rsp)
+}
+
+// DeleteFloorWithResponse Delete a floor
+//
+// Its rooms stay, without a floor and without a place (FR-ROOM-011).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /floors/{floorId} (the `DeleteFloor` operationId).
+func (c *ClientWithResponses) DeleteFloorWithResponse(ctx context.Context, floorId FloorId, reqEditors ...RequestEditorFn) (*DeleteFloorResponse, error) {
+	rsp, err := c.DeleteFloor(ctx, floorId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteFloorResponse(rsp)
+}
+
+// UpdateFloorWithBodyWithResponse Rename a floor
+//
+// Errors include `409 name_taken`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+func (c *ClientWithResponses) UpdateFloorWithBodyWithResponse(ctx context.Context, floorId FloorId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFloorResponse, error) {
+	rsp, err := c.UpdateFloorWithBody(ctx, floorId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateFloorResponse(rsp)
+}
+
+// UpdateFloorWithResponse Rename a floor
+//
+// Errors include `409 name_taken`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /floors/{floorId} (the `UpdateFloor` operationId).
+func (c *ClientWithResponses) UpdateFloorWithResponse(ctx context.Context, floorId FloorId, body UpdateFloorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFloorResponse, error) {
+	rsp, err := c.UpdateFloor(ctx, floorId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateFloorResponse(rsp)
+}
+
 // GetReadinessWithResponse Report whether the server can serve requests
 //
 // Unauthenticated (FR-OPS-008). Reveals no configuration, version numbers or addresses.
@@ -23255,6 +31378,48 @@ func (c *ClientWithResponses) GetReadinessWithResponse(ctx context.Context, reqE
 		return nil, err
 	}
 	return ParseGetReadinessResponse(rsp)
+}
+
+// SetRoomPlacesWithBodyWithResponse Arrange rooms on their floor and change their size
+//
+// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+//
+// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+func (c *ClientWithResponses) SetRoomPlacesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetRoomPlacesResponse, error) {
+	rsp, err := c.SetRoomPlacesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRoomPlacesResponse(rsp)
+}
+
+// SetRoomPlacesWithResponse Arrange rooms on their floor and change their size
+//
+// Changes the places, and where `size` is given the plans, of the rooms it names and of no other room, all or none. A room that is not on `floorId` any
+// more is skipped, because another device moved it meanwhile. An unknown floor or room answers
+// `400 validation_failed`. Overlapping places are taken: how rooms make way is up to the picture (ADR 0189).
+//
+// A room that only moves takes its speakers along. When `size` changes a room that has a place and a plan, its
+// speakers stay where they stand in the house, and one that would stand outside goes to the nearest wall. A room
+// without a place keeps its speakers at the same distance from its middle. A room without a plan gets one.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /house/places (the `SetRoomPlaces` operationId).
+func (c *ClientWithResponses) SetRoomPlacesWithResponse(ctx context.Context, body SetRoomPlacesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetRoomPlacesResponse, error) {
+	rsp, err := c.SetRoomPlaces(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetRoomPlacesResponse(rsp)
 }
 
 // ListInvitationsWithResponse List outstanding and recent invitations
@@ -23968,6 +32133,677 @@ func (c *ClientWithResponses) EndMySessionWithResponse(ctx context.Context, auth
 		return nil, err
 	}
 	return ParseEndMySessionResponse(rsp)
+}
+
+// GetMusicOverviewWithResponse Read the start page of the music
+//
+// What the index of the songs holds, for the libraries the caller can play from now:
+// the counts, how far the index is, and the newest and last heard albums. The files stay the
+// truth; the index follows them in the background.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music (the `GetMusicOverview` operationId).
+func (c *ClientWithResponses) GetMusicOverviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicOverviewResponse, error) {
+	rsp, err := c.GetMusicOverview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicOverviewResponse(rsp)
+}
+
+// ListMusicAlbumsWithResponse List albums
+//
+// Albums by name, one per library. `artist` is an artist ID, `genre` a name.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/albums (the `ListMusicAlbums` operationId).
+func (c *ClientWithResponses) ListMusicAlbumsWithResponse(ctx context.Context, params *ListMusicAlbumsParams, reqEditors ...RequestEditorFn) (*ListMusicAlbumsResponse, error) {
+	rsp, err := c.ListMusicAlbums(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMusicAlbumsResponse(rsp)
+}
+
+// ListMusicArtistsWithResponse List artists
+//
+// Artists by name.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/artists (the `ListMusicArtists` operationId).
+func (c *ClientWithResponses) ListMusicArtistsWithResponse(ctx context.Context, params *ListMusicArtistsParams, reqEditors ...RequestEditorFn) (*ListMusicArtistsResponse, error) {
+	rsp, err := c.ListMusicArtists(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMusicArtistsResponse(rsp)
+}
+
+// ShowMusicCopiesWithResponse Bring hidden copies back into the lists
+//
+// For the libraries the caller manages. Favourites, playlist entries and plays stay with the song that was kept.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /music/copies (the `ShowMusicCopies` operationId).
+func (c *ClientWithResponses) ShowMusicCopiesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ShowMusicCopiesResponse, error) {
+	rsp, err := c.ShowMusicCopies(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseShowMusicCopiesResponse(rsp)
+}
+
+// HideMusicCopiesWithBodyWithResponse Keep one of several copies of a song in the lists
+//
+// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+func (c *ClientWithResponses) HideMusicCopiesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*HideMusicCopiesResponse, error) {
+	rsp, err := c.HideMusicCopiesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHideMusicCopiesResponse(rsp)
+}
+
+// HideMusicCopiesWithResponse Keep one of several copies of a song in the lists
+//
+// For the libraries the caller manages; groups of other libraries are left out. The files stay. The copies leave every list, and their
+// favourites, playlist entries and plays become those of the kept song. When the kept song can no longer be played, its copies are back.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/copies (the `HideMusicCopies` operationId).
+func (c *ClientWithResponses) HideMusicCopiesWithResponse(ctx context.Context, body HideMusicCopiesJSONRequestBody, reqEditors ...RequestEditorFn) (*HideMusicCopiesResponse, error) {
+	rsp, err := c.HideMusicCopies(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHideMusicCopiesResponse(rsp)
+}
+
+// SetMusicFavouritesWithBodyWithResponse Mark songs as favourites or take the mark away
+//
+// Favourites belong to the caller. Songs the index does not hold are left out.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+func (c *ClientWithResponses) SetMusicFavouritesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicFavouritesResponse, error) {
+	rsp, err := c.SetMusicFavouritesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicFavouritesResponse(rsp)
+}
+
+// SetMusicFavouritesWithResponse Mark songs as favourites or take the mark away
+//
+// Favourites belong to the caller. Songs the index does not hold are left out.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/favourites (the `SetMusicFavourites` operationId).
+func (c *ClientWithResponses) SetMusicFavouritesWithResponse(ctx context.Context, body SetMusicFavouritesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicFavouritesResponse, error) {
+	rsp, err := c.SetMusicFavourites(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicFavouritesResponse(rsp)
+}
+
+// ListMusicGenresWithResponse List genres and decades
+//
+// Genres by the number of their songs, and the decades of the songs with a year.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/genres (the `ListMusicGenres` operationId).
+func (c *ClientWithResponses) ListMusicGenresWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMusicGenresResponse, error) {
+	rsp, err := c.ListMusicGenres(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMusicGenresResponse(rsp)
+}
+
+// GetMusicLettersWithResponse Read where each letter begins in a list
+//
+// Of `listMusicAlbums`, `listMusicArtists` or the view `allSongs` of `listMusicSongs` in the order `sort`, to jump
+// to a letter in a long list.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/letters (the `GetMusicLetters` operationId).
+func (c *ClientWithResponses) GetMusicLettersWithResponse(ctx context.Context, params *GetMusicLettersParams, reqEditors ...RequestEditorFn) (*GetMusicLettersResponse, error) {
+	rsp, err := c.GetMusicLetters(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicLettersResponse(rsp)
+}
+
+// GetMusicListeningWithResponse Get what the caller listened to
+//
+// The caller's own songs heard in a time, counted by day or month, by the hour of the day, and by song, album and
+// artist. A song counts with its whole length once it was heard, so times are close, not exact.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/listening (the `GetMusicListening` operationId).
+func (c *ClientWithResponses) GetMusicListeningWithResponse(ctx context.Context, params *GetMusicListeningParams, reqEditors ...RequestEditorFn) (*GetMusicListeningResponse, error) {
+	rsp, err := c.GetMusicListening(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicListeningResponse(rsp)
+}
+
+// GetMusicLyricsWithResponse Get the words of a song
+//
+// The words from the file of the same name that ends in `.lrc`, else from the tags of the song.
+// For a song without either, the server asks LRCLIB when an administrator switched that on (`onlineLyrics`, ADR 0188).
+// A song without words, or whose words could not be asked for, answers no lines.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/lyrics (the `GetMusicLyrics` operationId).
+func (c *ClientWithResponses) GetMusicLyricsWithResponse(ctx context.Context, params *GetMusicLyricsParams, reqEditors ...RequestEditorFn) (*GetMusicLyricsResponse, error) {
+	rsp, err := c.GetMusicLyrics(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicLyricsResponse(rsp)
+}
+
+// ForgetMissingMusicWithResponse Forget the songs whose files are away
+//
+// For the libraries the caller manages. The songs `getMusicTidy` lists as missing leave the index with their favourites,
+// playlist entries, plays and corrections; without this they wait 90 days for their files. A file that comes back later is a new song.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /music/missing (the `ForgetMissingMusic` operationId).
+func (c *ClientWithResponses) ForgetMissingMusicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ForgetMissingMusicResponse, error) {
+	rsp, err := c.ForgetMissingMusic(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseForgetMissingMusicResponse(rsp)
+}
+
+// RenameMusicWithBodyWithResponse Give an artist or a genre another name in all songs
+//
+// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+// finds in several spellings. 404 says that no song has one of the names.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+func (c *ClientWithResponses) RenameMusicWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameMusicResponse, error) {
+	rsp, err := c.RenameMusicWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameMusicResponse(rsp)
+}
+
+// RenameMusicWithResponse Give an artist or a genre another name in all songs
+//
+// Stored like `setMusicTags`, for every song of the libraries the caller manages; guests of a song
+// ("A feat. B") stay. A name that is there already takes the songs in, which puts together what `getMusicTidy`
+// finds in several spellings. 404 says that no song has one of the names.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/names (the `RenameMusic` operationId).
+func (c *ClientWithResponses) RenameMusicWithResponse(ctx context.Context, body RenameMusicJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameMusicResponse, error) {
+	rsp, err := c.RenameMusic(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameMusicResponse(rsp)
+}
+
+// ListPlaylistsWithResponse List the caller's playlists and the shared ones
+//
+// The caller's own playlists first, each group by name.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/playlists (the `ListPlaylists` operationId).
+func (c *ClientWithResponses) ListPlaylistsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlaylistsResponse, error) {
+	rsp, err := c.ListPlaylists(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPlaylistsResponse(rsp)
+}
+
+// CreatePlaylistWithBodyWithResponse Create a playlist
+//
+// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+func (c *ClientWithResponses) CreatePlaylistWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePlaylistResponse, error) {
+	rsp, err := c.CreatePlaylistWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlaylistResponse(rsp)
+}
+
+// CreatePlaylistWithResponse Create a playlist
+//
+// With `selection` it starts with these songs, at most 5000. With `rules` it fills itself: its songs are found anew each time it is read.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists (the `CreatePlaylist` operationId).
+func (c *ClientWithResponses) CreatePlaylistWithResponse(ctx context.Context, body CreatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePlaylistResponse, error) {
+	rsp, err := c.CreatePlaylist(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePlaylistResponse(rsp)
+}
+
+// ImportPlaylistWithBodyWithResponse Make a playlist from a playlist file
+//
+// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+// named. When none is found, no playlist is made.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+func (c *ClientWithResponses) ImportPlaylistWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportPlaylistResponse, error) {
+	rsp, err := c.ImportPlaylistWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportPlaylistResponse(rsp)
+}
+
+// ImportPlaylistWithResponse Make a playlist from a playlist file
+//
+// Reads the lines of an `.m3u` or `.m3u8` file and finds their songs in the libraries of the caller: by file name and folders, whatever the
+// file type and the place of the music on the other device, else by the artist and title of the `#EXTINF` line. Songs that are not found are
+// named. When none is found, no playlist is made.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/file (the `ImportPlaylist` operationId).
+func (c *ClientWithResponses) ImportPlaylistWithResponse(ctx context.Context, body ImportPlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportPlaylistResponse, error) {
+	rsp, err := c.ImportPlaylist(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseImportPlaylistResponse(rsp)
+}
+
+// PreviewPlaylistRulesWithBodyWithResponse See which songs rules find
+//
+// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+func (c *ClientWithResponses) PreviewPlaylistRulesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewPlaylistRulesResponse, error) {
+	rsp, err := c.PreviewPlaylistRulesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewPlaylistRulesResponse(rsp)
+}
+
+// PreviewPlaylistRulesWithResponse See which songs rules find
+//
+// The first songs a playlist with these rules has for the caller now, with the number and length of all of them. Nothing is stored.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/preview (the `PreviewPlaylistRules` operationId).
+func (c *ClientWithResponses) PreviewPlaylistRulesWithResponse(ctx context.Context, body PreviewPlaylistRulesJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewPlaylistRulesResponse, error) {
+	rsp, err := c.PreviewPlaylistRules(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewPlaylistRulesResponse(rsp)
+}
+
+// DeletePlaylistWithResponse Delete a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. No song is deleted.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /music/playlists/{playlistId} (the `DeletePlaylist` operationId).
+func (c *ClientWithResponses) DeletePlaylistWithResponse(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*DeletePlaylistResponse, error) {
+	rsp, err := c.DeletePlaylist(ctx, playlistId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePlaylistResponse(rsp)
+}
+
+// UpdatePlaylistWithBodyWithResponse Rename or share a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+func (c *ClientWithResponses) UpdatePlaylistWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePlaylistResponse, error) {
+	rsp, err := c.UpdatePlaylistWithBody(ctx, playlistId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlaylistResponse(rsp)
+}
+
+// UpdatePlaylistWithResponse Rename or share a playlist
+//
+// Only the owner's own playlist, else `404 not_found`. `rules` changes the rules of a playlist that has some; for another one it answers `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/playlists/{playlistId} (the `UpdatePlaylist` operationId).
+func (c *ClientWithResponses) UpdatePlaylistWithResponse(ctx context.Context, playlistId PlaylistId, body UpdatePlaylistJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePlaylistResponse, error) {
+	rsp, err := c.UpdatePlaylist(ctx, playlistId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePlaylistResponse(rsp)
+}
+
+// ExportPlaylistWithResponse Read a playlist as a playlist file
+//
+// The songs as the text of an `.m3u8` file, with their paths from the folder of the library. In that folder, other players find the songs by it.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/playlists/{playlistId}/file (the `ExportPlaylist` operationId).
+func (c *ClientWithResponses) ExportPlaylistWithResponse(ctx context.Context, playlistId PlaylistId, reqEditors ...RequestEditorFn) (*ExportPlaylistResponse, error) {
+	rsp, err := c.ExportPlaylist(ctx, playlistId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportPlaylistResponse(rsp)
+}
+
+// AddPlaylistSongsWithBodyWithResponse Add songs to a playlist
+//
+// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+func (c *ClientWithResponses) AddPlaylistSongsWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddPlaylistSongsResponse, error) {
+	rsp, err := c.AddPlaylistSongsWithBody(ctx, playlistId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddPlaylistSongsResponse(rsp)
+}
+
+// AddPlaylistSongsWithResponse Add songs to a playlist
+//
+// At its end; at most 5000 songs in all, the others are left out. A playlist with rules takes none: `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/playlists/{playlistId}/songs (the `AddPlaylistSongs` operationId).
+func (c *ClientWithResponses) AddPlaylistSongsWithResponse(ctx context.Context, playlistId PlaylistId, body AddPlaylistSongsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddPlaylistSongsResponse, error) {
+	rsp, err := c.AddPlaylistSongs(ctx, playlistId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddPlaylistSongsResponse(rsp)
+}
+
+// SetPlaylistOrderWithBodyWithResponse Put a playlist in another order or take songs out
+//
+// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+func (c *ClientWithResponses) SetPlaylistOrderWithBodyWithResponse(ctx context.Context, playlistId PlaylistId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetPlaylistOrderResponse, error) {
+	rsp, err := c.SetPlaylistOrderWithBody(ctx, playlistId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPlaylistOrderResponse(rsp)
+}
+
+// SetPlaylistOrderWithResponse Put a playlist in another order or take songs out
+//
+// `order` names the places of the songs that stay, in their new order. A list that no longer fits answers `400 validation_failed`.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/playlists/{playlistId}/songs (the `SetPlaylistOrder` operationId).
+func (c *ClientWithResponses) SetPlaylistOrderWithResponse(ctx context.Context, playlistId PlaylistId, body SetPlaylistOrderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetPlaylistOrderResponse, error) {
+	rsp, err := c.SetPlaylistOrder(ctx, playlistId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetPlaylistOrderResponse(rsp)
+}
+
+// RescanMusicWithResponse Read all libraries again now
+//
+// For the libraries the caller manages; it runs in the background.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/rescan (the `RescanMusic` operationId).
+func (c *ClientWithResponses) RescanMusicWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RescanMusicResponse, error) {
+	rsp, err := c.RescanMusic(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRescanMusicResponse(rsp)
+}
+
+// SearchMusicWithResponse Search songs, albums, artists and playlists
+//
+// The best few of each kind for what was typed so far. When nothing holds the words, the closest words the music knows
+// are searched instead, and `searched` says which.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/search (the `SearchMusic` operationId).
+func (c *ClientWithResponses) SearchMusicWithResponse(ctx context.Context, params *SearchMusicParams, reqEditors ...RequestEditorFn) (*SearchMusicResponse, error) {
+	rsp, err := c.SearchMusic(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchMusicResponse(rsp)
+}
+
+// GetMusicSettingsWithResponse Read the settings for the music of the whole house
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/settings (the `GetMusicSettings` operationId).
+func (c *ClientWithResponses) GetMusicSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicSettingsResponse, error) {
+	rsp, err := c.GetMusicSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicSettingsResponse(rsp)
+}
+
+// SetMusicSettingsWithBodyWithResponse Change the settings for the music of the whole house
+//
+// What is left out stays as it is.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+func (c *ClientWithResponses) SetMusicSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicSettingsResponse, error) {
+	rsp, err := c.SetMusicSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicSettingsResponse(rsp)
+}
+
+// SetMusicSettingsWithResponse Change the settings for the music of the whole house
+//
+// What is left out stays as it is.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/settings (the `SetMusicSettings` operationId).
+func (c *ClientWithResponses) SetMusicSettingsWithResponse(ctx context.Context, body SetMusicSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicSettingsResponse, error) {
+	rsp, err := c.SetMusicSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicSettingsResponse(rsp)
+}
+
+// GetMusicSongWithResponse Get one song of the index
+//
+// What the lists say about it, for a place that knows only the file, such as the playing song, and where the file is. A file that the index does
+// not have yet is not found.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/song (the `GetMusicSong` operationId).
+func (c *ClientWithResponses) GetMusicSongWithResponse(ctx context.Context, params *GetMusicSongParams, reqEditors ...RequestEditorFn) (*GetMusicSongResponse, error) {
+	rsp, err := c.GetMusicSong(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicSongResponse(rsp)
+}
+
+// ListMusicSongsWithResponse List the songs of a selection
+//
+// The same songs in the same order that a playback of this selection plays.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/songs (the `ListMusicSongs` operationId).
+func (c *ClientWithResponses) ListMusicSongsWithResponse(ctx context.Context, params *ListMusicSongsParams, reqEditors ...RequestEditorFn) (*ListMusicSongsResponse, error) {
+	rsp, err := c.ListMusicSongs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMusicSongsResponse(rsp)
+}
+
+// SetMusicTagsWithBodyWithResponse Correct what the lists show for songs
+//
+// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+// libraries the caller manages; the others are left out, and
+// 404 says that none is left.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+func (c *ClientWithResponses) SetMusicTagsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicTagsResponse, error) {
+	rsp, err := c.SetMusicTagsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicTagsResponse(rsp)
+}
+
+// SetMusicTagsWithResponse Correct what the lists show for songs
+//
+// Stored in motif; the files stay as they are. A member that is left out stays as it is, an empty
+// text or a 0 goes back to what the file says, and `reset` does so for all of them. For songs of
+// libraries the caller manages; the others are left out, and
+// 404 says that none is left.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/tags (the `SetMusicTags` operationId).
+func (c *ClientWithResponses) SetMusicTagsWithResponse(ctx context.Context, body SetMusicTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicTagsResponse, error) {
+	rsp, err := c.SetMusicTags(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicTagsResponse(rsp)
+}
+
+// SetMusicTagsEachWithBodyWithResponse Correct several songs, each in its own way
+//
+// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+// It takes over what `getMusicTidy` proposes.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+func (c *ClientWithResponses) SetMusicTagsEachWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMusicTagsEachResponse, error) {
+	rsp, err := c.SetMusicTagsEachWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicTagsEachResponse(rsp)
+}
+
+// SetMusicTagsEachWithResponse Correct several songs, each in its own way
+//
+// Like `setMusicTags`, with one change for each group of songs; the last one wins for a song that is named twice.
+// It takes over what `getMusicTidy` proposes.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /music/tags/each (the `SetMusicTagsEach` operationId).
+func (c *ClientWithResponses) SetMusicTagsEachWithResponse(ctx context.Context, body SetMusicTagsEachJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMusicTagsEachResponse, error) {
+	rsp, err := c.SetMusicTagsEach(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMusicTagsEachResponse(rsp)
+}
+
+// UndoMusicTagsWithResponse Take the last correction back
+//
+// The last `setMusicTags`, `setMusicTagsEach` or `renameMusic` of the caller within the last hour, for the libraries the caller manages.
+// The songs and automatic playlists are as before it. 404 says that there is nothing to take back.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /music/tags/undo (the `UndoMusicTags` operationId).
+func (c *ClientWithResponses) UndoMusicTagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UndoMusicTagsResponse, error) {
+	rsp, err := c.UndoMusicTags(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUndoMusicTagsResponse(rsp)
+}
+
+// GetMusicTidyWithResponse Read what could be tidied in the libraries
+//
+// Songs without title, artist or album, albums without a cover or with songs missing between those that are there, songs that seem to be there twice and files that cannot be played, of the libraries the caller manages.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /music/tidy (the `GetMusicTidy` operationId).
+func (c *ClientWithResponses) GetMusicTidyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMusicTidyResponse, error) {
+	rsp, err := c.GetMusicTidy(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMusicTidyResponse(rsp)
 }
 
 // ListPendingSpeakersWithResponse List speaker nodes waiting for adoption
@@ -24775,6 +33611,42 @@ func (c *ClientWithResponses) SeekPlaybackWithResponse(ctx context.Context, sess
 	return ParseSeekPlaybackResponse(rsp)
 }
 
+// SetSleepTimerWithBodyWithResponse End a playback by itself after some time
+//
+// The playback of any source gets quieter in the last 20 seconds and is
+// then stopped, as `stopPlayback` does. A new time replaces the one
+// before; null takes it away. The levels shown stay, and so does the
+// incarnation. The timer is not kept over a restart of the server.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+func (c *ClientWithResponses) SetSleepTimerWithBodyWithResponse(ctx context.Context, sessionId SessionId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSleepTimerResponse, error) {
+	rsp, err := c.SetSleepTimerWithBody(ctx, sessionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSleepTimerResponse(rsp)
+}
+
+// SetSleepTimerWithResponse End a playback by itself after some time
+//
+// The playback of any source gets quieter in the last 20 seconds and is
+// then stopped, as `stopPlayback` does. A new time replaces the one
+// before; null takes it away. The levels shown stay, and so does the
+// incarnation. The timer is not kept over a restart of the server.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /playback/sessions/{sessionId}/sleep (the `SetSleepTimer` operationId).
+func (c *ClientWithResponses) SetSleepTimerWithResponse(ctx context.Context, sessionId SessionId, body SetSleepTimerJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSleepTimerResponse, error) {
+	rsp, err := c.SetSleepTimer(ctx, sessionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSleepTimerResponse(rsp)
+}
+
 // StopPlaybackWithBodyWithResponse Stop a session
 //
 // Any administrator or user with Use on the session's origin
@@ -25039,9 +33911,9 @@ func (c *ClientWithResponses) GetRoomWithResponse(ctx context.Context, roomId Ro
 	return ParseGetRoomResponse(rsp)
 }
 
-// UpdateRoomWithBodyWithResponse Change a room's name, description or symbol
+// UpdateRoomWithBodyWithResponse Change a room's name, description, symbol or floor
 //
-// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -25054,9 +33926,9 @@ func (c *ClientWithResponses) UpdateRoomWithBodyWithResponse(ctx context.Context
 	return ParseUpdateRoomResponse(rsp)
 }
 
-// UpdateRoomWithResponse Change a room's name, description or symbol
+// UpdateRoomWithResponse Change a room's name, description, symbol or floor
 //
-// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002).
+// Partial update (IR-ROOM-001). Errors include `409 name_taken`; a refused change leaves the room unchanged (FR-ROOM-002). A room that changes its floor loses its place (FR-ROOM-012).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -26081,6 +34953,147 @@ func (c *ClientWithResponses) EndUserSessionsWithResponse(ctx context.Context, u
 	return ParseEndUserSessionsResponse(rsp)
 }
 
+// ParseGetLogsResponse parses an HTTP response from a GetLogsWithResponse call
+func ParseGetLogsResponse(rsp *http.Response) (*GetLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLogCountsResponse parses an HTTP response from a GetLogCountsWithResponse call
+func ParseGetLogCountsResponse(rsp *http.Response) (*GetLogCountsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLogCountsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogCounts
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMonitoringResponse parses an HTTP response from a GetMonitoringWithResponse call
+func ParseGetMonitoringResponse(rsp *http.Response) (*GetMonitoringResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMonitoringResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Monitoring
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCreateDeviceTokenResponse parses an HTTP response from a CreateDeviceTokenWithResponse call
 func ParseCreateDeviceTokenResponse(rsp *http.Response) (*CreateDeviceTokenResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -26616,6 +35629,264 @@ func ParseStreamEventsResponse(rsp *http.Response) (*StreamEventsResponse, error
 	return response, nil
 }
 
+// ParseListFloorsResponse parses an HTTP response from a ListFloorsWithResponse call
+func ParseListFloorsResponse(rsp *http.Response) (*ListFloorsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListFloorsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FloorList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateFloorResponse parses an HTTP response from a CreateFloorWithResponse call
+func ParseCreateFloorResponse(rsp *http.Response) (*CreateFloorResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateFloorResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Floor
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateFloorResponse201Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSetFloorOrderResponse parses an HTTP response from a SetFloorOrderWithResponse call
+func ParseSetFloorOrderResponse(rsp *http.Response) (*SetFloorOrderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetFloorOrderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FloorList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteFloorResponse parses an HTTP response from a DeleteFloorWithResponse call
+func ParseDeleteFloorResponse(rsp *http.Response) (*DeleteFloorResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteFloorResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateFloorResponse parses an HTTP response from a UpdateFloorWithResponse call
+func ParseUpdateFloorResponse(rsp *http.Response) (*UpdateFloorResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateFloorResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Floor
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetReadinessResponse parses an HTTP response from a GetReadinessWithResponse call
 func ParseGetReadinessResponse(rsp *http.Response) (*GetReadinessResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -26643,6 +35914,55 @@ func ParseGetReadinessResponse(rsp *http.Response) (*GetReadinessResponse, error
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetRoomPlacesResponse parses an HTTP response from a SetRoomPlacesWithResponse call
+func ParseSetRoomPlacesResponse(rsp *http.Response) (*SetRoomPlacesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetRoomPlacesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []Room `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	}
 
@@ -26721,7 +36041,7 @@ func ParseCreateInvitationResponse(rsp *http.Response) (*CreateInvitationRespons
 			// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 			Id externalRef0.Id `json:"id"`
 
-			// Link The full single-use link with its secret token. Returned only once, in this response.
+			// Link The full single-use link with its secret token, at the address the request came from (its `Origin`). Returned only once, in this response.
 			Link string `json:"link"`
 
 			// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
@@ -28002,6 +37322,1296 @@ func ParseEndMySessionResponse(rsp *http.Response) (*EndMySessionResponse, error
 			headers.SetCookie = &value
 		}
 		response.Headers204 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicOverviewResponse parses an HTTP response from a GetMusicOverviewWithResponse call
+func ParseGetMusicOverviewResponse(rsp *http.Response) (*GetMusicOverviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicOverviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicOverview
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMusicAlbumsResponse parses an HTTP response from a ListMusicAlbumsWithResponse call
+func ParseListMusicAlbumsResponse(rsp *http.Response) (*ListMusicAlbumsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMusicAlbumsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicAlbumPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMusicArtistsResponse parses an HTTP response from a ListMusicArtistsWithResponse call
+func ParseListMusicArtistsResponse(rsp *http.Response) (*ListMusicArtistsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMusicArtistsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicArtistPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseShowMusicCopiesResponse parses an HTTP response from a ShowMusicCopiesWithResponse call
+func ParseShowMusicCopiesResponse(rsp *http.Response) (*ShowMusicCopiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ShowMusicCopiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseHideMusicCopiesResponse parses an HTTP response from a HideMusicCopiesWithResponse call
+func ParseHideMusicCopiesResponse(rsp *http.Response) (*HideMusicCopiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HideMusicCopiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMusicFavouritesResponse parses an HTTP response from a SetMusicFavouritesWithResponse call
+func ParseSetMusicFavouritesResponse(rsp *http.Response) (*SetMusicFavouritesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMusicFavouritesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMusicGenresResponse parses an HTTP response from a ListMusicGenresWithResponse call
+func ParseListMusicGenresResponse(rsp *http.Response) (*ListMusicGenresResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMusicGenresResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicGenres
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicLettersResponse parses an HTTP response from a GetMusicLettersWithResponse call
+func ParseGetMusicLettersResponse(rsp *http.Response) (*GetMusicLettersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicLettersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicLetters
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicListeningResponse parses an HTTP response from a GetMusicListeningWithResponse call
+func ParseGetMusicListeningResponse(rsp *http.Response) (*GetMusicListeningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicListeningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicListening
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicLyricsResponse parses an HTTP response from a GetMusicLyricsWithResponse call
+func ParseGetMusicLyricsResponse(rsp *http.Response) (*GetMusicLyricsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicLyricsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicLyrics
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseForgetMissingMusicResponse parses an HTTP response from a ForgetMissingMusicWithResponse call
+func ParseForgetMissingMusicResponse(rsp *http.Response) (*ForgetMissingMusicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ForgetMissingMusicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRenameMusicResponse parses an HTTP response from a RenameMusicWithResponse call
+func ParseRenameMusicResponse(rsp *http.Response) (*RenameMusicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RenameMusicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Key What `listMusicSongs` calls the artist or the genre now.
+			Key   string `json:"key"`
+			Songs int    `json:"songs"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPlaylistsResponse parses an HTTP response from a ListPlaylistsWithResponse call
+func ParseListPlaylistsResponse(rsp *http.Response) (*ListPlaylistsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPlaylistsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []Playlist `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePlaylistResponse parses an HTTP response from a CreatePlaylistWithResponse call
+func ParseCreatePlaylistResponse(rsp *http.Response) (*CreatePlaylistResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePlaylistResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Playlist
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseImportPlaylistResponse parses an HTTP response from a ImportPlaylistWithResponse call
+func ParseImportPlaylistResponse(rsp *http.Response) (*ImportPlaylistResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ImportPlaylistResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PlaylistImport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewPlaylistRulesResponse parses an HTTP response from a PreviewPlaylistRulesWithResponse call
+func ParsePreviewPlaylistRulesResponse(rsp *http.Response) (*PreviewPlaylistRulesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewPlaylistRulesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicSongPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePlaylistResponse parses an HTTP response from a DeletePlaylistWithResponse call
+func ParseDeletePlaylistResponse(rsp *http.Response) (*DeletePlaylistResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePlaylistResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePlaylistResponse parses an HTTP response from a UpdatePlaylistWithResponse call
+func ParseUpdatePlaylistResponse(rsp *http.Response) (*UpdatePlaylistResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePlaylistResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Playlist
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportPlaylistResponse parses an HTTP response from a ExportPlaylistWithResponse call
+func ParseExportPlaylistResponse(rsp *http.Response) (*ExportPlaylistResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportPlaylistResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PlaylistFile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddPlaylistSongsResponse parses an HTTP response from a AddPlaylistSongsWithResponse call
+func ParseAddPlaylistSongsResponse(rsp *http.Response) (*AddPlaylistSongsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddPlaylistSongsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Playlist
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetPlaylistOrderResponse parses an HTTP response from a SetPlaylistOrderWithResponse call
+func ParseSetPlaylistOrderResponse(rsp *http.Response) (*SetPlaylistOrderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetPlaylistOrderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Playlist
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRescanMusicResponse parses an HTTP response from a RescanMusicWithResponse call
+func ParseRescanMusicResponse(rsp *http.Response) (*RescanMusicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RescanMusicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchMusicResponse parses an HTTP response from a SearchMusicWithResponse call
+func ParseSearchMusicResponse(rsp *http.Response) (*SearchMusicResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchMusicResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicSearch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicSettingsResponse parses an HTTP response from a GetMusicSettingsWithResponse call
+func ParseGetMusicSettingsResponse(rsp *http.Response) (*GetMusicSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMusicSettingsResponse parses an HTTP response from a SetMusicSettingsWithResponse call
+func ParseSetMusicSettingsResponse(rsp *http.Response) (*SetMusicSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMusicSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicSongResponse parses an HTTP response from a GetMusicSongWithResponse call
+func ParseGetMusicSongResponse(rsp *http.Response) (*GetMusicSongResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicSongResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicSong
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMusicSongsResponse parses an HTTP response from a ListMusicSongsWithResponse call
+func ParseListMusicSongsResponse(rsp *http.Response) (*ListMusicSongsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMusicSongsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicSongPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMusicTagsResponse parses an HTTP response from a SetMusicTagsWithResponse call
+func ParseSetMusicTagsResponse(rsp *http.Response) (*SetMusicTagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMusicTagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMusicTagsEachResponse parses an HTTP response from a SetMusicTagsEachWithResponse call
+func ParseSetMusicTagsEachResponse(rsp *http.Response) (*SetMusicTagsEachResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMusicTagsEachResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUndoMusicTagsResponse parses an HTTP response from a UndoMusicTagsWithResponse call
+func ParseUndoMusicTagsResponse(rsp *http.Response) (*UndoMusicTagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UndoMusicTagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMusicTidyResponse parses an HTTP response from a GetMusicTidyWithResponse call
+func ParseGetMusicTidyResponse(rsp *http.Response) (*GetMusicTidyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMusicTidyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MusicTidy
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -29307,6 +39917,67 @@ func ParseSeekPlaybackResponse(rsp *http.Response) (*SeekPlaybackResponse, error
 			headers.RetryAfter = &value
 		}
 		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSetSleepTimerResponse parses an HTTP response from a SetSleepTimerWithResponse call
+func ParseSetSleepTimerResponse(rsp *http.Response) (*SetSleepTimerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetSleepTimerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SessionControlAccepted
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest externalRef0.BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest externalRef0.Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest externalRef0.Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -32032,6 +42703,15 @@ func ParseEndUserSessionsResponse(rsp *http.Response) (*EndUserSessionsResponse,
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetLogs Read the logs of all parts and speakers in one list
+	// (GET /admin/logs)
+	GetLogs(w http.ResponseWriter, r *http.Request, params GetLogsParams)
+	// GetLogCounts Count the warnings and errors in the logs over time
+	// (GET /admin/logs/counts)
+	GetLogCounts(w http.ResponseWriter, r *http.Request, params GetLogCountsParams)
+	// GetMonitoring Read how the server, database, playback and speakers are doing
+	// (GET /admin/monitoring)
+	GetMonitoring(w http.ResponseWriter, r *http.Request, params GetMonitoringParams)
 	// CreateDeviceToken Sign a program in and give it a token of its own
 	// (POST /auth/device-tokens)
 	CreateDeviceToken(w http.ResponseWriter, r *http.Request)
@@ -32062,9 +42742,27 @@ type ServerInterface interface {
 	// StreamEvents Server-Sent Events stream of change notifications
 	// (GET /events)
 	StreamEvents(w http.ResponseWriter, r *http.Request, params StreamEventsParams)
+	// ListFloors List the floors of the house
+	// (GET /floors)
+	ListFloors(w http.ResponseWriter, r *http.Request)
+	// CreateFloor Add a floor on top of the others
+	// (POST /floors)
+	CreateFloor(w http.ResponseWriter, r *http.Request)
+	// SetFloorOrder Put the floors in another order
+	// (PUT /floors)
+	SetFloorOrder(w http.ResponseWriter, r *http.Request)
+	// DeleteFloor Delete a floor
+	// (DELETE /floors/{floorId})
+	DeleteFloor(w http.ResponseWriter, r *http.Request, floorId FloorId)
+	// UpdateFloor Rename a floor
+	// (PATCH /floors/{floorId})
+	UpdateFloor(w http.ResponseWriter, r *http.Request, floorId FloorId)
 	// GetReadiness Report whether the server can serve requests
 	// (GET /health/ready)
 	GetReadiness(w http.ResponseWriter, r *http.Request)
+	// SetRoomPlaces Arrange rooms on their floor and change their size
+	// (PATCH /house/places)
+	SetRoomPlaces(w http.ResponseWriter, r *http.Request)
 	// ListInvitations List outstanding and recent invitations
 	// (GET /invitations)
 	ListInvitations(w http.ResponseWriter, r *http.Request)
@@ -32140,6 +42838,99 @@ type ServerInterface interface {
 	// EndMySession End one of the caller's own sessions
 	// (POST /me/sessions/{authSessionId}/end)
 	EndMySession(w http.ResponseWriter, r *http.Request, authSessionId AuthSessionId)
+	// GetMusicOverview Read the start page of the music
+	// (GET /music)
+	GetMusicOverview(w http.ResponseWriter, r *http.Request)
+	// ListMusicAlbums List albums
+	// (GET /music/albums)
+	ListMusicAlbums(w http.ResponseWriter, r *http.Request, params ListMusicAlbumsParams)
+	// ListMusicArtists List artists
+	// (GET /music/artists)
+	ListMusicArtists(w http.ResponseWriter, r *http.Request, params ListMusicArtistsParams)
+	// ShowMusicCopies Bring hidden copies back into the lists
+	// (DELETE /music/copies)
+	ShowMusicCopies(w http.ResponseWriter, r *http.Request)
+	// HideMusicCopies Keep one of several copies of a song in the lists
+	// (PUT /music/copies)
+	HideMusicCopies(w http.ResponseWriter, r *http.Request)
+	// SetMusicFavourites Mark songs as favourites or take the mark away
+	// (PUT /music/favourites)
+	SetMusicFavourites(w http.ResponseWriter, r *http.Request)
+	// ListMusicGenres List genres and decades
+	// (GET /music/genres)
+	ListMusicGenres(w http.ResponseWriter, r *http.Request)
+	// GetMusicLetters Read where each letter begins in a list
+	// (GET /music/letters)
+	GetMusicLetters(w http.ResponseWriter, r *http.Request, params GetMusicLettersParams)
+	// GetMusicListening Get what the caller listened to
+	// (GET /music/listening)
+	GetMusicListening(w http.ResponseWriter, r *http.Request, params GetMusicListeningParams)
+	// GetMusicLyrics Get the words of a song
+	// (GET /music/lyrics)
+	GetMusicLyrics(w http.ResponseWriter, r *http.Request, params GetMusicLyricsParams)
+	// ForgetMissingMusic Forget the songs whose files are away
+	// (DELETE /music/missing)
+	ForgetMissingMusic(w http.ResponseWriter, r *http.Request)
+	// RenameMusic Give an artist or a genre another name in all songs
+	// (PUT /music/names)
+	RenameMusic(w http.ResponseWriter, r *http.Request)
+	// ListPlaylists List the caller's playlists and the shared ones
+	// (GET /music/playlists)
+	ListPlaylists(w http.ResponseWriter, r *http.Request)
+	// CreatePlaylist Create a playlist
+	// (POST /music/playlists)
+	CreatePlaylist(w http.ResponseWriter, r *http.Request)
+	// ImportPlaylist Make a playlist from a playlist file
+	// (POST /music/playlists/file)
+	ImportPlaylist(w http.ResponseWriter, r *http.Request)
+	// PreviewPlaylistRules See which songs rules find
+	// (POST /music/playlists/preview)
+	PreviewPlaylistRules(w http.ResponseWriter, r *http.Request)
+	// DeletePlaylist Delete a playlist
+	// (DELETE /music/playlists/{playlistId})
+	DeletePlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId)
+	// UpdatePlaylist Rename or share a playlist
+	// (PUT /music/playlists/{playlistId})
+	UpdatePlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId)
+	// ExportPlaylist Read a playlist as a playlist file
+	// (GET /music/playlists/{playlistId}/file)
+	ExportPlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId)
+	// AddPlaylistSongs Add songs to a playlist
+	// (POST /music/playlists/{playlistId}/songs)
+	AddPlaylistSongs(w http.ResponseWriter, r *http.Request, playlistId PlaylistId)
+	// SetPlaylistOrder Put a playlist in another order or take songs out
+	// (PUT /music/playlists/{playlistId}/songs)
+	SetPlaylistOrder(w http.ResponseWriter, r *http.Request, playlistId PlaylistId)
+	// RescanMusic Read all libraries again now
+	// (POST /music/rescan)
+	RescanMusic(w http.ResponseWriter, r *http.Request)
+	// SearchMusic Search songs, albums, artists and playlists
+	// (GET /music/search)
+	SearchMusic(w http.ResponseWriter, r *http.Request, params SearchMusicParams)
+	// GetMusicSettings Read the settings for the music of the whole house
+	// (GET /music/settings)
+	GetMusicSettings(w http.ResponseWriter, r *http.Request)
+	// SetMusicSettings Change the settings for the music of the whole house
+	// (PUT /music/settings)
+	SetMusicSettings(w http.ResponseWriter, r *http.Request)
+	// GetMusicSong Get one song of the index
+	// (GET /music/song)
+	GetMusicSong(w http.ResponseWriter, r *http.Request, params GetMusicSongParams)
+	// ListMusicSongs List the songs of a selection
+	// (GET /music/songs)
+	ListMusicSongs(w http.ResponseWriter, r *http.Request, params ListMusicSongsParams)
+	// SetMusicTags Correct what the lists show for songs
+	// (PUT /music/tags)
+	SetMusicTags(w http.ResponseWriter, r *http.Request)
+	// SetMusicTagsEach Correct several songs, each in its own way
+	// (PUT /music/tags/each)
+	SetMusicTagsEach(w http.ResponseWriter, r *http.Request)
+	// UndoMusicTags Take the last correction back
+	// (POST /music/tags/undo)
+	UndoMusicTags(w http.ResponseWriter, r *http.Request)
+	// GetMusicTidy Read what could be tidied in the libraries
+	// (GET /music/tidy)
+	GetMusicTidy(w http.ResponseWriter, r *http.Request)
 	// ListPendingSpeakers List speaker nodes waiting for adoption
 	// (GET /pending-speakers)
 	ListPendingSpeakers(w http.ResponseWriter, r *http.Request)
@@ -32194,6 +42985,9 @@ type ServerInterface interface {
 	// SeekPlayback Move a file session to a position in its current file
 	// (POST /playback/sessions/{sessionId}/seek)
 	SeekPlayback(w http.ResponseWriter, r *http.Request, sessionId SessionId)
+	// SetSleepTimer End a playback by itself after some time
+	// (PUT /playback/sessions/{sessionId}/sleep)
+	SetSleepTimer(w http.ResponseWriter, r *http.Request, sessionId SessionId)
 	// StopPlayback Stop a session
 	// (POST /playback/sessions/{sessionId}/stop)
 	StopPlayback(w http.ResponseWriter, r *http.Request, sessionId SessionId)
@@ -32215,7 +43009,7 @@ type ServerInterface interface {
 	// GetRoom Read a room with its member speakers
 	// (GET /rooms/{roomId})
 	GetRoom(w http.ResponseWriter, r *http.Request, roomId RoomId)
-	// UpdateRoom Change a room's name, description or symbol
+	// UpdateRoom Change a room's name, description, symbol or floor
 	// (PATCH /rooms/{roomId})
 	UpdateRoom(w http.ResponseWriter, r *http.Request, roomId RoomId)
 	// ChangeRoomMembers Add speakers to or remove speakers from a room
@@ -32348,6 +43142,183 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetLogs operation middleware
+func (siw *ServerInterfaceWrapper) GetLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLogsParams
+
+	// ------------- Optional query parameter "range" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "range", r.URL.Query(), &params.Range, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "range"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "range", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "source" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "source", r.URL.Query(), &params.Source, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "speakerId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "speakerId", r.URL.Query(), &params.SpeakerId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "speakerId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "speakerId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "before", r.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "before", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLogs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLogCounts operation middleware
+func (siw *ServerInterfaceWrapper) GetLogCounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLogCountsParams
+
+	// ------------- Optional query parameter "range" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "range", r.URL.Query(), &params.Range, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "range"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "range", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLogCounts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMonitoring operation middleware
+func (siw *ServerInterfaceWrapper) GetMonitoring(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMonitoringParams
+
+	// ------------- Optional query parameter "range" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "range", r.URL.Query(), &params.Range, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "range"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "range", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMonitoring(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // CreateDeviceToken operation middleware
 func (siw *ServerInterfaceWrapper) CreateDeviceToken(w http.ResponseWriter, r *http.Request) {
@@ -32516,11 +43487,119 @@ func (siw *ServerInterfaceWrapper) StreamEvents(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListFloors operation middleware
+func (siw *ServerInterfaceWrapper) ListFloors(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFloors(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFloor operation middleware
+func (siw *ServerInterfaceWrapper) CreateFloor(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFloor(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetFloorOrder operation middleware
+func (siw *ServerInterfaceWrapper) SetFloorOrder(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetFloorOrder(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteFloor operation middleware
+func (siw *ServerInterfaceWrapper) DeleteFloor(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "floorId" -------------
+	var floorId FloorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "floorId", r.PathValue("floorId"), &floorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "floorId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteFloor(w, r, floorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateFloor operation middleware
+func (siw *ServerInterfaceWrapper) UpdateFloor(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "floorId" -------------
+	var floorId FloorId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "floorId", r.PathValue("floorId"), &floorId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "floorId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateFloor(w, r, floorId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetReadiness operation middleware
 func (siw *ServerInterfaceWrapper) GetReadiness(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadiness(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRoomPlaces operation middleware
+func (siw *ServerInterfaceWrapper) SetRoomPlaces(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRoomPlaces(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -33144,6 +44223,860 @@ func (siw *ServerInterfaceWrapper) EndMySession(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetMusicOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicOverview(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicOverview(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicAlbums operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicAlbums(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMusicAlbumsParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "artist" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "artist", r.URL.Query(), &params.Artist, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "artist"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "artist", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "genre" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "genre", r.URL.Query(), &params.Genre, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicAlbums(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicArtists operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicArtists(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMusicArtistsParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicArtists(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShowMusicCopies operation middleware
+func (siw *ServerInterfaceWrapper) ShowMusicCopies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShowMusicCopies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// HideMusicCopies operation middleware
+func (siw *ServerInterfaceWrapper) HideMusicCopies(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.HideMusicCopies(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMusicFavourites operation middleware
+func (siw *ServerInterfaceWrapper) SetMusicFavourites(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMusicFavourites(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicGenres operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicGenres(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicGenres(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicLetters operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicLetters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMusicLettersParams
+
+	// ------------- Required query parameter "list" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "list", r.URL.Query(), &params.List, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "list"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "list", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicLetters(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicListening operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicListening(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMusicListeningParams
+
+	// ------------- Required query parameter "period" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "period", r.URL.Query(), &params.Period, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "period"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "period", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "zone" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "zone", r.URL.Query(), &params.Zone, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "zone"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "zone", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicListening(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicLyrics operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicLyrics(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMusicLyricsParams
+
+	// ------------- Required query parameter "libraryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "libraryId", r.URL.Query(), &params.LibraryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "libraryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "itemId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "itemId", r.URL.Query(), &params.ItemId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "itemId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicLyrics(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForgetMissingMusic operation middleware
+func (siw *ServerInterfaceWrapper) ForgetMissingMusic(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgetMissingMusic(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameMusic operation middleware
+func (siw *ServerInterfaceWrapper) RenameMusic(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameMusic(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPlaylists operation middleware
+func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlaylists(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) CreatePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePlaylist(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportPlaylist operation middleware
+func (siw *ServerInterfaceWrapper) ImportPlaylist(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportPlaylist(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewPlaylistRules operation middleware
+func (siw *ServerInterfaceWrapper) PreviewPlaylistRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewPlaylistRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) DeletePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "playlistId" -------------
+	var playlistId PlaylistId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "playlistId", r.PathValue("playlistId"), &playlistId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "playlistId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePlaylist(w, r, playlistId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "playlistId" -------------
+	var playlistId PlaylistId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "playlistId", r.PathValue("playlistId"), &playlistId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "playlistId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePlaylist(w, r, playlistId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportPlaylist operation middleware
+func (siw *ServerInterfaceWrapper) ExportPlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "playlistId" -------------
+	var playlistId PlaylistId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "playlistId", r.PathValue("playlistId"), &playlistId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "playlistId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportPlaylist(w, r, playlistId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddPlaylistSongs operation middleware
+func (siw *ServerInterfaceWrapper) AddPlaylistSongs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "playlistId" -------------
+	var playlistId PlaylistId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "playlistId", r.PathValue("playlistId"), &playlistId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "playlistId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddPlaylistSongs(w, r, playlistId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPlaylistOrder operation middleware
+func (siw *ServerInterfaceWrapper) SetPlaylistOrder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "playlistId" -------------
+	var playlistId PlaylistId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "playlistId", r.PathValue("playlistId"), &playlistId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "playlistId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPlaylistOrder(w, r, playlistId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RescanMusic operation middleware
+func (siw *ServerInterfaceWrapper) RescanMusic(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RescanMusic(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchMusic operation middleware
+func (siw *ServerInterfaceWrapper) SearchMusic(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchMusicParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchMusic(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMusicSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetMusicSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMusicSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicSong operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicSong(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMusicSongParams
+
+	// ------------- Required query parameter "libraryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "libraryId", r.URL.Query(), &params.LibraryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "libraryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "itemId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "itemId", r.URL.Query(), &params.ItemId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "itemId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicSong(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMusicSongs operation middleware
+func (siw *ServerInterfaceWrapper) ListMusicSongs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMusicSongsParams
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMusicSongs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMusicTags operation middleware
+func (siw *ServerInterfaceWrapper) SetMusicTags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMusicTags(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMusicTagsEach operation middleware
+func (siw *ServerInterfaceWrapper) SetMusicTagsEach(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMusicTagsEach(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoMusicTags operation middleware
+func (siw *ServerInterfaceWrapper) UndoMusicTags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoMusicTags(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicTidy operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicTidy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicTidy(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPendingSpeakers operation middleware
 func (siw *ServerInterfaceWrapper) ListPendingSpeakers(w http.ResponseWriter, r *http.Request) {
 
@@ -33585,6 +45518,32 @@ func (siw *ServerInterfaceWrapper) SeekPlayback(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SeekPlayback(w, r, sessionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSleepTimer operation middleware
+func (siw *ServerInterfaceWrapper) SetSleepTimer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sessionId" -------------
+	var sessionId SessionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sessionId", r.PathValue("sessionId"), &sessionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sessionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSleepTimer(w, r, sessionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34882,6 +46841,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/logs", wrapper.GetLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/logs/counts", wrapper.GetLogCounts)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/monitoring", wrapper.GetMonitoring)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/device-tokens", wrapper.CreateDeviceToken)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/device-tokens/revoke-current", wrapper.RevokeCurrentDeviceToken)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -34892,7 +46854,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/signup", wrapper.Signup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/avatars", wrapper.ListAvatars)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/events", wrapper.StreamEvents)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/floors", wrapper.ListFloors)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/floors", wrapper.CreateFloor)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/floors", wrapper.SetFloorOrder)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/floors/{floorId}", wrapper.DeleteFloor)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/floors/{floorId}", wrapper.UpdateFloor)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health/ready", wrapper.GetReadiness)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/house/places", wrapper.SetRoomPlaces)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/invitations", wrapper.ListInvitations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/invitations", wrapper.CreateInvitation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/invitations/{invitationId}/revoke", wrapper.RevokeInvitation)
@@ -34918,6 +46886,37 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/sessions", wrapper.ListMySessions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/me/sessions/{authSessionId}/end", wrapper.EndMySession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/me/sessions/end-others", wrapper.EndMyOtherSessions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music", wrapper.GetMusicOverview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/albums", wrapper.ListMusicAlbums)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/artists", wrapper.ListMusicArtists)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/copies", wrapper.ShowMusicCopies)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/copies", wrapper.HideMusicCopies)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/favourites", wrapper.SetMusicFavourites)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/genres", wrapper.ListMusicGenres)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/letters", wrapper.GetMusicLetters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/listening", wrapper.GetMusicListening)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/lyrics", wrapper.GetMusicLyrics)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/missing", wrapper.ForgetMissingMusic)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/names", wrapper.RenameMusic)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/playlists", wrapper.ListPlaylists)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/playlists", wrapper.CreatePlaylist)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/music/playlists/{playlistId}", wrapper.DeletePlaylist)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/playlists/{playlistId}", wrapper.UpdatePlaylist)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/playlists/{playlistId}/file", wrapper.ExportPlaylist)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/playlists/{playlistId}/songs", wrapper.AddPlaylistSongs)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/playlists/{playlistId}/songs", wrapper.SetPlaylistOrder)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/playlists/file", wrapper.ImportPlaylist)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/playlists/preview", wrapper.PreviewPlaylistRules)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/rescan", wrapper.RescanMusic)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/search", wrapper.SearchMusic)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/settings", wrapper.GetMusicSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/settings", wrapper.SetMusicSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/song", wrapper.GetMusicSong)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/songs", wrapper.ListMusicSongs)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/tags", wrapper.SetMusicTags)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/music/tags/each", wrapper.SetMusicTagsEach)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/music/tags/undo", wrapper.UndoMusicTags)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/music/tidy", wrapper.GetMusicTidy)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/pending-speakers", wrapper.ListPendingSpeakers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/pending-speakers/{speakerId}/adopt", wrapper.AdoptSpeaker)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/pending-speakers/{speakerId}/reject", wrapper.RejectSpeaker)
@@ -34936,6 +46935,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/playback/sessions/{sessionId}/repeat", wrapper.SetRepeatMode)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playback/sessions/{sessionId}/resume", wrapper.ResumePlayback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playback/sessions/{sessionId}/seek", wrapper.SeekPlayback)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/playback/sessions/{sessionId}/sleep", wrapper.SetSleepTimer)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playback/sessions/{sessionId}/stop", wrapper.StopPlayback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playback/sessions/{sessionId}/targets", wrapper.AddPlaybackTarget)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playback/sessions/{sessionId}/targets/remove", wrapper.RemovePlaybackTarget)
@@ -34989,6 +46989,216 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type SessionControlAcceptedJSONResponse PlaybackSession
+
+type GetLogsRequestObject struct {
+	Params GetLogsParams
+}
+
+type GetLogsResponseObject interface {
+	VisitGetLogsResponse(w http.ResponseWriter) error
+}
+
+type GetLogs200JSONResponse LogPage
+
+func (response GetLogs200JSONResponse) VisitGetLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogs400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetLogs400JSONResponse) VisitGetLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogs401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetLogs401JSONResponse) VisitGetLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogs403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response GetLogs403JSONResponse) VisitGetLogsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogCountsRequestObject struct {
+	Params GetLogCountsParams
+}
+
+type GetLogCountsResponseObject interface {
+	VisitGetLogCountsResponse(w http.ResponseWriter) error
+}
+
+type GetLogCounts200JSONResponse LogCounts
+
+func (response GetLogCounts200JSONResponse) VisitGetLogCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogCounts400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetLogCounts400JSONResponse) VisitGetLogCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogCounts401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetLogCounts401JSONResponse) VisitGetLogCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogCounts403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response GetLogCounts403JSONResponse) VisitGetLogCountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonitoringRequestObject struct {
+	Params GetMonitoringParams
+}
+
+type GetMonitoringResponseObject interface {
+	VisitGetMonitoringResponse(w http.ResponseWriter) error
+}
+
+type GetMonitoring200JSONResponse Monitoring
+
+func (response GetMonitoring200JSONResponse) VisitGetMonitoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonitoring400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMonitoring400JSONResponse) VisitGetMonitoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonitoring401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMonitoring401JSONResponse) VisitGetMonitoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMonitoring403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response GetMonitoring403JSONResponse) VisitGetMonitoringResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type CreateDeviceTokenRequestObject struct {
 	Body *CreateDeviceTokenJSONRequestBody
@@ -35691,6 +47901,392 @@ func (response StreamEvents503JSONResponse) VisitStreamEventsResponse(w http.Res
 	return err
 }
 
+type ListFloorsRequestObject struct {
+}
+
+type ListFloorsResponseObject interface {
+	VisitListFloorsResponse(w http.ResponseWriter) error
+}
+
+type ListFloors200JSONResponse FloorList
+
+func (response ListFloors200JSONResponse) VisitListFloorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFloors401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListFloors401JSONResponse) VisitListFloorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFloorRequestObject struct {
+	Body *CreateFloorJSONRequestBody
+}
+
+type CreateFloorResponseObject interface {
+	VisitCreateFloorResponse(w http.ResponseWriter) error
+}
+
+type CreateFloor201ResponseHeaders struct {
+	Location *string
+}
+
+type CreateFloor201JSONResponse struct {
+	Body    Floor
+	Headers CreateFloor201ResponseHeaders
+}
+
+func (response CreateFloor201JSONResponse) VisitCreateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.Location != nil {
+		w.Header().Set("Location", fmt.Sprint(*response.Headers.Location))
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFloor400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response CreateFloor400JSONResponse) VisitCreateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFloor401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response CreateFloor401JSONResponse) VisitCreateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFloor403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response CreateFloor403JSONResponse) VisitCreateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateFloor409JSONResponse struct {
+	externalRef0.ConflictJSONResponse
+}
+
+func (response CreateFloor409JSONResponse) VisitCreateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFloorOrderRequestObject struct {
+	Body *SetFloorOrderJSONRequestBody
+}
+
+type SetFloorOrderResponseObject interface {
+	VisitSetFloorOrderResponse(w http.ResponseWriter) error
+}
+
+type SetFloorOrder200JSONResponse FloorList
+
+func (response SetFloorOrder200JSONResponse) VisitSetFloorOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFloorOrder400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetFloorOrder400JSONResponse) VisitSetFloorOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFloorOrder401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetFloorOrder401JSONResponse) VisitSetFloorOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFloorOrder403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetFloorOrder403JSONResponse) VisitSetFloorOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFloorRequestObject struct {
+	FloorId FloorId `json:"floorId"`
+}
+
+type DeleteFloorResponseObject interface {
+	VisitDeleteFloorResponse(w http.ResponseWriter) error
+}
+
+type DeleteFloor204Response struct {
+}
+
+func (response DeleteFloor204Response) VisitDeleteFloorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteFloor400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response DeleteFloor400JSONResponse) VisitDeleteFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFloor401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response DeleteFloor401JSONResponse) VisitDeleteFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFloor403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response DeleteFloor403JSONResponse) VisitDeleteFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFloor404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response DeleteFloor404JSONResponse) VisitDeleteFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloorRequestObject struct {
+	FloorId FloorId `json:"floorId"`
+	Body    *UpdateFloorJSONRequestBody
+}
+
+type UpdateFloorResponseObject interface {
+	VisitUpdateFloorResponse(w http.ResponseWriter) error
+}
+
+type UpdateFloor200JSONResponse Floor
+
+func (response UpdateFloor200JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloor400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response UpdateFloor400JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloor401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response UpdateFloor401JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloor403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response UpdateFloor403JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloor404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response UpdateFloor404JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateFloor409JSONResponse struct {
+	externalRef0.ConflictJSONResponse
+}
+
+func (response UpdateFloor409JSONResponse) VisitUpdateFloorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetReadinessRequestObject struct {
 }
 
@@ -35722,6 +48318,78 @@ func (response GetReadiness503JSONResponse) VisitGetReadinessResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomPlacesRequestObject struct {
+	Body *SetRoomPlacesJSONRequestBody
+}
+
+type SetRoomPlacesResponseObject interface {
+	VisitSetRoomPlacesResponse(w http.ResponseWriter) error
+}
+
+type SetRoomPlaces200JSONResponse struct {
+	Items []Room `json:"items"`
+}
+
+func (response SetRoomPlaces200JSONResponse) VisitSetRoomPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomPlaces400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetRoomPlaces400JSONResponse) VisitSetRoomPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomPlaces401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetRoomPlaces401JSONResponse) VisitSetRoomPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetRoomPlaces403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetRoomPlaces403JSONResponse) VisitSetRoomPlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35804,7 +48472,7 @@ type CreateInvitation201JSONResponse struct {
 	// Examples: 0193a5f2-7c1e-7b2a-9f00-3c4d5e6f7a8b
 	Id externalRef0.Id `json:"id"`
 
-	// Link The full single-use link with its secret token. Returned only once, in this response.
+	// Link The full single-use link with its secret token, at the address the request came from (its `Origin`). Returned only once, in this response.
 	Link string `json:"link"`
 
 	// Note What the administrator wrote to tell the invitations apart, such as "for Mum" (2.0.0, D-271). Only administrators see it; the invited person does not. Absent when there is none.
@@ -37785,6 +50453,1812 @@ func (response EndMySession404JSONResponse) VisitEndMySessionResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicOverviewRequestObject struct {
+}
+
+type GetMusicOverviewResponseObject interface {
+	VisitGetMusicOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetMusicOverview200JSONResponse MusicOverview
+
+func (response GetMusicOverview200JSONResponse) VisitGetMusicOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicOverview400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicOverview400JSONResponse) VisitGetMusicOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicOverview401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicOverview401JSONResponse) VisitGetMusicOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicAlbumsRequestObject struct {
+	Params ListMusicAlbumsParams
+}
+
+type ListMusicAlbumsResponseObject interface {
+	VisitListMusicAlbumsResponse(w http.ResponseWriter) error
+}
+
+type ListMusicAlbums200JSONResponse MusicAlbumPage
+
+func (response ListMusicAlbums200JSONResponse) VisitListMusicAlbumsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicAlbums400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ListMusicAlbums400JSONResponse) VisitListMusicAlbumsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicAlbums401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListMusicAlbums401JSONResponse) VisitListMusicAlbumsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicArtistsRequestObject struct {
+	Params ListMusicArtistsParams
+}
+
+type ListMusicArtistsResponseObject interface {
+	VisitListMusicArtistsResponse(w http.ResponseWriter) error
+}
+
+type ListMusicArtists200JSONResponse MusicArtistPage
+
+func (response ListMusicArtists200JSONResponse) VisitListMusicArtistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicArtists400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ListMusicArtists400JSONResponse) VisitListMusicArtistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicArtists401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListMusicArtists401JSONResponse) VisitListMusicArtistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ShowMusicCopiesRequestObject struct {
+}
+
+type ShowMusicCopiesResponseObject interface {
+	VisitShowMusicCopiesResponse(w http.ResponseWriter) error
+}
+
+type ShowMusicCopies204Response struct {
+}
+
+func (response ShowMusicCopies204Response) VisitShowMusicCopiesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ShowMusicCopies401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ShowMusicCopies401JSONResponse) VisitShowMusicCopiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideMusicCopiesRequestObject struct {
+	Body *HideMusicCopiesJSONRequestBody
+}
+
+type HideMusicCopiesResponseObject interface {
+	VisitHideMusicCopiesResponse(w http.ResponseWriter) error
+}
+
+type HideMusicCopies204Response struct {
+}
+
+func (response HideMusicCopies204Response) VisitHideMusicCopiesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type HideMusicCopies400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response HideMusicCopies400JSONResponse) VisitHideMusicCopiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideMusicCopies401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response HideMusicCopies401JSONResponse) VisitHideMusicCopiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicFavouritesRequestObject struct {
+	Body *SetMusicFavouritesJSONRequestBody
+}
+
+type SetMusicFavouritesResponseObject interface {
+	VisitSetMusicFavouritesResponse(w http.ResponseWriter) error
+}
+
+type SetMusicFavourites204Response struct {
+}
+
+func (response SetMusicFavourites204Response) VisitSetMusicFavouritesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetMusicFavourites400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetMusicFavourites400JSONResponse) VisitSetMusicFavouritesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicFavourites401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetMusicFavourites401JSONResponse) VisitSetMusicFavouritesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicGenresRequestObject struct {
+}
+
+type ListMusicGenresResponseObject interface {
+	VisitListMusicGenresResponse(w http.ResponseWriter) error
+}
+
+type ListMusicGenres200JSONResponse MusicGenres
+
+func (response ListMusicGenres200JSONResponse) VisitListMusicGenresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicGenres400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ListMusicGenres400JSONResponse) VisitListMusicGenresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicGenres401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListMusicGenres401JSONResponse) VisitListMusicGenresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLettersRequestObject struct {
+	Params GetMusicLettersParams
+}
+
+type GetMusicLettersResponseObject interface {
+	VisitGetMusicLettersResponse(w http.ResponseWriter) error
+}
+
+type GetMusicLetters200JSONResponse MusicLetters
+
+func (response GetMusicLetters200JSONResponse) VisitGetMusicLettersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLetters400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicLetters400JSONResponse) VisitGetMusicLettersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLetters401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicLetters401JSONResponse) VisitGetMusicLettersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicListeningRequestObject struct {
+	Params GetMusicListeningParams
+}
+
+type GetMusicListeningResponseObject interface {
+	VisitGetMusicListeningResponse(w http.ResponseWriter) error
+}
+
+type GetMusicListening200JSONResponse MusicListening
+
+func (response GetMusicListening200JSONResponse) VisitGetMusicListeningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicListening400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicListening400JSONResponse) VisitGetMusicListeningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicListening401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicListening401JSONResponse) VisitGetMusicListeningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLyricsRequestObject struct {
+	Params GetMusicLyricsParams
+}
+
+type GetMusicLyricsResponseObject interface {
+	VisitGetMusicLyricsResponse(w http.ResponseWriter) error
+}
+
+type GetMusicLyrics200JSONResponse MusicLyrics
+
+func (response GetMusicLyrics200JSONResponse) VisitGetMusicLyricsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLyrics400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicLyrics400JSONResponse) VisitGetMusicLyricsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLyrics401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicLyrics401JSONResponse) VisitGetMusicLyricsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLyrics404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response GetMusicLyrics404JSONResponse) VisitGetMusicLyricsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicLyrics409JSONResponse struct {
+	externalRef0.ConflictJSONResponse
+}
+
+func (response GetMusicLyrics409JSONResponse) VisitGetMusicLyricsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetMissingMusicRequestObject struct {
+}
+
+type ForgetMissingMusicResponseObject interface {
+	VisitForgetMissingMusicResponse(w http.ResponseWriter) error
+}
+
+type ForgetMissingMusic204Response struct {
+}
+
+func (response ForgetMissingMusic204Response) VisitForgetMissingMusicResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ForgetMissingMusic401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ForgetMissingMusic401JSONResponse) VisitForgetMissingMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameMusicRequestObject struct {
+	Body *RenameMusicJSONRequestBody
+}
+
+type RenameMusicResponseObject interface {
+	VisitRenameMusicResponse(w http.ResponseWriter) error
+}
+
+type RenameMusic200JSONResponse struct {
+	// Key What `listMusicSongs` calls the artist or the genre now.
+	Key   string `json:"key"`
+	Songs int    `json:"songs"`
+}
+
+func (response RenameMusic200JSONResponse) VisitRenameMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameMusic400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response RenameMusic400JSONResponse) VisitRenameMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameMusic401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response RenameMusic401JSONResponse) VisitRenameMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameMusic404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response RenameMusic404JSONResponse) VisitRenameMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaylistsRequestObject struct {
+}
+
+type ListPlaylistsResponseObject interface {
+	VisitListPlaylistsResponse(w http.ResponseWriter) error
+}
+
+type ListPlaylists200JSONResponse struct {
+	Items []Playlist `json:"items"`
+}
+
+func (response ListPlaylists200JSONResponse) VisitListPlaylistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaylists400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ListPlaylists400JSONResponse) VisitListPlaylistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaylists401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListPlaylists401JSONResponse) VisitListPlaylistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylistRequestObject struct {
+	Body *CreatePlaylistJSONRequestBody
+}
+
+type CreatePlaylistResponseObject interface {
+	VisitCreatePlaylistResponse(w http.ResponseWriter) error
+}
+
+type CreatePlaylist201JSONResponse Playlist
+
+func (response CreatePlaylist201JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylist400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response CreatePlaylist400JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylist401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response CreatePlaylist401JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportPlaylistRequestObject struct {
+	Body *ImportPlaylistJSONRequestBody
+}
+
+type ImportPlaylistResponseObject interface {
+	VisitImportPlaylistResponse(w http.ResponseWriter) error
+}
+
+type ImportPlaylist200JSONResponse PlaylistImport
+
+func (response ImportPlaylist200JSONResponse) VisitImportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportPlaylist400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ImportPlaylist400JSONResponse) VisitImportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportPlaylist401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ImportPlaylist401JSONResponse) VisitImportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPlaylistRulesRequestObject struct {
+	Body *PreviewPlaylistRulesJSONRequestBody
+}
+
+type PreviewPlaylistRulesResponseObject interface {
+	VisitPreviewPlaylistRulesResponse(w http.ResponseWriter) error
+}
+
+type PreviewPlaylistRules200JSONResponse MusicSongPage
+
+func (response PreviewPlaylistRules200JSONResponse) VisitPreviewPlaylistRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPlaylistRules400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response PreviewPlaylistRules400JSONResponse) VisitPreviewPlaylistRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPlaylistRules401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response PreviewPlaylistRules401JSONResponse) VisitPreviewPlaylistRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylistRequestObject struct {
+	PlaylistId PlaylistId `json:"playlistId"`
+}
+
+type DeletePlaylistResponseObject interface {
+	VisitDeletePlaylistResponse(w http.ResponseWriter) error
+}
+
+type DeletePlaylist204Response struct {
+}
+
+func (response DeletePlaylist204Response) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePlaylist400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response DeletePlaylist400JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylist401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response DeletePlaylist401JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylist404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response DeletePlaylist404JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylistRequestObject struct {
+	PlaylistId PlaylistId `json:"playlistId"`
+	Body       *UpdatePlaylistJSONRequestBody
+}
+
+type UpdatePlaylistResponseObject interface {
+	VisitUpdatePlaylistResponse(w http.ResponseWriter) error
+}
+
+type UpdatePlaylist200JSONResponse Playlist
+
+func (response UpdatePlaylist200JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response UpdatePlaylist400JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response UpdatePlaylist401JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response UpdatePlaylist404JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportPlaylistRequestObject struct {
+	PlaylistId PlaylistId `json:"playlistId"`
+}
+
+type ExportPlaylistResponseObject interface {
+	VisitExportPlaylistResponse(w http.ResponseWriter) error
+}
+
+type ExportPlaylist200JSONResponse PlaylistFile
+
+func (response ExportPlaylist200JSONResponse) VisitExportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportPlaylist400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ExportPlaylist400JSONResponse) VisitExportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportPlaylist401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ExportPlaylist401JSONResponse) VisitExportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportPlaylist404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response ExportPlaylist404JSONResponse) VisitExportPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistSongsRequestObject struct {
+	PlaylistId PlaylistId `json:"playlistId"`
+	Body       *AddPlaylistSongsJSONRequestBody
+}
+
+type AddPlaylistSongsResponseObject interface {
+	VisitAddPlaylistSongsResponse(w http.ResponseWriter) error
+}
+
+type AddPlaylistSongs200JSONResponse Playlist
+
+func (response AddPlaylistSongs200JSONResponse) VisitAddPlaylistSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistSongs400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response AddPlaylistSongs400JSONResponse) VisitAddPlaylistSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistSongs401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response AddPlaylistSongs401JSONResponse) VisitAddPlaylistSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistSongs404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response AddPlaylistSongs404JSONResponse) VisitAddPlaylistSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistOrderRequestObject struct {
+	PlaylistId PlaylistId `json:"playlistId"`
+	Body       *SetPlaylistOrderJSONRequestBody
+}
+
+type SetPlaylistOrderResponseObject interface {
+	VisitSetPlaylistOrderResponse(w http.ResponseWriter) error
+}
+
+type SetPlaylistOrder200JSONResponse Playlist
+
+func (response SetPlaylistOrder200JSONResponse) VisitSetPlaylistOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistOrder400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetPlaylistOrder400JSONResponse) VisitSetPlaylistOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistOrder401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetPlaylistOrder401JSONResponse) VisitSetPlaylistOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistOrder404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetPlaylistOrder404JSONResponse) VisitSetPlaylistOrderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RescanMusicRequestObject struct {
+}
+
+type RescanMusicResponseObject interface {
+	VisitRescanMusicResponse(w http.ResponseWriter) error
+}
+
+type RescanMusic204Response struct {
+}
+
+func (response RescanMusic204Response) VisitRescanMusicResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RescanMusic400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response RescanMusic400JSONResponse) VisitRescanMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RescanMusic401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response RescanMusic401JSONResponse) VisitRescanMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchMusicRequestObject struct {
+	Params SearchMusicParams
+}
+
+type SearchMusicResponseObject interface {
+	VisitSearchMusicResponse(w http.ResponseWriter) error
+}
+
+type SearchMusic200JSONResponse MusicSearch
+
+func (response SearchMusic200JSONResponse) VisitSearchMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchMusic400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SearchMusic400JSONResponse) VisitSearchMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchMusic401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SearchMusic401JSONResponse) VisitSearchMusicResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSettingsRequestObject struct {
+}
+
+type GetMusicSettingsResponseObject interface {
+	VisitGetMusicSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetMusicSettings200JSONResponse MusicSettings
+
+func (response GetMusicSettings200JSONResponse) VisitGetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSettings400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicSettings400JSONResponse) VisitGetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSettings401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicSettings401JSONResponse) VisitGetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSettings403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response GetMusicSettings403JSONResponse) VisitGetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicSettingsRequestObject struct {
+	Body *SetMusicSettingsJSONRequestBody
+}
+
+type SetMusicSettingsResponseObject interface {
+	VisitSetMusicSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetMusicSettings204Response struct {
+}
+
+func (response SetMusicSettings204Response) VisitSetMusicSettingsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetMusicSettings400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetMusicSettings400JSONResponse) VisitSetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicSettings401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetMusicSettings401JSONResponse) VisitSetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicSettings403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetMusicSettings403JSONResponse) VisitSetMusicSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSongRequestObject struct {
+	Params GetMusicSongParams
+}
+
+type GetMusicSongResponseObject interface {
+	VisitGetMusicSongResponse(w http.ResponseWriter) error
+}
+
+type GetMusicSong200JSONResponse MusicSong
+
+func (response GetMusicSong200JSONResponse) VisitGetMusicSongResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSong400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicSong400JSONResponse) VisitGetMusicSongResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSong401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicSong401JSONResponse) VisitGetMusicSongResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicSong404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response GetMusicSong404JSONResponse) VisitGetMusicSongResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicSongsRequestObject struct {
+	Params ListMusicSongsParams
+}
+
+type ListMusicSongsResponseObject interface {
+	VisitListMusicSongsResponse(w http.ResponseWriter) error
+}
+
+type ListMusicSongs200JSONResponse MusicSongPage
+
+func (response ListMusicSongs200JSONResponse) VisitListMusicSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicSongs400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response ListMusicSongs400JSONResponse) VisitListMusicSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicSongs401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response ListMusicSongs401JSONResponse) VisitListMusicSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMusicSongs404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response ListMusicSongs404JSONResponse) VisitListMusicSongsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTagsRequestObject struct {
+	Body *SetMusicTagsJSONRequestBody
+}
+
+type SetMusicTagsResponseObject interface {
+	VisitSetMusicTagsResponse(w http.ResponseWriter) error
+}
+
+type SetMusicTags204Response struct {
+}
+
+func (response SetMusicTags204Response) VisitSetMusicTagsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetMusicTags400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetMusicTags400JSONResponse) VisitSetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTags401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetMusicTags401JSONResponse) VisitSetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTags404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetMusicTags404JSONResponse) VisitSetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTagsEachRequestObject struct {
+	Body *SetMusicTagsEachJSONRequestBody
+}
+
+type SetMusicTagsEachResponseObject interface {
+	VisitSetMusicTagsEachResponse(w http.ResponseWriter) error
+}
+
+type SetMusicTagsEach204Response struct {
+}
+
+func (response SetMusicTagsEach204Response) VisitSetMusicTagsEachResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetMusicTagsEach400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetMusicTagsEach400JSONResponse) VisitSetMusicTagsEachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTagsEach401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetMusicTagsEach401JSONResponse) VisitSetMusicTagsEachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetMusicTagsEach404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetMusicTagsEach404JSONResponse) VisitSetMusicTagsEachResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoMusicTagsRequestObject struct {
+}
+
+type UndoMusicTagsResponseObject interface {
+	VisitUndoMusicTagsResponse(w http.ResponseWriter) error
+}
+
+type UndoMusicTags204Response struct {
+}
+
+func (response UndoMusicTags204Response) VisitUndoMusicTagsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UndoMusicTags401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response UndoMusicTags401JSONResponse) VisitUndoMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoMusicTags404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response UndoMusicTags404JSONResponse) VisitUndoMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTidyRequestObject struct {
+}
+
+type GetMusicTidyResponseObject interface {
+	VisitGetMusicTidyResponse(w http.ResponseWriter) error
+}
+
+type GetMusicTidy200JSONResponse MusicTidy
+
+func (response GetMusicTidy200JSONResponse) VisitGetMusicTidyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTidy400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response GetMusicTidy400JSONResponse) VisitGetMusicTidyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTidy401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response GetMusicTidy401JSONResponse) VisitGetMusicTidyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39954,6 +54428,111 @@ func (response SeekPlayback504JSONResponse) VisitSeekPlaybackResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimerRequestObject struct {
+	SessionId SessionId `json:"sessionId"`
+	Body      *SetSleepTimerJSONRequestBody
+}
+
+type SetSleepTimerResponseObject interface {
+	VisitSetSleepTimerResponse(w http.ResponseWriter) error
+}
+
+type SetSleepTimer200JSONResponse struct {
+	SessionControlAcceptedJSONResponse
+}
+
+func (response SetSleepTimer200JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimer400JSONResponse struct {
+	externalRef0.BadRequestJSONResponse
+}
+
+func (response SetSleepTimer400JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimer401JSONResponse struct {
+	externalRef0.UnauthenticatedJSONResponse
+}
+
+func (response SetSleepTimer401JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimer403JSONResponse struct {
+	externalRef0.ForbiddenJSONResponse
+}
+
+func (response SetSleepTimer403JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimer404JSONResponse struct {
+	externalRef0.NotFoundJSONResponse
+}
+
+func (response SetSleepTimer404JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSleepTimer409JSONResponse struct {
+	externalRef0.ConflictJSONResponse
+}
+
+func (response SetSleepTimer409JSONResponse) VisitSetSleepTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44230,6 +58809,15 @@ func (response EndUserSessions404JSONResponse) VisitEndUserSessionsResponse(w ht
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetLogs Read the logs of all parts and speakers in one list
+	// (GET /admin/logs)
+	GetLogs(ctx context.Context, request GetLogsRequestObject) (GetLogsResponseObject, error)
+	// GetLogCounts Count the warnings and errors in the logs over time
+	// (GET /admin/logs/counts)
+	GetLogCounts(ctx context.Context, request GetLogCountsRequestObject) (GetLogCountsResponseObject, error)
+	// GetMonitoring Read how the server, database, playback and speakers are doing
+	// (GET /admin/monitoring)
+	GetMonitoring(ctx context.Context, request GetMonitoringRequestObject) (GetMonitoringResponseObject, error)
 	// CreateDeviceToken Sign a program in and give it a token of its own
 	// (POST /auth/device-tokens)
 	CreateDeviceToken(ctx context.Context, request CreateDeviceTokenRequestObject) (CreateDeviceTokenResponseObject, error)
@@ -44260,9 +58848,27 @@ type StrictServerInterface interface {
 	// StreamEvents Server-Sent Events stream of change notifications
 	// (GET /events)
 	StreamEvents(ctx context.Context, request StreamEventsRequestObject) (StreamEventsResponseObject, error)
+	// ListFloors List the floors of the house
+	// (GET /floors)
+	ListFloors(ctx context.Context, request ListFloorsRequestObject) (ListFloorsResponseObject, error)
+	// CreateFloor Add a floor on top of the others
+	// (POST /floors)
+	CreateFloor(ctx context.Context, request CreateFloorRequestObject) (CreateFloorResponseObject, error)
+	// SetFloorOrder Put the floors in another order
+	// (PUT /floors)
+	SetFloorOrder(ctx context.Context, request SetFloorOrderRequestObject) (SetFloorOrderResponseObject, error)
+	// DeleteFloor Delete a floor
+	// (DELETE /floors/{floorId})
+	DeleteFloor(ctx context.Context, request DeleteFloorRequestObject) (DeleteFloorResponseObject, error)
+	// UpdateFloor Rename a floor
+	// (PATCH /floors/{floorId})
+	UpdateFloor(ctx context.Context, request UpdateFloorRequestObject) (UpdateFloorResponseObject, error)
 	// GetReadiness Report whether the server can serve requests
 	// (GET /health/ready)
 	GetReadiness(ctx context.Context, request GetReadinessRequestObject) (GetReadinessResponseObject, error)
+	// SetRoomPlaces Arrange rooms on their floor and change their size
+	// (PATCH /house/places)
+	SetRoomPlaces(ctx context.Context, request SetRoomPlacesRequestObject) (SetRoomPlacesResponseObject, error)
 	// ListInvitations List outstanding and recent invitations
 	// (GET /invitations)
 	ListInvitations(ctx context.Context, request ListInvitationsRequestObject) (ListInvitationsResponseObject, error)
@@ -44338,6 +58944,99 @@ type StrictServerInterface interface {
 	// EndMySession End one of the caller's own sessions
 	// (POST /me/sessions/{authSessionId}/end)
 	EndMySession(ctx context.Context, request EndMySessionRequestObject) (EndMySessionResponseObject, error)
+	// GetMusicOverview Read the start page of the music
+	// (GET /music)
+	GetMusicOverview(ctx context.Context, request GetMusicOverviewRequestObject) (GetMusicOverviewResponseObject, error)
+	// ListMusicAlbums List albums
+	// (GET /music/albums)
+	ListMusicAlbums(ctx context.Context, request ListMusicAlbumsRequestObject) (ListMusicAlbumsResponseObject, error)
+	// ListMusicArtists List artists
+	// (GET /music/artists)
+	ListMusicArtists(ctx context.Context, request ListMusicArtistsRequestObject) (ListMusicArtistsResponseObject, error)
+	// ShowMusicCopies Bring hidden copies back into the lists
+	// (DELETE /music/copies)
+	ShowMusicCopies(ctx context.Context, request ShowMusicCopiesRequestObject) (ShowMusicCopiesResponseObject, error)
+	// HideMusicCopies Keep one of several copies of a song in the lists
+	// (PUT /music/copies)
+	HideMusicCopies(ctx context.Context, request HideMusicCopiesRequestObject) (HideMusicCopiesResponseObject, error)
+	// SetMusicFavourites Mark songs as favourites or take the mark away
+	// (PUT /music/favourites)
+	SetMusicFavourites(ctx context.Context, request SetMusicFavouritesRequestObject) (SetMusicFavouritesResponseObject, error)
+	// ListMusicGenres List genres and decades
+	// (GET /music/genres)
+	ListMusicGenres(ctx context.Context, request ListMusicGenresRequestObject) (ListMusicGenresResponseObject, error)
+	// GetMusicLetters Read where each letter begins in a list
+	// (GET /music/letters)
+	GetMusicLetters(ctx context.Context, request GetMusicLettersRequestObject) (GetMusicLettersResponseObject, error)
+	// GetMusicListening Get what the caller listened to
+	// (GET /music/listening)
+	GetMusicListening(ctx context.Context, request GetMusicListeningRequestObject) (GetMusicListeningResponseObject, error)
+	// GetMusicLyrics Get the words of a song
+	// (GET /music/lyrics)
+	GetMusicLyrics(ctx context.Context, request GetMusicLyricsRequestObject) (GetMusicLyricsResponseObject, error)
+	// ForgetMissingMusic Forget the songs whose files are away
+	// (DELETE /music/missing)
+	ForgetMissingMusic(ctx context.Context, request ForgetMissingMusicRequestObject) (ForgetMissingMusicResponseObject, error)
+	// RenameMusic Give an artist or a genre another name in all songs
+	// (PUT /music/names)
+	RenameMusic(ctx context.Context, request RenameMusicRequestObject) (RenameMusicResponseObject, error)
+	// ListPlaylists List the caller's playlists and the shared ones
+	// (GET /music/playlists)
+	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
+	// CreatePlaylist Create a playlist
+	// (POST /music/playlists)
+	CreatePlaylist(ctx context.Context, request CreatePlaylistRequestObject) (CreatePlaylistResponseObject, error)
+	// ImportPlaylist Make a playlist from a playlist file
+	// (POST /music/playlists/file)
+	ImportPlaylist(ctx context.Context, request ImportPlaylistRequestObject) (ImportPlaylistResponseObject, error)
+	// PreviewPlaylistRules See which songs rules find
+	// (POST /music/playlists/preview)
+	PreviewPlaylistRules(ctx context.Context, request PreviewPlaylistRulesRequestObject) (PreviewPlaylistRulesResponseObject, error)
+	// DeletePlaylist Delete a playlist
+	// (DELETE /music/playlists/{playlistId})
+	DeletePlaylist(ctx context.Context, request DeletePlaylistRequestObject) (DeletePlaylistResponseObject, error)
+	// UpdatePlaylist Rename or share a playlist
+	// (PUT /music/playlists/{playlistId})
+	UpdatePlaylist(ctx context.Context, request UpdatePlaylistRequestObject) (UpdatePlaylistResponseObject, error)
+	// ExportPlaylist Read a playlist as a playlist file
+	// (GET /music/playlists/{playlistId}/file)
+	ExportPlaylist(ctx context.Context, request ExportPlaylistRequestObject) (ExportPlaylistResponseObject, error)
+	// AddPlaylistSongs Add songs to a playlist
+	// (POST /music/playlists/{playlistId}/songs)
+	AddPlaylistSongs(ctx context.Context, request AddPlaylistSongsRequestObject) (AddPlaylistSongsResponseObject, error)
+	// SetPlaylistOrder Put a playlist in another order or take songs out
+	// (PUT /music/playlists/{playlistId}/songs)
+	SetPlaylistOrder(ctx context.Context, request SetPlaylistOrderRequestObject) (SetPlaylistOrderResponseObject, error)
+	// RescanMusic Read all libraries again now
+	// (POST /music/rescan)
+	RescanMusic(ctx context.Context, request RescanMusicRequestObject) (RescanMusicResponseObject, error)
+	// SearchMusic Search songs, albums, artists and playlists
+	// (GET /music/search)
+	SearchMusic(ctx context.Context, request SearchMusicRequestObject) (SearchMusicResponseObject, error)
+	// GetMusicSettings Read the settings for the music of the whole house
+	// (GET /music/settings)
+	GetMusicSettings(ctx context.Context, request GetMusicSettingsRequestObject) (GetMusicSettingsResponseObject, error)
+	// SetMusicSettings Change the settings for the music of the whole house
+	// (PUT /music/settings)
+	SetMusicSettings(ctx context.Context, request SetMusicSettingsRequestObject) (SetMusicSettingsResponseObject, error)
+	// GetMusicSong Get one song of the index
+	// (GET /music/song)
+	GetMusicSong(ctx context.Context, request GetMusicSongRequestObject) (GetMusicSongResponseObject, error)
+	// ListMusicSongs List the songs of a selection
+	// (GET /music/songs)
+	ListMusicSongs(ctx context.Context, request ListMusicSongsRequestObject) (ListMusicSongsResponseObject, error)
+	// SetMusicTags Correct what the lists show for songs
+	// (PUT /music/tags)
+	SetMusicTags(ctx context.Context, request SetMusicTagsRequestObject) (SetMusicTagsResponseObject, error)
+	// SetMusicTagsEach Correct several songs, each in its own way
+	// (PUT /music/tags/each)
+	SetMusicTagsEach(ctx context.Context, request SetMusicTagsEachRequestObject) (SetMusicTagsEachResponseObject, error)
+	// UndoMusicTags Take the last correction back
+	// (POST /music/tags/undo)
+	UndoMusicTags(ctx context.Context, request UndoMusicTagsRequestObject) (UndoMusicTagsResponseObject, error)
+	// GetMusicTidy Read what could be tidied in the libraries
+	// (GET /music/tidy)
+	GetMusicTidy(ctx context.Context, request GetMusicTidyRequestObject) (GetMusicTidyResponseObject, error)
 	// ListPendingSpeakers List speaker nodes waiting for adoption
 	// (GET /pending-speakers)
 	ListPendingSpeakers(ctx context.Context, request ListPendingSpeakersRequestObject) (ListPendingSpeakersResponseObject, error)
@@ -44392,6 +59091,9 @@ type StrictServerInterface interface {
 	// SeekPlayback Move a file session to a position in its current file
 	// (POST /playback/sessions/{sessionId}/seek)
 	SeekPlayback(ctx context.Context, request SeekPlaybackRequestObject) (SeekPlaybackResponseObject, error)
+	// SetSleepTimer End a playback by itself after some time
+	// (PUT /playback/sessions/{sessionId}/sleep)
+	SetSleepTimer(ctx context.Context, request SetSleepTimerRequestObject) (SetSleepTimerResponseObject, error)
 	// StopPlayback Stop a session
 	// (POST /playback/sessions/{sessionId}/stop)
 	StopPlayback(ctx context.Context, request StopPlaybackRequestObject) (StopPlaybackResponseObject, error)
@@ -44413,7 +59115,7 @@ type StrictServerInterface interface {
 	// GetRoom Read a room with its member speakers
 	// (GET /rooms/{roomId})
 	GetRoom(ctx context.Context, request GetRoomRequestObject) (GetRoomResponseObject, error)
-	// UpdateRoom Change a room's name, description or symbol
+	// UpdateRoom Change a room's name, description, symbol or floor
 	// (PATCH /rooms/{roomId})
 	UpdateRoom(ctx context.Context, request UpdateRoomRequestObject) (UpdateRoomResponseObject, error)
 	// ChangeRoomMembers Add speakers to or remove speakers from a room
@@ -44575,6 +59277,84 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetLogs operation middleware
+func (sh *strictHandler) GetLogs(w http.ResponseWriter, r *http.Request, params GetLogsParams) {
+	var request GetLogsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLogs(ctx, request.(GetLogsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLogs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLogsResponseObject); ok {
+		if err := validResponse.VisitGetLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLogCounts operation middleware
+func (sh *strictHandler) GetLogCounts(w http.ResponseWriter, r *http.Request, params GetLogCountsParams) {
+	var request GetLogCountsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLogCounts(ctx, request.(GetLogCountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLogCounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLogCountsResponseObject); ok {
+		if err := validResponse.VisitGetLogCountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMonitoring operation middleware
+func (sh *strictHandler) GetMonitoring(w http.ResponseWriter, r *http.Request, params GetMonitoringParams) {
+	var request GetMonitoringRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMonitoring(ctx, request.(GetMonitoringRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMonitoring")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMonitoringResponseObject); ok {
+		if err := validResponse.VisitGetMonitoringResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // CreateDeviceToken operation middleware
@@ -44854,6 +59634,151 @@ func (sh *strictHandler) StreamEvents(w http.ResponseWriter, r *http.Request, pa
 	}
 }
 
+// ListFloors operation middleware
+func (sh *strictHandler) ListFloors(w http.ResponseWriter, r *http.Request) {
+	var request ListFloorsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListFloors(ctx, request.(ListFloorsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFloors")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFloorsResponseObject); ok {
+		if err := validResponse.VisitListFloorsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateFloor operation middleware
+func (sh *strictHandler) CreateFloor(w http.ResponseWriter, r *http.Request) {
+	var request CreateFloorRequestObject
+
+	var body CreateFloorJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateFloor(ctx, request.(CreateFloorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateFloor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateFloorResponseObject); ok {
+		if err := validResponse.VisitCreateFloorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetFloorOrder operation middleware
+func (sh *strictHandler) SetFloorOrder(w http.ResponseWriter, r *http.Request) {
+	var request SetFloorOrderRequestObject
+
+	var body SetFloorOrderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetFloorOrder(ctx, request.(SetFloorOrderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetFloorOrder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetFloorOrderResponseObject); ok {
+		if err := validResponse.VisitSetFloorOrderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteFloor operation middleware
+func (sh *strictHandler) DeleteFloor(w http.ResponseWriter, r *http.Request, floorId FloorId) {
+	var request DeleteFloorRequestObject
+
+	request.FloorId = floorId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteFloor(ctx, request.(DeleteFloorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteFloor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteFloorResponseObject); ok {
+		if err := validResponse.VisitDeleteFloorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateFloor operation middleware
+func (sh *strictHandler) UpdateFloor(w http.ResponseWriter, r *http.Request, floorId FloorId) {
+	var request UpdateFloorRequestObject
+
+	request.FloorId = floorId
+
+	var body UpdateFloorJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateFloor(ctx, request.(UpdateFloorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateFloor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateFloorResponseObject); ok {
+		if err := validResponse.VisitUpdateFloorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetReadiness operation middleware
 func (sh *strictHandler) GetReadiness(w http.ResponseWriter, r *http.Request) {
 	var request GetReadinessRequestObject
@@ -44871,6 +59796,37 @@ func (sh *strictHandler) GetReadiness(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetReadinessResponseObject); ok {
 		if err := validResponse.VisitGetReadinessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetRoomPlaces operation middleware
+func (sh *strictHandler) SetRoomPlaces(w http.ResponseWriter, r *http.Request) {
+	var request SetRoomPlacesRequestObject
+
+	var body SetRoomPlacesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetRoomPlaces(ctx, request.(SetRoomPlacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetRoomPlaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetRoomPlacesResponseObject); ok {
+		if err := validResponse.VisitSetRoomPlacesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -45578,6 +60534,860 @@ func (sh *strictHandler) EndMySession(w http.ResponseWriter, r *http.Request, au
 	}
 }
 
+// GetMusicOverview operation middleware
+func (sh *strictHandler) GetMusicOverview(w http.ResponseWriter, r *http.Request) {
+	var request GetMusicOverviewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicOverview(ctx, request.(GetMusicOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicOverviewResponseObject); ok {
+		if err := validResponse.VisitGetMusicOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMusicAlbums operation middleware
+func (sh *strictHandler) ListMusicAlbums(w http.ResponseWriter, r *http.Request, params ListMusicAlbumsParams) {
+	var request ListMusicAlbumsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMusicAlbums(ctx, request.(ListMusicAlbumsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMusicAlbums")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMusicAlbumsResponseObject); ok {
+		if err := validResponse.VisitListMusicAlbumsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMusicArtists operation middleware
+func (sh *strictHandler) ListMusicArtists(w http.ResponseWriter, r *http.Request, params ListMusicArtistsParams) {
+	var request ListMusicArtistsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMusicArtists(ctx, request.(ListMusicArtistsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMusicArtists")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMusicArtistsResponseObject); ok {
+		if err := validResponse.VisitListMusicArtistsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ShowMusicCopies operation middleware
+func (sh *strictHandler) ShowMusicCopies(w http.ResponseWriter, r *http.Request) {
+	var request ShowMusicCopiesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ShowMusicCopies(ctx, request.(ShowMusicCopiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ShowMusicCopies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ShowMusicCopiesResponseObject); ok {
+		if err := validResponse.VisitShowMusicCopiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// HideMusicCopies operation middleware
+func (sh *strictHandler) HideMusicCopies(w http.ResponseWriter, r *http.Request) {
+	var request HideMusicCopiesRequestObject
+
+	var body HideMusicCopiesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.HideMusicCopies(ctx, request.(HideMusicCopiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "HideMusicCopies")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(HideMusicCopiesResponseObject); ok {
+		if err := validResponse.VisitHideMusicCopiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMusicFavourites operation middleware
+func (sh *strictHandler) SetMusicFavourites(w http.ResponseWriter, r *http.Request) {
+	var request SetMusicFavouritesRequestObject
+
+	var body SetMusicFavouritesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMusicFavourites(ctx, request.(SetMusicFavouritesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMusicFavourites")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMusicFavouritesResponseObject); ok {
+		if err := validResponse.VisitSetMusicFavouritesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMusicGenres operation middleware
+func (sh *strictHandler) ListMusicGenres(w http.ResponseWriter, r *http.Request) {
+	var request ListMusicGenresRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMusicGenres(ctx, request.(ListMusicGenresRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMusicGenres")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMusicGenresResponseObject); ok {
+		if err := validResponse.VisitListMusicGenresResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicLetters operation middleware
+func (sh *strictHandler) GetMusicLetters(w http.ResponseWriter, r *http.Request, params GetMusicLettersParams) {
+	var request GetMusicLettersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicLetters(ctx, request.(GetMusicLettersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicLetters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicLettersResponseObject); ok {
+		if err := validResponse.VisitGetMusicLettersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicListening operation middleware
+func (sh *strictHandler) GetMusicListening(w http.ResponseWriter, r *http.Request, params GetMusicListeningParams) {
+	var request GetMusicListeningRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicListening(ctx, request.(GetMusicListeningRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicListening")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicListeningResponseObject); ok {
+		if err := validResponse.VisitGetMusicListeningResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicLyrics operation middleware
+func (sh *strictHandler) GetMusicLyrics(w http.ResponseWriter, r *http.Request, params GetMusicLyricsParams) {
+	var request GetMusicLyricsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicLyrics(ctx, request.(GetMusicLyricsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicLyrics")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicLyricsResponseObject); ok {
+		if err := validResponse.VisitGetMusicLyricsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgetMissingMusic operation middleware
+func (sh *strictHandler) ForgetMissingMusic(w http.ResponseWriter, r *http.Request) {
+	var request ForgetMissingMusicRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ForgetMissingMusic(ctx, request.(ForgetMissingMusicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgetMissingMusic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForgetMissingMusicResponseObject); ok {
+		if err := validResponse.VisitForgetMissingMusicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameMusic operation middleware
+func (sh *strictHandler) RenameMusic(w http.ResponseWriter, r *http.Request) {
+	var request RenameMusicRequestObject
+
+	var body RenameMusicJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RenameMusic(ctx, request.(RenameMusicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameMusic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameMusicResponseObject); ok {
+		if err := validResponse.VisitRenameMusicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPlaylists operation middleware
+func (sh *strictHandler) ListPlaylists(w http.ResponseWriter, r *http.Request) {
+	var request ListPlaylistsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPlaylists(ctx, request.(ListPlaylistsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPlaylists")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPlaylistsResponseObject); ok {
+		if err := validResponse.VisitListPlaylistsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePlaylist operation middleware
+func (sh *strictHandler) CreatePlaylist(w http.ResponseWriter, r *http.Request) {
+	var request CreatePlaylistRequestObject
+
+	var body CreatePlaylistJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePlaylist(ctx, request.(CreatePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePlaylistResponseObject); ok {
+		if err := validResponse.VisitCreatePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportPlaylist operation middleware
+func (sh *strictHandler) ImportPlaylist(w http.ResponseWriter, r *http.Request) {
+	var request ImportPlaylistRequestObject
+
+	var body ImportPlaylistJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportPlaylist(ctx, request.(ImportPlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportPlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportPlaylistResponseObject); ok {
+		if err := validResponse.VisitImportPlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewPlaylistRules operation middleware
+func (sh *strictHandler) PreviewPlaylistRules(w http.ResponseWriter, r *http.Request) {
+	var request PreviewPlaylistRulesRequestObject
+
+	var body PreviewPlaylistRulesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewPlaylistRules(ctx, request.(PreviewPlaylistRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewPlaylistRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewPlaylistRulesResponseObject); ok {
+		if err := validResponse.VisitPreviewPlaylistRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePlaylist operation middleware
+func (sh *strictHandler) DeletePlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId) {
+	var request DeletePlaylistRequestObject
+
+	request.PlaylistId = playlistId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePlaylist(ctx, request.(DeletePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePlaylistResponseObject); ok {
+		if err := validResponse.VisitDeletePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePlaylist operation middleware
+func (sh *strictHandler) UpdatePlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId) {
+	var request UpdatePlaylistRequestObject
+
+	request.PlaylistId = playlistId
+
+	var body UpdatePlaylistJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePlaylist(ctx, request.(UpdatePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePlaylistResponseObject); ok {
+		if err := validResponse.VisitUpdatePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportPlaylist operation middleware
+func (sh *strictHandler) ExportPlaylist(w http.ResponseWriter, r *http.Request, playlistId PlaylistId) {
+	var request ExportPlaylistRequestObject
+
+	request.PlaylistId = playlistId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExportPlaylist(ctx, request.(ExportPlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportPlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportPlaylistResponseObject); ok {
+		if err := validResponse.VisitExportPlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddPlaylistSongs operation middleware
+func (sh *strictHandler) AddPlaylistSongs(w http.ResponseWriter, r *http.Request, playlistId PlaylistId) {
+	var request AddPlaylistSongsRequestObject
+
+	request.PlaylistId = playlistId
+
+	var body AddPlaylistSongsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AddPlaylistSongs(ctx, request.(AddPlaylistSongsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddPlaylistSongs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddPlaylistSongsResponseObject); ok {
+		if err := validResponse.VisitAddPlaylistSongsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetPlaylistOrder operation middleware
+func (sh *strictHandler) SetPlaylistOrder(w http.ResponseWriter, r *http.Request, playlistId PlaylistId) {
+	var request SetPlaylistOrderRequestObject
+
+	request.PlaylistId = playlistId
+
+	var body SetPlaylistOrderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetPlaylistOrder(ctx, request.(SetPlaylistOrderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetPlaylistOrder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetPlaylistOrderResponseObject); ok {
+		if err := validResponse.VisitSetPlaylistOrderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RescanMusic operation middleware
+func (sh *strictHandler) RescanMusic(w http.ResponseWriter, r *http.Request) {
+	var request RescanMusicRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RescanMusic(ctx, request.(RescanMusicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RescanMusic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RescanMusicResponseObject); ok {
+		if err := validResponse.VisitRescanMusicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchMusic operation middleware
+func (sh *strictHandler) SearchMusic(w http.ResponseWriter, r *http.Request, params SearchMusicParams) {
+	var request SearchMusicRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SearchMusic(ctx, request.(SearchMusicRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchMusic")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchMusicResponseObject); ok {
+		if err := validResponse.VisitSearchMusicResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicSettings operation middleware
+func (sh *strictHandler) GetMusicSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetMusicSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicSettings(ctx, request.(GetMusicSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicSettingsResponseObject); ok {
+		if err := validResponse.VisitGetMusicSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMusicSettings operation middleware
+func (sh *strictHandler) SetMusicSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetMusicSettingsRequestObject
+
+	var body SetMusicSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMusicSettings(ctx, request.(SetMusicSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMusicSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMusicSettingsResponseObject); ok {
+		if err := validResponse.VisitSetMusicSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicSong operation middleware
+func (sh *strictHandler) GetMusicSong(w http.ResponseWriter, r *http.Request, params GetMusicSongParams) {
+	var request GetMusicSongRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicSong(ctx, request.(GetMusicSongRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicSong")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicSongResponseObject); ok {
+		if err := validResponse.VisitGetMusicSongResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMusicSongs operation middleware
+func (sh *strictHandler) ListMusicSongs(w http.ResponseWriter, r *http.Request, params ListMusicSongsParams) {
+	var request ListMusicSongsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMusicSongs(ctx, request.(ListMusicSongsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMusicSongs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMusicSongsResponseObject); ok {
+		if err := validResponse.VisitListMusicSongsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMusicTags operation middleware
+func (sh *strictHandler) SetMusicTags(w http.ResponseWriter, r *http.Request) {
+	var request SetMusicTagsRequestObject
+
+	var body SetMusicTagsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMusicTags(ctx, request.(SetMusicTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMusicTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMusicTagsResponseObject); ok {
+		if err := validResponse.VisitSetMusicTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMusicTagsEach operation middleware
+func (sh *strictHandler) SetMusicTagsEach(w http.ResponseWriter, r *http.Request) {
+	var request SetMusicTagsEachRequestObject
+
+	var body SetMusicTagsEachJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMusicTagsEach(ctx, request.(SetMusicTagsEachRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMusicTagsEach")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetMusicTagsEachResponseObject); ok {
+		if err := validResponse.VisitSetMusicTagsEachResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UndoMusicTags operation middleware
+func (sh *strictHandler) UndoMusicTags(w http.ResponseWriter, r *http.Request) {
+	var request UndoMusicTagsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UndoMusicTags(ctx, request.(UndoMusicTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UndoMusicTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UndoMusicTagsResponseObject); ok {
+		if err := validResponse.VisitUndoMusicTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicTidy operation middleware
+func (sh *strictHandler) GetMusicTidy(w http.ResponseWriter, r *http.Request) {
+	var request GetMusicTidyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMusicTidy(ctx, request.(GetMusicTidyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicTidy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicTidyResponseObject); ok {
+		if err := validResponse.VisitGetMusicTidyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPendingSpeakers operation middleware
 func (sh *strictHandler) ListPendingSpeakers(w http.ResponseWriter, r *http.Request) {
 	var request ListPendingSpeakersRequestObject
@@ -46119,6 +61929,39 @@ func (sh *strictHandler) SeekPlayback(w http.ResponseWriter, r *http.Request, se
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SeekPlaybackResponseObject); ok {
 		if err := validResponse.VisitSeekPlaybackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSleepTimer operation middleware
+func (sh *strictHandler) SetSleepTimer(w http.ResponseWriter, r *http.Request, sessionId SessionId) {
+	var request SetSleepTimerRequestObject
+
+	request.SessionId = sessionId
+
+	var body SetSleepTimerJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSleepTimer(ctx, request.(SetSleepTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSleepTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSleepTimerResponseObject); ok {
+		if err := validResponse.VisitSetSleepTimerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

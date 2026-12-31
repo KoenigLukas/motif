@@ -26,6 +26,7 @@ http:
   server_host: 127.0.0.1
 api:
 config:
+diagnostics:
 zeroconf:
 motif_test:
 onboarding:
@@ -65,6 +66,17 @@ def ha_process(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, 
     """Start Home Assistant with the integration; yield a token and its log."""
     config = tmp_path_factory.mktemp("config")
     (config / "configuration.yaml").write_text(_CONFIGURATION)
+    # Without the steps after the first user, which set up services of the internet.
+    (config / ".storage").mkdir()
+    (config / ".storage" / "onboarding").write_text(
+        json.dumps(
+            {
+                "version": 4,
+                "key": "onboarding",
+                "data": {"done": ["core_config", "analytics", "integration"]},
+            }
+        )
+    )
     components = config / "custom_components"
     (components / "motif_test").mkdir(parents=True)
     (components / "motif").symlink_to(
@@ -116,6 +128,7 @@ class HomeAssistant:
         self._session = session
         self._socket = connection
         self._id = 0
+        self._events: list[Any] = []
 
     async def rest(self, method: str, path: str, **body: Any) -> Any:
         """Call the REST API."""
@@ -135,16 +148,32 @@ class HomeAssistant:
         """Call the WebSocket API; an error raises with its text."""
         self._id += 1
         await self._socket.send_json({"id": self._id, "type": kind, **values})
-        answer = await self._socket.receive_json()
+        while (answer := await self._socket.receive_json())["type"] == "event":
+            self._events.append(answer["event"])
         if not answer["success"]:
             raise RuntimeError(answer["error"]["message"])
         return answer["result"]
 
-    async def call(self, service: str, room: str, **data: Any) -> None:
-        """Run an action of the media player of a room."""
+    async def subscribe(self, kind: str) -> int:
+        """Ask for events, and return the number to end that with."""
+        await self.command(kind)
+        return self._id
+
+    async def event(self) -> Any:
+        """Return the next event of what was subscribed to."""
+        if self._events:
+            return self._events.pop(0)
+        answer = await self._socket.receive_json(timeout=10)
+        assert answer["type"] == "event"
+        return answer["event"]
+
+    async def call(
+        self, service: str, room: str, domain: str = "media_player", **data: Any
+    ) -> None:
+        """Run an action on the media player of a room."""
         await self.command(
             "call_service",
-            domain="media_player",
+            domain=domain,
             service=service,
             service_data=data,
             target={"entity_id": f"media_player.{room}"},
@@ -160,6 +189,15 @@ class HomeAssistant:
             for state in await self.rest("GET", "/api/states")
             if state["entity_id"].startswith("media_player.")
         }
+
+    async def until_state(self, entity_id: str, state: str) -> dict[str, Any]:
+        """Wait for a state of any entity, and return its attributes."""
+        for _ in range(200):
+            now = await self.rest("GET", f"/api/states/{entity_id}")
+            if now["state"] == state:
+                return now["attributes"]
+            await asyncio.sleep(0.05)
+        raise AssertionError(now)
 
     async def until(
         self, condition: Callable[[dict[str, dict[str, Any]]], Any], limit: float = 10

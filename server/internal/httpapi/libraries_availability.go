@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -15,6 +16,9 @@ import (
 // errLibraryGone: the library was deleted between its read and the
 // availability update.
 var errLibraryGone = errors.New("library deleted during availability check")
+
+// availabilityStored is how long a stored result stands for equal ones.
+const availabilityStored = 30 * time.Second
 
 // refreshLibraryAvailability checks the root of l now (bounded by the
 // configured check timeout, FR-AUDIO-015) and records the result with
@@ -27,6 +31,9 @@ var errLibraryGone = errors.New("library deleted during availability check")
 //
 // A re-point that commits during the check makes the result stale: it is not
 // recorded and the current row comes back as it is stored.
+//
+// A result that says what was stored a moment ago is not stored again: a page
+// of covers makes a check for each, and none of them has to wait for the disk.
 //
 // The error is the end of ctx, a store failure, or errLibraryGone; callers
 // map the first two with storeFailure and the last to 404.
@@ -53,6 +60,9 @@ func (s *appServer) refreshLibraryAvailability(ctx context.Context, op string, l
 	}
 
 	checked := s.now()
+	if last := l.AvailabilityCheckedAt; state == l.Availability && writable == l.Writable && last != nil && checked.Sub(*last) >= 0 && checked.Sub(*last) < availabilityStored {
+		return l, nil
+	}
 	dctx, cancel := context.WithTimeout(ctx, store.QueryTimeout)
 	defer cancel()
 	row, err := s.queries.SetLibraryAvailability(dctx, db.SetLibraryAvailabilityParams{

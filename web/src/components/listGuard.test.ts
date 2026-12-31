@@ -9,13 +9,22 @@ const pagesDir = join(__dirname, '..', 'pages');
 const allowed: Record<string, string> = {
   'speakers/SpeakersPage.tsx': 'room sections of speakers, not an entity list',
   'rooms/RoomsPage.tsx': 'grid of the places on Home',
-  'rooms/RoomPlanTray.tsx': 'chips that are dragged onto the plan',
   'speakers/SpeakerConnectionRow.tsx': 'stages of one check, under its row',
   'speakers/SpeakerLogList.tsx': 'log lines in their order',
   'playback/FileSession.tsx': 'session controls',
   'playback/player/SessionSpeakers.tsx': 'the speakers of a playback with their levels',
   'playback/player/QuietPlaying.tsx': 'cards of the places that played last',
   'admin/AccessTable.tsx': 'table of ticks for Play and Manage',
+  'admin/AdminMonitoringPage.tsx': 'tiles and charts of the monitoring',
+  'admin/LogLines.tsx': 'log lines in their order',
+  'admin/LogProblemLinks.tsx': 'a row of links in a tile',
+  'admin/SpeakerReach.tsx': 'a chart with a strip for each speaker',
+  'house/HousePanel.tsx': 'the places beside the house, in the colours of their music',
+  'house/EditHouse.tsx': 'the rooms and speakers one chooses to move in the house',
+  'music/AddToPlaylistDialog.tsx': 'the playlists to choose one from in a dialog',
+  'music/RulesDialog.tsx': 'the first songs that rules find, in a dialog',
+  'music/TidyView.tsx': 'songs that belong together, in groups, and albums without a cover',
+  'playback/player/LyricsPlace.tsx': 'the lines of a song, in time with it',
   'admin/AdminUserDetailPage.tsx': 'links to the user groups in the head',
 };
 

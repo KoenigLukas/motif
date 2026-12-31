@@ -310,10 +310,10 @@ async def test_browse_the_library_with_covers(ha: HomeAssistant) -> None:
         return await ha.command("media_player/browse_media", entity_id=player, **values)
 
     root = await browse()
-    # Without the unavailable library and the one it may only manage.
-    assert [child["title"] for child in root["children"]] == ["Library"]
+    # After what the music offers. Without the unavailable library and the one it may only manage.
+    assert [child["title"] for child in root["children"]][8:] == ["Library"]
 
-    library = root["children"][0]
+    library = root["children"][8]
     folder = (await browse(**_media(library)))["children"][0]
     assert folder["can_expand"]
     assert await ha.raw(folder["thumbnail"]) == COVER
@@ -321,7 +321,7 @@ async def test_browse_the_library_with_covers(ha: HomeAssistant) -> None:
     songs = (await browse(**_media(folder)))["children"]
     # Without the file motif cannot play.
     assert [song["title"] for song in songs] == [
-        f"Artist - Song {i}" for i in range(1, 5)
+        f"Song {i} · Artist" for i in range(1, 5)
     ]
     await ha.call("play_media", "kitchen", **_media(songs[1]))
     kitchen = (await ha.until(lambda p: p["kitchen"]["state"] == "playing"))["kitchen"]
@@ -345,6 +345,25 @@ async def test_a_phone_shows_its_song_and_only_its_controls(
         await ha.call("media_previous_track", "kitchen")
     with pytest.raises(RuntimeError, match="Only music from a library has a queue"):
         await ha.call("play_media", "kitchen", enqueue="add", **SONG)
+
+
+# Verifies: FR-AUDIO-004
+async def test_spotify_shows_its_song_sign_and_link(
+    ha: HomeAssistant, motif: FakeMotif
+) -> None:
+    motif.play_spotify("Kitchen")
+    kitchen = (await ha.until(lambda p: p["kitchen"]["state"] == "playing"))["kitchen"]
+    assert kitchen["media_title"] == "Spotify song"
+    assert kitchen["media_artist"] == "Spotify artist"
+    assert kitchen["media_album_name"] == "Spotify album"
+    assert kitchen["icon"] == "mdi:spotify"
+    assert kitchen["spotify_url"].startswith("https://open.spotify.com/track/")
+    assert await ha.raw(kitchen["entity_picture"]) == COVER + b" of the phone"
+
+    await ha.call("media_stop", "kitchen")
+    kitchen = (await ha.until(lambda p: p["kitchen"]["state"] == "idle"))["kitchen"]
+    assert "icon" not in kitchen
+    assert "spotify_url" not in kitchen
 
 
 # Verifies: FR-APP-006

@@ -1,0 +1,367 @@
+/* /admin/monitoring: the verdict, the values now and their course. Ink and gray only: colour means music. */
+
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--motif-space-3);
+  padding: 18px var(--motif-space-4);
+  border-radius: var(--motif-radius-xl);
+}
+
+.glyph {
+  flex: none;
+  display: inline-flex;
+  color: var(--motif-ok);
+}
+
+.glyph[data-level='warn'] {
+  color: var(--motif-warn);
+}
+
+.glyph[data-level='bad'] {
+  color: var(--motif-bad);
+}
+
+.glyph > svg {
+  width: 26px;
+  height: 26px;
+}
+
+.verdictWords {
+  min-width: 0;
+}
+
+.sentence {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: 26px;
+}
+
+.also,
+.none {
+  margin: 0;
+  color: var(--motif-soft);
+}
+
+.also {
+  margin-block-start: 2px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--motif-space-3);
+}
+
+/* What the last read said, while a newer one failed. */
+.old {
+  opacity: 0.6;
+}
+
+.tile {
+  min-width: 0;
+  padding: 14px var(--motif-space-4) var(--motif-space-4);
+  border-radius: var(--motif-radius-xl);
+}
+
+.tileTitle {
+  margin: 0;
+  color: var(--motif-soft);
+  font-size: 0.9375rem;
+  font-weight: var(--motif-font-weight-medium);
+}
+
+.value {
+  margin: 2px 0 var(--motif-space-1);
+  font-size: 1.5rem;
+  font-weight: var(--motif-font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.details p {
+  margin: 0;
+}
+
+.names {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+.names a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.allLogs {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--motif-space-5) 40px;
+}
+
+.chart {
+  min-width: 0;
+  margin: 0;
+}
+
+.chartHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-height: 1.5rem;
+}
+
+.chartTitle {
+  font-weight: var(--motif-font-weight-medium);
+}
+
+.chartNote,
+.readingName,
+.readingTime,
+.times,
+.axisEnd,
+.chartEmpty {
+  color: var(--motif-soft);
+  font-size: 0.8125rem;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding-block: var(--motif-space-4);
+}
+
+.readout {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.readingValue {
+  font-weight: var(--motif-font-weight-semibold);
+}
+
+.key {
+  align-self: center;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--motif-ink);
+}
+
+.key.quiet {
+  background: var(--motif-edge);
+}
+
+/* The plot is the target, higher than its lines; a finger that moves up or down still scrolls the page. */
+.plot {
+  position: relative;
+  height: 84px;
+  margin-block-start: 1.5rem;
+  border-block: 1px solid var(--motif-line);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: var(--motif-ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line.quiet {
+  stroke: var(--motif-edge);
+}
+
+.bar {
+  fill: var(--motif-ink);
+}
+
+.bar.quiet {
+  fill: var(--motif-edge);
+  opacity: 0.55;
+}
+
+.axisEnd {
+  position: absolute;
+  inset-block-end: calc(100% + 1px);
+  inset-inline-start: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--motif-edge);
+}
+
+/* The bar whose lines are open. */
+.opened {
+  position: absolute;
+  inset-block: 0;
+  min-width: 8px;
+  border-radius: 4px;
+  background: var(--motif-fill-3);
+  transform: translateX(-50%);
+}
+
+.point {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--motif-ink);
+  box-shadow: 0 0 0 2px var(--motif-base);
+}
+
+.point.quiet {
+  background: var(--motif-edge);
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 4px;
+}
+
+/* When each speaker could be reached: calm while it could, and red where it could not. */
+.reach {
+  min-width: 0;
+}
+
+.reachRows {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: var(--motif-space-2) 0 0;
+  padding: 0;
+}
+
+.reachRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--motif-space-3);
+}
+
+.reachName {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reachShare {
+  color: var(--motif-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.reachStrip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--motif-radius-sm);
+  background: var(--motif-fill);
+}
+
+.reachStrip > i {
+  min-width: 0;
+  height: 100%;
+}
+
+.reachStrip > [data-reach='on'] {
+  background: var(--motif-edge);
+  opacity: 0.55;
+}
+
+/* Part of the step only: half as high, so it can be told apart without the colour. */
+.reachStrip > [data-reach='partly'] {
+  height: 50%;
+  background: var(--motif-bad);
+}
+
+.reachStrip > [data-reach='off'] {
+  background: var(--motif-bad);
+}
+
+@media (min-width: 768px) {
+  .reachRow {
+    grid-template-columns: 11rem minmax(0, 1fr) 3.5rem;
+  }
+
+  .reachStrip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .verdict {
+    padding-inline: var(--motif-space-5);
+  }
+
+  .tile {
+    padding: 18px var(--motif-space-5) var(--motif-space-5);
+  }
+
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1180px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

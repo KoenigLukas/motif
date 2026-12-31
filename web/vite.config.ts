@@ -62,6 +62,18 @@ function shipFontLicenses(): Plugin {
   };
 }
 
+// React Aria carries its own few words in 34 languages; motif speaks two of them. A language without words falls
+// back to English inside React Aria, and motif never asks for one (LocaleProvider sets the locale).
+const FOREIGN_WORDS = /[\\/]react-(?:aria|stately|aria-components)[\\/].*[\\/]intl[\\/].*[\\/](?!(?:de-DE|en-US)\.)[a-z]{2}-[A-Z]{2}\.m?js$/;
+function onlyOurLanguages(): Plugin {
+  return {
+    name: 'motif-only-our-languages',
+    apply: 'build',
+    enforce: 'pre',
+    load: { filter: { id: FOREIGN_WORDS }, handler: () => 'export default {};' },
+  };
+}
+
 export default defineConfig(() => {
   const apiMode = process.env.VITE_API_MODE === 'proxy' ? 'proxy' : 'mock';
   const apiTarget = process.env.VITE_API_TARGET || 'https://localhost:8443';
@@ -77,7 +89,7 @@ export default defineConfig(() => {
       : undefined;
 
   return {
-    plugins: [react(), readEarly(), excludeDevAssets(), shipFontLicenses()],
+    plugins: [react(), onlyOurLanguages(), readEarly(), excludeDevAssets(), shipFontLicenses()],
     // Fonts are always files, never data: URLs (CSP, ADR 0124).
     build: {
       assetsInlineLimit: 0,

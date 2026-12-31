@@ -4,8 +4,9 @@ import { useParams } from 'react-router';
 import { callApi, callWithApi, type Room } from '../../api';
 import { UUID_PATTERN } from '../../api/ids';
 import { useSession } from '../../session/SessionContext';
-import { BackLink, ErrorAlert, useToast } from '../../components';
+import { BackLink, ErrorAlert, Link, useToast } from '../../components';
 import { isMissingError } from '../../errors';
+import { ModelIcon } from '../../icons';
 import { MembersSection } from '../shared/MembersSection';
 import { MissingItemState } from '../shared/MissingItemState';
 import { useLiveRead } from '../../hooks/useLiveRead';
@@ -20,12 +21,11 @@ import { RoomDeleteDialog } from './RoomDelete';
 import styles from './RoomDetail.module.css';
 import { RoomEditDialog } from './RoomEditDialog';
 import { saveRoomMembers } from './roomMembers';
-import { RoomPlanPreviewPane } from './RoomPlanPreviewPane';
 
 /**
  * /rooms/:roomId (CD4 RM-6 to RM-12, E1 to E5, E10, E13). Controls follow `room.rights.manage`.
  * The hero (PlaceHero) plays and controls the room, the members section (C4.7, MB-1 to MB-7) is the
- * shared one, and the floor plan beside it opens the room plan (RM-13). Delete is in Edit details.
+ * shared one, and a link leads to the room's place in the house (D-289). Delete is in Edit details.
  */
 export function RoomDetailPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -62,15 +62,12 @@ function RoomDetail({ roomId }: { readonly roomId: string }) {
   const { state } = resource;
   const room = state.status === 'ready' ? state.data : null;
 
-  // Live updates (CD4 routing rows): room of this id and its plan (`hasPlan`; the pane reads the plan itself),
+  // Live updates (CD4 routing rows): room of this id,
   // any speaker (a member's state, or a speaker that joined or left, which sends no room event), playbackSession. A rights event is registered explicitly (FR-APP-003); resync
   // is part of every read. A 404 on a re-read is "Page not found" in place.
   const live = useLiveRead({
-    resourceTypes: ['room', 'roomPlan', 'speaker', 'playbackSession', 'rights'],
-    match: (event) =>
-      (event.resourceType !== 'room' && event.resourceType !== 'roomPlan') ||
-      event.resourceId === undefined ||
-      event.resourceId === roomId,
+    resourceTypes: ['room', 'speaker', 'playbackSession', 'rights'],
+    match: (event) => event.resourceType !== 'room' || event.resourceId === undefined || event.resourceId === roomId,
     read: resource.refresh,
     onNotFound: () => setGone(true),
   });
@@ -173,6 +170,10 @@ function RoomDetail({ roomId }: { readonly roomId: string }) {
           onEdit={canManage ? () => setIsEditing(true) : undefined}
           editRef={editButtonRef}
         />
+        <Link variant="nav" href={`/house?room=${room.id}`} className={styles.house}>
+          <ModelIcon size="sm" />
+          {intl.formatMessage({ id: 'rooms.detail.inHouse' })}
+        </Link>
         <div className={styles.panes}>
           <MembersSection
             variant="room"
@@ -183,7 +184,6 @@ function RoomDetail({ roomId }: { readonly roomId: string }) {
             reloadItem={resource.refresh}
             onGone={() => setGone(true)}
           />
-          <RoomPlanPreviewPane key={String(room.hasPlan)} room={room} />
         </div>
       </div>
       {editDialog}

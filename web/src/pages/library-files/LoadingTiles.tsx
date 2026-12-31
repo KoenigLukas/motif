@@ -11,7 +11,7 @@ export function LoadingTiles({ statusText, onRetry }: { readonly statusText: str
       <div className={styles.loadingTiles} aria-hidden="true">
         {TILES.map((tile) => (
           <span key={tile} className={styles.loadingTile}>
-            <SkeletonBlock className={styles.loadingCover} />
+            <SkeletonBlock ball={{ at: tile, of: TILES.length }} className={styles.loadingCover} />
             <SkeletonBlock width={tile % 3 === 0 ? 'medium' : 'long'} />
           </span>
         ))}

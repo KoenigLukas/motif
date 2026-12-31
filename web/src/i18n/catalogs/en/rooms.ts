@@ -8,7 +8,6 @@ export const rooms = {
   'rooms.list.reviewPending': 'Review',
   'rooms.list.clearSearch': 'Clear search',
   'rooms.list.created': 'Room {name} created.',
-  'rooms.list.starting': 'Starting',
 
   'rooms.list.playAgainOn': 'Play again on {room}: {name}',
 
@@ -17,11 +16,14 @@ export const rooms = {
   'rooms.form.nameEmpty': 'Enter a name.',
   'rooms.form.nameTaken': "A room called ''{name}'' already exists. Choose a different name.",
   'rooms.form.counter': '{count} of {max}',
+  'rooms.form.floor': 'Floor',
+  'rooms.form.noFloor': 'No floor',
+  'rooms.form.floorGone': 'That floor no longer exists. Choose another one.',
   'rooms.create.title': 'Create room',
   'rooms.create.description': 'Name the room and choose its symbol. You add its speakers on the next screen.',
   'rooms.create.creating': 'Creating...',
   'rooms.edit.title': 'Edit details',
-  'rooms.edit.description': 'Change the name, the description or the symbol of this room.',
+  'rooms.edit.description': 'Change the details of this room.',
   'rooms.edit.saving': 'Saving...',
   // Delete with typed changes, also for a speaker group
   'rooms.edit.unsaved': 'Your changes to {name} are not saved.',
@@ -36,10 +38,7 @@ export const rooms = {
   'rooms.detail.detailsSaved': 'Details of {name} saved.',
   'rooms.detail.loading': 'Loading room.',
   'rooms.detail.slowLoading': 'The room has not loaded yet.',
-  'rooms.detail.roomPlan': 'Room plan',
-  'rooms.detail.editPlan': 'Edit the room plan',
-  'rooms.detail.drawPlan': 'Draw the plan',
-  'rooms.detail.planFailed': 'The room plan could not be loaded.',
+  'rooms.detail.inHouse': 'Show in the house',
   'rooms.detail.quiet': 'Quiet',
   'rooms.detail.speakerMenu': 'More actions for {name}',
 
@@ -77,70 +76,29 @@ export const rooms = {
   'rooms.delete.stopFailed':
     '{name} was not deleted. Its playback could not be stopped, so it is kept as it is. Try again.',
 
-  // Room plan page
-  'rooms.plan.title': 'Room plan',
-  'rooms.plan.documentTitle': 'Room plan - {name} - motif',
-  'rooms.plan.titleLoading': 'Room plan - motif',
-  'rooms.plan.loading': 'Loading room plan.',
-  'rooms.plan.slowLoading': 'The room plan has not loaded yet.',
-  'rooms.plan.heading': 'Plan',
+  // Dialogs of a room's plan, used in the house
   'rooms.plan.changeSize': 'Change size',
   'rooms.plan.deletedElsewhere': 'The plan of {name} was deleted.',
-  'rooms.plan.empty': '{name} has no room plan yet.',
-  'rooms.plan.emptyBody': 'Create a plan to show where its speakers are.',
-  'rooms.plan.create': 'Create plan',
-  'rooms.plan.controlsFailed': 'Position controls could not load.',
-  'rooms.plan.createdToast':
-    '{cleared, plural, =0 {Plan of {name} created.} one {Plan of {name} created. # position was cleared.} other {Plan of {name} created. # positions were cleared.}}',
   'rooms.plan.resizedToast':
     '{cleared, plural, =0 {Plan of {name} resized.} one {Plan of {name} resized. # position was cleared.} other {Plan of {name} resized. # positions were cleared.}}',
   'rooms.plan.deletedToast': 'Plan of {name} deleted.',
-  'rooms.plan.clearPosition': 'Clear position',
 
   // Units and measurements (numbers go through intl)
   'rooms.plan.unitMetres': 'm',
   'rooms.plan.sizeText': '{width} m wide, {height} m deep',
   'rooms.plan.sizeSentence': '{width} m wide and {height} m deep',
-  'rooms.plan.positionText': '{x} m from the left, {y} m from the bottom',
-  'rooms.plan.positionShort': 'Left {x} m, bottom {y} m',
-  'rooms.plan.speakerCount': '{count, plural, one {# speaker} other {# speakers}}',
   'rooms.plan.planIs': 'The plan is {size}.',
   'rooms.plan.notANumber': 'Enter a number of metres, for example {example}.',
-  'rooms.plan.edge.left': 'At the left edge.',
-  'rooms.plan.edge.right': 'At the right edge.',
-  'rooms.plan.edge.top': 'At the top edge.',
-  'rooms.plan.edge.bottom': 'At the bottom edge.',
-
-  // Drawing
-  'rooms.plan.description':
-    'Plan of {name}, {width} m wide and {height} m deep. {placed} of {total, plural, one {# speaker} other {# speakers}} placed.',
-  'rooms.plan.markPlaying': 'Playing',
-  'rooms.plan.markInUse': 'In use',
-
-  // Speaker list under the plan
-  'rooms.plan.speakersHeading': 'Speakers ({count})',
-  'rooms.plan.noMembers': 'No speakers in this room yet.',
-  'rooms.plan.goToRoom': 'Go to {name}',
 
   // Moving speakers
-  'rooms.plan.notPlaced': 'Not placed',
-  'rooms.plan.exactPosition': 'Exact position',
-  'rooms.plan.unsaved': 'Not saved',
-  'rooms.plan.undo': 'Undo',
-  'rooms.plan.undone': 'Undone. {name} is back at {position}.',
-  'rooms.plan.undoneNone': 'Undone. {name} is not on the plan.',
   'rooms.plan.failed': '{name}: {reason}',
-  'rooms.plan.hint':
-    'Tap the plan to put {name} there, or use the arrow keys and press Enter.',
-  'rooms.plan.help':
-    'Press to select. Then tap the plan, or use the arrow keys, with Shift for 1 m, and press Enter to save. Escape goes back.',
 
   // Delete plan
   'rooms.plan.deleteAction': 'Delete plan',
   'rooms.plan.deleting': 'Deleting...',
   'rooms.plan.deleteTitle': 'Delete the plan of {name}?',
   'rooms.plan.deleteText':
-    '{count, plural, =0 {The plan is removed. No speaker is placed on it.} one {The plan and the position of 1 speaker are removed. The speaker stays in {roomName}.} other {The plan and the positions of # speakers are removed. The speakers stay in {roomName}.}}',
+    '{count, plural, =0 {The plan is removed. No speaker is placed on it.} one {The plan and the position of 1 speaker are removed. The speaker stays in {roomName}.} other {The plan and the positions of # speakers are removed. The speakers stay in {roomName}.}} This cannot be undone.',
 
   // Position dialog
   'rooms.plan.position.title': 'Position of {name}',
@@ -163,14 +121,8 @@ export const rooms = {
   'rooms.plan.size.shrinkText':
     '{count, plural, one {1 speaker is outside the new size: {names}. Its position will be cleared. It stays in {roomName}.} other {# speakers are outside the new size: {names}. Their positions will be cleared. They stay in {roomName}.}}',
 
-  // Placing mode
-  'rooms.plan.placing.at': '{name}: {position}.',
-  'rooms.plan.placing.placed': '{name} placed, {position}.',
+  // Moving speakers
   'rooms.plan.placing.cancelled': '{name} stays where it was. Nothing was changed.',
-  'rooms.plan.placing.cleared': 'Position of {name} cleared. {name} stays in {roomName}.',
-  'rooms.plan.placing.leftRoom': '{name} is no longer in {roomName}. Its position was cleared.',
-  'rooms.plan.placing.movedInside':
-    'The plan is now {size}. The preview of {name} was moved inside it: {position}.',
   'rooms.plan.placing.movedElsewhere': 'Someone else moved {name}. Saving puts it where you chose.',
   'rooms.plan.placing.reloadPlan': 'Reload the plan.',
   'rooms.plan.placing.forbidden':
